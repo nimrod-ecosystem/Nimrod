@@ -76,6 +76,7 @@ import { newSession as newPhoneSession } from './phone_mic.js';
 import { permsFor } from './screen_permissions.js';
 import { PROFILES as MIC_PROFILES } from './mic_owner.js';
 import { noticeStack } from './live_notices.js';
+import { openChosen } from './mic_choice.js';
 import { serverCaller, createCallerFace } from './caller_face.js';
 
 export const INTERCOM_PURPOSE = 'intercom';
@@ -264,7 +265,7 @@ export const newSession = (rand) => newPhoneSession(rand).replace(/^pm-/, 'ic-')
 // What the phone is told when the room says no, and what the phone page says. Kept here so both ends
 // agree on the words.
 export const END_REASONS = Object.freeze({
-  'not-approved': 'This room has not added you to its intercom. Whoever looks after the screen can add you.',
+  'not-approved': 'This room has not added you to its intercom. Whoever looks after the screen can add you, with Auto answer.',
   // The server's own refusal of a call offer on an intercom-only socket (2026-10-14), for completeness.
   'not-allowed': 'This account may not do that on this screen.',
   busy: 'The intercom is already open with somebody else.',
@@ -291,7 +292,7 @@ export function createIntercomSender({
   session = newSession(),
   from = {},                           // { name } - the phone's own label; the room shows the list's name
   config = {},
-  getUserMedia = (c) => navigator.mediaDevices.getUserMedia(c),
+  getUserMedia = (c) => openChosen(c),   // this browser's chosen microphone, else its default
   PeerConnection = (typeof RTCPeerConnection !== 'undefined' ? RTCPeerConnection : null),
   Stream = (typeof MediaStream !== 'undefined' ? MediaStream : null),
   setTimer = (fn, ms) => setTimeout(fn, ms),

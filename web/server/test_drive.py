@@ -427,6 +427,11 @@ check("a choice that does not read is the default", dt.for_device(ALL, {"mode": 
 check("chosen with rubbish ids keeps only real ones", dt.for_device(ALL, {"mode": "chosen", "screens": ["no", 5, None, "tablet-01"]}) == [TAB, TAB2])
 dt.left(TV)
 check("the screen used last went away: the next most recent", dt.for_device([TAB, TAB2, PHONE], None) == [TAB, TAB2])
+# (2026-12-27) left() must forget BOTH what a socket said it was and when it was last used: Python reuses id() for a new
+# object, so a used-time left behind would make a brand-new screen count as "used last", and "recent" would send a
+# Wi-Fi device's presses to it. Found by reading (a line of left() had landed after a return); nothing caught it.
+check("*** a closed screen's name AND its last-used time are both forgotten (ids are reused) ***",
+      dt.who(TV) is None and id(TV) not in dt._used, f"who={dt.who(TV)} used={id(TV) in dt._used}")
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

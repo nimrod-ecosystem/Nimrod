@@ -37,7 +37,7 @@
 // is byte-for-byte what it was. The suites test exactly that.
 
 export const GRADE_KEY = 'nimrod.colourGrade.device';
-export const GRADE_TARGETS = Object.freeze(['photos', 'video', 'wallpaper']);
+export const GRADE_TARGETS = Object.freeze(['photos', 'video', 'wallpaper', 'scenes']);
 export const FILTER_ID = 'nimrod-colour-grade';
 const DEFS_ID = 'nimrod-colour-grade-defs';
 const TABLE = 256;
@@ -246,7 +246,7 @@ export function filterMarkup(compiled, id = FILTER_ID) {
 const defaultStorage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
 /**
- * `{ name, file, compiled, targets: { photos, video, wallpaper } }` or null (no grade — the default).
+ * `{ name, file, compiled, targets: { photos, video, wallpaper, scenes } }` or null (no grade — the default).
  * `file` is the .cube file's name in the folder ('' for a grade saved before it was kept, 2026-10-02).
  */
 export function readGrade(storage = defaultStorage()) {
@@ -274,7 +274,9 @@ export function saveGrade({ name, file = '', compiled, targets = {} }, storage =
 //   VIDEO OFF: the SVG filter runs on every frame of a video, and on a Pi 400 that cost is UNMEASURED
 //   (see the header). Its switch is right under the look, one press away. (A wallpaper that is a
 //   video follows the wallpaper switch - the switches are by place, not by kind of file.)
-export const FIRST_LOOK_TARGETS = Object.freeze({ photos: true, video: false, wallpaper: true });
+//   SCENES OFF (2026-12-26, Mike: "I would like for all the sort of different effects and things like that on the site ... to be
+//   compatible with whatever LUTs"): the shaders, the Scene module, and 3D rooms. They move, so what is said of video holds.
+export const FIRST_LOOK_TARGETS = Object.freeze({ photos: true, video: false, wallpaper: true, scenes: false });
 
 export function setGradeTarget(target, on, storage = defaultStorage()) {
   const g = readGrade(storage);
@@ -319,7 +321,9 @@ export function reconcileGrade(fileNames, storage = defaultStorage()) {
 }
 
 // The filter's markup is put in the page once per grade (keyed by its content), in a hidden <svg>.
+let inPage = null;        // the grade the filter in the page is made of
 function ensureFilter(doc, compiled) {
+  inPage = compiled;
   const key = String(compiled.tables[0].length) + (compiled.matrix || []).join(',') + compiled.tables.map((t) => t.join(',')).join('|');
   let svg = doc.getElementById(DEFS_ID);
   if (svg && svg.dataset.key === key) return;
@@ -350,6 +354,23 @@ export function applyGrade(el, target, { storage = defaultStorage(), doc = (type
     el.style.filter = `url(#${FILTER_ID})`;
     return true;
   } catch { return false; }
+}
+
+/**
+ * Dots read back from a canvas (RGBA bytes), changed in place to what is seen when the canvas wears the look. shader_view.js
+ * counts a shader's flashes from its own dots, and a look with more contrast makes a flash stronger after they were counted.
+ */
+export function gradeDots(el, px) {
+  if (!inPage || !String(el?.style?.filter || '').includes(FILTER_ID)) return px;
+  const { matrix: m, tables } = inPage, end = TABLE - 1;
+  for (let i = 0; i < px.length; i += 4) {
+    const c = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255];
+    for (let k = 0; k < 3; k++) {
+      const v = m ? clamp01(m[k * 4] * c[0] + m[k * 4 + 1] * c[1] + m[k * 4 + 2] * c[2] + m[k * 4 + 3]) : c[k];
+      px[i + k] = Math.round(255 * tables[k][Math.round(v * end)]);
+    }
+  }
+  return px;
 }
 
 // ---------------------------------------------------------------------------------------------

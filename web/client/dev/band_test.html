@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>background band</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>background band — phrases, instruments, and any signal</h1>
+<p>The timing is checked on a pretend sound card whose clock this page moves. The sound is checked by letting the browser mix it, faster than it plays
+and with nothing coming out of a speaker.</p>
+<div id="stage" style="width:640px;height:480px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { createBand, TEMPO, SONG_TEMPO, builtIn } from '../band.js';
+import { PHRASES, PLACES, COMMON, normalizePhrase, phraseOf, phraseBy } from '../phrases.js';
+import { MUSIC_SCHEMA, SHARED_TAGS, describe, fits, moveTo } from '../music_schema.js';
+import { motifFor } from '../motif.js';
+import { hitSamples, VOICES } from '../rhythm_tracks.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { msOf } from '../midi_file.js';
+import { createAudioBus, MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
+import { createBus } from '../bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { memoryState } from '../memory_state.js';
+import { AUTOMATION_TOPICS } from '../automation_topics.js';
+import { createAutomation } from '../automation.js';
+import { TODO_DUE_TOPIC, TODO_DUE_ASK } from '../todo_due.js';
+import { TYPE, SETTINGS, STARTER_RULES, TOPICS, STOP_AFTER_MIN, configFrom, rulesFor } from '../modules/band.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function line(cls, t) { const d = document.createElement('div'); d.className = cls; d.textContent = t; out.append(d); }
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; line(ok ? 'pass' : 'fail', `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`); }
+const report = (t) => line('report', t);
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const near = (a, b, by) => Math.abs(a - b) <= by;
+
+
+// An ear in place of every instrument: what was asked for, when.
+function ears() {
+  const said = [], quiets = [];
+  return { said, quiets, instrumentFor: (name) => ({ play(ac, to, n) { const e = { name, ...n, stops: 0, cuts: [] }; said.push(e); return { stop(t) { e.stops += 1; e.cuts.push(t); } }; }, quiet() { quiets.push(name); } }) };
+}
+function rig(opts = {}) {
+  const ac = createFakeAudioContext(), e = ears(); let look = null;
+  const every = (fn) => { look = fn; return () => { look = null; }; };
+  const band = createBand({ fx: null, makeContext: () => ac, every, hidden: () => false, instrumentFor: e.instrumentFor, ...opts });
+  const go = (s) => { for (let left = s; left > 1e-9; left -= 0.05) { ac.currentTime += Math.min(0.05, left); look?.(); } };
+  return { ac, band, go, ...e, looking: () => !!look };
+}
+
+(async () => {
+  try {
+    section('*** the phrases ***');
+    {
+      const all = Object.values(PHRASES).flat();
+      check('six places, each with something to play', PLACES.length === 6 && PLACES.every((p) => PHRASES[p].length > 1));
+      check('every phrase is whole, and has an id of its own', all.every((p) => p.notes.length && p.notes.every((n) => n.at < p.beats)) && new Set(all.map((p) => p.id)).size === all.length);
+      check('*** every one comes round on the bar, inside the same four ***', all.every((p) => p.beats % 4 === 0 && 16 % p.beats === 0), J(all.map((p) => [p.id, p.beats])));
+      check('every hit is one the kit has', all.flatMap((p) => p.notes).every((n) => !n.hit || hitSamples(n.hit, 8000)?.length > 0));
+      check('...and every instrument named is one there is', all.every((p) => !p.sound || VOICES[p.sound]));
+      // The one rule for adding one: the notes on the strong beats are in the chord of that bar.
+      // (A chord may have its ninth, one step over its home note: that is what makes the open ones open.)
+      const CHORDS = [[0, 4, 7, 11, 2], [9, 0, 4, 7, 11], [5, 9, 0, 4, 7], [7, 11, 2, 9]];
+      const off = ['chords', 'bass', 'keys'].flatMap((p) => PHRASES[p]).flatMap((p) => p.notes.filter((n) => n.at % 4 === 0 && !CHORDS[(n.at / 4) % 4].includes(n.midi % 12)).map((n) => `${p.id} ${n.at} ${n.midi}`));
+      check('*** chords, bass, and piano agree on the first beat of every bar ***', off.length === 0, J(off));
+      check('nonsense is no phrase', !normalizePhrase(null) && !normalizePhrase({ beats: 4, notes: [] }) && !normalizePhrase({ beats: 4, notes: [{ at: 9, midi: 60 }] }) && !normalizePhrase({ beats: 'x', notes: [{ at: 0, midi: 60 }] }) && phraseBy('nobody') === null);
+      const m = motifFor('Nimrod'), t = phraseOf(m, 'Nimrod');
+      check('*** a person\'s own theme is a phrase too ***', t.notes.length === m.notes.length && t.notes.every((n, i) => n.midi === m.notes[i][0]) && t.beats % 4 === 0 && phraseOf(null) === null, J(t));
+      check('moved to a key the short way', moveTo({ key: 60 }, { key: 0 }) === 0 && moveTo({ key: 60 }, { key: 7 }) === -5 && moveTo({ key: 60 }, { key: 2 }) === 2 && moveTo({ key: 62 }, { key: 2 }) === 0);
+      check('a minor one goes to the key\'s own minor, and drums stay put', moveTo({ key: 57, mode: 'minor' }, { key: 0, mode: 'major' }) === 0 && moveTo({}, { key: 5 }) === 0);
+    }
+
+    section('*** what goes with what ***');
+    {
+      const all = Object.values(PHRASES).flat(), into = { ...COMMON, key: 5, tempo: 76 };
+      check('*** every phrase says what it is: schema, role, tags, count, speed ***', all.every((p) => p.schema === MUSIC_SCHEMA && p.kind === 'phrase' && p.role && p.tags.some((t) => SHARED_TAGS.includes(t)) && p.meter && p.tempo), J(all.map(({ notes, ...p }) => p)));
+      check('...and is under the role it says', PLACES.every((r) => PHRASES[r].every((p) => p.role === r)));
+      check('*** and every one fits every other, for certain ***', all.every((p) => { const f = fits(p, into); return f.ok && f.sure; }), J(all.map((p) => [p.id, fits(p, into)])));
+      const N = (x, notes = [60, 65, 71]) => normalizePhrase({ id: 'x', beats: 4, key: 60, notes: notes.map((midi, at) => ({ at, midi })), ...x });
+      check('*** a waltz does not go in four ***', !fits(N({ meter: '3/4', beats: 3 }), into).ok);
+      check('*** other chords do not go, the same ones do ***', !fits(N({ chords: ['ii', 'V'] }), into).ok && fits(N({ chords: ['I', 'vi', 'IV', 'V'] }), into).ok);
+      check('...a tune of the five safe notes goes over any', fits(N({ chords: ['ii', 'V'] }, [60, 62, 69]), into).ok);
+      const q = fits(N({}), into); check('not known is said, not guessed', q.ok && !q.sure);
+      check('*** another key is no reason: it is moved ***', fits(N({ key: 62 }), into).ok && fits(N({ key: 62 }), into).move === 3);
+      const slow = fits(N({ tempo: [120, 140] }), into); check('the wrong speed is told, and refuses nothing', slow.ok && slow.why.includes('speed'));
+      const d = describe({ kind: 'instrument', tags: ['Warm', 'warm', 7], role: 'nobody', family: 'Struck', held: false, range: [40, 80], sources: [{ url: 'javascript:x' }] });
+      check('an instrument is described in the same words, and rubbish is dropped', d.kind === 'instrument' && J(d.tags) === '["warm"]' && d.family === 'struck' && d.held === false && !d.role && J(d.range) === '[40,80]' && !d.sources && !('meter' in d), J(d));
+      const r = rig(); r.band.play();
+      const waltz = N({ meter: '3/4', beats: 3 });
+      check('*** the band leaves out what does not fit, unless told to ***', !r.band.cue({ phrase: waltz }) && !r.band.part('keys', { phrase: waltz }) && r.band.cue({ phrase: waltz, anyway: true }) && !r.band.fits(waltz).ok && r.band.fits('box').ok);
+      r.band.destroy();
+    }
+
+    section('*** the band ***');
+    {
+      const r = rig();
+      r.band.part('keys', { level: 0.5, phrase: 'rolling', sound: 'one' });
+      check('nothing before it is started', r.said.length === 0 && !r.looking());
+      check('started', r.band.play() && r.band.state().playing);
+      const per = 60 / TEMPO.usual; r.go(8);
+      const want = phraseBy('rolling').notes;
+      check('*** each note at its own moment ***', r.said.length > 8 && r.said.every((n, i) => near(n.at, 0.1 + (Math.floor(i / want.length) * 16 + want[i % want.length].at) * per, 0.002) && n.midi === want[i % want.length].midi), J(r.said.slice(0, 4)));
+      r.go(16 * per);
+      check('*** it goes round, with no gap and nothing twice ***', r.said.every((n, i) => i === 0 || n.at > r.said[i - 1].at) && r.said.length > want.length && r.band.state().late === 0, String(r.said.length));
+      check('a part at nothing is not made at all', r.said.every((n) => n.name === 'one'));
+
+      const n0 = r.said.length, beat0 = r.band.beat();
+      r.band.part('keys', { phrase: 'falling' }); r.go(12);
+      const turned = r.said.slice(n0).findIndex((n) => !want.some((x) => x.midi === n.midi));
+      const swapBeat = Math.ceil((beat0 + 0.25 / per) / 4) * 4, F = phraseBy('falling').notes, starts = 0.1 + swapBeat * per;
+      const after = r.said.slice(n0).filter((n) => n.at >= starts - 0.001), due = F.filter((x) => x.at >= swapBeat % 16);
+      check('*** another phrase comes in at the next bar, where it would be by then ***', after.length > 3 && due.slice(0, 3).every((x, i) => after[i].midi === x.midi), J([turned, after.slice(0, 3).map((n) => n.midi), due.slice(0, 3).map((n) => n.midi)]));
+      r.band.part('keys', { sound: 'two' }); const n1 = r.said.length; r.go(4);
+      check('*** another instrument, the same notes, and the old one is told to let go ***', r.said.length > n1 && r.said.slice(n1).every((n) => n.name === 'two') && r.quiets.includes('one'));
+
+      r.band.tempo(152); r.go(0.5); const b1 = r.band.beat(); r.go(3);
+      check('*** twice as fast, from now on ***', near(r.band.beat() - b1, 3 * 152 / 60, 0.02), String(r.band.beat() - b1));
+      check('a speed past the ends is held there', r.band.tempo(999) === TEMPO.max && r.band.tempo(1) === TEMPO.min && r.band.tempo('x') === TEMPO.min);
+      r.band.tempo(120); r.band.key(2); r.go(0.5); const n2 = r.said.length; r.go(4);
+      check('*** in another key ***', r.said.slice(n2).length > 2 && r.said.slice(n2).every((n) => F.some((x) => x.midi + 2 === n.midi)), J(r.said.slice(n2).map((n) => n.midi)));
+      r.band.key(0);
+
+      const n3 = r.said.length;
+      check('*** a phrase once ***', r.band.cue({ phrase: 'visitor', sound: 'guest', at: 'beat' }) === true); r.go(12);
+      const once = r.said.slice(n3).filter((n) => n.name === 'guest'), V = phraseBy('visitor').notes;
+      check('...all of it, once, in order, and on a beat', once.length === V.length && once.every((n, i) => n.midi === V[i].midi) && r.band.state().cues === 0, J(once.map((n) => n.midi)));
+      for (let i = 0; i < 30; i += 1) r.band.cue({ phrase: 'knock' });
+      check('*** a stuck button does not pile them up ***', r.band.state().cues <= 8);
+      check('nonsense is no', !r.band.cue({ phrase: 'nobody' }) && !r.band.cue() && !r.band.part('nobody', { level: 1 }));
+
+      r.band.part('keys', { level: 0, ms: 200 }); r.go(1); const n4 = r.said.length; r.go(4);
+      check('out: once it has faded, it is not made', r.said.slice(n4).filter((n) => n.name === 'two').length === 0);
+      r.band.stop(); const n5 = r.said.length; r.go(3);
+      check('*** stopped: nothing more, and what was sounding is let go ***', r.said.length === n5 && !r.looking() && !r.band.state().playing && !r.band.cue({ phrase: 'knock' }));
+      r.band.destroy(); check('destroyed: it cannot be started', r.band.play() === false);
+    }
+    {
+      const r = rig({ instrumentFor: () => ({ play() { throw new Error('no'); } }) }); const was = console.error; console.error = () => {};
+      r.band.part('keys', { level: 1, sound: 'broken' }); r.band.part('beat', { level: 1 }); r.band.play(); r.go(3); console.error = was;
+      check('*** an instrument that throws does not stop the band ***', r.band.state().playing && r.looking()); r.band.destroy();
+      const n = rig({ instrumentFor: () => null }); n.band.part('keys', { level: 1, sound: 'gone' }); n.band.play(); n.go(1);
+      check('an instrument that is gone: the phrase\'s usual one plays', n.ac.made.oscillators.length > 0); n.band.destroy();
+      const silent = createBand({ fx: null, makeContext: () => null });
+      check('no sound to be had: it says so', silent.play() === false); silent.destroy();
+      const audio = createAudioBus(), v = rig({ audio, audioId: 'b' });
+      audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
+      v.band.play(); const waits = v.band.state().waiting; audio.setActive('video', false);
+      check('*** a video has the speaker: it waits, and starts when the video stops ***', waits && v.band.state().playing);
+      v.band.destroy();
+    }
+
+    section('*** a song laid out ahead of time: from any beat, at exact beats ***');
+    {
+      const FOURS = { id: 'four', beats: 4, role: 'keys', key: 60, notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: 60 + at })) };
+      const HELD = { id: 'held', beats: 8, role: 'chords', key: 60, notes: [{ at: 0, long: 8, midi: 50 }, { at: 0, hit: 'kick' }] };
+      const by = (r, name) => r.said.filter((n) => n.name === name);
+      const near1 = (a, b) => near(a, b, 0.002);
+      {
+        const r = rig(); r.band.tempo(60); const bars = []; r.band.on('bar', (b) => bars.push(b));      // a beat is a second, and the first is at 0.1
+        const a = r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 6 }), b = r.band.loop({ phrase: FOURS, sound: 'b', at: 6, until: 11 });
+        const early = r.band.beat() === 0 && r.band.heardBeat() === 0; r.band.play(); r.go(14);
+        const A = by(r, 'a'), B = by(r, 'b');
+        check('*** told ahead: each begins on its beat, and ends before its beat ***', A.length === 6 && A.every((n, i) => near1(n.at, 0.1 + i) && n.midi === 60 + (i % 4)) && B.length === 5 && B.every((n, i) => near1(n.at, 6.1 + i) && n.midi === 60 + (i % 4)), J([A, B].map((x) => x.map((n) => [n.at, n.midi]))));
+        check('...over when they are, with nothing left waiting', early && a.state() === 'over' && b.state() === 'over' && r.band.state().loops === 0 && r.band.state().late === 0 && J(bars) === '[0,1,2,3]', J([bars, r.band.state().loops]));
+        r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); const bars = []; r.band.on('bar', (b) => bars.push(b));
+        const gone = r.band.loop({ phrase: FOURS, sound: 'gone', at: 0, until: 64 }), mid = r.band.loop({ phrase: FOURS, sound: 'mid', at: 61, until: 70 }), next = r.band.loop({ phrase: FOURS, sound: 'next', at: 70, until: 74 });
+        r.band.play({ from: 67 }); const at0 = r.band.beat(), h0 = r.band.heardBeat(); r.go(1.1);
+        const during = [gone.state(), mid.state(), next.state()]; r.go(8);
+        check('*** begun in the middle: the first note is that beat’s, partway through its loop ***', at0 === 67 && h0 === 67 && by(r, 'mid').length === 3 && by(r, 'mid').every((n, i) => near1(n.at, 0.1 + i) && n.midi === 60 + ((6 + i) % 4)), J(by(r, 'mid').map((n) => [n.at, n.midi])));
+        check('...what was over by then is not heard, and what is to come is on time', J(during) === '["over","playing","waiting"]' && by(r, 'gone').length === 0 && by(r, 'next').length === 4 && near1(by(r, 'next')[0].at, 3.1), J(during));
+        check('...and a bar is told at its beginning, not halfway', bars[0] === 17, J(bars)); r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); r.band.loop({ phrase: HELD, sound: 'h', at: 8, until: 24 }); r.band.loop({ phrase: HELD, sound: 'cut', at: 8, until: 14 }); r.band.play({ from: 11 }); r.go(6);
+        const [h] = by(r, 'h'), [c] = by(r, 'cut');
+        check('*** a held note that is already down plays for what is left of it, inside its loop ***', near1(h.at, 0.1) && near1(h.long, 5) && near1(c.long, 3) && near1(by(r, 'h')[1].at, 5.1) && r.ac.made.sources.length === 1, J([h, c, r.ac.made.sources.length]));      // its drum is not struck again: one, at beat 16
+        r.band.destroy();
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: HELD, sound: 'h', at: 0 }); s.band.play({ from: 7.9 }); s.go(0.05);
+        check('...but a scrap of one is left out', by(s, 'h').length === 1 && by(s, 'h')[0].long === 8, J(by(s, 'h'))); s.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); r.band.play(); r.go(5.1);                                    // it stands at beat 5
+        const l = r.band.loop({ phrase: FOURS, sound: 'l', at: 2, until: 12 }), past = r.band.loop({ phrase: FOURS, sound: 'p', at: 0, until: 4 }); r.go(3);
+        check('*** told late, while it plays: in at once, where it would be by now ***', J(by(r, 'l').map((n) => n.midi)) === '[63,60,61,62]' && near1(by(r, 'l')[0].at, 5.11) && near1(by(r, 'l')[1].at, 6.1) && past === null, J(by(r, 'l').map((n) => [n.at, n.midi])));
+        const soon = r.band.loop({ phrase: FOURS, sound: 's', at: 8.2 }); r.go(1); check('...one for a moment the last look has gone past is not missed', near1(by(r, 's')[0].at, 8.3) && by(r, 's')[0].midi === 60, J([soon?.state(), by(r, 's')[0]]));
+        soon.stop(11); const st = soon.state(); r.go(4); check('a beat to stop at can be told by its number', st === 'ending' && soon.state() === 'over' && by(r, 's').length === 3, J([st, by(r, 's').map((n) => n.at)]));
+        r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 16 }); r.band.loop({ phrase: FOURS, sound: 'b', at: 16, until: 20 }); r.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 8 });
+        r.band.play(); r.go(4.1); const b0 = r.band.beat(); r.band.tempo(120); r.go(3); r.band.tempo(80); r.go(12);
+        // Handed over up to beat 4.25 by then: 4.35 s. Twice as fast from there for 3 s less a look, then 80 a minute.
+        const A = by(r, 'a'), B = by(r, 'b'), gaps = A.slice(1).map((n, i) => n.at - A[i].at);
+        check('*** the speed changes twice: every beat still has its note, once, in order ***', near1(b0, 4) && A.length === 16 && A.every((n, i) => n.midi === 60 + (i % 4)) && B.length === 4 && near1(gaps[0], 1) && near1(gaps[6], 0.5) && near1(gaps[14], 0.75), J(gaps));
+        check('*** ...and the next one takes over exactly where the last ends ***', near1(B[0].at - A[15].at, 0.75), J([A[15].at, B[0].at]));
+        const h = by(r, 'h')[0], end = A[7].at + 0.5; check('*** faster: a note held to the end of its loop is cut to the new end ***', near1(h.long, 8) && near1(h.cuts[0], end), J([h, end])); r.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60); const states = [], cuts = []; r.band.loop({ phrase: HELD, sound: 'old', at: 0 }); r.band.play(); r.band.on('state', (s) => states.push(s.playing)); r.band.on('note', (n) => { if (n.cut) cuts.push(n.id); }); r.go(3);
+        const t = r.ac.currentTime; r.band.play({ from: 32 }); const l = r.band.loop({ phrase: FOURS, sound: 'new', at: 30, until: 40 }); r.go(3);
+        check('*** a jump while it plays: what was sounding is let go, the old loops are over, and it is there ***', by(r, 'old').length === 1 && by(r, 'old')[0].cuts[0] - t < 0.1 && near1(by(r, 'new')[0].at, t + 0.1) && by(r, 'new')[0].midi === 62 && near(r.band.beat(), 34.9, 0.01) && cuts.includes(null), J([by(r, 'new')[0], r.band.beat()]));
+        check('...and it never says that it stopped', states.length > 0 && states.every(Boolean), J(states));
+        r.band.play(); check('play() alone, while it plays, changes nothing', l.state() === 'playing' && near(r.band.beat(), 34.9, 0.01));
+        r.band.stop(); const n = r.said.length, down = r.said.filter((x) => x.at + (x.long || 0) > r.ac.currentTime && !x.stops); r.go(6);
+        check('*** Stop: nothing sounding, nothing waiting, and back at the beginning ***', r.said.length === n && down.length === 0 && r.band.state().loops === 0 && r.band.beat() === 0 && r.band.heardBeat() === 0, J(down));
+        r.band.play({ from: 'x' }); check('nonsense for a beat is the beginning', r.band.beat() === 0); r.band.destroy();
+      }
+      {
+        const r = rig(); const set = Array.from({ length: 300 }, (_, i) => r.band.loop({ phrase: FOURS, at: i * 4, until: i * 4 + 4 })), hand = r.band.loop({ phrase: FOURS });
+        check('*** a whole song can be laid out ahead, and a finger can still start one ***', set.every(Boolean) && !!hand && !r.band.loop({ phrase: FOURS, at: 4, until: 4 })); r.band.destroy();
+        const audio = createAudioBus(), v = rig({ audio, audioId: 'b' }); audio.register('video', { tier: 'media', group: MUSIC_GROUP, groupPriority: VIDEO_PRIORITY }); audio.setActive('video', true);
+        v.band.tempo(60); v.band.loop({ phrase: FOURS, sound: 'a', at: 16 }); v.band.play({ from: 18 }); v.go(1); const quiet = v.said.length === 0; audio.setActive('video', false); v.go(0.5);
+        check('a video has the speaker: it begins at the beat it was given, afterward', quiet && by(v, 'a')[0]?.midi === 62, J(by(v, 'a'))); v.band.destroy();
+      }
+      {
+        const r = rig(); r.band.tempo(60);
+        r.band.loop({ phrase: FOURS, sound: 'cut', at: 6, until: 11, base: 3 }); r.band.loop({ phrase: FOURS, sound: 'later', at: 0, until: 8, base: 2 }); r.band.loop({ phrase: HELD, sound: 'h', at: 4, until: 12, base: 0 });
+        r.band.play(); r.go(12); const C = by(r, 'cut'), L = by(r, 'later'), H = by(r, 'h');
+        check('*** a clip cut in two goes on from where it was cut ***', J(C.map((n) => n.midi)) === '[63,60,61,62,63]' && C.every((n, i) => near1(n.at, 6.1 + i)), J(C.map((n) => [n.at, n.midi])));
+        check('...one whose beginning is still to come waits for it', L.length === 6 && near1(L[0].at, 2.1) && L[0].midi === 60, J(L.map((n) => [n.at, n.midi])));
+        check('...and a held note from before the cut is not struck again', H.length === 1 && near1(H[0].at, 8.1) && near1(H[0].long, 4), J(H)); r.band.destroy();
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: FOURS, sound: 'cut', at: 6, until: 11, base: 3 }); s.band.play({ from: 9 }); s.go(3);
+        check('...and the same begun partway', J(by(s, 'cut').map((n) => n.midi)) === '[62,63]' && near1(by(s, 'cut')[0].at, 0.1), J(by(s, 'cut'))); s.band.destroy();
+      }
+      {
+        const r = rig(), many = Array.from({ length: 32 }, (_, i) => r.band.loop({ phrase: FOURS, sound: `row${i % 16}`, at: i < 16 ? 0 : 4, until: i < 16 ? 4 : 8 })); r.band.tempo(60); r.band.play(); r.go(9);
+        check('*** sixteen rows, each clip ending as the next begins: not a note is missing ***', many.every(Boolean) && r.said.length === 128 && r.band.state().loops === 0, String(r.said.length)); r.band.destroy();
+        const f = rig({ tempos: SONG_TEMPO }); check('*** a song may be faster than the panels go, and they are as they were ***', f.band.tempo(200) === 200 && f.band.tempo(999) === 240 && TEMPO.max === 160);
+        f.band.tempo(240); f.band.loop({ phrase: FOURS, sound: 'a', at: 0 }); f.band.play(); f.go(10); const F = by(f, 'a'); check('...with every note in its place', F.length > 39 && F.every((n, i) => near1(n.at, 0.1 + i * 0.25)) && f.band.state().late === 0, String(F.length)); f.band.destroy();
+      }
+      {
+        // Faster in small steps from beat 4 to beat 12, then all at once slower: as songs.js writes one, a step to each sixteenth note.
+        const speeds = [{ beat: 0, bpm: 60 }, ...Array.from({ length: 32 }, (_, i) => ({ beat: 4 + i / 4, bpm: 60 + (i + 1) * 4 })), { beat: 16, bpm: 50 }], ms = msOf(speeds), sec = (beat, from = 0) => 0.1 + (ms(beat) - ms(from)) / 1000;
+        const song = (r) => { r.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 20 }); r.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 24 }); };
+        const r = rig({ tempos: SONG_TEMPO }); const ok = r.band.speeds(speeds); song(r); r.band.play(); r.go(16);
+        const A = by(r, 'a'), H = by(r, 'h');
+        check('*** speeds told ahead: every note is when the MIDI file has it ***', ok && A.length === 20 && A.every((n, i) => near1(n.at, sec(i)) && n.midi === 60 + (i % 4)), J(A.map((n, i) => [n.at, sec(i)])));
+        check('*** ...and ends when the file has it, through every change ***', H.length === 3 && H.every((n, i) => near1(n.long, sec(i * 8 + 8) - sec(i * 8)) && n.stops === 0) && A.every((n, i) => near1(n.long, sec(i + 0.9) - sec(i))), J(H.map((n, i) => [n.long, sec(i * 8 + 8) - sec(i * 8)])));
+        check('...the place and the speed it says are right', near(ms(r.band.beat()) / 1000, r.ac.currentTime - 0.1, 0.002) && r.band.state().tempo === 50 && r.band.state().late === 0, J([r.band.beat(), r.band.state().tempo]));
+        r.band.play({ from: 10 }); const t = r.ac.currentTime; song(r); r.go(4);
+        const B = r.said.filter((n) => n.name === 'a' && n.at > t); check('*** a jump: the speeds go on from there ***', B.length > 4 && B.every((n) => { const beat = [...Array(20).keys()].find((k) => near1(n.at, t + sec(k, 10))); return beat !== undefined && n.midi === 60 + (beat % 4); }), J(B.map((n) => n.at - t)));
+        const b0 = r.band.beat(); r.band.tempo(120); r.go(1); const b1 = r.band.beat(); r.go(2); check('*** a hand on the speed ends the list ***', r.band.state().tempo === 120 && near(r.band.beat() - b1, 4, 0.01) && b1 > b0, J([b0, b1, r.band.beat()])); r.band.destroy();
+
+        const s = rig(); s.band.tempo(60); s.band.loop({ phrase: HELD, sound: 'h', at: 0, until: 8 }); s.band.loop({ phrase: FOURS, sound: 'a', at: 0, until: 8 }); s.band.play(); s.go(2.1);
+        s.band.speeds([{ beat: 0, bpm: 60 }, { beat: 4, bpm: 120 }]); s.go(6); const S = by(s, 'a');
+        check('*** told while it plays: from its beat, and a held note is cut to the new end ***', S.length === 8 && near1(S[4].at, 4.1) && near1(S[5].at, 4.6) && near1(S[7].at, 5.6) && near1(by(s, 'h')[0].cuts[0], 6.1), J([S.map((n) => n.at), by(s, 'h')[0]]));
+        check('nonsense is no list, and changes nothing', !s.band.speeds([]) && !s.band.speeds('x') && !s.band.speeds([null, { beat: 'a', bpm: 3 }]) && s.band.state().tempo === 120 && s.band.speeds([{ beat: 0, bpm: 999 }]) && (s.go(0.2), s.band.state().tempo === 160) && s.band.speeds(null) && s.band.state().tempo === 160, String(s.band.state().tempo)); s.band.destroy();
+      }
+      {
+        // A speaker 0.3 s behind, as over Bluetooth, on a browser that says which moment is being heard.
+        let clock = 5000; const ac = createFakeAudioContext(); ac.getOutputTimestamp = () => ({ contextTime: Math.max(0, ac.currentTime - 0.3), performanceTime: clock });
+        let look = null; const band = createBand({ fx: null, makeContext: () => ac, every: (fn) => { look = fn; return () => {}; }, hidden: () => false, instrumentFor: ears().instrumentFor, now: () => clock });
+        band.tempo(60); band.play({ from: 8 }); const seen = []; for (let i = 0; i < 80; i += 1) { ac.currentTime += 0.05; clock += 50; if (i === 40) band.tempo(120); look?.(); seen.push(band.heardBeat()); }
+        check('*** the beat being heard is behind the one being made, by what the speaker is ***', near(seen[30], 8 + 31 * 0.05 - 0.4, 0.01) && near(band.beat() - seen.at(-1), 0.6, 0.02), J([seen[30], band.beat(), seen.at(-1)]));
+        check('...holds still until there is sound, and never steps back', seen[0] === 8 && seen.every((x, i) => i === 0 || x >= seen[i - 1])); band.destroy();
+      }
+    }
+
+    section('*** the panel: a signal moves the music ***');
+    {
+      const stage = document.getElementById('stage');
+      const mounted = [];
+      async function panel({ row = {}, hour = 12 } = {}) {
+        const bus = createBus(), ac = createFakeAudioContext(), timers = []; let look = null;
+        const box = document.createElement('div'); box.style.height = '100%'; stage.replaceChildren(box);
+        const asked = []; bus.subscribe('weather/ask', () => asked.push('w')); bus.subscribe(TODO_DUE_ASK, () => asked.push('t'));
+        const states = []; bus.subscribe(TOPICS.state, (s) => states.push(s));
+        const state = memoryState(row);
+        const e = ears();
+        const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus, state, audio: createAudioBus(), instanceId: 'b1', makeAudioContext: () => ac, every: (fn) => { look = fn; return () => { look = null; }; },
+          now: () => new Date(2026, 5, 1, hour, 0, 0).getTime(), setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; }, instrumentFor: e.instrumentFor });
+        await mod.init();
+        const inst = mod.impl;
+        const p = { bus, state, box, asked, states, timers, inst, ...e, probe: () => inst.__probe(), go: (s) => { for (let i = 0; i < s * 20; i += 1) { ac.currentTime += 0.05; look?.(); } }, press: (a) => box.querySelector(`[data-bn="${a}"]`).click() };
+        mounted.push(mod);
+        return p;
+      }
+      const level = (p, x) => p.probe().parts[x].level;
+
+      const day = await panel(), night = await panel({ hour: 23 });
+      check('*** off until somebody starts it ***', !day.probe().playing && day.said.length === 0);
+      check('*** noon: the piano part is in and the bells are out ***', level(day, 'keys') > 0.4 && level(day, 'bells') === 0, J(day.probe().parts));
+      check('*** eleven at night: the bells, and slower ***', level(night, 'bells') > 0.4 && level(night, 'keys') === 0 && night.probe().tempo < day.probe().tempo, J([night.probe().tempo, day.probe().tempo]));
+      const p = await panel();
+      p.press('toggle');
+      check('Play starts it, and it says so to the rest of the screen', p.probe().playing && p.states.at(-1).playing === true && p.box.querySelector('[data-bn="toggle"]').textContent === 'Stop');
+      check('it asks those who know', p.asked.includes('w') && p.asked.includes('t'));
+      p.bus.publish('weather/now', { code: 0 }); const clear = p.probe().open; p.bus.publish('weather/now', { code: 63 });
+      check('*** rain: softer ***', clear > 0.95 && p.probe().open < 0.2, J([clear, p.probe().open]));
+      check('nothing due: the last part is out', level(p, 'call') === 0);
+      p.bus.publish(TODO_DUE_TOPIC, { value: 3, overdue: 1, today: 2 });
+      check('*** something is due: one more part joins, and nothing on the panel says what ***', level(p, 'call') > 0.3 && /something due/.test(p.box.textContent));
+      check('...all at once: rain, noon, and something due', p.probe().open < 0.5 && level(p, 'keys') > 0.4);
+      p.bus.publish(TODO_DUE_TOPIC, { value: 0 });
+      check('*** done: it leaves ***', level(p, 'call') === 0);
+      check('nothing a rule did was saved over what the person set', Object.keys(p.state.get()).length === 0, J(p.state.get()));
+
+      p.press('part:keys');
+      check('*** a press takes a part out, whatever the hour says ***', level(p, 'keys') === 0 && /set by you/.test(p.box.querySelector('[data-bn="part:keys"]').textContent));
+      p.press('part:beat'); check('...and brings one in', level(p, 'beat') > 0 && p.box.querySelector('[data-bn="part:beat"]').getAttribute('aria-pressed') === 'true');
+      p.go(1); const k = p.said.length; p.press('cue'); p.go(6);
+      check('*** one press plays the phrase once ***', p.said.length > k && /Once: A question/.test(p.probe().say), p.probe().say);
+      p.bus.publish(TOPICS.cue, { phrase: 'visitor', sound: 'somebody', at: 'now' }); p.go(6);
+      check('*** any message may play any phrase on any instrument ***', p.said.filter((n) => n.name === 'somebody').length === phraseBy('visitor').notes.length);
+      p.bus.publish(TOPICS.part, { part: 'bass', level: 0.9, phrase: 'steps', sound: 'tuba' });
+      check('...and change a part', level(p, 'bass') === 0.9 && p.probe().parts.bass.phrase === 'steps' && p.probe().parts.bass.sound === 'tuba');
+      p.bus.publish(TOPICS.part, null); p.bus.publish(TOPICS.part, { part: 'nobody', level: 1 }); p.bus.publish(TOPICS.cue, { phrase: 7 });
+      check('nonsense changes nothing', p.probe().playing);
+
+      p.state.set({ followDay: false, followWeather: false });
+      check('*** each can be turned off, and what the person set is back ***', !p.probe().rules.some((x) => /day|weather/.test(x)) && p.probe().open === 0.9 && p.probe().tempo === TEMPO.usual, J(p.probe()));
+      p.state.set({ callPhrase: 'knock', callSound: 'saw', home: 7 });
+      check('its phrase, its instrument, and the key are the person\'s', p.probe().parts.call.phrase === 'knock' && p.probe().parts.call.sound === 'saw' && p.probe().key === 7);
+      p.bus.publish(TOPICS.volume, { value: 0.2 }); check('a volume from the bar is kept', p.state.get().volume === 20 && p.states.at(-1).volume === 0.2);
+      p.press('toggle');
+      check('*** Stop: quiet, and what was changed by hand is forgotten ***', !p.probe().playing && p.probe().byHand.length === 0 && p.states.at(-1).playing === false);
+
+      p.bus.publish(TOPICS.play); const t = p.timers.filter((x) => x.fn && x.ms === STOP_AFTER_MIN * 60000);
+      check('*** it ends by itself ***', t.length === 1); t[0].fn();
+      check('...and says so', !p.probe().playing && /by itself/.test(p.probe().say));
+      p.state.set({ stopAfter: 0 }); p.bus.publish(TOPICS.toggle);
+      check('"Never" is never', p.probe().playing && !p.timers.some((x) => x.fn && x.ms > 600000));
+
+      const lit = () => p.box.querySelector('.is-scan')?.dataset.bn;
+      const been = []; for (let i = 0; i < 20 && lit() !== 'toggle'; i += 1) { p.bus.publish(`${TYPE}/next`); been.push(lit()); }
+      if (lit() === 'toggle') p.bus.publish(`${TYPE}/select`);
+      check('*** one switch reaches Stop ***', !p.probe().playing, J(been));
+
+      // The site's own rules: a score turns up the beat, with nothing in the band about scores.
+      const auto = createAutomation({ bus: p.bus }), base = memoryState({ followDay: false });
+      const driven = auto.wrapState('panel', base, { manifest: getManifest(TYPE) });
+      auto.load([{ id: 'score', source: { kind: 'bus', topic: 'any/score', range: [0, 10] }, target: { instance: 'panel', key: 'beatLevel' }, map: {} }]);
+      const box = document.createElement('div'); stage.append(box); const fac = createFakeAudioContext();
+      const m2 = mountModule(TYPE, { mount: box, personId: null, events: null, bus: p.bus, state: driven, audio: createAudioBus(), instanceId: 'b2', makeAudioContext: () => fac, every: () => () => {} }), i2 = m2.impl; await m2.init();
+      p.bus.publish('any/score', { value: 5 });
+      check('*** a rule made in the Automation window moves a part, from a signal the band has never heard of ***', i2.__probe().parts.beat.level === 0.5, J(i2.__probe().parts.beat));
+      mounted.push(m2);
+      for (const m of mounted) m.destroy();
+      auto.destroy();
+      check('gone: nothing left behind', stage.textContent.trim() === '');
+      check('the list of messages for rules names the to-do list\'s own topic', AUTOMATION_TOPICS.some((x) => x.topic === TODO_DUE_TOPIC));
+      check('every starting rule moves a setting there is, and has a switch', STARTER_RULES.every((r) => SETTINGS.some((s) => s.key === r.target && s.kind === 'number') && SETTINGS.some((s) => s.key === r.follow && s.kind === 'toggle')));
+      check('settings: rubbish is the usual', J(configFrom({ volume: 'x', followDay: 3, home: 99, tempo: 1e9 })) === J({ ...configFrom({}), tempo: TEMPO.max }) && rulesFor(configFrom({})).length === STARTER_RULES.length);
+    }
+
+    section('*** the sound itself, mixed by the browser ***');
+    {
+      // The whole band, everything in, for four bars, looked at as it would be.
+      const secs = 14, rate = 32000, ac = new OfflineAudioContext(1, secs * rate, rate);
+      const looks = []; let look = null;
+      const band = createBand({ fx: null, volume: 1, makeContext: () => ac, hidden: () => false, every: (fn) => { look = fn; return () => { look = null; }; } });
+      for (const x of PLACES) band.part(x, { level: 1 });
+      const ok = band.play();
+      for (let s = 0.128; s < secs; s += 0.128) looks.push(ac.suspend(s).then(() => { look?.(); return ac.resume(); }));
+      const y = (await ac.startRendering()).getChannelData(0);
+      let top = 0, bad = false, sum = 0; for (const v of y) { top = Math.max(top, Math.abs(v)); sum += v * v; if (!Number.isFinite(v)) bad = true; }
+      const db = 10 * Math.log10(sum / y.length);
+      check('*** everything in at once: it sounds, and it never clips ***', ok && !bad && top <= 1 && db > -40, `${db.toFixed(1)} dB, top ${top.toFixed(2)}`);
+      report(`background band, all six parts: ${db.toFixed(1)} dB, top ${top.toFixed(2)}`);
+      band.destroy();
+    }
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

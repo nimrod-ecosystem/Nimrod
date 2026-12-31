@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>model_moves — one body's movement on another</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>model_moves — one body’s movement on another (row 2.895)</h1>
+<div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { readBvh, moverOf, canMove, frontOf } from '../model_moves.js';
+import { readModels, poseAt, jointName } from '../model_import.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `   ${detail}`}`; out.append(d); }
+const J = (v) => JSON.stringify(v), near = (a, b, by = 1e-3) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= by), throws = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
+const at = (m, k) => [m[k][12], m[k][13], m[k][14]], RAD = Math.PI / 180;
+/** Which way each limb points in a pose. */
+const SEGS = ['UpperArm LowerArm', 'LowerArm Hand', 'UpperLeg LowerLeg', 'LowerLeg Foot'].flatMap((s) => ['left', 'right'].map((d) => s.split(' ').map((k) => d + k)));
+const limbs = (model, pose) => SEGS.map(([a, b]) => { const u = at(pose, model.people[a]), v = at(pose, model.people[b]), d = v.map((x, i) => x - u[i]), l = Math.hypot(...d); return d.map((x) => x / l); });
+const same = (a, b, by) => a.every((v, i) => near(v, b[i], by));
+
+// A recorded person, in centimeters, arms straight out: it walks to its own right (-x) while an arm and a leg move.
+const J1 = (name, off, kids = '', ch = 'CHANNELS 3 Zrotation Xrotation Yrotation') => `JOINT ${name}\n{\nOFFSET ${off}\n${ch}\n${kids || 'End Site\n{\nOFFSET 0 -5 5\n}\n'}}\n`;
+const arm = (s, d) => J1(`${s}Shoulder`, `${d * 3} 20 0`, J1(`${s}Arm`, `${d * 12} 0 0`, J1(`${s}ForeArm`, `${d * 28} 0 0`, J1(`${s}Hand`, `${d * 25} 0 0`))));
+const leg = (s, d) => J1(`${s}UpLeg`, `${d * 10} 0 0`, J1(`${s}Leg`, '0 -45 0', J1(`${s}Foot`, '0 -45 0')));
+const tree = `HIERARCHY\nROOT Hips\n{\nOFFSET 0 0 0\nCHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation\n${J1('Spine', '0 25 0', arm('Left', 1) + arm('Right', -1) + J1('Head', '0 40 0'))}${leg('Left', 1)}${leg('Right', -1)}}\n`;
+const NAMES = ['Hips', 'Spine', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'Head', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
+const frame = (pos, turns) => [...pos, ...NAMES.flatMap((n) => turns[n] || [0, 0, 0])].join(' ');
+const bvh = (frames, dt = 0.5) => `${tree}MOTION\nFrames: ${frames.length}\nFrame Time: ${dt}\n${frames.join('\n')}\n`;
+const walk = [frame([200, 95, 0], {}), frame([150, 89, 0], { LeftArm: [-80, 0, 0], LeftForeArm: [0, 30, 40], LeftUpLeg: [0, -50, 0], LeftLeg: [0, 70, 0], Hips: [5, 0, 10] }), frame([100, 95, 0], {})];
+
+/** Another body: 0.5 times as big, its arms `down` degrees from straight out, its bones lying their own way round, under a node that turns and sizes all of it. */
+function body({ down = 0, back = false, odd = true } = {}) {
+  const nodes = [], order = [], people = {}, q = (axis, deg) => { const h = (deg * RAD) / 2, o = [0, 0, 0, Math.cos(h)]; o[axis] = Math.sin(h); return o; };
+  const mulQ = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  const inv = (a) => [-a[0], -a[1], -a[2], a[3]], spin = (a, v) => mulQ(mulQ(a, [...v, 0]), inv(a)).slice(0, 3), world = [], spots = [];
+  const put = (name, key, up, xyz, turn) => {     // each is said by where it is and how it is turned in the world, and worked back to what a file has
+    const i = nodes.length, u = up === null ? [0, 0, 0, 1] : world[up], from = up === null ? [0, 0, 0] : spots[up], k = i === 0 ? 1 : 100;
+    nodes.push({ name, up, at: spin(inv(u), xyz.map((v, a) => (v - from[a]) * k)), turn: mulQ(inv(u), turn), size: i === 0 ? [0.01, 0.01, 0.01] : [1, 1, 1] }); order.push(i); world[i] = turn; spots[i] = xyz; if (key) people[key] = i; return i;
+  };
+  const f = back ? -1 : 1, o = (a, d) => (odd ? mulQ(q(a, d), q(1, 33)) : q(0, 0)), c = Math.cos(down * RAD), s = Math.sin(down * RAD);
+  const top = put('Armature', '', null, [0, 0, 0], q(0, -90)), hips = put('hips', 'hips', top, [0, 0.45, 0], o(0, 20)), spine = put('spine', 'spine', hips, [0, 0.6, 0], o(2, 50)); put('head', 'head', spine, [0, 0.8, 0], o(0, 5));
+  for (const [side, d] of [['left', f], ['right', -f]]) {
+    let u = spine; ['UpperArm', 'LowerArm', 'Hand'].forEach((k, n) => { u = put(side + k, side + k, u, [d * (0.08 + n * 0.14 * c), 0.7 - n * 0.14 * s, 0], o(n % 3, 70 * d)); });
+    u = hips; ['UpperLeg', 'LowerLeg', 'Foot'].forEach((k, n) => { u = put(side + k, side + k, u, [d * 0.05, 0.45 - n * 0.225, 0], o((n + 1) % 3, 40)); });
+  }
+  return { name: 'Body', scale: 1, nodes, order, meshes: [], skins: [], clips: [], materials: [], people };
+}
+try {
+  const rec = readBvh(bvh(walk), 'Walk', jointName);
+  check('*** a .bvh: its joints by the open standard’s names, and how long it is ***', canMove(rec) && rec.people.leftUpperArm !== undefined && rec.people.rightFoot !== undefined && rec.clips[0].long === 1 && rec.nodes.length === 22, J(rec.people));
+  check('it stands on its feet', Math.min(...rec.order.map((k) => at(poseAt(rec), k)[1])) > -1e-9);
+  const p1 = poseAt(rec, 0, 0.5); check('*** half way: where the file says its hips are, and its arm down ***', near(at(p1, rec.people.hips), [150, 89, 0]) && limbs(rec, p1)[0][1] < -0.9, J(limbs(rec, p1)[0]));
+  const zxy = readBvh(bvh([frame([0, 90, 0], { LeftArm: [90, 0, 90] })]), 'x', jointName), z1 = limbs(zxy, poseAt(zxy, 0, 0))[0]; check('turns are done in the order the file lists them', near(z1, [0, 0, -1]), J(z1));
+
+  for (const [words, o] of [['standing the same way', { odd: false }], ['its bones lying another way round', {}], ['its arms half down', { down: 45 }], ['its back to us, as older VRM files have it', { back: true, down: 30 }]]) {
+    const b = body(o), go = moverOf(b, 0, rec), flip = (l) => (o.back ? l.map(([x, y, z]) => [-x, y, -z]) : l), off = [0, 0.2, 0.5, 0.8].filter((t) => !same(limbs(b, go.at(t)), flip(limbs(rec, poseAt(rec, 0, t))), 1e-3));
+    check(`*** the same movement on another body: ${words} ***`, !off.length, J([off, limbs(b, go.at(off[0] ?? 0)), limbs(rec, poseAt(rec, 0, off[0] ?? 0))]));
+  }
+  const b = body(), go = moverOf(b, 0, rec), h = (t) => at(go.at(t), b.people.hips);
+  check('half as big: its hips dip half as far', near(h(0), [0, 0.45, 0]) && Math.abs(h(0.5)[1] - (0.45 - 0.03)) < 1e-3, J([h(0), h(0.5)]));
+  check('*** it stays where it is put, and says how fast it would have gone ***', near([h(0.5)[0], h(0.999)[0]], [0, 0], 2e-3) && Math.abs(go.pace - 0.5) < 1e-3, J([h(0.5), h(0.999), go.pace]));
+  check('round and round', near(at(go.at(1.25), b.people.leftHand), at(go.at(0.25), b.people.leftHand)));
+  const lens = (pose) => SEGS.map(([x, y]) => { const u = at(pose, b.people[x]), v = at(pose, b.people[y]); return Math.hypot(...v.map((q, i) => q - u[i])); }); check('no bone is longer or shorter for it', near(lens(go.at(0.5)), lens(poseAt(b)), 1e-5));
+  const turnedAway = readBvh(bvh([frame([0, 95, 0], { Hips: [0, 0, -90] }), frame([-100, 95, 0], { Hips: [0, 0, -90] })]), 'x', jointName), t0 = moverOf(b, 0, turnedAway).at(0), across = at(t0, b.people.leftUpperLeg)[0] - at(t0, b.people.rightUpperLeg)[0];
+  check('one recorded walking across the room is turned to the front', Math.abs(across - 0.1) < 1e-3, J(across));
+  check('which way a body faces', frontOf(body()) === 0 && Math.abs(frontOf(body({ back: true }))) === 180 && frontOf({ people: {} }) === 0);
+  check('a chair can’t be walked, and a movement that is not there is none', moverOf({ ...body(), people: {} }, 0, rec) === null && moverOf(b, 3, rec) === null && moverOf(b, 0) === null);
+
+  const old = tree.replaceAll('UpLeg', 'Hip').replaceAll('Leg', 'Knee').replaceAll('Foot', 'Ankle').replaceAll('Shoulder', 'Collar').replace(/(Left|Right)Arm/g, '$1Shoulder').replaceAll('ForeArm', 'Elbow').replaceAll('Hand', 'Wrist');
+  const o1 = readBvh(`${old}MOTION\nFrames: 1\nFrame Time: 0.03\n${walk[1]}`, 'x', jointName); check('the oldest files’ names, where a shoulder is the upper arm', same(limbs(o1, poseAt(o1, 0, 0)), limbs(rec, p1)) && o1.people.leftShoulder !== undefined, J(o1.people));
+
+  const file = (t, n) => new File([t], n), r = await readModels([file(bvh(walk), 'slow_walk.bvh')]); check('*** chosen as a file: a movement, and nothing to draw ***', r.models[0]?.only === true && r.models[0].clips[0].name === 'slow walk' && !r.notes.length, J(r.notes));
+  check('cut short: what is there of it', readBvh(bvh(walk).split('\n').slice(0, -2).join('\n'), 'x', jointName).clips[0].long === 0.5);
+  check('one that is not one: a sentence', ['', 'MOTION', 'HIERARCHY\nMOTION\nFrames: 1\nFrame Time: 1\n0', tree, `${tree}MOTION\nFrames: 1\nFrame Time: 0\n1`, `${tree}MOTION\nFrames: 1\nFrame Time: 1\n${walk[0].replace('200', 'x')}`].every((t) => /can be read/.test(throws(() => readBvh(t, 'x', jointName)))));
+  check('names nobody knows: it says so', /names this does not know/.test((await readModels([file(bvh(walk).replaceAll('Hips', 'Bone1'), 'a.bvh')])).notes.join()));
+} catch (err) { check('nothing went wrong', false, err.stack); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS - ${done} checks`;
+</script>
+</body>
+</html>

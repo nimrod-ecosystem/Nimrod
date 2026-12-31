@@ -29,7 +29,9 @@
 // `wallFor` here). So it moves like anything else, and its wall follows; "Which wall" puts it in the middle of the one
 // chosen. It is not TURNED on a side wall: it is drawn through the wall's slant, and a turn on top of that is a shape no
 // wall has.
-import { FURNITURE, FURNITURE_GROUPS, MOUNT_KINDS, ROOM_SHELLS } from './room_parts.js';
+import { FURNITURE, FURNITURE_GROUPS, MOUNT_KINDS, ROOM_SHELLS, furniturePicture } from './room_parts.js';
+export { furniturePicture as pieceThumb };
+import { DEFAULT_PALETTE } from './color_picker.js';
 import { recipeItemIds } from './room_doors.js';
 import { defaultsEntry } from './nimrod_defaults.js';
 import { heldBy, holdsField } from './room_things.js';
@@ -91,6 +93,10 @@ export function pieceOf(recipe, id) {
   return i >= 0 ? r.items[i] : null;
 }
 
+const stylesOf = (it) => (it.kind === 'furniture' && Object.hasOwn(FURNITURE, it.part) ? FURNITURE[it.part].styles : null);
+
+const ownColor = (it) => (it.kind === 'furniture' && Object.hasOwn(FURNITURE, it.part) ? FURNITURE[it.part].color || '' : '');
+
 /** A piece's rows, as settings_fields.js fields (edit mode draws them; the switch menu walks them). `shell`: the room's
  * (shellOf), for a wall thing's "Which wall". */
 export function pieceFields(it, shell = ROOM_SHELLS.room) {
@@ -121,6 +127,10 @@ export function pieceFields(it, shell = ROOM_SHELLS.room) {
   out.push({ key: 'facing', label: 'Facing', kind: 'choice', level: 'essential', default: 'drawn',
     options: [{ value: 'drawn', label: 'As drawn' }, { value: 'turned', label: 'Turned round' }] });
   // (row 2.808) A module in the piece (room_things.js). Any drawn piece may hold one; a cat and a brick model do not.
+  if (stylesOf(it)) out.push({ key: 'style', label: 'Which kind', kind: 'choice', level: 'essential', default: '', options: stylesOf(it) });
+  // Its color, as the room has always drawn one a recipe gives (`color` on the item). First on the list: the color it comes in, which takes `color` off again.
+  if (ownColor(it)) out.push({ key: 'color', label: 'Color', kind: 'color', level: 'standard', default: ownColor(it),
+    options: [{ name: 'The color it comes in', hex: ownColor(it) }, ...DEFAULT_PALETTE] });
   if (it.kind === 'furniture') out.push(holdsField(FURNITURE[it.part]?.holds || ''));
   return out;
 }
@@ -128,6 +138,8 @@ export function pieceFields(it, shell = ROOM_SHELLS.room) {
 export function pieceValues(it) {
   if (!isEditablePiece(it)) return {};
   return { x: Number(it.x) || 0, y: Number(it.y) || 0, size: Number(it.scale) || 1, rotate: Number(it.rot ?? it.rotate) || 0, facing: it.flip ? 'turned' : 'drawn',
+    ...(stylesOf(it) ? { style: it.style || '' } : {}),
+    ...(ownColor(it) ? { color: it.color || ownColor(it) } : {}),
     ...(it.kind === 'furniture' ? { holds: heldBy(it, FURNITURE[it.part]) || '' } : {}),
     ...(standsOnFloor(it) ? {} : { wall: it.wall === 'left' || it.wall === 'right' ? it.wall : 'back' }) };
 }
@@ -170,6 +182,8 @@ export function withPieceEdit(recipe, id, patch = {}) {
     const made = FURNITURE[it.part]?.holds || '', next = heldBy({ holds: patch.holds }) || '';
     if (next === made) delete it.holds; else it.holds = next;
   }
+  if ('style' in patch && stylesOf(it)?.some((s) => s.value === patch.style)) { if (patch.style) it.style = patch.style; else delete it.style; }
+  if ('color' in patch && ownColor(it) && /^#[0-9a-f]{6}$/i.test(String(patch.color))) { if (patch.color.toLowerCase() === ownColor(it).toLowerCase()) delete it.color; else it.color = patch.color; }
   if ('facing' in patch) { if (patch.facing === 'turned') it.flip = true; else delete it.flip; }
   // Kept as `rot` (Design's village format: x, y = the foot, scale, rot, flip; README 2026-10-25), in -180..180.
   if (isTurnable(it) && 'rotate' in patch && Number.isFinite(Number(patch.rotate))) {
@@ -199,7 +213,7 @@ export function addOptions({ lockOf = null } = {}) {
     for (const id of ids) {
       if (seen.has(id) || !FURNITURE[id]) continue;
       seen.add(id);
-      out.push({ value: id, label: `${FURNITURE[id].label || id} (${lockOf?.(id) ? 'locked, earned by playing' : group})` });
+      out.push({ value: id, label: `${FURNITURE[id].label || id} (${lockOf?.(id) ? 'locked, earned by playing' : group})`, group });
     }
   }
   return out;

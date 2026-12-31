@@ -3,7 +3,9 @@
 // what was said, a fake clock the test flushes by hand, an in-memory state and points log, and a
 // real bus, so what is checked is what the module really publishes.
 
+import { fakeSongs } from './game_music_checks.js';
 import { createBus } from '../bus.js';
+import { createPlays, memoryPlayStore } from '../plays.js';
 import { mountModule, getManifest } from '../module.js';
 import { createAudioBus, DUCK_TO } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
@@ -26,6 +28,29 @@ export function harness() {
       ? `${passed} passed, ${failed} failed` : `ALL PASS — ${passed} checks`;
   }
   return { check, section, finish, counts: () => ({ passed, failed }) };
+}
+
+/**
+ * Playing together: what the bar at the top stands on, in a panel this size: { things: how many are in the bar, over: [[a thing in it, the game's words under it]], out: [things
+ * that stick out of the panel] }. The words are measured line by line where they are drawn, not by their box, which is as wide as the panel.
+ */
+export function barOver(host, width, height) {
+  const was = host.style.cssText;
+  Object.assign(host.style, { width: `${width}px`, height: `${height}px` });
+  const root = host.querySelector('[data-quiz-root]'), box = root.getBoundingClientRect(), things = [...root.querySelectorAll('[data-qm-bar] > *')], over = [], out = [];
+  const lines = [], walk = document.createTreeWalker(root.querySelector('[data-body]'), NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.data.trim()) continue;
+    const r = document.createRange(); r.selectNodeContents(n);
+    for (const l of r.getClientRects()) if (l.width > 0 && l.height > 0) lines.push([l, n.data.trim()]);
+  }
+  for (const t of things) {
+    const b = t.getBoundingClientRect();
+    if (b.left < box.left - 1 || b.right > box.right + 1 || b.top < box.top - 1 || b.bottom > box.bottom + 1) out.push(t.textContent);
+    for (const [l, words] of lines) if (l.left < b.right - 1 && l.right > b.left + 1 && l.top < b.bottom - 1 && l.bottom > b.top + 1) over.push([t.textContent, words.slice(0, 60)]);
+  }
+  host.style.cssText = was;
+  return { things: things.length, lines: lines.length, over, out };
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -77,16 +102,20 @@ export function rig(type, { saved = {}, reducedMotion = false, rand = () => 0, s
     append: async () => {}, load: async () => {}, flush: async () => {}, get: () => ({ events: [] }),
     subscribe: () => () => {}, startPolling() {}, destroy() {},
   };
-  const inst = mountModule(type, {
+  const ctx = {
     mount: host, bus, rand, output: out, reducedMotion, instanceId: `${type}-1`, personId: null,
     chime: (lv) => chimes.push(lv), setTimer: timers.set, clearTimer: timers.clear,
     state, events, user: 'suite',
+    plays: createPlays({ store: memoryPlayStore() }),      // what was asked is remembered on the device (shown.js): here, by this mount only
     makeEvents: (name) => ({ name,
       append: async (k, d) => { (store[name] ||= []).push({ id: ++nextId, kind: k, data: d }); },
       load: async () => {}, flush: async () => {}, get: () => ({ events: store[name] || [] }),
       subscribe: () => () => {}, startPolling() {}, destroy() {} }),
     ...extra,
-  });
+  };
+  // `extra.personKnown`: a screen that can turn out to be somebody else's. Who it is for is read live, as on a real screen (kiosk.js).
+  if (extra.personKnown) Object.defineProperty(ctx, 'personId', { get: () => extra.personKnown.get().personId, enumerable: true, configurable: true });
+  const inst = mountModule(type, ctx);
   inst.init();
   const probe = () => inst.impl.__probe?.();
   return {
@@ -364,46 +393,47 @@ export async function personLadderChecks({ check, mount, name, game, saved = {} 
  * quiz_view.js plays them, once, so each game's suite proves its own wiring with these:
  *   the rows are the shared ones, OFF by default (argued in quiz_flow.js), with only the Music row showing then;
  *   off: nothing plays even while the game is played;
- *   on ('ambient', which needs no folder): registered on the speaker arbiter in the music group on the media tier,
+ *   on ('songs', which needs no folder): registered on the speaker arbiter in the music group on the media tier,
  *   silent before anybody plays (and under the demo), playing once played, ducked under a voice, quiet while paused
  *   and while hidden, back on going on, and unregistered with every context it made closed on destroy.
  */
 export function quizMusicChecks({ check, type, name = type, saved = {}, extra = {}, rigOpts = {} }) {
   const rows = Object.fromEntries((getManifest(type)?.settings || []).map((r) => [r.key, r]));
   check(`${name}: *** row 2.107: the shared music rows, OFF by default here ***`, rows.music?.default === 'off'
-    && (rows.music.options || []).map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off'
+    && (rows.music.options || []).map((o) => o.value).join() === 'same,songs,mine,folder,favourite,nature,off'
     && !!rows.musicSourceId && !!rows.musicAlbum && !!rows.musicFavourite && rows.musicVolume?.default === 0.3,
   JSON.stringify(rows.music?.default));
   check(`${name}: with the default, only the Music row shows (no "How loud", no "Music from")`,
     rows.musicVolume?.appliesWhen?.({}) === false && rows.musicSourceId?.appliesWhen?.({}) === false
-    && rows.musicVolume?.appliesWhen?.({ music: 'ambient' }) === true);
+    && rows.musicVolume?.appliesWhen?.({ music: 'songs' }) === true);
   const open = (more = {}) => {
     const audio = createAudioBus();
     const contexts = [];
-    const r = rig(type, { ...rigOpts, saved: { ...saved, ...more }, extra: { ...extra, audio,
+    const gameSongs = fakeSongs();
+    const r = rig(type, { ...rigOpts, saved: { ...saved, ...more }, extra: { ...extra, audio, gameSongs,
       makeAudioContext: () => { const c = createFakeAudioContext(); contexts.push(c); return c; } } });
     const src = `${type}-music:${type}-1`;
-    return { r, audio, contexts, src, on: () => !!audio.state()[src]?.active };
+    return { r, audio, contexts, gameSongs, src, on: () => !!audio.state()[src]?.active };
   };
   // Off, the default.
   {
     const t = open();
     t.r.publish(`${type}/next`);
     t.r.publish(`${type}/next`);
-    check(`${name}: *** off by default: played, and no music ***`, !t.on() && t.contexts.every((c) => c.made.oscillators.length === 0),
+    check(`${name}: *** off by default: played, and no music ***`, !t.on() && t.gameSongs.made.length === 0,
       JSON.stringify(t.audio.state()[t.src]));
     t.r.inst.destroy();
   }
   // On.
   {
-    const t = open({ music: 'ambient' });
+    const t = open({ music: 'songs' });
     const st = t.audio.state()[t.src];
     check(`${name}: turned on: on the speaker arbiter, music group, media tier (so speech ducks it)`,
       st?.group === 'music' && st?.tier === 'media', JSON.stringify(st));
     check(`${name}: *** nothing plays before anybody plays (the start screen and its demo are not playing) ***`, !t.on());
     t.r.publish(`${type}/next`);
     if (!t.on()) t.r.publish(`${type}/next`);   // a game with no Start: its first press is playing
-    check(`${name}: *** being played: the music plays ***`, t.on() && t.contexts.some((c) => c.made.oscillators.length > 0),
+    check(`${name}: *** being played: the music plays ***`, t.on() && t.gameSongs.sounding().length === 1,
       JSON.stringify(t.audio.state()[t.src]));
     t.audio.register('suite-voice', { tier: 'voice' });
     t.audio.setActive('suite-voice', true);
@@ -419,7 +449,7 @@ export function quizMusicChecks({ check, type, name = type, saved = {}, extra = 
     t.r.setCfg({ music: 'off' });
     t.r.publish(`${type}/next`);
     check(`${name}: turned off while played: silent`, !t.on());
-    t.r.setCfg({ music: 'ambient' });
+    t.r.setCfg({ music: 'songs' });
     check(`${name}: and on again while played: it plays`, t.on());
     t.r.inst.destroy();
     check(`${name}: *** destroyed: unregistered, every context it made closed ***`, !(t.src in t.audio.state())

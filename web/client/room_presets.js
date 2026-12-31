@@ -170,7 +170,8 @@ export const ROOM_PRESETS = {
      holds     the module a piece opens (room_things.js); `awake`: it runs from the start, so the piece can show it
      shows     another piece's id: this piece's screen shows what that one is showing
      backdrop  { kind: 'scene', scene }: a moving scene in place of the walls and floor, for outdoors
-     behind    'light' or 'dark': what is behind a panel here, so its words stay readable (kiosk.css) ---------- */
+     behind    'light' or 'dark': what is behind a panel here, so its words stay readable (kiosk.css)
+     startAt   which part an upright screen starts on, 0 to 1 across; its middle when left out ---------- */
 export const ROOM_PLACES = {
   livingPlace: {
     label: 'Living room where things work (beta)',
@@ -203,15 +204,44 @@ export const ROOM_PLACES = {
         { id: 'billboard', kind: 'furniture', part: 'billboard', x: 50, y: 18, shows: 'pop' },
         { id: 'sign', kind: 'furniture', part: 'weatherSign', x: 19, y: 34, awake: true },
         { id: 'screen', kind: 'furniture', part: 'wallScreen', x: 81, y: 28, awake: true, label: 'Photos' },
-        { id: 'mail', kind: 'furniture', part: 'mailbox', x: 18, y: 92, awake: true },
+        { id: 'mail', kind: 'furniture', part: 'mailbox', x: 18, y: 92, awake: true, theme: 'cyberpunk' },
         { id: 'pop', kind: 'furniture', part: 'popMachine', x: 80, y: 94, label: 'Calculator' },
         { id: 'cat', kind: 'cat', x: 36, y: 94, pose: 'sleeping', size: 90 },
       ],
     },
   },
+  // (row 2.841) Nothing stands in it but a SPOT (2026-12-27): the big screen at the back, where one of the dashboard's own panels
+  // goes. `spot` is its name in words; `keepsPanels`: choosing this place leaves the dashboard's panels in front of it, where they
+  // are (home_profile.js applyScene). x, y, w and h are the drawn screen (concert_stage.js STAGE_SCREEN: 31% by 32% of the picture,
+  // so 298 by 173 of the room's 960 by 540). The box is half as big again and drawn at two thirds, so a panel lays itself out in
+  // 446 by 259 rather than 298 by 173: more of a small panel fits. On a full HD screen that draws its words 1.33 times their size.
+  // The rest of the middle is left open for a panel, or for something real in front of the screen. An upright
+  // screen starts between the guitar and the drums (concert_stage.js BAND: 196 and 424 of 1600), so both are in view.
+  concertPlace: {
+    label: 'Concert stage (beta)', keepsPanels: true,
+    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, startAt: 0.19,
+      items: [{ id: 'screen', kind: 'module', spot: 'The big screen', x: 50, y: 29, w: 446, h: 259, scale: 2 / 3 }] },
+  },
+  // YOUR OWN PICTURES, OR A VIDEO, BEHIND THE PANELS (2026-12-27, row 2.864; Mike: "a slideshow with clock, weather, Did you know in
+  // front"). No room is drawn: one spot as big as the screen (`fill`), behind the grid, holding an ordinary Photos or YouTube panel
+  // (`wants`), so its albums, playlists, buttons, and settings are the ones that module already has. Any other panel can be put there.
+  ownPictures: { label: 'Your pictures behind the panels (beta)', keepsPanels: true, wants: 'photos', recipe: behindPanels() },
+  ownVideo: { label: 'A video behind the panels (beta)', keepsPanels: true, wants: 'youtube', recipe: behindPanels() },
 };
+function behindPanels() {
+  // Nobody knows how light a picture is, so clear panels turn see-through over it (`behind: 'any'`, kiosk.css) and their words can be read.
+  return { shell: 'room', light: 'day', behind: 'any', backdrop: { kind: 'clear' },
+    items: [{ id: 'behind', kind: 'module', spot: 'Behind the panels', fill: true, x: 50, y: 50, w: 960, h: 540 }] };
+}
 /** A room or a place by its name, or null. */
 export const roomPreset = (key) => (Object.hasOwn(ROOM_PRESETS, key) ? ROOM_PRESETS[key] : Object.hasOwn(ROOM_PLACES, key) ? ROOM_PLACES[key] : null);
+
+/** The spots in a recipe: the places in the picture made to hold one of the dashboard's own panels. [{ id, label }] */
+export const spotsOf = (recipe) => (Array.isArray(recipe?.items) ? recipe.items : [])
+  .filter((it) => it && it.kind === 'module' && it.id && typeof it.spot === 'string' && it.spot).map((it) => ({ id: it.id, label: it.spot }));
+
+/** Does this place have scrolling signs that can be told what to show (concert_stage.js, `data-sign-shows`)? */
+export const hasSigns = (recipe) => recipe?.backdrop?.kind === 'scene' && recipe.backdrop.scene === 'concert';
 
 export const DEFAULT_PRESET = 'theRoom';
 

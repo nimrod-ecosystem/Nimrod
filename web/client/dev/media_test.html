@@ -23,7 +23,7 @@ as a blank screen at a bedside.</p>
 <div id="host"></div>
 
 <script type="module">
-import { mountMedia } from '../media.js';
+import { mountMedia, CHANGE_SIGNED_IN, ADD_SIGNED_IN } from '../media.js';
 import { createPresetLibrary } from '../presets.js';
 
 const out = document.getElementById('results');
@@ -506,6 +506,36 @@ section('disconnecting');
   check('it disappears from the list', !/Old folder/.test(host.querySelector('[data-list]').textContent));
   check('and it reassures you the files are untouched',
         /files were not touched/.test(text(host.querySelector('[data-msg]'))));
+}
+
+// ------------------------------------ a screen in a room: adds a folder, and does not change or remove the account's
+section('a folder of the account’s, where the server says it may not be changed');
+{
+  const rows = [{ id: 'a1', label: 'Shared', base_url: 'http://192.168.1.9:8770', kind: 'agent' }, { id: 'f1', label: 'Here', kind: 'folder' }];
+  const client = { ...fakeClient(rows), canChange: () => false, setOnRemove: async () => ({}) };
+  const p = mount({ client, folders: fakeFolders(), resolve: okListing(1) });
+  await p.refresh(); await settle();
+  check('*** no Disconnect and no choice on it: the card says where that is done ***',
+        !host.querySelector('[data-remove="a1"]') && !host.querySelector('[data-on-remove="a1"]')
+        && text(host.querySelector('[data-signed-in-only="a1"]')) === CHANGE_SIGNED_IN);
+  check('a folder kept on this device still has both', !!host.querySelector('[data-remove="f1"]') && !!host.querySelector('[data-on-remove="f1"]')
+        && !host.querySelector('[data-signed-in-only="f1"]'));
+  check('and adding is still offered', !!host.querySelector('[data-pair]') && !!host.querySelector('[data-new]'));
+
+  const no = { ...fakeClient([]), add: async () => { throw Object.assign(new Error('403'), { status: 403 }); } };
+  const p2 = mount({ client: no, folders: fakeFolders(), resolve: okListing(0) });
+  await p2.refresh();
+  host.querySelector('[data-label]').value = 'Again';
+  host.querySelector('[data-url]').value = 'http://192.168.1.9:8770';
+  host.querySelector('[data-new]').dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle();
+  check('*** one person’s folder added again is refused in words, and not called a bad address ***',
+        text(host.querySelector('[data-msg]')) === ADD_SIGNED_IN, text(host.querySelector('[data-msg]')));
+
+  const p3 = mount({ client: { ...fakeClient(rows), canChange: () => true, setOnRemove: async () => ({}) }, folders: fakeFolders(), resolve: okListing(1) });
+  await p3.refresh(); await settle();
+  check('where it may be changed, the card is as before', !!host.querySelector('[data-remove="a1"]') && !!host.querySelector('[data-on-remove="a1"]')
+        && !host.querySelector('[data-signed-in-only]'));
 }
 
 // --------------------------------------------------------- Presets (register #255)

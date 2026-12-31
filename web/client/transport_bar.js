@@ -22,6 +22,7 @@ import { getManifest } from './module.js';
 import { mountCatHelp, selectionFrom } from './cat_help.js';
 import { panelVolumeFrom, toggleMutePatch } from './panel_sound.js';
 import { verbTopic, BAR_SCAN_TOPIC } from './actions.js';
+import { SHUFFLE_KEEPS } from './shell_verbs.js';
 
 export const HELP_ACT = 'help';
 
@@ -110,7 +111,28 @@ export function paintPlayPause(btn, s = {}) {
 // the Music panel today), as the page pair is, so every other panel's bar and switch walk are as they were. Dimmed, not
 // hidden, while that panel cannot act (nothing playing; a player that cannot jump), so they do not move under a switch.
 // `root` holds the buttons; `s` is kiosk.js `mediaState()`, or null.
+// (row 2.894) SOMETHING SOMEBODY BUILT has only the ones it answers, by its own words: `s.own` is { rewind: { label, near? } }.
+// Their words, not "Rewind", because that is what the thing is called there; the sign beside them stays, so it is still known.
+const OWN_MEDIA = { mediastop: ['stop', '⏹ ', ''], mediarewind: ['rewind', '⏪ ', ''], mediaforward: ['forward', '', ' ⏩'],
+  mediatrackprev: ['track-prev', '⏮ ', ''], mediatracknext: ['track-next', '', ' ⏭'] };
+export const OWN_MEDIA_VERBS = Object.freeze(Object.values(OWN_MEDIA).map(([verb]) => verb));
+function paintOwnMedia(root, s) {
+  for (const [act, [verb, before, after]] of Object.entries(OWN_MEDIA)) {
+    const b = root?.querySelector?.(`[data-act="${act}"]`), it = s?.own?.[verb];
+    if (!b) continue;
+    if (!it) {                                       // back to its usual words, for the next panel
+      if (b.dataset.words) { b.textContent = b.dataset.words; delete b.dataset.words; delete b.dataset.near; }
+      if (s?.own) b.hidden = true;
+      continue;
+    }
+    b.dataset.words ||= b.textContent;
+    if (it.near) b.dataset.near = '1'; else delete b.dataset.near;        // a phone has it gray (screen_bar.js)
+    b.hidden = false; b.disabled = false; b.textContent = `${before}${it.label}${after}`; b.title = `${it.label}, in ${s.name || 'the panel you picked'}`;
+  }
+  return !!s?.own;
+}
 export function paintMediaButtons(root, s) {
+  if (paintOwnMedia(root, s)) return;
   const set = (act, off, title, label) => {
     const b = root?.querySelector?.(`[data-act="${act}"]`);
     if (!b) return;
@@ -448,6 +470,8 @@ export function barModel(arr, runtime, { audio = null } = {}) {
   return {
     layout: arr.layout(), profile: arr.profile() || { modules: [] }, slotRecs: arr.slotRecs,
     placedRecs: arr.placedRecs || [],             // Stage R: modules placed freely are panels too
+    // `primary` is a place in the list; the panel itself, on a screen that shows one at a time, is `stageRec`.
+    stageRec: arr.stageRec?.() || null, clockRec: arr.clockRec?.() || null,     // (the corner clock: it rings)
     stageDefs: arr.stageDefs(), primary: arr.primary(), focusId: piece ? piece.id : arr.focusedRec()?.id,
     piece: piece ? { id: piece.id, label: piece.label } : null,
     runtime: runtime || null,
@@ -700,29 +724,124 @@ const CHECK_MS = 1000;
 //   play     Back, Pause, Next, the page pair, Panel ▸        -- what acts on the picked panel's content
 //   arrange  Switch module, Save, ⇄ Swap, ⤢ Bigger, ⤡ Smaller, ✎ Edit panel (and Mirror, off the bar) -- FOLDED behind
 //            "Arrange ▸" unless the screen says otherwise (ARRANGE_OPEN_FIELD); it opens in place, beside play
-//   screen   Hush, the cat, ⚙, ⛶, ▾ Hide (was "menu"; Hush moved here: it acts on the whole screen, not one panel)
+//   music    "Music ▸": a playlist, or a mood, in rows above the bar (music_section.js, 2026-12-29)
+//   sound    "Sound ▸" and the rows it opens above the bar (sound_section.js, 2026-12-27)
+//   screen   Mute (was Hush), the cat, ⚙, ⛶, ▾ Hide (was "menu"; it moved here: it acts on the whole screen, not one panel)
 // The earlier argument against splitting (the halves were not side by side) is gone: the bar was reordered so they are.
 // A thin gap marks where a group starts (`data-group-start`), not a box: the bar gets no longer.
 export const BAR_GROUP_NAMES = Object.freeze({
-  game: 'this game', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
-  arrange: 'arrange the panels', screen: 'sound, help, settings, full screen and hide',
+  game: 'this game', picked: 'the panel you picked', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
+  arrange: 'arrange the panels', music: 'music: a playlist, or a mood', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
 });
 export const BAR_ACT_GROUPS = Object.freeze({
   who: 'go', gohome: 'go', home: 'go',
   back: 'play', playpause: 'play', next: 'play', pageprev: 'play', pagenext: 'play', panel: 'play',
+  shuffle: 'play', shufflekeep0: 'play', shufflekeep1: 'play', shufflekeep2: 'play',
   mediarewind: 'play', mediastop: 'play', mediaforward: 'play', mediatrackprev: 'play', mediatracknext: 'play',
   arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', notifyspace: 'arrange', bigger: 'arrange', smaller: 'arrange',
   editpanel: 'arrange', mirror: 'arrange',
-  hush: 'screen', help: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
+  music: 'music', sound: 'sound', hush: 'screen', help: 'screen', comment: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
 });
+
+/** Shuffle and what it keeps the same (row 2.714; shell_verbs.js SHELL_SHUFFLE), on either bar: hidden while the picked panel has none. */
+export function paintShuffle(bar, s) {
+  const go = bar?.querySelector?.('[data-act="shuffle"]');
+  if (go) {
+    go.hidden = !s; go.disabled = !s?.others;
+    go.title = s?.others ? `one at random, from ${s.others}` : 'nothing else matches: turn off one of the things kept the same';
+  }
+  for (let n = 0; n < SHUFFLE_KEEPS; n++) {
+    const b = bar?.querySelector?.(`[data-act="shufflekeep${n}"]`), k = s?.keep?.[n];
+    if (!b) continue;
+    b.hidden = !k;
+    if (!k) continue;
+    b.textContent = `${k.on ? '✓ ' : ''}${k.label}`; b.title = `Shuffle keeps this the same: ${k.on ? 'on' : 'off'}`;
+    b.setAttribute('aria-pressed', String(k.on)); b.dataset.on = k.on ? '1' : '0';
+  }
+}
+
+const PICKED_CSS_ID = 'nimrod-picked-bar';
+/**
+ * THE PICKED PANEL'S OWN FEW BUTTONS, on either bar (2026-12-27; panel_buttons.js has the hand-over, and who can still reach them).
+ * `s`: { id, name, items: [{ key, label, title, off, on }], nav } | null, from the shell. They stand together, after a call's controls,
+ * under the panel's name: a press inside a panel picks it without moving what Back, Pause and Next act on (kiosk.js notePicked), so
+ * whose buttons these are is said, not guessed. `nav`: they have a Previous and a Next for the same panel as the bar's own Back and
+ * Next, so those two are put away while these are here.
+ * Repainted in place while the buttons are the same ones, so a press does not drop the keyboard or a switch's place.
+ */
+export function paintPickedBar(actionsEl, s, send) {
+  if (!actionsEl) return;
+  const doc = actionsEl.ownerDocument;
+  if (!doc.getElementById(PICKED_CSS_ID)) {
+    const st = doc.createElement('style');
+    st.id = PICKED_CSS_ID;
+    st.textContent = '[data-picked-bar]{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:0 8px;border-inline:1px solid rgba(255,255,255,.3)}'
+      + '[data-picked-bar][hidden]{display:none}[data-picked-name]{font-size:.82rem;font-weight:700;color:#f3f7f4}'
+      + '[data-picked-bar] button:disabled{opacity:.5;cursor:default}'
+      // On a phone a long name took the room of a button and a half. It is whole in the group's own label and its title.
+      + '[data-picked-narrow] [data-picked-name]{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      // ...and the group needs no edges there, being whole rows. With both, a panel's own keep to two rows in a wide font as well.
+      + '[data-picked-narrow] [data-picked-bar]{gap:6px;padding:0;border:0}[data-picked-narrow] [data-picked-bar] button{padding-inline:10px}'
+      + '[data-picked-nav]>[data-act="back"],[data-picked-nav]>[data-act="next"]{display:none!important}';
+    (doc.head || doc.documentElement).append(st);
+  }
+  let el = actionsEl.querySelector(':scope > [data-picked-bar]');
+  const items = s?.items || [];
+  if (!el) {
+    if (!items.length) return;
+    el = doc.createElement('span');
+    el.dataset.pickedBar = '';
+    el.setAttribute('role', 'group');
+    const call = actionsEl.querySelector(':scope > [data-call-controls]');
+    if (call) call.after(el); else actionsEl.prepend(el);
+  }
+  el.hidden = !items.length;
+  actionsEl.toggleAttribute('data-picked-nav', !!(items.length && s.nav));
+  // 480: where kiosk.css says a phone begins. The screen's own width, not the window's, for a screen can be shown small in a page.
+  if (items.length) actionsEl.toggleAttribute('data-picked-narrow', (actionsEl.closest('.kiosk') || doc.documentElement).clientWidth <= 480);
+  if (!items.length) { el.innerHTML = ''; delete el.dataset.for; return; }
+  const sig = JSON.stringify([s.id, items.map((it) => it.key)]);
+  if (el.dataset.for !== sig) {
+    // The keyboard stays on the button that is still there: a fold's own (panel_buttons.js data-bar-fold) changes all those after it.
+    const had = el.contains(doc.activeElement) ? doc.activeElement.dataset.picked : null;
+    el.dataset.for = sig;
+    el.innerHTML = '';
+    const name = doc.createElement('span');
+    name.dataset.pickedName = '';
+    el.append(name);
+    for (const it of items) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.dataset.picked = it.key;
+      b.addEventListener('click', () => { if (!b.disabled) { try { send(s.id, it.key); } catch (err) { console.error('transport bar: picked panel', err); } } });
+      el.append(b);
+      if (had === it.key) b.focus({ preventScroll: true });
+    }
+  }
+  el.querySelector('[data-picked-name]').title = s.name || '';
+  el.setAttribute('aria-label', s.name || BAR_GROUP_NAMES.picked);
+  el.querySelector('[data-picked-name]').textContent = s.name || '';
+  items.forEach((it) => {
+    const b = [...el.querySelectorAll('[data-picked]')].find((x) => x.dataset.picked === it.key);
+    if (b.textContent !== it.label) b.textContent = it.label;
+    b.title = it.title || it.label;
+    b.disabled = !!it.off;
+    if (it.on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!it.on));
+    if (it.expanded == null) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(!!it.expanded));
+    b.dataset.on = it.on ? '1' : '0';
+  });
+}
 
 /** Which group a bar button belongs to (both bars: the plain one and the placed module). */
 export function barGroupOf(el) {
   if (!el || typeof el.closest !== 'function') return 'play';
   if (el.closest('[data-call-controls]')) return 'call';
+  if (el.closest('[data-picked-bar]')) return 'picked';
   if (el.closest('.tb-game')) return 'game';
   if (el.closest('.tb-host')) return 'page';
   if (el.closest('[data-mods], .tb-mods')) return 'panels';
+  if (el.closest('[data-sound-mix]')) return 'sound';
+  if (el.closest('[data-music-mix]')) return 'music';
   return BAR_ACT_GROUPS[el.dataset?.act] || 'play';
 }
 
@@ -760,19 +879,45 @@ export function drawArrangeToggle(actionsEl, onPress, doc = actionsEl?.ownerDocu
   actionsEl.insertBefore(btn, first || null);
   return btn;
 }
+// *** COMMENT (row 2.856; Mike, 2026-12-27: "It should be anywhere, maybe somewhere on the transport bar"). *** talk_note.js's button, in the
+// same place on both bars: before the gear, so a game's bar has it behind "More". Only for the site's owner: a page that has the
+// comment window says so on <html> (COMMENT_FLAG), and without that no bar draws a thing. The window is the page's, outside any
+// screen, so the press is said on `window`, not on a screen's bus.
+export const COMMENT_ACT = 'comment';
+export const COMMENT_FLAG = 'commentButton';
+export const COMMENT_OPEN = 'nimrod-note-open';
+export const COMMENT_DRAWN = 'nimrod-note-drawn';
+export function drawCommentButton(actionsEl) {
+  const doc = actionsEl?.ownerDocument;
+  if (!doc) return null;
+  const on = doc.documentElement.dataset[COMMENT_FLAG] === 'on';
+  let b = actionsEl.querySelector(`:scope > [data-act="${COMMENT_ACT}"]`);
+  if (!b && on) {
+    b = doc.createElement('button');
+    b.type = 'button'; b.dataset.act = COMMENT_ACT; b.dataset.barGroup = 'screen';
+    b.textContent = '💬 Comment'; b.title = 'say or type a comment on what is showing (only you have this button)';
+    b.addEventListener('click', () => { doc.defaultView.dispatchEvent(new CustomEvent(COMMENT_OPEN)); });
+    actionsEl.insertBefore(b, actionsEl.querySelector(':scope > [data-act="settings"]'));
+    doc.defaultView.dispatchEvent(new CustomEvent(COMMENT_DRAWN));
+  }
+  if (b) b.hidden = !on;
+  return b;
+}
 /**
  * Mark each button with its group, mark where each group starts, and fold or open the arrange group. Idempotent: the
- * bars call it on every repaint. `waiting`: reasons the folded group carries a dot ("unsaved changes").
+ * bars call it on every repaint. `byHand`: opened by a press, not by the setting that keeps it open. `waiting`: reasons the folded group carries a dot ("unsaved changes").
  */
-export function paintBarGroups(actionsEl, { open = false, waiting = [] } = {}) {
+export function paintBarGroups(actionsEl, { open = false, byHand = false, waiting = [] } = {}) {
   if (!actionsEl) return;
   ensureBarGroupCss(actionsEl.ownerDocument);
+  drawCommentButton(actionsEl);
   actionsEl.dataset.arrange = open ? 'open' : 'folded';
+  actionsEl.toggleAttribute('data-arranging', byHand);   // somebody pressed it open: the panels show their edges (kiosk.css)
   let last = null;
   for (const b of actionsEl.querySelectorAll(':scope > [data-act]')) {
     const g = BAR_ACT_GROUPS[b.dataset.act] || 'play';
     b.dataset.barGroup = g;
-    const shows = !b.hidden && !(g === 'arrange' && !open && b.dataset.act !== ARRANGE_ACT);
+    const shows = !b.hidden && !(actionsEl.hasAttribute('data-picked-nav') && (b.dataset.act === 'back' || b.dataset.act === 'next')) && !(g === 'arrange' && !open && b.dataset.act !== ARRANGE_ACT);
     if (shows && g !== last) { if (last !== null) b.dataset.groupStart = ''; else delete b.dataset.groupStart; last = g; }
     else delete b.dataset.groupStart;
   }
@@ -810,14 +955,17 @@ function isStop(el) {
   } catch { return false; }
 }
 /** A button's identity across a redraw (the chips are re-made on every change). */
-function stopKey(el) {
+export function stopKey(el) {
   const d = el?.dataset || {};
   if (d.act) return `act:${d.act}`;
   if (d.game) return `game:${d.game}`;
+  if (d.picked) return `picked:${d.picked}`;
   if (d.host) return `host:${d.host}`;
   if (d.call) return `call:${d.call}`;
   if (d.piece) return `piece:${d.piece}`;
   if (d.soundFor) return `sound:${d.soundFor}`;
+  if (d.soundKey) return `mix:${d.soundKey}`;
+  if (d.musicKey) return `music:${d.musicKey}`;
   if (d.id) return `id:${d.id}`;
   if (d.i != null) return `i:${d.i}`;
   return `text:${(el?.textContent || '').trim()}`;

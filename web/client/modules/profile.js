@@ -45,6 +45,7 @@
 // character explicitly (ai_characters.js `self`), so that case is unchanged. [On Mike's list.]
 
 import { registerModule } from '../module.js';
+import { pressStop } from '../control_walk.js';     // what a switch's press does on a drop-down
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { createAI, DEFAULT_BASE_URL } from '../ai.js';
 import { createGuideChat, AI_SOURCE, isLocalAddress, aiPrefs } from '../nimrod_ai.js';
@@ -54,7 +55,7 @@ import { catImageURL } from '../cat_guide.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from '../their_theme.js';
-import { listThemes } from '../theme.js';
+import { themesWith } from '../theme.js';
 import { mountTeamRoom } from '../team_room.js';
 import { NUDGE_WORDS, nudgeLink, nudgePressed, readChats } from '../nudge.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
@@ -175,7 +176,7 @@ const STYLE = `
 .pf-kind{color:var(--text-muted);font-size:.9rem}
 .pf-btns{display:flex;flex-wrap:wrap;gap:8px}
 .pf-btn.is-warn{border:2px solid var(--scan-ring, var(--highlight))}
-.pf-btn[aria-pressed="true"]{background:var(--surface-alt);font-weight:700}
+.pf-btn[aria-pressed="true"]{background:var(--see-btn-on,var(--surface-alt));font-weight:700}
 .pf-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .pf-list .pf-btn{width:100%;display:flex;align-items:center;gap:10px}
 .pf-list small{color:var(--text-muted)}
@@ -451,7 +452,7 @@ registerModule(
           <textarea id="pf-f-persona" data-pf-field="persona" maxlength="${PERSONA_MAX}">${esc(d.persona)}</textarea>
           <label for="pf-f-good">What it is good at (one line)</label><input id="pf-f-good" data-pf-field="goodAt" maxlength="${GOOD_AT_MAX}" value="${esc(d.goodAt)}">
           <label for="pf-f-theme">Its theme: how it looks when you talk to it, and its room</label>
-          <select id="pf-f-theme" data-pf-field="theme"><option value="">None: the look around it</option>${listThemes().map((t) => `<option value="${esc(t.id)}"${t.id === d.theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
+          <select id="pf-f-theme" data-pf-field="theme"><option value="">None: the look around it</option>${themesWith(d.theme).map((t) => `<option value="${esc(t.id)}"${t.id === d.theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
         </div>
         <div class="pf-btns">
           ${btn('voice', `Voice: ${esc(voiceChoice(d.voice).label)}`, { help: 'How its replies sound, when this screen speaks. A voice trained on recordings is not built.' })}
@@ -503,7 +504,8 @@ registerModule(
           <div class="pf-btns" style="margin-top:8px">${btn('savesetup', 'Save and try again', { help: 'Keep these and ask the AI again.' })}</div></div>` : ''}`;
     }
 
-    function stops() { return root ? [...root.querySelectorAll('[data-pf-stop]')].filter((b) => !b.disabled) : []; }
+    // (2026-12-27) The theme's drop-down is a stop too, and the list of choices a press on it opens after it.
+    function stops() { return root ? [...root.querySelectorAll('[data-pf-stop], select[data-pf-field], select[data-pf-field] + .aip button')].filter((b) => !b.disabled) : []; }
     function paintCursor() {
       const list = stops();
       for (const b of root?.querySelectorAll('.is-scan') || []) b.classList.remove('is-scan');
@@ -900,7 +902,18 @@ registerModule(
         const on = (topic, fn) => { try { const off = ctx.bus?.subscribe?.(topic, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ } };
         on(PROFILE_VERB_TOPICS.next, () => { cursor += 1; paintCursor(); });
         on(PROFILE_VERB_TOPICS.prev, () => { cursor -= 1; paintCursor(); });
-        on(PROFILE_VERB_TOPICS.select, () => { const b = stops()[cursor]; if (b) { doPress(b.dataset.pfDo, b.dataset.pfId ?? null); } });
+        on(PROFILE_VERB_TOPICS.select, () => { 
+          const b = stops()[cursor], at = cursor;
+          if (!b) return;
+          if (b.dataset.pfDo) { doPress(b.dataset.pfDo, b.dataset.pfId ?? null); return; }
+          pressStop(b, { light: (to) => {
+            if (torn) return;
+            const i = stops().indexOf(to);
+            cursor = i >= 0 ? i : at;
+            paintCursor();
+            if (i >= 0) { try { to.scrollIntoView({ block: 'nearest' }); } catch { /* no layout */ } }
+          } });
+        });
         on(PROFILE_VERB_TOPICS.back, back);
         on(DELIVERY_TOPIC, (rec) => { if (rec && saidId != null && rec.id === saidId) talk?.release(); });
       },

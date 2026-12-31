@@ -48,7 +48,7 @@
 import { themeOf } from './page_sections.js';
 import { normalizeRecord, PARTS, surprise, readAvatar } from './avatar.js';
 import { DEFAULT_PERSONA, NAME_MAX, PERSONA_MAX, AI_STATE_KEY, aiPrefs } from './nimrod_ai.js';
-import { CATALOG } from './modules_catalog.js';
+import { CATALOG, isOffered } from './modules_catalog.js';
 import { PRESETS } from './layout.js';
 import { THEMES, DEFAULT_THEME } from './theme.js';
 import { PANEL_SURFACES, layoutFor } from './dashboards.js';
@@ -667,6 +667,7 @@ export function createRoomMaker({ profiles, makeSettings, makeInstanceState, sto
     const refs = { ...(doc[AI_ROOM_REFS_KEY] || {}) };
     for (const m of rec.modules) {
       if (refs[m.ref] && ids.has(refs[m.ref])) continue;
+      if (!isOffered(m.type)) continue;            // in alpha (alpha.js): the room is made without it
       const mod = await profiles.addModule(pid, m.type);
       if (m.state) await withDoc(makeInstanceState(pid, mod.id), (h) => { h.set({ ...m.state }); });
       refs[m.ref] = mod.id;

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>made: something built, as a module of its own</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>made: something built, as a module of its own</h1>
+<p>No server needed. Row 2.878: saving it in the Module Maker, choosing it on a panel, and playing it there.</p>
+<div id="stage" style="position:absolute;left:-9999px;width:900px;height:600px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import * as S from '../songs.js';
+import { PHRASES } from '../phrases.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createProject, readProject, newProject } from '../maker_project.js';
+import { MADE, MADE_FORMAT, makeMade, readMade, listMade, toldApart, forPanel, createMadeRows } from '../maker_made.js';
+import { mountBar } from '../maker_bar.js';
+import { createSaved } from '../save_as.js';
+import { shareableKeys, withSharedLayer } from '../shared_settings.js';
+import { getManifest } from '../module.js';
+import { leaves, nearOf } from '../maker_play.js';
+import { fromFile, readdressed } from '../maker_project.js';
+import { MAKER_TYPES } from '../modules/module_maker.js';
+import '../modules/made.js';
+import { mountModule } from '../module.js';
+import { mayOpen } from '../maker_opened.js';
+import { addThing } from '../world_place.js';
+import { forgetFlashSeenForTest } from '../flash_warning.js';
+
+const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+const kept = (row = {}) => { const subs = new Set(); return { writes: 0, get: () => row, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: () => Promise.resolve(), flush() {}, destroy() {}, set(p) { this.writes += 1; row = { ...row, ...p }; for (const f of [...subs]) f(row); } }; };
+
+try {
+  forgetFlashSeenForTest();
+  // A house with a button on a lamp, as the Module Maker starts one.
+  const base = newProject(1), got = addThing(base.place, 'a', 'button', { wall: 'north', y: 1.2 }), lampId = base.place.rooms.a.things.find((t) => t.of === 'floorlamp').id;
+  const at = (p, t) => `${p.place.id}.${p.place.rooms.a.id}${t ? `.${t}` : ''}`;
+  const built = readProject({ ...base, name: 'My lamp', place: got.place, story: 'Find the lamp.', wires: [{ from: { instance: at(base, got.id), port: 'pressed' }, to: { instance: at(base, lampId), port: 'toggle' } }, { from: { instance: 'day', port: 'minute' }, to: { instance: at(base, lampId), port: 'toggle' } }] });
+
+  section('what is kept');
+  {
+    const rec = makeMade(built, 5), row = { [`${MADE}${built.id}`]: rec, project: built, [`${MADE}bad`]: { format: 'x', project: { name: 'Old' } } }, m = readMade(row, built.id);
+    check('*** kept, and read back the same ***', rec.format === MADE_FORMAT && J(m.project) === J(built) && m.name === 'My lamp' && m.at === 5);
+    check('it is a copy: a change to the project is not in it', rec.project !== built);
+    check('one that can not be read is listed, to be deleted, and is not played', listMade(row).length === 2 && listMade(row).find((x) => x.id === 'bad').ok === false && readMade(row, 'bad') === null);
+    check('nothing by that name, or a word every object has', readMade(row, 'nope') === null && readMade({}, 'x') === null && readMade(null, 'x') === null);
+    check('a project that is an opened module is not one', makeMade({ ...built, module: { type: 'clock' } }) === null);
+    const a = forPanel(m), b = forPanel(m); check('*** two panels of one have addresses of their own ***', a.place.id !== b.place.id && a.wires[0].to.instance.startsWith(`${a.place.id}.`) && b.wires[0].to.instance.startsWith(`${b.place.id}.`), J(a.wires[0]));
+    check('it can not be opened inside the Module Maker', !mayOpen('made', {}));
+  }
+  section('two playing at once');
+  {
+    const bus = createBus(), m = readMade({ [`${MADE}x`]: makeMade(built) }, 'x'), ticks = [];
+    const one = () => { const p = forPanel(m); return createProject({ state: { get: () => ({ project: p }) }, rootBus: bus, apart: p.id, clock: () => new Date(2026, 5, 1, 12, 0), setTimer: (f, n) => { if (n > 1000) ticks.push(f); return ticks.length; }, clearTimer: () => {} }); };
+    const a = one(), b = one(), on = (p) => p.nowIn('a')[lampId]?.on; a.play(); b.play();
+    const was = [on(a), on(b)]; a.send(at(a.get(), got.id), 'pressed');
+    check('*** a press in one is not a press in the other ***', on(a) !== was[0] && on(b) === was[1], J([was, on(a), on(b)]));
+    const before = [on(a), on(b)]; ticks[0](); check('*** a new minute is told once to each, not by both ***', on(a) === !before[0] && on(b) === before[1], J([before, on(a), on(b)]));
+    check('nothing was written', J(a.get().place.rooms) === J(m.project.place.rooms)); a.destroy(); b.destroy();
+  }
+
+  section('the panel');
+  const makeScene = (c, o) => { queueMicrotask(() => o.onReady?.()); return { camera() {}, light() {}, eye: () => ({ eye: [0, 3, 6], look: [0, 0, 0], fov: 40 }), node: () => null, replace() {}, render() {}, ready: () => true, spotOf: () => [400, 300, 4], rectOf: () => ({ x: 40, y: 40, w: 60, h: 60, far: 4 }), destroy() {} }; };
+  const io = { makeScene, raf: () => 1, dropRaf() {}, pads: () => [] }, bricks = kept();
+  const open = async (type, row, { state = kept(), bus = createBus(), more = {} } = {}) => {
+    const el = document.createElement('div'); el.style.cssText = 'width:800px;height:600px'; stage.append(el);
+    const m = mountModule(type, { mount: el, bus, rootBus: bus, personId: null, instanceId: `t${stage.children.length}`, state, makeState: (k) => (k === 'module_maker' ? row : k === 'brick_builder' ? bricks : kept()), makerIO: io, screenPanels: () => [], panelRec: () => null, reducedMotion: false, chooseMode: () => 'point', ...more });
+    m.init(); await wait();
+    const acts = () => [...el.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
+    return { el, m, bus, state, acts, inst: m.impl || m, playing: () => acts().includes('go:up'), note: () => el.querySelector('[data-flash-warning]'),
+      press(a) { const b = [...el.querySelectorAll('[data-act]')].find((x) => x.dataset.act === a); if (!b) throw new Error(`no button ${a}: ${acts().join(' ')}`); b.click(); }, end() { m.destroy(); const empty = !el.innerHTML; el.remove(); return empty; } };
+  };
+  {
+    const row = kept({ project: built }), v = await open(MAKER_TYPES.view, row);
+    v.press('side:projects'); check('Projects offers to save it as a module', v.acts().includes('made')); v.press('made'); await wait();
+    check('*** saved as a module, beside the project ***', readMade(row.get(), built.id)?.name === 'My lamp' && /is a module now/.test(v.el.querySelector('[data-madesaid]').textContent), v.el.querySelector('[data-madesaid]')?.textContent);
+
+    const p = await open('made', row);
+    check('*** a new panel asks which one ***', p.acts().join() === `pick:${built.id}` && !p.playing(), p.acts().join());
+    check('its settings list them too', J((p.inst.settingsChoices || p.m.settingsChoices)()) === J({ what: [{ value: built.id, label: 'My lamp' }] }));
+    p.press(`pick:${built.id}`); await wait();
+    check('*** chosen, it plays by itself, and it is kept ***', p.playing() && p.state.get().what === built.id, p.acts().join());
+    { const h = p.el.querySelector('.mk-stage').getBoundingClientRect().height; check('*** the picture has most of the room, with no buttons above it ***', h > 300, `${Math.round(h)} of 600`); }
+    check('nothing to build with is there', !p.acts().some((a) => /^(undo|redo|side:|looks|stop)/.test(a)) && !p.el.querySelector('.h3:not([hidden])'));
+    check('it says how it starts', /Find the lamp/.test(p.el.querySelector('[data-said]').textContent));
+    const spot = [...p.el.querySelectorAll('.mk-spot')]; check('*** what can be pressed is a button with a name ***', spot.some((b) => /Button/i.test(b.textContent)), spot.map((b) => b.textContent).join());
+    const writes = row.writes; spot.find((b) => /Button/i.test(b.textContent)).click(); check('*** pressed, and nothing of it is saved over what was built ***', /Pressed/.test(p.el.querySelector('[data-said]').textContent) && row.writes === writes, p.el.querySelector('[data-said]').textContent);
+    p.m.onHide(); check('out of sight it stops', !p.playing()); p.m.onShow(); check('*** and starts over when it is back ***', p.playing());
+
+    // Changed in the maker: not there until it is saved again.
+    v.el.querySelector('[data-pname]').value = 'My lamp two'; v.el.querySelector('[data-pname]').dispatchEvent(new Event('change', { bubbles: true })); await wait();
+    check('*** a change in the maker is not in it yet ***', p.playing() && (p.inst.titleNow || p.m.titleNow)?.() === 'My lamp'); v.press('made'); await wait();
+    check('*** saved again, the panel has it ***', p.playing() && (p.inst.titleNow || p.m.titleNow)?.() === 'My lamp two', (p.inst.titleNow || p.m.titleNow)?.());
+    v.press(`unmake:${built.id}`); check('one press does not delete it', !!readMade(row.get(), built.id)); v.press(`unmake:${built.id}`); await wait();
+    check('*** two do, and the panel says it is gone ***', !readMade(row.get(), built.id) && !p.playing() && /not here any more/.test(p.el.textContent), p.el.textContent.slice(0, 120));
+    check('and says how to make one', /Save it as a module/.test(p.el.textContent)); check('nothing left behind', p.end() && v.end());
+  }
+  section('its music');
+  {
+    let s = S.addRow(S.newSong('sa', 'Evening walk')); s = S.putClip(s, s.rows[0].id, PHRASES.bells[0], 0, 32);
+    const sings = readProject({ ...built, songs: { m1: s }, line: { long: 5, tracks: [], moments: [{ at: 0, to: { instance: 'songs', port: 'm1-play' } }] } }), row = kept({ [`${MADE}${built.id}`]: makeMade(sings) });
+    const at1 = async (set) => { const ac = createFakeAudioContext(), said = [], v = await open('made', row, { state: kept({ what: built.id, ...set }), more: { musicIO: { every: () => () => {}, instrumentFor: () => ({ play: () => { said.push(1); return { stop() {} }; }, quiet() {} }), band: { fx: null, makeContext: () => ac, every: () => () => {}, hidden: () => false } } } }); await wait(); return { v, said }; };
+    let x = await at1({}); check('*** it starts by itself, and its music does not ***', x.v.playing() && !x.said.length); x.v.bus.publish('made/next', {}); check('*** the first press of a switch, and there it is ***', x.said.length > 0); x.v.end();
+    x = await at1({}); [...x.v.el.querySelectorAll('[data-act="go:up"]')][0].click(); check('... or of a finger', x.said.length > 0); const n = x.said.length; x.v.m.onHide(); x.v.m.onShow(); await wait(); check('*** put up again by itself, it waits again ***', x.v.playing() && x.said.length === n); x.v.end();
+    x = await at1({ music: 'always' }); check('*** with the setting, it starts at once ***', x.said.length > 0); x.v.end(); x = await at1({ music: 'off' }); x.v.bus.publish('made/next', {}); check('off is off', x.v.playing() && !x.said.length); x.v.end();
+  }
+  section('what it says, aloud');
+  {
+    const talks = readProject({ ...built, line: { long: 5, tracks: [], moments: [{ at: 0, say: 'Good morning' }] } }), row = kept({ [`${MADE}${built.id}`]: makeMade(talks) }), said = [], gone = [], output = { say: (t) => { said.push(t); return `s${said.length}`; }, cancel: (id) => gone.push(id) };
+    let v = await open('made', row, { state: kept({ what: built.id }), more: { output } });
+    check('*** said at its moment: shown, and read aloud ***', v.el.querySelector('[data-said]').textContent === 'Good morning' && said.join() === 'Good morning', J([v.el.querySelector('[data-said]').textContent, said]));
+    [...v.el.querySelectorAll('.mk-spot')].find((b) => /Button/i.test(b.textContent)).click(); check('*** a thing that is pressed speaks too, and the one before is stopped ***', said.length === 2 && gone.join() === 's1', J([said, gone])); v.end(); check('closed, it is quiet', gone.join() === 's1,s2', gone.join());
+    const off = { on: () => false, subscribe: () => () => {} }; said.length = 0;
+    v = await open('made', row, { state: kept({ what: built.id }), more: { output, gameVoice: off } }); check('*** somebody whose games are not read aloud only sees it ***', !said.length && v.el.querySelector('[data-said]').textContent === 'Good morning', J(said)); v.end();
+    v = await open('made', row, { state: kept({ what: built.id, speak: true }), more: { output, gameVoice: off } }); check('... unless this one is turned on', said.join() === 'Good morning', J(said)); v.end();
+    v = await open('made', row, { state: kept({ what: built.id, speak: false }), more: { output } }); check('... and off is off', said.length === 1); v.end();
+    // A page nobody has touched: the browser lets nothing be spoken, and nothing says when it is over.
+    for (const [how, say] of [['says nothing back', () => undefined], ['throws', () => { throw new Error('not allowed'); }]]) {
+      v = await open('made', row, { state: kept({ what: built.id }), more: { output: { say, cancel() { throw new Error('nothing to stop'); } } } }); const shown = () => v.el.querySelector('[data-said]').textContent;
+      check(`*** a voice that ${how}: the words are there all the same ***`, v.playing() && shown() === 'Good morning', shown()); [...v.el.querySelectorAll('.mk-spot')].find((b) => /Button/i.test(b.textContent)).click(); check('... and it goes on', v.playing() && shown() !== 'Good morning', shown()); v.end();
+    }
+  }
+  section('saved again from another handle');
+  {
+    // As on a dashboard: each panel has a handle of its own on the row, and one hears another's write only while it polls (state.js).
+    let data = { [`${MADE}${built.id}`]: makeMade(built) }, polling = 0; const all = new Set();
+    const handle = () => { let on = false; const subs = new Set(), h = { get: () => data, load: () => Promise.resolve(), flush() {}, subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() { if (!on) { on = true; polling += 1; } }, destroy() { if (on) { on = false; polling -= 1; } all.delete(h); }, hear() { if (on) for (const f of [...subs]) f(data); } }; all.add(h); return h; };
+    const p = await open('made', handle(), { state: kept({ what: built.id }) }), title = () => (p.inst.titleNow || p.m.titleNow)?.();
+    check('it plays what was saved', p.playing() && title() === 'My lamp');
+    data = { [`${MADE}${built.id}`]: makeMade({ ...built, name: 'My other lamp' }) }; for (const h of [...all]) h.hear(); await wait();
+    check('*** saved again by somebody else, the open panel has it ***', p.playing() && title() === 'My other lamp', title());
+    check('closed, it does not go on asking', p.end() && polling === 0, polling);
+  }
+  section('on every dashboard of the login');
+  {
+    // The login's row as the site keeps it, and a handle on it as state.js is: it shows a change at once, and `flush` says what the site answered.
+    const site = { data: {}, answer: 200, known: true, open: 0 }, hs = new Set();
+    const login = () => { let mine = { ...site.data }; const subs = new Set(), h = { get: () => mine, load: () => { mine = { ...site.data }; return Promise.resolve(); }, answered: () => Promise.resolve(site.known), subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, set(p) { mine = { ...mine, ...p }; for (const f of [...subs]) f(mine); },
+      flush() { if (site.answer !== 200) return Promise.reject(Object.assign(new Error('no'), { status: site.answer })); site.data = Object.fromEntries(Object.entries(mine).filter(([, v]) => v)); for (const o of hs) if (o !== h) o.hear(); return Promise.resolve(); }, hear() { mine = { ...site.data }; for (const f of [...subs]) f(mine); }, destroy() { hs.delete(h); } }; hs.add(h); return h; };
+    const k = MADE + built.id, named = (n, at) => makeMade({ ...built, name: n }, at), nameOf = (r) => readMade(r.get(), built.id)?.name;
+    const here = kept(), rows = createMadeRows({ here, keepHere: (a, b) => { here.set({ [a]: b }); return true; }, openLogin: login });
+    check('*** saved, it is on the login and not on this dashboard ***', await rows.keep(built.id, named('One', 5)) === 'ok' && !!site.data[k] && !here.get()[k] && nameOf(rows) === 'One', J(Object.keys(site.data)));
+    here.set({ [k]: named('Old', 2), [`${MADE}zz`]: named('Only here', 1) }); check('*** one saved the old way is still there, and the newer of two counts ***', nameOf(rows) === 'One' && readMade(rows.get(), 'zz').name === 'Only here' && listMade(rows.get()).length === 2);
+    for (const [s, word] of [[403, 'screen'], [413, 'full'], [507, 'full'], [500, 'no']]) { site.answer = s; const said = await rows.keep(built.id, named('Two', 9)); await wait(1); check(`${s}: it says so, and does not look saved`, said === word && nameOf(rows) === 'One', [said, nameOf(rows)].join()); }
+    site.answer = 200; site.known = false; const two = createMadeRows({ openLogin: login }); check('*** what is kept could not be read: nothing is written over it ***', await two.keep(built.id, named('Two', 9)) === 'unknown' && site.data[k].project.name === 'One'); site.known = true; check('and the next press asks again', await two.keep(built.id, named('Two', 9)) === 'ok' && nameOf(rows) === 'Two', nameOf(rows)); two.destroy();
+    check('*** deleted, it is gone from both ***', await rows.drop(built.id) === 'ok' && !site.data[k] && !here.get()[k] && !nameOf(rows) && !!readMade(rows.get(), 'zz')); rows.destroy(); check('closed, no handle is left', hs.size === 0, hs.size);
+
+    // Made on one dashboard, chosen on another.
+    const more = { makeMadeRow: login }, v = await open(MAKER_TYPES.view, kept({ project: built }), { more }), p = await open('made', kept(), { more });
+    check('another dashboard has none yet', /Nothing is saved as a module yet/.test(p.el.textContent)); v.press('side:projects'); v.press('made'); await wait(40);
+    check('*** saved on one dashboard, the other offers it ***', /is a module now/.test(v.el.querySelector('[data-madesaid]').textContent) && p.acts().join() === `pick:${built.id}`, p.acts().join()); p.press(`pick:${built.id}`); await wait(); check('and plays it', p.playing());
+    site.answer = 403; v.press('made'); await wait(40); check('*** a screen in a room is told why not ***', /on your own phone or computer/.test(v.el.querySelector('[data-madesaid]').textContent), v.el.querySelector('[data-madesaid]').textContent); site.answer = 200; v.end(); p.end();
+
+    // Somebody else's dashboard.
+    let asked = 0; const s = await open('made', kept(), { state: kept({ what: built.id }), more: { sharedHere: () => true, makeMadeRow: () => { asked += 1; return login(); } } });
+    check('*** on a dashboard shared with you, it says it can’t be shown, and nothing of yours is offered ***', /can’t be shown on a shared dashboard yet/.test(s.el.textContent) && !s.acts().length && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
+    check('nothing left open', hs.size === 0, hs.size);
+  }
+  section('which one is the panel\'s own');
+  {
+    const row = kept({ [`${MADE}${built.id}`]: makeMade(built) }), keys = shareableKeys(getManifest('made')), all = kept(), panel = () => withSharedLayer(kept(), all, { keys });
+    { const at = (id, name, t) => ({ id, name, at: t, ok: true }), noon = new Date(2026, 4, 3, 12, 0, 5).getTime(), l = toldApart([at('a', 'Lamp', noon), at('b', 'lamp ', noon + 86400000), at('c', 'Clock', noon), at('d', 'Twin', noon + 9000), at('e', 'Twin', noon), at('f', 'Old', 0), at('g', 'Old', noon)]).map((m) => m.label);
+      check('*** two of one name are told apart by when they were saved, and one alone is only its name ***', /^Lamp \(saved .*3.*12:00.*\)$/.test(l[0]) && /saved .*4/.test(l[1]) && l[0] !== l[1] && l[2] === 'Clock', J(l)); check('... in one minute, by a number too', /, number 2\)$/.test(l[3]) && /, number 1\)$/.test(l[4]), J(l)); check('... and with no time known', l[5] === 'Old (saved some time ago)' && l[6] !== l[5], J(l));
+      const p = { ...built, id: 'x' }, two = await open('made', kept({ [`${MADE}one`]: { ...makeMade(p, noon) }, [`${MADE}two`]: { ...makeMade(p, noon + 86400000) } }), { state: panel() }), words = [...two.el.querySelectorAll('[data-act^="pick:"]')].map((b) => b.textContent); check('*** and that is on their buttons, and in its settings ***', words.length === 2 && new Set(words).size === 2 && words.every((w) => /^My lamp \(saved /.test(w)) && J((two.inst.settingsChoices || two.m.settingsChoices)().what.map((c) => c.label)) === J(words), J(words)); two.m.destroy?.(); }
+    const a = await open('made', row, { state: panel() }); check('nobody chose one yet: it asks which, and none is missing', /Which one\?/.test(a.el.textContent) && !/not here/.test(a.el.textContent) && !a.playing(), a.el.textContent.slice(0, 90));
+    a.press(`pick:${built.id}`); await wait(); const b = await open('made', row, { state: panel() });
+    check('*** picked on one panel, a new one still asks ***', a.playing() && !b.playing() && /Which one\?/.test(b.el.textContent) && !/not here/.test(b.el.textContent), b.el.textContent.slice(0, 90)); check('where its buttons go is still for all of them', keys.has('buttonsAt') && !keys.has('what')); a.end(); b.end();
+    const none = () => ({ get: () => ({}), load: () => Promise.resolve(), answered: () => Promise.resolve(false), subscribe: () => () => {}, startPolling() {}, destroy() {} });
+    const c = await open('made', kept(), { state: kept({ what: built.id }), more: { makeMadeRow: none } }); check('*** the connection is down: it is not said to be gone ***', /can’t be reached/.test(c.el.textContent) && !/not here any more/.test(c.el.textContent), c.el.textContent.slice(0, 90)); c.end();
+  }
+  section('the picture keeps its room');
+  {
+    // What the picture gets, and whether every button around it can still be got to.
+    const fits = (box) => {
+      const all = box.querySelector('.mk-main'), mid = box.querySelector('.mk-mid').getBoundingClientRect(), whole = all.getBoundingClientRect(), out = [];
+      for (const k of ['top', 'guide', 'own', 'bottom']) { const r = box.querySelector(`.mk-${k}`); for (const b of r.querySelectorAll('button')) { b.scrollIntoView({ block: 'nearest' }); const a = b.getBoundingClientRect(), c = r.getBoundingClientRect(); if (a.top < c.top - 1 || a.bottom > c.bottom + 1 || c.bottom > whole.bottom + 1) out.push(`${k}: ${b.textContent}`); } }
+      return { ok: mid.height >= whole.height * 0.4 - 1 && !out.length, panel: [Math.round(whole.width), Math.round(whole.height)], picture: Math.round(mid.height), out };
+    };
+    for (const [w, h] of [[340, 300], [340, 420], [560, 340], [700, 300], [900, 620]]) {
+      const v = await open(MAKER_TYPES.view, kept()); v.el.style.width = `${w}px`; v.el.style.height = `${h}px`; v.press('looks'); await wait();
+      let f = fits(v.el); check(`${w} by ${h}, the guide asking and View open: the picture has 40% of it, and every button can be got to`, f.ok && v.acts().includes('guideshow'), J(f));
+      v.press('play'); await wait(); f = fits(v.el); check('... and while it plays', f.ok, J(f)); v.press('stop'); v.end();
+    }
+    const m = await open('made', kept({ [`${MADE}${built.id}`]: makeMade(built) })); m.el.style.height = '300px'; await wait();
+    const top = m.el.querySelector('.mk-top'); check('a list with no picture up has the whole panel', getComputedStyle(m.el.querySelector('.mk-main')).gridTemplateRows.split(' ').length === 5 && (top.clientHeight >= top.scrollHeight - 1 || top.clientHeight > 250), J([top.clientHeight, top.scrollHeight])); m.end();
+    // The Modules page itself, where the picture was a thin strip at 1264 wide (2026-12-29).
+    for (const w of [390, 1040, 1264, 1600]) {
+      const page = Object.assign(document.createElement('iframe'), { style: `position:fixed;left:-9999px;top:0;width:${w}px;height:800px` }); document.body.append(page);
+      await new Promise((yes) => { page.onload = yes; page.src = `../modules.html?user=try-${Math.floor(Math.random() * 1e6)}&m=${MAKER_TYPES.view}`; });
+      let box = null; for (let i = 0; i < 300 && !box; i += 1) { box = page.contentDocument.querySelector('#stage .mk-top [data-act="play"]') && page.contentDocument.getElementById('stage'); if (!box) await new Promise((yes) => setTimeout(yes, 50)); }
+      await new Promise((yes) => setTimeout(yes, 200)); const f = box && fits(box); check(`*** the Modules page, ${w} wide: the picture can be seen ***`, !!f?.ok, J(f)); page.remove();
+    }
+  }
+  section('a project that was deleted');
+  {
+    const old = readProject({ ...newProject(7), name: 'Old hut' }), k = `kept_${old.id}`, row = kept({ project: built, [k]: old }), saved = createSaved({ kind: 'project' });
+    await saved.save(old.id, 'Old hut', old); await saved.save(old.id, 'Old hut', { ...old, story: 'Two' });
+    const v = await open(MAKER_TYPES.view, row), said = () => v.el.querySelector('[data-dropped]')?.textContent || '', till = async (f) => { for (let i = 0; i < 100 && !f(); i += 1) await wait(); return f(); };
+    v.press('side:projects'); v.press(`drop:${old.id}`); check('one press does not delete it', !!row.get()[k] && !said()); v.press(`drop:${old.id}`);
+    check('*** two do, and it says its versions are still here ***', await till(() => /2 versions of it/.test(said())) && !row.get()[k], said());
+    v.press('undrop'); check('*** brought back just as it was, with its versions ***', J(row.get()[k]) === J(old) && !said() && (await saved.list(old.id)).versions.length === 2);
+    v.press(`drop:${old.id}`); v.press(`drop:${old.id}`); await till(() => v.acts().includes('dropv')); v.press('dropv'); await wait(); check('the versions ask twice too', (await saved.list(old.id)).versions.length === 2);
+    v.press('dropv'); check('*** then they are gone, and the project can still come back ***', await till(() => /versions are deleted too/.test(said())) && !(await saved.list(old.id)).versions.length && v.acts().includes('undrop') && !v.acts().includes('dropv'), said()); check('nothing left behind', v.end());
+  }
+  section('until the picture can be drawn');
+  {
+    let ready = null, can = false; const slow = { ...io, makeScene: (c, o) => ({ ...makeScene(c, {}), render: () => can, ready: () => can, ...(ready = () => { can = true; o.onReady(); }, {}) }) };
+    const m = await open('made', kept({ [`${MADE}${built.id}`]: makeMade(built) }), { state: kept({ what: built.id }), more: { makerIO: slow } }), pic = () => m.el.querySelector('.mk-stage'), says = () => getComputedStyle(pic(), '::before').content;
+    check('*** it says that it is coming, and is not a black box ***', /Opening the picture/.test(says()) && getComputedStyle(pic().querySelector('canvas')).visibility === 'hidden', says());
+    ready(); check('*** ready: the picture, and no words ***', !/Opening/.test(says()) && getComputedStyle(pic().querySelector('canvas')).visibility === 'visible'); m.end();
+  }
+  section('its names, with one switch');
+  {
+    const W = (f, t) => ({ from: f, to: t }), rewind = { instance: 'names', port: 'rewind' }, lamp = { instance: at(built, lampId), port: 'toggle' };
+    const tape = readProject({ ...built, format: 'nimrod.project.v8', needs: ['names'], names: { rewind: { label: 'Go back' } }, wires: [W(rewind, lamp)] }), onBar = readProject({ ...tape, needs: ['names', 'bar'], bar: [{ key: 'b', label: 'Go back' }], wires: [...tape.wires, W({ instance: 'bar', port: 'b' }, rewind)] });
+    const bus = createBus(), hits = [], pub = bus.publish; bus.publish = (t, ...rest) => { if (String(t).includes(lampId) && String(t).includes('toggle')) hits.push(t); return pub(t, ...rest); };
+    const m = await open('made', kept({ [`${MADE}${tape.id}`]: makeMade(tape) }), { state: kept({ what: tape.id, lightMoves: 'off' }), bus }), it = () => m.el.querySelector('[data-act="verb:rewind"]'), seen = () => !!it()?.getClientRects().length, go = (v) => bus.publish(`made/${v}`, {});
+    check('nobody is stepping through: it is not on the panel, and takes no room', m.playing() && !seen() && m.el.querySelector('.mk-own').getBoundingClientRect().height === 0);
+    go('next'); check('*** with a switch, it is there ***', seen() && it().textContent === 'Go back');
+    let n = 0; while (n < 20 && !it().classList.contains('is-scan')) { go('next'); n += 1; } check('*** the light gets to it ***', it().classList.contains('is-scan'), n);
+    const was = m.el.querySelector('.is-scan'), h = hits.length; go('select'); check('*** and a press does it, with the light still there ***', hits.length > h && m.el.querySelector('.is-scan') === was, hits.length - h);
+    it().click(); check('*** a finger on it still does it, and then it is put away ***', hits.length > h + 1 && !seen(), hits.length - h);
+    go('next'); check('stepping again, it is back', seen()); m.m.onHide(); check('out of sight it is gone', !it()); check('nothing left behind', m.end());
+    const b = await open('made', kept({ [`${MADE}${onBar.id}`]: makeMade(onBar) }), { state: kept({ what: onBar.id, buttonsAt: 'panel' }) }); b.bus.publish('made/next', {}); check('*** one of its own buttons calls it: there are not two ***', !b.acts().includes('verb:rewind') && [...b.el.querySelectorAll('.mk-own button')].length === 1); b.end();
+  }
+  section('its own buttons and names');
+  {
+    const row = kept({ project: built }), v = await open(MAKER_TYPES.view, row), p = () => row.get().project, lamp = at(built, lampId), W = (f, t) => ({ from: f, to: t });
+    const type = (key, words, kind = 'change') => { const i = v.el.querySelector(`[data-own="${key}"]`); i.value = words; i.dispatchEvent(new Event(kind, { bubbles: true })); };
+    v.press('side:wires'); check('Wires has the buttons and names under it', v.acts().includes('badd') && v.acts().includes('nadd'));
+    v.press('badd'); check('*** with nothing typed, one press still makes a button ***', p().bar.length === 1 && p().bar[0].label === 'Button 1' && J(p().needs) === '["bar"]', J(p().bar)); v.press('undo'); check('Undo takes it back, and the project needs nothing new', !p().bar && !p().needs && !v.acts().some((a) => /^bdrop/.test(a)));
+    type('new', 'Rewind', 'input'); v.press('nadd'); check('*** a name ***', p().names.rewind.label === 'Rewind' && /Nothing calls it yet/.test(v.el.querySelector('[data-mine]').textContent), J(p().names));
+    type('new', 'rewind', 'input'); v.press('badd'); check('*** a button with the same words calls it, with a wire anybody can see ***', p().wires.some((w) => w.from.instance === 'bar' && w.to.instance === 'names' && w.to.port === 'rewind') && /It calls Rewind/.test(v.el.querySelector('[data-ownsaid]').textContent), J(p().wires));
+    check('... and is not offered to it twice', !v.acts().includes('nbar:rewind')); type('bar:rewind', 'Go back'); check('*** other words: the wire is still there ***', p().bar[0].label === 'Go back' && p().wires.length === 3); type('bar:rewind', '  '); check('no words: it keeps the ones it had', p().bar[0].label === 'Go back' && v.el.querySelector('[data-own="bar:rewind"]').value === 'Go back');
+    v.press('badd'); const two = p().bar[1].key; v.el.querySelector(`[data-act="bup:${two}"]`).focus(); v.press(`bup:${two}`); check('*** moved earlier, and the keyboard is still at that button ***', p().bar[0].key === two && document.activeElement?.dataset?.act === `bdown:${two}`, document.activeElement?.dataset?.act); v.press(`bdrop:${two}`); check('taken away', p().bar.length === 1);
+    row.set({ project: { ...p(), wires: [...p().wires, { ...W({ instance: 'names', port: 'rewind' }, { instance: lamp, port: 'toggle' }), was: ['names', 'floorlamp'] }] } });
+    check('it says what the name goes to', /It goes to .*[Ll]amp/.test(v.el.querySelector('[data-mine]').textContent), v.el.querySelector('[data-mine]').textContent);
+    check('*** read back the same, and from a file too ***', J(readProject(p())) === J(p()) && fromFile(p()).project.bar.length === 1 && fromFile(p()).project.wires.length === p().wires.length);
+    check('a page that does not know names does not open it', readProject({ ...p(), needs: [...p().needs, 'later'] }) === null);
+    v.press('play'); const own = () => [...v.el.querySelectorAll('.mk-own button')]; check('*** played in the maker, the button is there ***', own().map((b) => b.textContent).join() === 'Go back'); v.press('stop'); check('and gone with Stop', !own().length);
+    v.press('side:projects'); v.press('made'); await wait(); const mine = () => kept({ what: built.id });
+    const bus = createBus(), a = await open('made', row, { state: mine(), bus }), b = await open('made', row, { state: mine(), bus }), btn1 = (x) => x.el.querySelector('.mk-own button');
+    check('*** in a panel of its own, it is on the bar’s list ***', J((a.inst.barButtons || a.m.barButtons)()) === J([{ key: 'rewind', label: 'Go back', on: false, off: false }, { key: 'fold:Walk', label: 'Walk ▸', title: 'more buttons: Walk', off: false, expanded: false }]), J((a.inst.barButtons || a.m.barButtons)()));
+    {
+      const i = a.inst.barButtons ? a.inst : a.m, words = () => i.barButtons().map((x) => x.label).join(), seen = (x) => btn1(x).getClientRects().length > 0, walks = () => a.el.querySelector('[data-act="go:up"]').getClientRects().length > 0;
+      check('*** they join the usual bar while it is the picked panel ***', i.barWith === 'picked'); i.barCarries(true); check('*** on the bar, and not under it as well ***', !seen(a) && !walks() && /./.test(a.el.querySelector('[data-said]').textContent));
+      i.barPress('fold:Walk'); check('Walk opens, and stays open', words() === 'Walk,↑ Forward,↓ Back,← Left,→ Right,Jump,Press it'.replace('Walk', '◂ Walk'), words()); i.barPress('go:up'); await wait(); check('a step, and it is still open', words().startsWith('◂ Walk') && a.playing(), words()); i.barPress('fold:Walk'); check('and shut again', words() === 'Go back,Walk ▸', words());
+      bus.publish('made/next', {}); check('*** worked with a switch, they are on the panel again, where its light is ***', seen(a) && walks()); i.barCarries(false); check('no bar: they are on the panel', seen(a) && walks());
+      a.state.set({ buttonsAt: 'panel' }); check('*** “Always on the panel” ***', i.barButtons() === null); i.barCarries(true); check('... with the bar up too', seen(a)); i.barCarries(false); a.state.set({ buttonsAt: 'bar' });
+    }
+    btn1(a).click(); await wait(); const lit = (x) => x.el.querySelector('.mk-own') && x.playing(); check('pressed, and both go on', lit(a) && lit(b));
+    a.m.onHide(); check('out of sight it is off the bar', !btn1(a)); a.m.onShow(); check('and back', !!btn1(a)); check('nothing left behind', a.end() && b.end() && v.end());
+  }
+  {
+    // Two of one, by their projects: a button works its own lamp and not the other's.
+    const named = readProject({ ...built, format: 'nimrod.project.v8', needs: ['names', 'bar'], names: { rewind: { label: 'Rewind' } }, bar: [{ key: 'rewind', label: 'Rewind' }], wires: [{ from: { instance: 'bar', port: 'rewind' }, to: { instance: 'names', port: 'rewind' } }, { from: { instance: 'names', port: 'rewind' }, to: { instance: at(built, lampId), port: 'toggle' } }] });
+    const bus = createBus(), m = readMade({ [`${MADE}x`]: makeMade(named) }, 'x'), one = () => { const q = forPanel(m); return createProject({ state: { get: () => ({ project: q }) }, rootBus: bus, apart: q.id }); }, a = one(), b = one(), on = (q) => q.nowIn('a')[lampId]?.on;
+    a.play(); b.play(); const was = [on(a), on(b)], box = document.createElement('div'); stage.append(box); const drawn = mountBar(box, { rootBus: bus, bar: a.get().bar, instance: a.placed('bar') });
+    drawn.el.querySelector('button').click(); check('*** a button goes through the name to its own lamp, and not to the other panel’s ***', on(a) !== was[0] && on(a) !== undefined && on(b) === was[1], J([was, on(a), on(b)])); drawn.destroy(); box.remove(); a.destroy(); b.destroy();
+    check('its own lamp is for a phone too', nearOf(named).size === 0); check('*** a button to a clock beside it is not ***', [...nearOf({ ...named, wires: [named.wires[0], { from: { instance: 'names', port: 'rewind' }, to: { instance: 'clock1', port: 'do:next' } }] })].join() === 'rewind');
+    const id = 'h1', w = (f, t) => ({ from: { instance: f, port: 'x' }, to: { instance: t, port: 'x' } });
+    check('*** what goes on to another panel, even through a door, is only for somebody at the screen ***', leaves([], id, { instance: 'clock1', port: 'x' }) && leaves([w('h1.d1', 'recorder')], id, { instance: 'h1.d1', port: 'x' }) && !leaves([w('h1.d1', 'h1.r1.t1'), w('h1.r1.t1', 'h1.d1')], id, { instance: 'h1.d1', port: 'x' }));
+  }
+  section('groups in the picture of the wires');
+  {
+    const row = kept({ project: built }), make = (r) => createProject({ state: r, rootBus: createBus() }), p = make(row), lamp = at(built, lampId), kept1 = () => row.get().project;
+    p.setNotes({ groups: { g1: { name: 'Lights' }, g2: { name: 'More', in: 'g1' } }, in: { [lamp]: 'g2', clock1: 'g1' }, at: { g1: [10, 20], [lamp]: [5, 5] } });
+    check('*** a group is kept with the project, which says what it needs ***', kept1().groups.g2.in === 'g1' && kept1().graph.in[lamp] === 'g2' && kept1().needs.join() === 'groups,graph', J(kept1().needs));
+    const again = make(kept({ project: JSON.parse(J(kept1())) })); check('*** opened again, it is the same picture ***', J(again.notes()) === J(p.notes()) && J(readProject(kept1())) === J(p.get())); again.destroy();
+    const n = p.notes(); p.setNotes({ ...n, at: { ...n.at, g1: [300, 40] } }); check('a box that was moved is kept', kept1().graph.at.g1.join() === '300,40');
+    p.setNotes({ ...p.notes(), groups: { ...p.notes().groups, g1: { name: 'Lamps' } } }); p.undo(); check('*** Undo takes back the name and not where the box stands ***', p.notes().groups.g1.name === 'Lights' && p.notes().at.g1.join() === '300,40', J(p.notes()));
+    p.undo(); check('and then the groups', !p.get().groups && !p.canUndo()); p.redo(); check('and back', p.notes().groups.g1.name === 'Lights');
+    const other = readdressed(p.get(), 'h99'), file = fromFile(p.get()).project; check('*** a copy has its own things in the groups, and a file has nobody’s panels in them ***', other.graph.in[lamp.replace(built.id, 'h99')] === 'g2' && other.graph.in.clock1 === 'g1' && !('clock1' in file.graph.in) && Object.keys(file.graph.in).length === 1 && file.graph.at.g1.join() === '300,40', J([other.graph, file.graph]));
+    const bad = readProject({ ...p.get(), groups: { a: { name: 'A', in: 'a' }, b: 7 }, graph: { in: { x: 'nope' }, at: { a: ['x', 1] }, inside: { m: 4 } } }); check('what makes no sense is left out', J(bad.groups) === J({ a: { name: 'A' } }) && !bad.graph, J([bad.groups, bad.graph]));
+    p.setNotes({ groups: {}, in: {}, at: {} }); check('with none left, it needs nothing new', !kept1().needs && !kept1().groups && !kept1().graph); p.destroy();
+  }
+  section('one that can flash fast');
+  {
+    const to = (port) => ({ instance: at(built, lampId), port }), keys = (v) => [[0, 0], [0.25, v], [0.5, 0], [0.75, v]];
+    const fast = readProject({ ...built, format: 'nimrod.project.v8', needs: ['line'], line: { long: 1, again: true, tracks: [{ to: to('brightness'), keys: keys(1) }, { to: to('lighthue'), keys: keys(300) }] } });
+    const row = kept({ [`${MADE}${built.id}`]: makeMade(fast) }), state = () => kept({ what: built.id }), had = document.activeElement;
+    check('it has its line', !!readMade(row.get(), built.id)?.project.line);
+    let p = await open('made', row, { state: state() });
+    check('*** it does not start by itself: it asks, and is still ***', !!p.note() && !p.playing()); check('the keyboard stays where it was', document.activeElement === had);
+    [...p.note().querySelectorAll('button')].find((b) => b.textContent === 'Don\'t play').click(); check('*** not played, there is a Play button ***', !p.note() && !p.playing() && p.acts().includes('play'));
+    {
+      const lit = () => p.el.querySelector('.is-scan'), go = (v) => p.bus.publish(`made/${v}`, {});
+      go('next'); check('one switch: the light is on Play', lit()?.dataset.act === 'play', lit()?.textContent); go('select'); const round = []; for (let i = 0; i < 4; i++) { round.push(lit()?.textContent); go('next'); }
+      check('*** and then only on the question\'s own buttons ***', round.join() === 'Don\'t play,Play anyway,Flash limit,Don\'t play', round.join()); [...p.note().querySelectorAll('button')][0].click();
+    }
+    p.press('play'); check('... which asks again', !!p.note() && !p.playing()); [...p.note().querySelectorAll('button')].find((b) => b.textContent === 'Play anyway').click(); check('played anyway', p.playing() && !p.note()); p.end();
+    p = await open('made', row, { state: state() }); check('*** once is enough, though its id is new each time ***', p.playing() && !p.note()); p.end();
+    forgetFlashSeenForTest(); p = await open('made', row, { state: state(), more: { flashLimitPerSecond: 3 } }); check('*** with a flash limit it starts by itself, slower ***', p.playing() && !p.note()); check('nothing left behind', p.end());
+  }
+} catch (err) {
+  check('unexpected error', false, String((err && err.stack) || err));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+document.getElementById('summary').className = failed === 0 ? 'pass' : 'fail';
+</script>
+</body>
+</html>

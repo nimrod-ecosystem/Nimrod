@@ -12,13 +12,14 @@
 // A SPOT: { id, label, on: [x, z] } and
 //   who       a character_pool.js id            art       a drawing (brick_adventure_art.js)
 //   solid     nobody can stand on it, so it is reached from beside it. People and tin watchmen always are
-//   when      it is there only while this holds: flags, '!' for not, 'has:cocoa' for a thing in the bag. All of them have to hold
+//   when      it is there only while this holds: flags, '!' for not, 'has:cocoa' for a thing in the bag. All of them have to hold. Read by conversation.js
 //   say       a line, or [[when, line], ...], the first that holds
 //   foe       { hearts, rest: [x, z], art, artAsleep }: somebody in the way, a tin watchman unless it has its own drawings. It is in the way
 //             until it sleeps (or is made friends with), then is at `rest`. From then on the flag <spot id> holds
-//   choices   [{ id, label, when, say, miss, try, talk, sleep, set, give, take, go, end }]
+//   choices   [{ id, label, when, say, miss, try, talk, sleep, set, clear, give, take, go, end }]
 //     try     a roll (`miss` is said when it fails); without it, it works      talk    only talk: it does not end a turn
 //     sleep   the watchman goes to sleep                                       go/end  to a board, or an ending
+//     set, clear, give, take   lists, done when it works, by conversation.js
 // No choice is a dead end: whatever can fail can be tried again and gets easier (brick_adventure.js).
 
 import { BELL } from './adventures/bell.js';
@@ -28,7 +29,10 @@ import { LIBRARY } from './adventures/library.js';
 import { MILL } from './adventures/mill.js';
 
 export const ADVENTURES = [BELL, CASTLE, ROAD, LIBRARY, MILL];      // not frozen: the test page tries one that is still being written (?quest=<file>)
-export const adventureById = (id) => ADVENTURES.find((a) => a.id === id) || ADVENTURES[0];
+/** One that is only on loan, for as long as a panel plays it: a copy somebody changed in the Module Maker (maker_brick.js). It is in no list, and no game of it is kept. */
+const LENT = new Map();
+export function lendAdventure(a) { LENT.set(a.id, a); return () => { if (LENT.get(a.id) === a) LENT.delete(a.id); }; }
+export const adventureById = (id) => LENT.get(id) || ADVENTURES.find((a) => a.id === id) || ADVENTURES[0];
 /** How many boards it has, for the start page. */
 export const boardsIn = (a) => Object.keys(a.boards).length;
 /** The characters met in it, so nobody plays as somebody they are about to meet. */

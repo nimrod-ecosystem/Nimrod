@@ -26,6 +26,8 @@ import { createEvents } from './events.js';
 import { authHeaders } from './auth.js';
 import { SOMEONE, MAX_NAME } from './modules/note.js';
 import { memoryState } from './memory_state.js';
+import { LISTS_SIGNED_IN, LISTS_NOT_READ } from './screen_permissions.js';
+import { accessSaver } from './access_save.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -71,6 +73,8 @@ export function mountNoteWriters(root, {
   state,                        // the person's row: { get(), set(patch), subscribe?(fn) }
   loadGrants = async () => [],
   now = () => new Date().toISOString(),
+  known = () => true,           // as in screen_permissions.js
+  fixed = false,                // a screen in a room: shown, and changed somewhere else (screen_permissions.js LISTS_SIGNED_IN)
 } = {}) {
   if (!root) throw new Error('mountNoteWriters: a root element is required');
   if (!state) throw new Error('mountNoteWriters: the person’s row is required');
@@ -89,34 +93,33 @@ export function mountNoteWriters(root, {
         <p class="h-hint">They can leave the note on these screens with their own login, and see the note
           and the earlier ones. Each note shows the name they chose (or “${SOMEONE}”). Which login wrote it
           is kept with the note. Nobody is on this list until you tick them.</p>
-        ${cands.length ? `<ul class="r-list nw-list">${cands.map((c) => {
+        ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : cands.length ? `<ul class="r-list nw-list">${cands.map((c) => {
           const on = list.includes(c.account);
           return `<li data-account="${esc(c.account)}">
-            <label><input type="checkbox" data-allow-note${on ? ' checked' : ''}${!c.current && !on ? ' disabled' : ''}>
+            <label><input type="checkbox" data-allow-note${on ? ' checked' : ''}${fixed || (!c.current && !on) ? ' disabled' : ''}>
               <b>${esc(c.account)}</b></label>
             <span class="h-hint">${c.label ? ` — ${esc(c.label)}` : ''} — ${esc(c.note)}</span>
           </li>`;
         }).join('')}</ul>`
         : '<p class="h-hint">Nobody may use these screens yet, so nobody can be added. Add them above first.</p>'}
+        ${fixed ? `<p class="h-hint" data-signed-in-only>${esc(LISTS_SIGNED_IN)}</p>` : ''}
         <p class="r-msg" data-nw-msg role="status"></p>
       </div>`;
+    saver.drawn();
   }
   const say = (t) => { const m = root.querySelector('[data-nw-msg]'); if (m) m.textContent = t || ''; };
 
-  function write(next, msg) {
-    try {
-      const r = state.set({ [WRITERS_FIELD]: next });
-      Promise.resolve(r).then(() => { render(); say(msg); }, (err) => { console.error('note writers', err); say('Could not save that.'); });
-    } catch (err) { console.error('note writers', err); say('Could not save that.'); }
-  }
+  const saver = accessSaver({ root, state, render, say, gone: () => destroyed });
 
   root.addEventListener('change', (e) => {
     if (!e.target.matches('[data-allow-note]')) return;
     const account = e.target.closest('[data-account]')?.dataset.account;
     if (!account) return;
-    const list = ticked();
-    if (e.target.checked) write([...list.filter((a) => a !== account), account], 'Added. They can leave a note now.');
-    else write(list.filter((a) => a !== account), 'Removed. They can no longer leave a note.');
+    const on = e.target.checked;
+    saver.write((row) => {
+      const others = noteWritersFrom(row).filter((a) => a !== account);
+      return { [WRITERS_FIELD]: on ? [...others, account] : others };
+    }, on ? 'Added. They can leave a note now.' : 'Removed. They can no longer leave a note.');
   }, { signal: ac.signal });
 
   const offSub = typeof state.subscribe === 'function' ? state.subscribe(() => render()) : null;
@@ -163,6 +166,7 @@ export function mountNoteVisit(root, {
   let note = null;
   let status = 'loading';       // 'loading' | 'ok' | 'refused' | 'error'
   let nameMsg = '';
+  let nameFixed = false;        // a screen in a room, with nobody signed in on it: the server keeps the name as it is
   const ac = new AbortController();
   const who = personName || 'them';
 
@@ -197,13 +201,14 @@ export function mountNoteVisit(root, {
         ${screens.length > 1 ? `<div class="r-chips" data-nv-screens>${screens.map((s) => `
           <button class="r-chip${s.id === cur.id ? ' on' : ''}" data-nv-screen="${esc(s.id)}" aria-pressed="${s.id === cur.id}">${esc(s.name)}</button>`).join('')}</div>` : ''}
         ${cur.has_note ? '' : `<p class="h-hint" data-nv-nopanel>${esc(cur.name)} does not show notes yet. A note you leave is kept, and shows as soon as it does.</p>`}
-        <form class="h-new nv-name" data-nv-name-form>
+        ${nameFixed ? `<p class="h-hint" data-nv-name-fixed>Your notes say “${esc(displayName || SOMEONE)}”. To change that name,
+          open Nimrod on your own phone or computer, signed in.</p>` : `<form class="h-new nv-name" data-nv-name-form>
           <label>You sign notes as
             <input type="text" data-nv-name maxlength="${MAX_NAME}" value="${esc(displayName)}" placeholder="${SOMEONE}" aria-label="Your name on notes"></label>
           <button type="submit" class="h-btn">Save name</button>
         </form>
         <p class="h-hint">Shown on every note you leave, on any screen. Leave it empty and your notes say “${SOMEONE}”.</p>
-        <p class="r-msg" data-nv-name-msg role="status">${esc(nameMsg)}</p>
+        <p class="r-msg" data-nv-name-msg role="status">${esc(nameMsg)}</p>`}
         <div class="nv-note" data-nv-note style="position:relative;min-height:320px"></div>
       </div>`;
     const host = root.querySelector('[data-nv-note]');
@@ -250,6 +255,7 @@ export function mountNoteVisit(root, {
     try {
       const me = await get('/api/me');
       displayName = (me.body && typeof me.body.display_name === 'string') ? me.body.display_name : '';
+      nameFixed = me.body?.screen === true && me.body?.signed_in !== true;
       const s = await get(screensURL(personId));
       if (s.status === 403 || s.status === 404) status = 'refused';
       else if (!s.body) status = 'error';

@@ -69,7 +69,10 @@ export function createShown(ctx = {}, source, { player = null, everyFirst = true
   function close() { try { picker?.destroy(); } catch { /* gone */ } try { log?.destroy(); } catch { /* gone */ } picker = log = null; }
   open();
   const read = whenPersonKnown(ctx).then(() => { if (dead) return null; open(); return log.ready; }).catch(() => null);
-  const ready = Promise.race([read, new Promise((r) => { setTimeout(r, waitMs); })]).then(() => undefined);
+  // The wait ends with the record, or with the module: a game mounted all day long left one running each time.
+  let enough = () => {};
+  const wait = new Promise((r) => { const t = setTimeout(r, waitMs); enough = () => { clearTimeout(t); r(); }; });
+  const ready = Promise.race([read.then(() => enough()), wait]).then(() => undefined);
   return {
     ready,
     next(ids, { channels = {} } = {}) {
@@ -93,7 +96,7 @@ export function createShown(ctx = {}, source, { player = null, everyFirst = true
       return (ids || []).filter(at).sort((a, b) => at(a) - at(b)).slice(-RECENT_CAP);
     },
     carry(had, mark) { if (dead) return Promise.resolve(); open(); return log.carry((had || []).map(([id, n]) => [shownKey(id), n]), mark); },
-    destroy() { dead = true; close(); },
+    destroy() { dead = true; enough(); close(); },
   };
 }
 

@@ -1,0 +1,135 @@
+title: Hello
+conversation: talk-king
+version: 1
+name: Talking with King Kenny
+people: King = King Kenny (king)
+about: He is glad of a visitor. He is planting bulbs, and has a fire lit.
+---
+<<if visited("Goodbye")>>
+    King: You came back! Good. The kettle never went cold.
+<<else>>
+    King: Come in, come in! Mind the bulbs, they are all over the table. I am working out where they go.
+<<endif>>
+-> How are you today?
+    <<jump HowAreYou>>
+-> What are you planting?
+    <<jump Garden>>
+-> Tell me an old story
+    <<jump Story>>
+-> I can’t stay long
+    <<jump Goodbye>>
+===
+
+title: HowAreYou
+about: He is well, with a sore knee from kneeling in the garden. He wants to know how the visitor is.
+---
+King: Very well, apart from one knee, which would like me to stop kneeling on it. And you? How has your day been?
+-> It’s been a good day
+    King: I am glad. Good days ought to be mentioned. People forget to.
+    <<jump Fire>>
+-> It’s been a long day
+    King: Then sit by the fire. You don’t have to be good company here. I will do the talking.
+    <<jump Fire>>
+-> I’d rather not say
+    King: Quite right. That is yours to keep.
+    <<jump Fire>>
+===
+
+title: Fire
+about: They are sitting by the fire.
+---
+King: There. That is the best chair, and it is yours while you are here. What shall we talk about?
+-> Your garden
+    <<jump Garden>>
+-> An old story
+    <<jump Story>>
+-> Let’s just sit for a bit
+    King: A fine idea.
+    <<jump Quiet>>
+-> I should be going
+    <<jump Goodbye>>
+===
+
+title: Garden
+about: He has forty tulip bulbs, some red and some yellow, and has to choose how to plant them.
+---
+King: Forty tulips. Half are red and half are yellow. I could plant them in neat rows, or throw them in the air and plant them where they land. What would you do?
+-> Neat rows
+    <<jump Rows>>
+-> Throw them in the air
+    <<jump Thrown>>
+-> Ask somebody else
+    King: I did. Queen Rose said to ask you.
+    <<jump Garden>>
+===
+
+title: Rows
+about: The visitor chose neat rows.
+---
+King: Rows it is. Red, yellow, red, yellow, like a very slow parade. You will have to come back in the spring and see it.
+-> I will
+    King: Then I will save you the good bench.
+    <<jump Fire>>
+-> Tell me a story now
+    <<jump Story>>
+===
+
+title: Thrown
+about: The visitor chose throwing the bulbs in the air.
+---
+King: Ha! I hoped you would say that. One of them has already gone behind the clock. It may come up there. I would not mind.
+-> Tulips in the clock!
+    King: We will always know when it is spring.
+    <<jump Fire>>
+-> Tell me a story now
+    <<jump Story>>
+===
+
+title: Story
+about: He tells of the night the town bell would not stop ringing.
+---
+King: When I was a boy, the town bell rang all night long, and nobody was pulling the rope. Half the town said it was the wind. The other half would not go and look. What do you think it was?
+-> The wind
+    <<jump StoryEnd>>
+-> An owl
+    <<jump StoryEnd>>
+-> Somebody playing a trick
+    <<jump StoryEnd>>
+===
+
+title: StoryEnd
+about: It was a goat that had climbed the stairs and was eating the rope.
+---
+King: That is a better guess than mine was. It was a goat. She had climbed all the stairs and was eating the rope, one bite at a time, and every bite rang the bell.
+-> What happened to the goat?
+    King: She was made the bell ringer. She was never once late.
+    <<jump Fire>>
+-> I like that one
+    King: So do I. I have told it a hundred times, and the goat gets bigger.
+    <<jump Fire>>
+===
+
+title: Quiet
+about: They are sitting without talking. Nothing has to happen.
+---
+King: The fire is doing very well by itself.
+-> Sit a little longer
+    King: Good.
+    <<jump Quiet>>
+-> Talk some more
+    <<jump Fire>>
+-> Goodnight, King Kenny
+    <<jump Goodbye>>
+===
+
+title: Goodbye
+about: The visitor is leaving.
+---
+King: Thank you for stopping in. The door sticks, so give it a good push. Next time too.
+-> One more thing
+    King: I hoped there was.
+    <<jump Fire>>
+-> Goodbye!
+    King: Goodbye! Mind the bulbs.
+    <<stop>>
+===

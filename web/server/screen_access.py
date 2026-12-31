@@ -26,8 +26,8 @@ BW and BX), added here:
   * BRINGING OTHER PEOPLE INTO A CALL IS A PERMISSION ("May bring others into a call", `bringOthers`): checked on the
     server where a group call grows (drive.py CallGroups, app.py), for every other screen already in the call.
   * HOW LONG A PERMISSION LENT ON A CALL LASTS has choices: until the call ends (the default), a set time (which still
-    ends with the call), or "always" - for a caller with the guardian set only, and then it is a REAL grant (the list's
-    "may see" tick, or a drive grant) the owner sees on the Remote page and anybody at the screen can take back.
+    ends with the call). Nothing given on a call outlasts it (Mike, 2026-12-29; argued below): lasting access is given on
+    the Remote page, signed in.
   * THE ACCOUNT OWNER CONTROLS EVERY SCREEN ON THEIR OWN ACCOUNT BY DEFAULT, drop-in included (still changeable).
 
 WHERE THE LIST LIVES: on the person's own row (person state, key `input-bindings`, the same row the intercom's approved
@@ -35,9 +35,22 @@ list and the note writers already live in - notes.PERSON_ROW_KEY). Only the pers
 `owned_person` on person state), which is what makes it safe to read as a permission here. A permission is a SETTING,
 not content (storage_line.py): a few names and switches, nothing about a body.
 
-    screenPeople: [{ account, name, guardian?, see?, seeAsk?, dropIn?, call?, bringOthers?, intercom?, checkIn? }]
+    screenPeople: [{ account, name, guardian?, see?, seeAsk?, autoAnswer?, call?, bringOthers?,
+                     dropIn?, intercom?, checkIn? }]        (the last three: older, separate ticks)
+
+AUTO ANSWER IS ONE PERMISSION (Mike, 2026-12-29): `autoAnswer`. A call that answers by itself, the intercom, and the quiet
+check-in all open a room's microphone or camera with nobody there saying yes, so they are one tick, for somebody who can't
+answer (a person in care, a baby monitor). It is given to one named person at a time by whoever sets up the account.
+  * Set by hand, it decides all three, over the older ticks and the older rule.
+  * THE OLDER TICKS, given by name (`dropIn`, `intercom`, `checkIn`, and the list `intercomAllowed`), still mean exactly
+    what they said until Auto answer is set for that person. Argued: reading one as all three would open a camera to
+    somebody given only the intercom; dropping them would cut somebody off with nobody told.
+  * THE OLDER RULE (OLDER_RULE below) gave all three to the owner and the guardian set with no tick. It is going away. It
+    stays until the owner has had a place to tick Auto answer first, so a screen nobody can answer at is not cut off.
 
 A switch that is not set (missing, or not a real true/false) takes its DEFAULT:
+
+    (may drop in, may use the intercom, may check in quietly: the older rule, until Auto answer is set)
 
                          ordinary person         with the guardian set     the account that owns the person
     may see              no                      yes                       yes
@@ -103,7 +116,7 @@ ASK_GRACE_S = 3
 YES_GRACE_S = 120
 
 # *** A PERMISSION LENT DURING A CALL: HOW LONG IT LASTS (Mike, 2026-10-13: "options, default the length of the call,
-# plus an 'always' option for parents/guardians"). ***
+# plus an 'always' option for parents/guardians"; the "always" came off on 2026-12-29, argued below). ***
 #   "call"   - UNTIL THE CALL ENDS. The default. Ends at the call's bye, when the screen that lent it leaves, or - only for a
 #              call whose end the server never hears - after MAX_LEND_MIN (4 hours, the backstop; argued: the server does
 #              hear a bye or a socket closing in every ordinary case, so this only bounds a lost one).
@@ -112,8 +125,6 @@ YES_GRACE_S = 120
 #              after everybody hung up, with no call card left on the screen to stop it from. The case for letting it
 #              outlive the call: a helper who hangs up and keeps fixing something. That wants a notice with Stop on the
 #              screen after the call - a later step, on Mike's list, not smuggled in here.
-#   "always" - A REAL GRANT, for a caller with the GUARDIAN SET only (below). Not held here: written where every other
-#              standing permission lives (the list's "may see", or a drive grant), so it is seen and taken back there.
 # `lendLength` on the person's row picks which one the screen offers first ("call" unless somebody chose otherwise).
 # `lendMinutes` (the old "at most N minutes") is still honoured from an older page: a lend with minutes and no length is a
 # set time that ends with the call - exactly what it always was.
@@ -126,18 +137,12 @@ MAX_LEND_MIN = 240
 LEND_WHAT = frozenset({"see", "drive"})
 LENGTHS = frozenset({"call", "time", "always"})
 
-# WHY "ALWAYS" IS FOR GUARDIANS ONLY, AND WHAT IT WRITES (argued, on Mike's list). "Always" pressed on a screen in the
-# middle of a call is a standing permission given by whoever is in front of that screen, to whoever is on the call. For
-# a household's own adult that is their right; for somebody who cannot weigh it, a call is exactly where they could be
-# talked into it. The guardian set is the owner's own statement "this person may do everything", made on the Remote page
-# - so "always" is offered for those callers and refused for everybody else, who are given "always" on the Remote page by
-# the owner. With the set's defaults a guardian already sees without asking and holds a drive grant, so "always" mostly
-# RESTORES what somebody narrowed by hand (a see turned off, a drive grant taken back); it writes it explicitly:
-#   see   -> their line on the list: see: true, seeAsk: false
-#   drive -> a drive grant "as long as I allow it" (label ALWAYS_LABEL), made only when they hold no live one
-# Taking it back from the screen writes see: false, or removes their live drive grants on this person - the person at the
-# screen can take back what was given there; the owner sees both on the Remote page.
-ALWAYS_LABEL = "always, given on a call"
+# WHY A CALL CANNOT GIVE "ALWAYS" (Mike, 2026-12-29: anybody physically in the room may answer a call, but nobody should get
+# lasting access that way). From 2026-10-13 a caller with the guardian set could be given it from the screen. AGAINST taking
+# it off: it was a quick way to restore something narrowed by hand. FOR, and it wins: whoever is in front of a screen may
+# not be the one whose room it is, and a call is where somebody could be talked into it. The Remote page needs the owner's
+# sign-in, and shows what was given. `parse_lend` still reads "always" so an open older page can TAKE BACK what it gave;
+# giving it is refused (app.py _lend). A grant given that way before then is labelled "always, given on a call".
 
 
 def clean_name(raw) -> str:
@@ -167,7 +172,18 @@ def entries_from(row: dict | None) -> dict[str, dict]:
     return out
 
 
-SWITCHES = ("guardian", "see", "seeAsk", "dropIn", "call", "bringOthers", "intercom", "checkIn")
+SWITCHES = ("guardian", "see", "seeAsk", "autoAnswer", "dropIn", "call", "bringOthers", "intercom", "checkIn")
+
+# The older rule: the owner and the guardian set have Auto answer without a tick (argued above). client/screen_permissions.js
+# has the same line; the two change together.
+OLDER_RULE = True
+
+
+def _auto(ent: dict, key: str, older_default: bool) -> bool:
+    """One of the three things Auto answer covers: the tick, else the older tick for it, else the older rule. PURE."""
+    if "autoAnswer" in ent:
+        return ent["autoAnswer"]
+    return ent[key] if key in ent else older_default
 
 
 def perms_for(row: dict | None, account: str, owner: str | None, *, reach: bool = False) -> dict:
@@ -184,19 +200,21 @@ def perms_for(row: dict | None, account: str, owner: str | None, *, reach: bool 
     ent = entries_from(row).get(account)
     if ent is None:
         if is_owner:
-            return {"guardian": False, "see": True, "ask_first": False, "drop_in": True, "call": True,
-                    "bring_others": True, "intercom": True, "check_in": True, "listed": False}
+            return {"guardian": False, "see": True, "ask_first": False, "drop_in": OLDER_RULE, "call": True,
+                    "bring_others": True, "intercom": OLDER_RULE or _on_intercom_list(row, account),
+                    "check_in": OLDER_RULE, "listed": False}
         return {**none, "call": bool(reach), "intercom": _on_intercom_list(row, account)}
     g = ent.get("guardian") is True
+    older = OLDER_RULE and (g or is_owner)
     return {
         "guardian": g,
         "see": ent["see"] if "see" in ent else (g or is_owner),
         "ask_first": ent["seeAsk"] if "seeAsk" in ent else not (g or is_owner),
-        "drop_in": ent["dropIn"] if "dropIn" in ent else (g or is_owner),
+        "drop_in": _auto(ent, "dropIn", older),
         "call": ent["call"] if "call" in ent else (g or is_owner or bool(reach)),
         "bring_others": ent["bringOthers"] if "bringOthers" in ent else (g or is_owner),
-        "intercom": ent["intercom"] if "intercom" in ent else (g or is_owner or _on_intercom_list(row, account)),
-        "check_in": ent["checkIn"] if "checkIn" in ent else (g or is_owner),
+        "intercom": _auto(ent, "intercom", older or _on_intercom_list(row, account)),
+        "check_in": _auto(ent, "checkIn", older),
         "listed": True,
     }
 
@@ -211,7 +229,8 @@ def _on_intercom_list(row, account: str) -> bool:
 
 def may_intercom(row: dict | None, account: str, owner: str | None, *, reach: bool) -> bool:
     """MAY USE THE INTERCOM (Mike, 2026-10-13: "handled like a call, with its own permission separate from calls").
-    PURE. Who wants it by default, argued:
+    PURE. Since 2026-12-29 it goes with Auto answer (the top of this file); what follows is the older rule.
+    Who wants it by default, argued:
       * THE OWNER - yes (2026-10-14, "the account owner controls every screen on the account by default"; and Mike's
         "any device in someone's household can announce something": the household's own devices are the owner's login).
         Until now the owner had to tick themselves; an owner who would rather not (a screen in somebody else's room)
@@ -242,6 +261,7 @@ def may_check_in(row: dict | None, account: str, owner: str | None, *, reach: bo
     """MAY CHECK IN QUIETLY (Mike, 2026-10-13: "a silent check-in, 'like baby monitor mode', where by default the screen
     still shows who is checking in"; client/checkin.js has the whole design). A one-way look and/or listen into the
     room: nothing rings, nothing is heard in the room, and the screen shows who is checking in the whole time. PURE.
+    Since 2026-12-29 it goes with Auto answer (the top of this file); what follows is the older rule.
     ITS OWN PERMISSION, like the intercom - being able to call gives no check-in, and a check-in gives no call. Who has it
     by default, argued:
       * THE OWNER - yes ("the account owner controls every screen on the account by default", 2026-10-14): the household
@@ -261,9 +281,13 @@ def may_check_in(row: dict | None, account: str, owner: str | None, *, reach: bo
     return perms_for(row, account, owner, reach=reach).get("check_in") is True
 
 
+# The lists on that row that say who may reach a room: a screen's own key may not change them (app.py _lists_checked).
+ACCESS_LISTS = (LIST_FIELD, "intercomAllowed", "noteWriters")          # the last: notes.WRITERS_FIELD, who may leave a note
+
+
 def with_switches(row: dict | None, account: str, name: str = "", **switches) -> list:
     """The list on `row` with `account`'s switches set (added to the list if absent). PURE: returns a new list in the
-    row's own shape, for "always" written from a call. Only real switches and real true/false are written."""
+    row's own shape, for lasting access taken back from a call. Only real switches and real true/false are written."""
     raw = (row or {}).get(LIST_FIELD) if isinstance(row, dict) else None
     out = [dict(e) for e in (raw if isinstance(raw, list) else [])[:MAX_PEOPLE] if isinstance(e, dict)]
     ent = next((e for e in out if e.get("account") == account), None)
@@ -313,10 +337,8 @@ def lend_minutes(row: dict | None, asked=None) -> int:
 
 
 def lend_length(row: dict | None):
-    """The length the screen offers first: "call" (the default), "always", or one of LEND_CHOICES minutes. PURE."""
+    """The length the screen offers first: "call" (the default), or one of LEND_CHOICES minutes. PURE."""
     v = (row or {}).get(LENGTH_FIELD) if isinstance(row, dict) else None
-    if v in ("call", "always"):
-        return v
     if isinstance(v, int) and not isinstance(v, bool) and v in LEND_CHOICES:
         return v
     return LENGTH_DEFAULT

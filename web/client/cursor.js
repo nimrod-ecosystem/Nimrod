@@ -52,6 +52,7 @@
 //   So it is a setting, and the kiosk is where it gets turned on.
 
 import { LAYERS } from './layers.js';
+import { PHONE_DEVICE, STICK_DEVICE } from './cursor_drive.js';
 
 export const CURSOR_DEFAULTS = {
   // *** THE DEFAULT IS "tracking", AND IT IS THE ANSWER TO THE TWO-CURSORS PROBLEM. ***
@@ -94,8 +95,20 @@ export const CURSOR_DEFAULTS = {
   hideSystem: false,    // take the OS pointer away as well (kiosk: reasonable; desktop: rude)
   // A cursor that stays on screen forever after somebody stopped pointing is clutter, and on
   // a 24/7 panel it is also a static bright shape sitting in one spot. 0 = never fade.
+  // Unset, a device's own time in IDLE_BY_DEVICE applies; a number set here, 0 included, is the person's and wins.
   idleMs: 0,
 };
+
+// (2026-12-27) A DEVICE WHOSE CIRCLE FADES WITHOUT BEING ASKED. The joystick on a Dial, and only that. Switched to a USB
+// mouse it moves the computer's own pointer and tells this page nothing, so its last circle stayed on the screen and
+// looked like a cursor that had stopped working.
+//   30 seconds. FOR shorter: a video player takes its pointer away after about three. AGAINST, and it decides it: the
+//   person may move slowly, or stop to read before pressing, and a circle gone in the middle of that has to be found again.
+//   FOR longer: more of that. AGAINST: a circle nothing moves is what was mistaken for a broken joystick.
+// Not voice or a switch ("cursor left"): each step costs far more effort than a push of a stick, and somebody may rest for
+// minutes between two. Not a hand tracker: it reports for as long as it can see a hand.
+// The aim is kept: the next push goes on from there, and a press shows the circle again (cursor_drive.js `down`).
+export const IDLE_BY_DEVICE = Object.freeze({ [STICK_DEVICE]: 30000, [PHONE_DEVICE]: 30000 });
 
 export const STYLES = ['halo', 'ring', 'dot', 'crosshair'];
 export const SHOW_MODES = ['tracking', 'always', 'never'];
@@ -268,7 +281,8 @@ export function mountCursor(root, {
     at = { ...a };
 
     clearTimer(idleTimer); idleTimer = null;
-    const idle = Math.max(0, Number(c.idleMs) || 0);
+    const own = settings()?.idleMs;
+    const idle = Math.max(0, Number(own ?? IDLE_BY_DEVICE[a.device] ?? CURSOR_DEFAULTS.idleMs) || 0);
     if (idle > 0) idleTimer = setTimer(hide, idle);
     return at;
   }

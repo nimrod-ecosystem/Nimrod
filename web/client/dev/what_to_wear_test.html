@@ -22,8 +22,9 @@
 <div id="host"></div><div id="phone"></div><div id="small"></div>
 
 <script type="module">
-import { harness, rig, sleep } from './quiz_test_rig.js';
+import { harness, rig, sleep, peopleRows } from './quiz_test_rig.js';
 import { getManifest } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import { createBus } from '../bus.js';
 import { TYPE, STEPS, SKIES, DEFAULTS, OLD_AFTER_MS, FEELS_SHIFT_C, stepFor, readReading, sayReading, adviceFor, weatherWords, takeList,
   spokenAdvice } from '../modules/what_to_wear.js';
@@ -44,11 +45,11 @@ const said = (feelsC, extra = {}) => ({ icon: 'cloud', words: 'Cloudy', temp: `$
 const words = (r, o) => adviceFor(r, o).list.map((i) => i.words).join(' | ');
 const read = (...a) => readReading(said(...a), NOW);
 
-function mount({ saved = {}, hostId = 'host', at = NOW, person = null } = {}) {
+function mount({ saved = {}, hostId = 'host', at = NOW, person = null, extra = {} } = {}) {
   const t = { now: at, timers: [] };
   const r = rig(TYPE, { saved, hostId, bus: t.bus, extra: { now: () => t.now, setTimer: (f, ms) => { t.timers.push({ f, ms }); return t.timers.length; },
     clearTimer: (i) => { if (t.timers[i - 1]) t.timers[i - 1].off = true; },
-    ...(person ? { personId: 'p1', makePersonState: () => ({ get: () => person, load: async () => {}, subscribe: () => () => {}, destroy() {} }) } : {}) } });
+    ...(person ? { personId: 'p1', makePersonState: () => ({ get: () => person, load: async () => {}, subscribe: () => () => {}, destroy() {} }) } : {}), ...extra } });
   return Object.assign(r, { t, tell: (p) => r.bus.publish('weather/now', p), press: (v) => r.bus.publish(`${TYPE}/${v}`),
     btns: () => [...r.host.querySelectorAll('button')].map((b) => b.textContent), hit: (label) => [...r.host.querySelectorAll('button')].find((b) => b.textContent === label)?.click(),
     head: () => r.host.querySelector('.wtw-h').textContent, list: () => [...r.host.querySelectorAll('.wtw-list li')].map((l) => l.textContent) });
@@ -212,6 +213,20 @@ try {
     me.setCfg({ who: 'thimble' });
     check('...or Thimble, if you like', me.host.querySelector('figcaption').textContent === 'Thimble');
     me.inst.destroy();
+  }
+
+  section('*** the screen turns out to be somebody else\'s: their own character ***');
+  {
+    const people = peopleRows({ 'one:avatar': { figure: { ...DEFAULT_FIGURE } } }), who = () => r.host.querySelector('figcaption').textContent;
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+    const r = mount({ extra: { personKnown: known, makePersonState: people.make } });
+    await sleep(20); r.tell(said(15));
+    check('the first person\'s', who() === 'You', who());
+    known.settle('two', 'found'); const at = who(); await sleep(20);
+    check('*** the second person has none: Thimble, at once and after it is read ***', at === 'Thimble' && who() === 'Thimble', `${at} ${who()}`);
+    known.settle('one', 'found'); await sleep(20);
+    check('back again: theirs', who() === 'You', who());
+    r.inst.destroy(); known.destroy();
   }
 
   section('the settings');

@@ -13,6 +13,12 @@
 // `step(g, dt, opts)` MUTATES `g` and returns what happened (['paddle', 'brick', 'miss', ...]).
 // Mutating rather than copying is deliberate: this runs every frame on a Pi 400, and a game state
 // is one object that nothing else holds.
+//
+// HOW A BALL COMES OFF A THING is bounce.js (row 2.878, 2026-12-29), for any game. A WALL SOMEBODY DREW (brick_walls.js) is laid by
+// `drawnWall`, and `nextUp` is asked which one is next; with no `nextUp`, everything here is as it was.
+import { bounceOff, clamp, keepIn, keepLively, landsAt, offPaddle, stepsFor, touches } from './bounce.js';
+import { glide, follow } from './glide.js';
+import { changeHearts } from './hearts.js';
 
 export const FIELD_W = 100;
 export const FIELD_H = 62.5;
@@ -47,8 +53,7 @@ export const MIN_VY_FRAC = 0.35;
 // stacked rectangles is not what a brick wall looks like. Not a setting: it changes nothing about
 // how the game plays, only whether it looks like a wall.
 const WALL_TOP = 6, WALL_SIDE = 3, BRICK_GAP = 0.8, BRICK_H = 3.4;
-
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const ROWS_MOST = 8;       // eight rows end well above the paddle, with room to see the ball come
 
 // *** A NEW SHAPE EACH WALL (row 2.178, Mike 2026-11-01: "yes to different levels"). *** Each shape keeps some of the
 // full wall's bricks, so a shape is never harder to reach than the full wall is - it only looks different, and has fewer
@@ -153,7 +158,7 @@ export function madeWall({ rows = 4, cols = 8, walls = 1, rand = Math.random, to
 }
 
 function makeFullWall({ rows = 4, cols = 8 } = {}) {
-  const r = clamp(Math.round(Number(rows) || 4), 1, 8);
+  const r = clamp(Math.round(Number(rows) || 4), 1, ROWS_MOST);
   const c = clamp(Math.round(Number(cols) || 8), 2, 12);
   const bw = (FIELD_W - 2 * WALL_SIDE - (c - 1) * BRICK_GAP) / c;
   const pitch = bw + BRICK_GAP;
@@ -175,11 +180,42 @@ function makeFullWall({ rows = 4, cols = 8 } = {}) {
   return bricks;
 }
 
+// *** A WALL SOMEBODY DREW (row 2.878, 2026-12-29). *** `what`: { across, rows: ['aab.', ...], kinds: { a: { hits, points, gives, color } } }, checked by brick_walls.js. A letter is
+// a brick of that kind in the full wall's place, so a drawn wall sits where every wall does.
+export function drawnWall({ across, rows, kinds }) {
+  return makeFullWall({ rows: rows.length, cols: across }).flatMap((b) => {
+    const kind = rows[b.row]?.[b.col], k = kind && Object.hasOwn(kinds, kind) ? kinds[kind] : null;
+    return k ? [{ ...b, kind, hits: k.hits, points: k.points, gives: k.gives || '', color: k.color }] : [];
+  });
+}
+// What a brick can do when it goes, until the next wall. ARGUED: a quarter wider and a fifth slower are seen without being a jump, and each stops at a most: the widest paddle
+// there is a setting for, and a ball between three fifths and one and a half times the speed somebody chose. `ball` counts only when balls are counted.
+export const DRAWN_GIVES = Object.freeze(['wide', 'slow', 'fast', 'ball']);
+const WIDER = 1.25, SLOWER = 0.8, FASTER = 1.2, PACE = [0.6, 1.5];
+// THE BALLS LEFT are hearts (hearts.js), said in words here. More can be earned than a game starts with, and an earned one is kept.
+const ballsAfter = (g, by) => changeHearts({ left: g.livesLeft, most: g.startLives, past: true }, by).left;
+function give(g, what) {
+  if (what === 'wide') { g.paddle.w = Math.max(g.paddle.w, Math.min(PADDLE_WIDTHS['very-wide'], g.paddle.w * WIDER)); setPaddleX(g, g.paddle.x); }
+  else if (what === 'slow' || what === 'fast') g.pace = clamp((g.pace || 1) * (what === 'slow' ? SLOWER : FASTER), ...PACE);
+  else if (what === 'ball' && g.livesLeft != null) g.livesLeft = ballsAfter(g, 1);
+}
+/** The wall `nextUp` says: one that was drawn, or one made fresh. With neither, the whole wall, so there is something to play. */
+function layNext(g, movedOn) {
+  let what = null;
+  try { what = g.nextUp(movedOn); } catch (err) { console.error('breakout: which wall is next', err); }
+  const drawn = Array.isArray(what?.rows) ? drawnWall(what) : [];
+  g.wallName = drawn.length || what?.made ? what.name || '' : '';
+  g.shape = drawn.length ? 'drawn' : what?.made ? 'made' : 'full';
+  g.bricks = drawn.length ? drawn : what?.made ? madeWall({ rows: g.rows, cols: g.cols, walls: what.made, rand: g.rand }) : makeWall({ rows: g.rows, cols: g.cols });
+  g.pace = 1; g.paddle.w = g.paddleW; g.upNext = '';
+}
+
 export const aliveCount = (g) => g.bricks.reduce((n, b) => n + (b.alive ? 1 : 0), 0);
 
-/** A new game: a full wall, the ball resting on a still paddle, nothing moving until somebody presses. */
+/** A new game: a full wall, the ball resting on a still paddle, nothing moving until somebody presses. `nextUp(movedOn)`: for walls somebody drew, the one to
+ *  lay, { name, across, rows, kinds } or { name, made: n }; `movedOn` is true when the last one just came down. */
 export function newGame({ rows = 4, cols = 8, paddle = 'wide', lives = 0, shapes = false, made = false, tough = false,
-  rand = Math.random } = {}) {
+  rand = Math.random, nextUp = null } = {}) {
   const w = PADDLE_WIDTHS[paddle] || PADDLE_WIDTHS.wide;
   const g = {
     bricks: makeWall({ rows, cols }),
@@ -195,6 +231,9 @@ export function newGame({ rows = 4, cols = 8, paddle = 'wide', lives = 0, shapes
     before: null,            // the phase a pause interrupted
     wait: 0,                 // ms until the phase moves on by itself (ready: auto-launch; cleared/again: next wall)
     broken: 0,               // bricks broken this game (the score)
+    points: 0,               // what they were worth: the same number, unless somebody drew bricks worth more
+    paddleW: w, pace: 1,     // the paddle's own width, and how much faster than chosen the ball goes, to come back to with the next wall
+    nextUp: typeof nextUp === 'function' ? nextUp : null, wallName: '', upNext: '',
     walls: 0,                // walls cleared this game
     misses: 0,
     catches: 0,
@@ -202,6 +241,7 @@ export function newGame({ rows = 4, cols = 8, paddle = 'wide', lives = 0, shapes
     aim: 0,                  // follow mode: -1 left, 0 straight, 1 right
   };
   g.startLives = g.livesLeft;
+  if (g.nextUp) layNext(g, false);
   return g;
 }
 
@@ -214,37 +254,23 @@ function restOnPaddle(g) {
 /** Launch the resting ball. The angle comes from the aim in follow mode, else a gentle random lean. */
 export function launch(g, { speed = BALL_SPEEDS.slow, rand = Math.random, control = 'sweep' } = {}) {
   if (g.phase !== 'ready') return false;
+  const fast = speed * (g.pace || 1);
   let a;
   if (control === 'follow' && g.aim) a = g.aim * (MAX_BOUNCE * 0.6);
   else {
     const side = rand() < 0.5 ? -1 : 1;
     a = side * (0.25 + rand() * 0.35);           // 14 to 34 degrees off vertical
   }
-  g.ball.vx = Math.sin(a) * speed;
-  g.ball.vy = -Math.cos(a) * speed;
+  g.ball.vx = Math.sin(a) * fast;
+  g.ball.vy = -Math.cos(a) * fast;
   g.phase = 'play';
   g.wait = 0;
   return true;
 }
 
 // Keep a moving ball at the current speed, and out of the never-ending loops above.
-function normalizeBall(g, speed) {
-  const b = g.ball;
-  let m = Math.hypot(b.vx, b.vy);
-  if (!(m > 0)) return;
-  b.vx = (b.vx / m) * speed; b.vy = (b.vy / m) * speed;
-  const minX = MIN_VX_FRAC * speed, minY = MIN_VY_FRAC * speed;
-  if (Math.abs(b.vy) < minY) {
-    b.vy = (b.vy < 0 ? -1 : 1) * minY;
-    b.vx = (b.vx < 0 ? -1 : 1) * Math.sqrt(Math.max(0, speed * speed - minY * minY));
-  }
-  if (Math.abs(b.vx) < minX) {
-    // Push it toward the middle of the field - deterministic, and away from the nearer wall.
-    const dir = b.x < FIELD_W / 2 ? 1 : -1;
-    b.vx = dir * minX;
-    b.vy = (b.vy < 0 ? -1 : 1) * Math.sqrt(Math.max(0, speed * speed - minX * minX));
-  }
-}
+const LIVELY = Object.freeze({ across: MIN_VX_FRAC, up: MIN_VY_FRAC, middle: FIELD_W / 2 });
+const normalizeBall = (g, speed) => keepLively(g.ball, speed, LIVELY);
 
 function paddleBounds(g) { const h = g.paddle.w / 2; return [h, FIELD_W - h]; }
 
@@ -262,17 +288,7 @@ export function nudgePaddle(g, dx) { setPaddleX(g, g.paddle.x + dx); }
 
 // Where a falling ball will cross the paddle's line, bouncing off the side walls on the way.
 // Used by follow mode (and by the suite's one-switch player). Null while the ball is going up.
-export function landingX(g) {
-  const b = g.ball;
-  if (!(b.vy > 0)) return null;
-  const t = (PADDLE_Y - BALL_R - b.y) / b.vy;
-  if (t < 0) return b.x;
-  const span = FIELD_W - 2 * BALL_R;
-  let x = (b.x - BALL_R) + b.vx * t;
-  x = ((x % (2 * span)) + 2 * span) % (2 * span);
-  if (x > span) x = 2 * span - x;
-  return x + BALL_R;
-}
+export const landingX = (g) => landsAt(g.ball, BALL_R, FIELD_W, PADDLE_Y);
 
 /** Pause, or go on from a pause. */
 export function togglePause(g) {
@@ -296,23 +312,18 @@ function moveBall(g, dt, speed, events) {
   const b = g.ball;
   // Sub-steps no longer than half a ball radius, so a fast ball or a long frame cannot pass
   // through a brick or the paddle between two looks.
-  const dist = speed * dt / 1000;
-  const n = Math.max(1, Math.ceil(dist / (BALL_R * 0.5)));
+  const n = stepsFor(speed * dt / 1000, BALL_R);
   const h = dt / 1000 / n;
   for (let i = 0; i < n && g.phase === 'play'; i++) {
     const py = b.y;
     b.x += b.vx * h; b.y += b.vy * h;
     // side walls and the top
-    if (b.x - BALL_R < 0) { b.x = BALL_R; b.vx = Math.abs(b.vx); events.push('wall'); }
-    if (b.x + BALL_R > FIELD_W) { b.x = FIELD_W - BALL_R; b.vx = -Math.abs(b.vx); events.push('wall'); }
-    if (b.y - BALL_R < 0) { b.y = BALL_R; b.vy = Math.abs(b.vy); events.push('wall'); }
+    for (let hit = keepIn(b, BALL_R, FIELD_W); hit > 0; hit--) events.push('wall');
     // the paddle: only a ball coming DOWN onto its top edge, so it cannot catch one from below
     const p = g.paddle;
     if (b.vy > 0 && py + BALL_R <= PADDLE_Y + 0.6 && b.y + BALL_R >= PADDLE_Y
         && Math.abs(b.x - p.x) <= p.w / 2 + BALL_R * 0.8) {
-      const off = clamp((b.x - p.x) / (p.w / 2), -1, 1);
-      const a = off * MAX_BOUNCE;
-      b.vx = Math.sin(a) * speed; b.vy = -Math.cos(a) * speed;
+      offPaddle(b, speed, (b.x - p.x) / (p.w / 2), MAX_BOUNCE);
       b.y = PADDLE_Y - BALL_R;
       normalizeBall(g, speed);
       g.catches++;
@@ -321,18 +332,12 @@ function moveBall(g, dt, speed, events) {
     }
     // one brick per sub-step
     for (const k of g.bricks) {
-      if (!k.alive) continue;
-      const cx = clamp(b.x, k.x, k.x + k.w), cy = clamp(b.y, k.y, k.y + k.h);
-      const dx = b.x - cx, dy = b.y - cy;
-      if (dx * dx + dy * dy > BALL_R * BALL_R) continue;
+      if (!k.alive || !touches(b, BALL_R, k)) continue;
       // A brick that takes two hits (madeWall `tough`) loses its ring at the first and goes at the second.
       const cracked = (k.hits || 1) > 1;
       if (cracked) k.hits -= 1;
-      else { k.alive = false; g.broken++; }
-      const penX = Math.min(b.x + BALL_R - k.x, k.x + k.w - (b.x - BALL_R));
-      const penY = Math.min(b.y + BALL_R - k.y, k.y + k.h - (b.y - BALL_R));
-      if (penX < penY) b.vx = b.x < k.x + k.w / 2 ? -Math.abs(b.vx) : Math.abs(b.vx);
-      else b.vy = b.y < k.y + k.h / 2 ? -Math.abs(b.vy) : Math.abs(b.vy);
+      else { k.alive = false; g.broken++; g.points += k.points ?? 1; if (k.gives) { give(g, k.gives); events.push('gives'); } }
+      bounceOff(b, BALL_R, k);
       normalizeBall(g, speed);
       events.push(cracked ? 'crack' : 'brick');
       break;
@@ -347,7 +352,7 @@ function moveBall(g, dt, speed, events) {
       g.misses++;
       events.push('miss');
       if (g.livesLeft != null) {
-        g.livesLeft--;
+        g.livesLeft = ballsAfter(g, -1);
         if (g.livesLeft <= 0) { g.phase = 'again'; events.push('again'); return; }
       }
       g.phase = 'ready';
@@ -372,23 +377,19 @@ export function step(g, dt, opts = {}) {
   const events = [];
   const d = Math.max(0, Math.min(Number(dt) || 0, 250));   // a long stall (a hidden tab) is not a teleport
   if (!d || g.phase === 'paused') return events;
-  const speed = Number(opts.speed) > 0 ? Number(opts.speed) : BALL_SPEEDS.slow;
+  const chosen = Number(opts.speed) > 0 ? Number(opts.speed) : BALL_SPEEDS.slow, speed = chosen * (g.pace || 1);
   const control = CONTROLS.includes(opts.control) ? opts.control : 'sweep';
 
   // ---- the paddle ----
   const p = g.paddle;
   const [lo, hi] = paddleBounds(g);
-  if (control === 'sweep' && p.moving) {
-    p.x += p.dir * (Number(opts.sweep) || SWEEP_SPEEDS.slow) * d / 1000;
-    if (p.x <= lo) { p.x = lo; p.dir = 1; }
-    if (p.x >= hi) { p.x = hi; p.dir = -1; }
-  } else if (control === 'follow' && g.phase === 'play') {
+  if (control === 'sweep') glide(p, (Number(opts.sweep) || SWEEP_SPEEDS.slow) * d / 1000, lo, hi);
+  else if (control === 'follow' && g.phase === 'play') {
     // Glides under the ball (faster than the ball can move sideways, so it always gets there),
     // placed so the ball meets it off-centre by the aim: that is what steers the rebound.
     const land = landingX(g);
     const want = (land == null ? g.ball.x : land) - g.aim * p.w * 0.3;
-    const maxMove = speed * 1.5 * d / 1000;
-    p.x = clamp(p.x + clamp(want - p.x, -maxMove, maxMove), lo, hi);
+    follow(p, want, speed * 1.5 * d / 1000, lo, hi);
   }
   p.x = clamp(p.x, lo, hi);
 
@@ -398,7 +399,7 @@ export function step(g, dt, opts = {}) {
     const auto = Number(opts.autoLaunchMs) || 0;
     if (auto > 0 && !opts.idle) {
       g.wait += d;
-      if (g.wait >= auto) { launch(g, { speed, rand: opts.rand || Math.random, control }); events.push('launch'); }
+      if (g.wait >= auto) { launch(g, { speed: chosen, rand: opts.rand || Math.random, control }); events.push('launch'); }
     }
     return events;
   }
@@ -416,11 +417,12 @@ export function step(g, dt, opts = {}) {
 export function nextWall(g) {
   const again = g.phase === 'again';
   if (again) {
-    g.broken = 0; g.walls = 0; g.misses = 0; g.catches = 0;
+    g.broken = 0; g.points = 0; g.walls = 0; g.misses = 0; g.catches = 0;
     g.livesLeft = g.startLives != null ? g.startLives : g.livesLeft;
   }
   // The next shape in the list by walls cleared this game (a game starting again starts at the full wall).
-  if (g.made && g.walls > 0) {
+  if (g.nextUp) layNext(g, !again);         // after the last ball, the same drawn wall goes up again: nobody is sent back to the first
+  else if (g.made && g.walls > 0) {
     g.shape = 'made';
     g.bricks = madeWall({ rows: g.rows, cols: g.cols, walls: g.walls, rand: g.rand || Math.random, tough: g.tough });
   } else {

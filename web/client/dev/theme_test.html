@@ -33,7 +33,7 @@ persistence of a theme setting through the live server's overwrite-state store
 
 <script type="module">
 import { applyTheme, resolveThemeId, listThemes, THEMES, DEFAULT_THEME,
-         onColor, contrast, ACCENT_VARS, getStoredTheme, setStoredTheme,
+         onColor, contrast, paintedTheme, ACCENT_VARS, getStoredTheme, setStoredTheme,
          mountThemePicker, luminance, focusColor, worstContrast, FOCUS_MIN,
          TEXT_MIN, scanRingColor, pageEditorWanted } from '../theme.js';
 import { ANSWER_MARKS, answerMarkHtml } from '../answer_mark.js';
@@ -966,6 +966,38 @@ const settingsHandle = (profiles, pid) => createState({ url: profiles.stateURL(p
     check('...and a screen with no person level at all looks exactly as it did', at({ dashboard: { theme: 'ocean' }, screen: { theme: 'fall' } }).value === 'ocean');
   } catch (e) {
     check('the person-first checks ran', false, String(e && e.stack || e));
+  }
+
+  // WORDS WITH NO PANEL BEHIND THEM (words_over.js; Mike, 2026-12-26: "text just above the theme that can be read").
+  try {
+    const W = await import('../words_over.js');
+    const styles = Object.keys(THEMES).map((id) => [id, W.wordStyle(paintedTheme(id))]);   // as a page asks: THEMES' own entries have no id
+    const low = styles.filter(([, w]) => W.fillOnEdge(w) < 4.5).map(([id, w]) => `${id} ${W.fillOnEdge(w).toFixed(2)}`);
+    check('*** every theme has words that stand 4.5 to 1 or more out from their own edge, so what is behind never matters ***', styles.length > 20 && !low.length, low.join(', '));
+    check('the heading\'s outer line stands out from its edge too: 3 to 1', styles.every(([, w]) => contrast(w.edge, w.line) >= 3),
+      styles.filter(([, w]) => contrast(w.edge, w.line) < 3).map(([id]) => id).join(', '));
+    check('Design drew 13; the rest are made from their own words and page color', styles.filter(([, w]) => w.drawn).length === 13
+      && Object.keys(W.WORD_STYLES).every((id) => THEMES[id]) && W.wordStyle(paintedTheme('valentines')).fill === THEMES.valentines.vars['--text']);
+    check('a theme somebody saved below the reading floor still gets words that read', W.fillOnEdge(W.wordStyle({ id: 'mine-x', vars: { '--text': '#888888', '--bg': '#999999' } })) >= 4.5);
+    const heads = styles.map(([id]) => [id, W.panelHeadStyle(paintedTheme(id)), W.ownWordStyle(paintedTheme(id))]);
+    check('*** a clear panel\'s big words read from their edge, 4.5 to 1, in every theme ***', heads.every(([, h]) => W.fillOnEdge(h) >= 4.5), heads.filter(([, h]) => W.fillOnEdge(h) < 4.5).map(([id]) => id).join(', '));
+    const light = (h) => contrast(h.fill, '#000000') > contrast(h.edge, '#000000');
+    check('...and are light where the panel\'s other words are light, dark where they are dark', heads.every(([, h, o]) => light(h) === light(o)));
+    check('...in Design\'s own drawing for most of the 13', heads.filter(([, h]) => h.drawn).length >= 7, heads.filter(([, h]) => h.drawn).map(([id]) => id).join(', '));
+    const host = document.createElement('div');
+    host.innerHTML = '<p class="words-over" style="font-size:20px">In 1631</p><h2 class="words-over-big" style="font-size:40px">The Taj Mahal</h2><style></style>';
+    document.body.append(host);
+    const css = await (await fetch('../modules.css')).text();
+    host.querySelector('style').textContent = css.slice(css.indexOf('.words-over{'));
+    const look = (id) => { applyTheme(host, id); return [...host.children].slice(0, 2).map((x) => { const c = getComputedStyle(x); return [c.color, c.textShadow, c.fontWeight]; }); };
+    const night = look('night'), fall = look('fall');
+    check('*** the two classes draw it, in the theme\'s colors, and change with the theme ***', [night, fall].every((l) => l.every((x) => x[1] !== 'none'))
+      && night[0][0] !== fall[0][0] && night[0][1] !== fall[0][1] && Number(night[0][2]) >= 600, JSON.stringify(night[0]));
+    const shadows = (x) => (x[1].match(/rgb/g) || []).length;
+    check('...small words have one edge and a glow (8 + 3), a heading two edges and its glow (8 + 12 + 1)', shadows(night[0]) === 11 && shadows(night[1]) === 21, `${shadows(night[0])} ${shadows(night[1])}`);
+    host.remove();
+  } catch (e) {
+    check('the words-over checks ran', false, String(e && e.stack || e));
   }
 
   const sum = document.getElementById('summary');

@@ -43,6 +43,7 @@
 // NOT BUILT, said rather than implied: searching the Archive from the panel (their search API exists: "everything from
 // 1962" - a later step); choosing one file of an item as its own entry; the Archive's arcade checked on the bench Pi.
 
+import { isoWords } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { MUSIC_GROUP, VIDEO_PRIORITY } from '../audio_bus.js';
 import { autostartFields, shouldAutostart, startOrWait, panelAlone, createPlayReporter } from '../game_start.js';
@@ -152,7 +153,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
 
 const STYLE_ID = 'archive-style';
 const CSS = `
-.ia{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:var(--text);
+.ia{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--see-box,var(--bg));color:var(--text);
   font-family:var(--font);overflow:hidden}
 .ia-head{padding:.45em .8em .2em}
 .ia-title{display:block;font-size:1.2em;font-weight:700;line-height:1.2}
@@ -166,7 +167,7 @@ const CSS = `
 .ia-body{padding:.3em .8em .5em}
 .ia-now{margin:.1em 0 .3em;font-size:1em}
 .ia-btns{display:flex;flex-wrap:wrap;gap:.4em;margin:.3em 0}
-.ia-btn{font:inherit;padding:.35em .9em;border-radius:.5em;border:2px solid var(--border);background:var(--surface,var(--bg));
+.ia-btn{font:inherit;padding:.35em .9em;border-radius:.5em;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface,var(--bg)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);cursor:pointer}
 .ia-btn:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .ia-msg{margin:.3em 0;font-size:.92em}
@@ -611,7 +612,7 @@ registerModule(
       const sub = [];
       if (files || view) sub.push(whatItHolds(item, files));
       if (item.creator) sub.push(item.creator);
-      if (item.date) sub.push(item.date.slice(0, 10));
+      if (item.date) sub.push(isoWords(item.date));
       return `<span class="ia-title" data-ia-title>${esc(item.title)}</span>
         <span class="ia-sub" data-ia-holds>${esc(sub.join(' · '))}</span>
         <span class="ia-sub" data-ia-credit> · From the Internet Archive: ${esc(itemAddress(item.id))}</span>`;

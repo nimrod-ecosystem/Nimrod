@@ -23,10 +23,11 @@ Pure — no server. The page itself is <code>home_page_test.html</code>.</p>
 import {
   HOME_DEFAULTS, HOME_SETTINGS, KEEP_CHOICES, PROFILE_SUBJECT, readHomeSettings, cycleHomeSetting,
   homeSettingLabel, chromeSurfaceFor, homeLanding, emptyHistory, readHistory, wouldOverwrite,
-  saveDecision, commitVersion, versionSnapshot, suggestNames, settingKeysFor, isScreenSetting,
+  saveFile, fileIdOf, withoutKeys, plainAddress, secretNames, saveDecision, commitVersion, versionSnapshot, suggestNames, settingKeysFor, isScreenSetting,
   createDraft, remapSnapshot, INSTANCE_SURFACE_KEY, cleanName,
   homeBarItems, homeShellLabel, homeMenuModel, homeStatusText, BAR_HIDE_CHOICES, homeShows,
 } from '../home_dashboard.js';
+import { SPEECH_PASS_FIELDS } from '../speech_engines.js';
 import { FULLSCREEN_BAR_HIDE_CHOICES_MS, FULLSCREEN_BAR_HIDE_DEFAULT_MS } from '../shell_verbs.js';
 
 const out = document.getElementById('results');
@@ -184,6 +185,35 @@ try {
     check('committing with no name refuses rather than saving under ""', threw);
   }
 
+  section('*** a save as a file in the Nimrod folder too (row 2.878, beta) ***');
+  {
+    const calls = [], fake = (folder, more = {}) => ({ list: async () => ({ versions: [], folder }), save: async (...a) => { calls.push(a); return { folder: 'saved' }; }, ...more });
+    const doc = commitVersion(commitVersion(emptyHistory(), { name: 'Old', snapshot: { settings: { n: 1 } }, at: 1 }), { name: 'My room', snapshot: { settings: { n: 2 }, 'x--youtube': { apiKey: 'abc', apiKeyFor: 'account', rows: [{ accessToken: 't', word: 'hi' }], ckKey: 'c', speechRemote1Key: 's' } }, at: 2 });
+    check('*** no folder set up: nothing is kept on this device, as the account has it ***', await saveFile(fake('none'), { pid: 'p-1', key: 'history', doc }) === 'none' && !calls.length);
+    const said = await saveFile(fake('ready'), { pid: 'p-1', key: 'history', doc });
+    check('*** a folder: the newest save goes in, under its name and the dashboard\'s id ***', said === 'saved' && calls.length === 1 && calls[0][0] === 'p-1' && calls[0][1] === 'My room' && calls[0][2].settings.n === 2, J(calls));
+    check('*** a key or a token typed into a setting is not in the file, and the rest is ***', J(calls[0][2]['x--youtube']) === J({ apiKeyFor: 'account', rows: [{ word: 'hi' }] }) && doc.versions[0].snapshot['x--youtube'].apiKey === 'abc', J(calls[0][2]));
+    const music = { bassPhrase: 'C E G', beatPhrase: 'x..x', bellsPhrase: 'G', callPhrase: 'E', chordsPhrase: 'Am F', keysPhrase: 'A', notesKey: 'D minor', pauseKey: 'p' };
+    check('*** music and a keyboard key are not secrets: all of it stays ***', J(withoutKeys(music)) === J(music), J(withoutKeys(music)));
+    const speech = secretNames(SPEECH_PASS_FIELDS), hidden = { ckKey: 'a', speechRemote1Key: 'b', speechRemote2Key: 'c', passPhrase: 'd', wifiPassword: 'e' };
+    check('*** the pass phrases there are now are left out, by what the field says and by name ***', speech.has('speechRemote1Key') && speech.has('speechRemote2Key') && !speech.has('speechRemote1Url') && J(withoutKeys(hidden)) === '{}', J(withoutKeys(hidden)));
+    check('*** a field that says it is secret is left out whatever its name ***', J(withoutKeys({ a: [{ frog: 'x', b: 1 }] }, secretNames([{ key: 'frog', secret: true }, { key: 'b' }]))) === J({ a: [{ b: 1 }] }));
+    for (const [what, from, to] of [
+      ['the speech program', { speechLocalUrl: 'ws://me:pw@127.0.0.1:8797/speech' }, { speechLocalUrl: 'ws://127.0.0.1:8797/speech' }],
+      ['another computer', { speechRemote1Url: 'wss://me:p@ss@desk.example.net/speech' }, { speechRemote1Url: 'wss://desk.example.net/speech' }],
+      ['what every screen hears with', { ckUrl: 'wss://me:pw@desk.example.net/speech' }, { ckUrl: 'wss://desk.example.net/speech' }],
+      ['a camera in a list', { cams: [{ url: 'rtsp://admin:pa/s#s@10.0.0.5:554/live' }] }, { cams: [{ url: 'rtsp://10.0.0.5:554/live' }] }],
+      ['one with its password after a question mark', { cam: 'http://10.0.0.5/snap.cgi?user=me&pwd=abc&size=2' }, { cam: 'http://10.0.0.5/snap.cgi?user=me&pwd=&size=2' }],
+      ['one typed with no http://', { cam: 'admin:pw@10.0.0.5/live' }, { cam: '10.0.0.5/live' }],
+      ['one inside some words', { note: 'It is at http://me:pw@cam.local/a now' }, { note: 'It is at http://cam.local/a now' }],
+    ]) check(`*** a password in an address is taken out: ${what} ***`, J(withoutKeys(from)) === J(to), J(withoutKeys(from)));
+    const plain = ['http://host:8080/@page', '10.0.0.5:8080/@page', 'https://a.example/x?size=2&page=3', 'me@example.com', 'mailto:me@example.com', 'Dinner at 5:30, see you @ home', 'ws://127.0.0.1:8797/speech'];
+    check('...and an address or words with none are as they were', plain.every((s) => plainAddress(s) === s), J(plain.map(plainAddress)));
+    check('a module\'s own saves go by its panel', fileIdOf('p-1', 'history-i-9') === 'i-9' && fileIdOf('p-1', 'history') === 'p-1');
+    const err = console.error; console.error = () => {}; const bad = await saveFile(fake('ready', { save: async () => { throw new Error('full'); } }), { pid: 'p-1', key: 'history', doc }); console.error = err;
+    check('one that cannot be written does not undo the save', bad === 'failed');
+  }
+
   section('*** the history: newest first, pruned to "keep", restore deletes nothing ***');
   {
     let doc = emptyHistory();
@@ -294,8 +324,8 @@ try {
     check('*** Design’s order on the bar (the editing page): Dashboard, Modules, My Home, Save, Save as, History, Switch module, then the status ***',
       acts(b0) === 'land,picker,myhome,save,saveas,history,switch' && b0.at(-1).kind === 'status', J(b0.map((i) => i.act || i.kind)));
     // (2026-10-04: the landing is named -- Your people by default, Start here for somebody who lands there.)
-    check('*** My Home on the landing, the landing on your Home: one press either way, NEVER dimmed (no Home yet: it shows the starting points) ***',
-      b0[2].label === 'My Home' && !b0[2].disabled && /not made a Home/.test(b0[2].title)
+    check('*** My Home on the landing, the landing on your Home: one press either way, NEVER dimmed (no Home yet: it opens the Dashboards page) ***',
+      b0[2].label === 'My Home' && !b0[2].disabled && /not picked a Home/.test(b0[2].title)
       && homeBarItems({ onHome: true, hasHome: true })[2].label === 'Your people'
       && homeBarItems({ onHome: true, hasHome: true, landingTitle: 'Start here' })[2].label === 'Start here'
       && /your profile, the settings, your devices and Nimrod/.test(homeBarItems({ onHome: true, landingTitle: 'Start here' })[2].title)
@@ -372,8 +402,7 @@ try {
     check('*** ...and every page setting, as a row that cycles (was a separate page dialog) ***',
       HOME_SETTINGS.every((r) => ids.includes(`set:${r.key}`)), ids.join());
     check('...showing its current value', m.find((i) => i.act === 'set:keepVersions').hint === '50 saved versions');
-    check('...then Show the welcome again, and Nimrod’s walk (Show me how) — reachable by a switch, being menu rows',
-      ids.includes('rewelcome') && ids.at(-1) === 'cat');
+    check('...then Nimrod’s walk (Show me how) — reachable by a switch, being a menu row', !ids.includes('rewelcome') && ids.at(-1) === 'cat');
     check('*** "Edit bar…" is a menu row: how a switch walking the menu gets to the edit bar (it then takes the scan) ***',
       ids.includes('editbar') && ids.indexOf('editbar') === ids.indexOf('switch') + 1
       && m.find((i) => i.act === 'editbar').disabled === true
@@ -385,7 +414,7 @@ try {
       && m.find((i) => i.act === 'editpanel').disabled === true
       && homeMenuModel({ target: { live: true, kind: 'home' }, canEditPanel: true }).find((i) => i.act === 'editpanel').disabled === false,
       ids.join());
-    check('*** "Start from an example…" is a menu row too (the examples are up front on the page; this is how a switch gets back to them) ***',
+    check('*** "Dashboards…" is a menu row: how a switch gets to the ready-made ones, which are on that page ***',
       ids.includes('examples') && ids.indexOf('examples') > ids.indexOf('history'));
     check('an example not made yet says Save makes it', homeStatusText({ target: { live: false, kind: 'example' } }) === 'Not made yet — Save makes it');
     check('every row has a stable id the cat and the suites can name', m.filter((i) => i.kind === 'item').every((i) => i.id === `home:${i.act}`));

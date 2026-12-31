@@ -11,6 +11,7 @@
 //
 // What a game shows until it starts, and whether it starts by itself, is game_start.js.
 
+import { prefersStill } from './page_motion.js';
 import { createScoreSource, ownScoreMode, showOwnScore } from './score_source.js';
 import { createGameTones } from './game_tones.js';
 import { START_LINES, createPlayWatch, startOrWait, startOverlayHtml } from './game_start.js';
@@ -29,7 +30,7 @@ export function gameClock(ctx) {
 /** A question to ask each time, not an answer to keep: the setting can change while the game is open. */
 export const reducedMotionOf = (ctx) => () => {
   if (typeof ctx?.reducedMotion === 'boolean') return ctx.reducedMotion;
-  try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
+  return prefersStill();
 };
 
 /**

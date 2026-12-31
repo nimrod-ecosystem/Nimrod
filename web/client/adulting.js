@@ -71,8 +71,8 @@ export function mountAdulting(root, {
     host.className = 'a-host';
     board.append(host);
 
-    state = makeState(`${BOARD_KEY}:${p.id}`);
-    events = makeEvents(`${BOARD_KEY}:${p.id}`);
+    state = makeState(`${BOARD_KEY}-${p.id}`);
+    events = makeEvents(`${BOARD_KEY}-${p.id}`);
     await state.load().catch(() => {});
 
     instance = mountModule('quests', {

@@ -265,7 +265,7 @@ const STYLE_ID = 'whoswho-style';
 const CSS = `
 .ww-picks{display:flex;gap:2.5cqmin;justify-content:center;align-items:stretch;flex-wrap:nowrap;max-width:100%}
 .ww-pick{display:grid;justify-items:center;align-content:end;gap:.6cqmin;padding:1.2cqmin 1.6cqmin;min-width:0;
-  border-radius:2.5cqmin;border:max(2px,.6cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:2.5cqmin;border:max(2px,.6cqmin) solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);
   font:800 clamp(13px,3.4cqmin,40px)/1 var(--font);cursor:pointer;touch-action:manipulation}
 .ww-fig{display:block;height:clamp(90px,46cqmin,460px);width:auto;max-width:100%}
 .ww-pick[data-on="1"],.ww-pick[data-offered="1"]{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.5cqmin)}

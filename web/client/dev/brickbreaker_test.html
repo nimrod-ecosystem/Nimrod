@@ -29,8 +29,13 @@ Time is <b>stepped</b>, never waited for: the game is driven through an injected
 
 <script type="module">
 import '../modules/brickbreaker.js';
+import { fakeSongs } from './game_music_checks.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
+import { linkTopic, wrapValue } from '../links.js';
+import { lastValue } from '../ports.js';
+import { allPortsOf } from '../wires.js';
+import { glide, pressGlide, follow } from '../glide.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { CATALOG } from '../modules_catalog.js';
@@ -112,6 +117,7 @@ function mount({ host = scratch(), bus = createBus(), saved = {}, reducedMotion 
     ...(timers ? { setTimer: timers.set, clearTimer: timers.clear } : {}),
     ...extra,
     ...(injectClock ? { clock } : {}),
+    gameSongs: fakeSongs(),
     makeAudioContext: () => { const c = createFakeAudioContext(); contexts.push(c); return c; },
     makeEvents: (k) => (k === 'points' ? points : fakeStream()),
   });
@@ -243,7 +249,7 @@ try {
     const rows = getManifest(GAME).settings;
     const lv = rows.find((f) => f.key === 'levels');
     check('the rows: made fresh first among the choices; "Some bricks take two hits" only with made walls',
-      lv.options[0].value === 'made' && lv.options.map((o) => o.value).join() === 'made,shapes,same'
+      lv.options[0].value === 'made' && lv.options.map((o) => o.value).join() === 'made,shapes,same,drawn'
       && rows.find((f) => f.key === 'tough').appliesWhen({ levels: 'shapes' }) === false
       && rows.find((f) => f.key === 'tough').appliesWhen({ levels: 'made' }) === true);
   }
@@ -361,7 +367,7 @@ try {
     check('the slow default is the second-slowest of four speeds (there is a slower one)', BALL_SPEEDS['very-slow'] < BALL_SPEEDS.slow
       && BALL_SPEEDS.slow < BALL_SPEEDS.medium);
     const rows = m.settings;
-    check('*** row 2.107: the game\'s music is the shared rows, your Music folder by default ***', (() => { const R = Object.fromEntries((m?.settings || getManifest(GAME).settings).map((r) => [r.key, r])); return R.music?.default === 'mine' && R.music.options.map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off' && !!R.musicFavourite && !!R.musicSourceId && !!R.musicAlbum; })());
+    check('*** row 2.107: the game\'s music is the shared rows, the same as other games by default ***', (() => { const R = Object.fromEntries((m?.settings || getManifest(GAME).settings).map((r) => [r.key, r])); return R.music?.default === 'same' && R.music.options.map((o) => o.value).join() === 'same,songs,mine,folder,favourite,nature,off' && !!R.musicFavourite && !!R.musicSourceId && !!R.musicAlbum; })());
     check('every setting row is labelled', rows.every((r) => r.key && r.label));
     check('every choice a switch can reach is a short list', rows.filter((r) => r.kind === 'choice' && !r.emptyLabel).every((r) => r.options.length >= 2 && r.options.length <= 7));
   }
@@ -909,6 +915,35 @@ try {
     bus.publish('input/aim', { x: 0.001, y: 0.001, device: 'marker:green' });
     check('...nor from a tracker pointing somewhere else on the screen', Math.abs(t.probe().game.paddle.x - 40) < 1);
     t.inst.destroy();
+  }
+
+  section('*** gliding, shared (glide.js), and what a wire can reach (row 2.878) ***');
+  {
+    const p = { x: 5, dir: 1, moving: true };
+    check('it glides, and turns at an end', !glide(p, 3, 0, 10) && p.x === 8 && glide(p, 3, 0, 10) && p.x === 10 && p.dir === -1 && !glide(p, 3, 0, 10) && p.x === 7, JSON.stringify(p));
+    check('*** a press stops it, and the next sends it toward where it is wanted ***', !pressGlide(p, 9) && !glide(p, 3, 0, 10) && p.x === 7 && pressGlide(p, 9) && p.dir === 1);
+    pressGlide(p); pressGlide(p); check('with nowhere to go, on the way it was going', p.moving && p.dir === 1);
+    follow(p, 0, 2, 1, 10); check('following, by so much at a time and no farther than the end', p.x === 5 && (follow(p, -5, 50, 1, 10), p.x === 1));
+
+    const names = allPortsOf(GAME, getManifest(GAME)).map((x) => x.id);
+    check('its wire ends are offered, once each', ['brick', 'miss', 'cleared', 'ballacross', 'paddleto', 'score:up'].every((x) => names.includes(x)) && new Set(names).size === names.length, names.join());
+    const bus = createBus(), t = mount({ bus, saved: { control: 'steps' }, extra: { rootBus: bus } }), got = {}, topic = (port) => linkTopic(bus, { instance: t.id, port });
+    for (const k of ['launch', 'brick', 'paddle', 'wall', 'miss', 'cleared', 'paddleat']) { got[k] = []; bus.subscribe(topic(k), (e) => got[k].push(e.value)); }
+    t.pub('select'); check('*** the ball sets off: a wire hears it, once ***', got.launch.length === 1, String(got.launch.length));
+    t.pub('launch'); check('... and not when it was going already', got.launch.length === 1);
+    for (let i = 0; i < 2000 && !(got.brick.length && got.miss.length); i++) { t.clock.tick(33); if (t.probe().game.phase === 'ready') t.pub('select'); }
+    check('*** a wire hears each brick and each catch ***', got.brick.length > 0 && got.brick.length === t.probe().game.broken && got.paddle.length === t.probe().game.catches, JSON.stringify([got.brick.length, t.probe().game.broken, got.paddle.length, t.probe().game.catches]));
+    check('and how many bricks are left', lastValue(bus, topic('bricks'))?.value === aliveCount(t.probe().game));
+    check('where the ball is goes from 0 to 1', ['ballacross', 'ballup'].every((k) => { const v = lastValue(bus, topic(k))?.value; return v >= 0 && v <= 1; }));
+    bus.publish(topic('paddleto'), wrapValue({ value: 0.25, class: 'continuous', provenance: [{ source: 'x/y', transform: 'origin' }], timestamp: 1 }));
+    check('*** a wire puts the paddle somewhere, and another says where it is ***', Math.abs(t.probe().game.paddle.x - 25) < 1e-6 && got.paddleat.at(-1) === 0.25, JSON.stringify([t.probe().game.paddle.x, got.paddleat.at(-1)]));
+    t.inst.destroy(); const n0 = got.paddleat.length; bus.publish(topic('paddleto'), wrapValue({ value: 0.9, class: 'continuous', provenance: [{ source: 'x/y', transform: 'origin' }], timestamp: 2 })); check('closed, it hears nothing', got.paddleat.length === n0);
+
+    const quiet = createBus(), w = mount({ bus: quiet, started: false, extra: { rootBus: quiet } }), heard = []; for (const k of ['launch', 'brick', 'paddle', 'wall', 'miss', 'ballacross']) quiet.subscribe(linkTopic(quiet, { instance: w.id, port: k }), () => heard.push(k));
+    for (let i = 0; i < 300; i++) w.clock.tick(33);
+    check('*** the computer playing by itself sends nothing ***', heard.length === 0 && w.probe().demo, heard.slice(0, 5).join());
+    quiet.publish(linkTopic(quiet, { instance: w.id, port: 'paddleto' }), wrapValue({ value: 0.9, class: 'continuous', provenance: [{ source: 'x/y', transform: 'origin' }], timestamp: 1 })); check('... and a number arriving does not start the game', !w.probe().started);
+    w.inst.destroy();
   }
 
   section('*** see-through (Mike, 2026-10-02: "The backgrounds ... aren\'t transparent when they should be") ***');

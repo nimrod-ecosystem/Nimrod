@@ -29,6 +29,7 @@ Time is stepped through an injected clock.</p>
 
 <script type="module">
 import '../modules/brickdrop.js';
+import { fakeSongs } from './game_music_checks.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { createAudioBus } from '../audio_bus.js';
@@ -103,6 +104,7 @@ function mount({ host = scratch(), bus = createBus(), saved = {}, reducedMotion 
   const inst = mountModule(GAME, {
     mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null,
     instanceId: `bd${++n}`, reducedMotion, rand, audio, clock, ...extra,
+    gameSongs: fakeSongs(),
     makeAudioContext: () => createFakeAudioContext(),
     makeEvents: (k) => (k === 'points' ? points : fakeStream()),
   });
@@ -252,7 +254,7 @@ try {
       ['turn', 'drop', 'left', 'right', 'start', 'pause', 'resume'].every((p) => p in table), JSON.stringify(table));
     check('defaults: very easy, glide, waits for Start, a row pays 1', DEFAULTS.level === 1 && DEFAULTS.control === 'glide'
       && DEFAULTS.autostart === false && DEFAULTS.rowPoints === 1 && DEFAULTS.levelUp === 0);
-    check('*** row 2.107: the game\'s music is the shared rows, your Music folder by default ***', (() => { const R = Object.fromEntries((m?.settings || getManifest(GAME).settings).map((r) => [r.key, r])); return R.music?.default === 'mine' && R.music.options.map((o) => o.value).join() === 'mine,folder,favourite,ambient,nature,off' && !!R.musicFavourite && !!R.musicSourceId && !!R.musicAlbum; })());
+    check('*** row 2.107: the game\'s music is the shared rows, the same as other games by default ***', (() => { const R = Object.fromEntries((m?.settings || getManifest(GAME).settings).map((r) => [r.key, r])); return R.music?.default === 'same' && R.music.options.map((o) => o.value).join() === 'same,songs,mine,folder,favourite,nature,off' && !!R.musicFavourite && !!R.musicSourceId && !!R.musicAlbum; })());
     check('every setting row is labelled, and every choice is a short list', m.settings.every((r) => r.key && r.label)
       && m.settings.filter((r) => r.kind === 'choice' && !r.emptyLabel).every((r) => r.options.length >= 2 && r.options.length <= 7));
   }

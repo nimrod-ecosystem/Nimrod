@@ -14,6 +14,8 @@
 //     stays on a statue that was just turned. With two buttons the ring can be moved by hand instead (`light: 'hand'`).
 //   * NO TIMER AND NO WAY TO LOSE. A hint comes after HINT_TURNS turns or HINT_PASSES passes with no new light on the ball.
 //   * NOBODY PRESSING: after `idleMs` it rests, dimmed. Any press wakes it, and that press only wakes it.
+//   * SOLVE A PUZZLE AND IT IS YOURS (row 2.838): each one solved in a ready-made room is counted once on the person (unlocks.js
+//     `played`), and it says so when that earns something. A place kept from before counts too, so no puzzle is solved twice for it.
 //   * WHEN IT OPENS it stays open until a press starts it again, mixed up afresh. For OPEN_HOLD_MS a press does nothing, so
 //     somebody still pressing does not miss the door.
 //   * THE LIGHT IS ONLY A PICTURE, as it would be on a table: the puzzle knows where each statue stands and nothing else.
@@ -23,10 +25,15 @@ import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { createBag } from '../inventory.js';
+import { followPerson, personOf, whenPersonKnown } from '../person_known.js';
 import { createControlWalk } from '../control_walk.js';
 import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
 import { ROOMS, roomById, FULL_ROOMS, fullRoom, MINE } from '../escape_rooms.js';
 import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
+import { buildYourOwn } from '../maker_ask.js';
+import { createUnlockGate } from '../unlocks.js';
+import { countOf, earnedKeys, itemsFrom } from '../unlockables.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -36,6 +43,7 @@ export const VERBS = Object.freeze({
 });
 export const VOICE = Object.freeze({ turn: 'select', press: 'select', next: 'next', pause: 'pause', resume: 'play', ...START_VOICE });
 
+const OWN = Object.freeze({ key: 'own', label: 'Build your own' });
 export const HINT_PASSES = 2;        // two whole passes with nothing gained: every statue has been offered twice
 export const HINT_TURNS = 14;        // two whole turns of a statue (7 places each) and still nothing new
 export const OPEN_HOLD_MS = 1500;    // long enough that a run of presses ends before the next go starts
@@ -45,6 +53,8 @@ export const DEFAULTS = Object.freeze({
   room: FULL_ROOMS[0].id,   // a whole room is what "escape room" means to most people; the statues are one puzzle
   easyUse: false,     // off: working out what goes where is part of it. On is fewer presses
   names: 'pointed',   // finding what can be pressed is part of it too; 'always' is for somebody who cannot point
+  words: 'own',       // on their own: a box hides the picture under it (Mike, 2026-12-28); 'box' reads more easily for some
+  tell: false,        // off: seeing it and working it out is the puzzle. The notebook tells it when asked
   light: 'auto',      // only with step through on: one switch can play it; 'hand' is for somebody with two buttons
   lightMs: 3000,      // 3 s on each: time to look along its light and decide. Four statues are 12 s round
   stay: false,        // off: a real statue on a knob does not lock. On is kinder to somebody who presses once too often
@@ -59,6 +69,10 @@ const SETTINGS = [
     options: [{ value: 'pointed', label: 'A dot on each, and its name when you point at it' }, { value: 'always', label: 'All the time' }, { value: 'hidden', label: 'Only when you point at one, with no dots (harder)' }] },
   { key: 'easyUse', label: 'Using what you carry', default: DEFAULTS.easyUse, level: 'standard',
     onLabel: 'Pressing the right place uses it', offLabel: 'Pick it first, then press the place' },
+  { key: 'words', label: 'Words over the room', kind: 'choice', default: DEFAULTS.words, level: 'standard',
+    options: [{ value: 'own', label: 'On their own' }, { value: 'box', label: 'In a box, which is easier to read' }] },
+  { key: 'tell', label: 'What a picture shows', default: DEFAULTS.tell, level: 'standard',
+    onLabel: 'Also told in words', offLabel: 'Look and work it out. The notebook tells you if you ask' },
   ...autostartFields({ on: false }),
   { key: 'light', label: 'How the ring moves, when you step through things', kind: 'choice', default: DEFAULTS.light, level: 'standard',
     options: [{ value: 'auto', label: 'By itself. A press turns the ringed one' },
@@ -116,11 +130,16 @@ const CSS = `
 .er:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
 .er > [data-start-host]{display:contents}
 .er-cell{min-height:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.er [data-own]{pointer-events:auto}
 .er-three{width:100%;height:100%;min-height:0;cursor:default}
 .er[data-full="1"] .er-floor{display:none}
 .er[data-full="1"]{padding:0;gap:0;grid-template-rows:minmax(0,1fr)}
 .er .ep-foot > .er-bar{max-width:min(60em,100%);padding:.35em .9em;border-radius:12px;background:var(--surface,Canvas);opacity:.95}
 .er .ep-foot .er-say{min-height:0}
+/* Before Start: the room's own buttons were under Start and its words (seen at 495 pixels wide). They do nothing yet, so they are not there: not
+   to see, not for a switch's light or the Tab key. The line is only unseen: Start shows the same words, and a screen reader hears this one. */
+.er[data-before="1"] :is(.ep-spots,.ep-bag,.ep-tools){visibility:hidden}
+.er[data-before="1"][data-full="1"] .ep .ep-foot > .er-bar{opacity:0}
 .er-floor{position:relative;width:min(100cqw, 166.6cqh);aspect-ratio:5 / 3}
 .er-floor > svg{position:absolute;inset:0;width:100%;height:100%}
 .er-wall{fill:color-mix(in srgb, var(--text-strong, currentColor) 30%, var(--surface, Canvas))}
@@ -171,6 +190,11 @@ registerModule(
     let hidden = false, dead = false, armed = false, line = '', passes = 0, turns = 0, hinted = false;
     let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
     let carried = false, told = '';                // the bar is showing the buttons, so the room does not; what it was last told
+    let credit = null;                           // who the screen is for: { who, gate, counted, chain }. The one unlock store, one write at a time
+    const credits = new Map();                   // one for each person it has been for: a write on its way finishes, and handing it back counts nothing twice
+    let seen = new Set(), offWho = null;         // what was solved in the open room when it was last signed
+    const early = [];                            // solved in a small room before the screen knew whose it is
+    let said = '';                               // what the line says now, with what only a screen reader hears
     let own = null, note = '';                     // the row of rooms the person made; why another room was opened
     let three = null, opening = 0, happened = [];  // the full room being played, if that is what this is
     let root = null, cell = null, floor = null, say = null, startEl = null, walk = null, tones = null;
@@ -228,6 +252,7 @@ registerModule(
     function woke() {
       const was = phase;
       phase = 'on'; pressAt = now();
+      root.dataset.before = '0';                 // now and not at the next drawing: the ring is about to go on a button in there
       if (!armed) { armed = true; tones.resume?.(); }
       plays.active();
       if (was === 'on') return false;
@@ -244,7 +269,7 @@ registerModule(
       ringAt = now();
       turns += 1;
       if (events.includes('right')) { passes = 0; turns = 0; hinted = false; }
-      if (go.solved) { openedAt = now(); line = `${p.prize.say} Press to play again.`; } else {
+      if (go.solved) { openedAt = now(); line = `${p.prize.say} Press to play again.`; count(room.id, [p.id]); } else {
         const { hits } = lightFrom(p, go, input);
         line = `${input.label}: facing ${wayOf(facing(input, go))}. ${hits === 'ball'
           ? `Its light is on the ball: ${rightCount(p, go)} of ${p.inputs.length}.`
@@ -278,15 +303,107 @@ registerModule(
         cell.append(host);
         three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[slotOf(id)] || null, heard: (e) => happened.push(e),
           tone: (hz, ms, type) => { if (cfg.sounds && phase === 'on' && !hidden) { tones.setActive(true); tones.tone(hz, ms, { type, level: 0.6 }); } },
-          options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
-          keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }) });
+          options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still(), boxed: cfg.words === 'box', words: cfg.tell }), settled: () => relight(),
+          keep: (g) => { sign(); state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }); if (fullRoom(id)) count(id, theirs(three.game())); stow(); } });
+        seen = new Set(three.game().solved);      // solved before now: signed already, or in a save that does not say by whom
+        stow();
+        tally();
         three.foot.prepend(root.querySelector('.er-bar'));      // what happened is said over the picture, by what you carry
         three.carry(carried);
         walk?.destroy();
         walk = createControlWalk(host, { selector: 'button', follow: false });
         relight();
-      } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; }
+      } catch (err) { console.error(`${GAME}: ${id}`, err); line = 'This room could not be opened just now. Another one can be picked in Settings.'; stow(); }
       after();
+    }
+    // WHAT IS CARRIED IS IN THE ONE INVENTORY TOO (inventory.js, row 2.896), so it can be seen and held from a phone. The room's own list (`go.items`)
+    // stays what the rules ask, and is saved with the game, so a room kept from before this opens as it was and hands its things over. It is
+    // still drawn in the room as well: that is how somebody with one switch, or with no Inventory on the screen, picks a thing up.
+    let bag = null;                              // whose row it is on is inventory.js's to follow
+    const bagKey = (id) => `${GAME}:${three.game().room}.${id}`;
+    function stow() {
+      if (dead) return;                                                  // the game is kept, and so is its bag
+      handed();
+      if (!credit) return;
+      const g = three && full() && !three.over() ? three.game() : null;
+      // Made as soon as a room opens, with nothing in it: that also puts away a bag left by a game this room can no longer go on with.
+      bag ||= createBag(ctx, { id: `${GAME}-${ctx.instanceId || 'x'}`, title: TITLE, use: 'Hold it', onUse: holdFor });
+      if (!g || !(g.presses || g.items.length)) { bag.putAway(); return; }
+      bag.set(three.carrying().map((t) => ({ key: bagKey(t.id), label: t.label, what: t.what, held: t.held })));
+    }
+    /** "Hold it", pressed in the inventory, here or on another screen. */
+    function holdFor(key) {
+      if (dead || hidden || !three || (phase !== 'on' && phase !== 'resting')) return 'The room is not being played just now. Start it, or go on with it, on its own screen.';
+      const t = three.carrying().find((x) => bagKey(x.id) === key);
+      if (!t) return 'You are not carrying that any more.';
+      if (t.held) return `You are holding it already: ${t.label}.`;
+      woke();                                                            // it says which thing, so it is never only a press to wake the room
+      pressFull(`item:${t.id}`);
+      after();
+      return three.line();
+    }
+    // WHO SOLVED IT GETS THE CREDIT (2026-12-29). A kept room belongs to the panel, and a screen can be handed to somebody else, so the saved game says who
+    // solved each puzzle: `by: { <puzzle>: <person's id, or '' where nobody is chosen> }`. Before this, opening a room gave whoever the screen was for
+    // everything solved in it. A save with no name on a puzzle gives nothing new for it, and nothing already credited is taken away.
+    /** The person the screen is for, '' for nobody, undefined while it is still finding out. */
+    function whoNow() {
+      try { if (ctx.personKnown?.get?.()?.settled === false) return undefined; } catch { /* no signal: taken as known */ }
+      return personOf(ctx) || '';
+    }
+    /** Put the person's name on what was solved in the open room since the last look. True when there was something. */
+    function sign() {
+      const g = three?.game();
+      handed();
+      if (!g || !credit) return false;                                   // not known yet: signed when it is
+      const fresh = g.solved.filter((k) => !seen.has(k));
+      if (fresh.length) g.by = { ...g.by, ...Object.fromEntries(fresh.map((k) => [k, credit.who])) };
+      seen = new Set(g.solved);
+      return fresh.length > 0;
+    }
+    /** What this person solved in a game. */
+    const theirs = (g) => (credit && Array.isArray(g?.solved) ? g.solved.filter((k) => g.by?.[k] === credit.who) : []);
+    /** Everything this person solved in the kept rooms, in case a write was lost, and what was made to be earned since. */
+    function tally() {
+      handed();
+      for (const r of FULL_ROOMS) count(r.id, theirs(state?.get?.()?.kept?.[r.id]));
+      count('', [], true);
+    }
+    /** The screen is somebody else's now, or it has just found out whose it is. What the last person solved is still written to them. */
+    function handed() {
+      const who = whoNow();
+      if (dead || who === undefined || credit?.who === who) return;
+      if (!credits.has(who)) credits.set(who, { who, gate: null, counted: new Set(), chain: null });
+      credit = credits.get(who);
+      for (const [where, solved] of early.splice(0)) count(where, solved);
+      if (!three) return;
+      if (sign() && !three.over()) state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(cfg.room)]: three.game() } });
+      stow();
+      tally();
+    }
+    /** Puzzles solved in one of our rooms, counted once each on the person. What that earns is said until the next press.
+     *  `look`: look also for something made to be earned since they solved its puzzle. */
+    function count(where, solved, look = false) {
+      handed();
+      const c = credit;
+      if (!c) { if (solved.length) early.push([where, solved]); return; }
+      const fresh = solved.map((p) => `${where}.${p}`).filter((k) => !c.counted.has(k));
+      if (!(fresh.length || look) || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return;
+      for (const k of fresh) c.counted.add(k);
+      const failed = (err) => { for (const k of fresh) c.counted.delete(k); console.error(`${GAME}: unlocks`, err); };
+      try {
+        c.gate ||= createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: c.who || null });
+      } catch (err) { failed(err); return; }
+      const { gate } = c;
+      c.chain = (c.chain || gate.load()).then(async () => {
+        const add = fresh.filter((k) => !countOf(gate.earnedRow(), GAME, k));
+        const row = gate.earnedRow(), due = look && itemsFrom(GAME).some((x) => !earnedKeys(row).has(x.key) && countOf(row, GAME, x.count) >= x.need);
+        if (dead || !(add.length || due)) return;
+        const got = await gate.played(GAME, Object.fromEntries(add.map((k) => [k, 1])));
+        if (dead || c !== credit || !got.length) return;                 // written to who solved it, and not said to somebody else
+        const words = `You unlocked: ${got.map((x) => `${x.label}, ${x.what}`).join('. ')}. `;
+        if (full()) note = words; else line = words + line;
+        draw();
+      }).catch(failed);
     }
     function closeFull() {
       const bar = root.querySelector('.er-bar');
@@ -330,6 +447,7 @@ registerModule(
     // ---- input ------------------------------------------------------------------------------------------------------
     const statueAt = (e) => e.target.closest?.('[data-st],[data-q]') || null;
     function onClick(e) {
+      if (e.target.closest?.('[data-own]')) { own1(); return; }
       const b = statueAt(e);
       if (b?.dataset.q) {
         const typing = root.contains(mount.ownerDocument.activeElement);
@@ -376,7 +494,9 @@ registerModule(
     // THE BUTTONS ARE ON THE BAR AT THE BOTTOM OF THE SCREEN while the room is all there is to see (shell_verbs.js SHELL_GAME_BAR_*), as in
     // Word Hands; Settings is there too, so the room has no settings button of its own. For somebody stepping through things they
     // stay in the room: the ring goes round one place, not two.
-    const barNow = () => (dead || !three || phase === 'waiting' || stepping() ? null : phase === 'paused' ? [{ key: 'go-on', label: 'Go on' }] : three.buttons());
+    // "Build your own" (row 2.878) is offered before a room and after one, not beside the hints in the middle of it.
+    const own1 = () => { pause(); buildYourOwn('escape', { bus, source: GAME, backTo: TITLE, goTo: ctx.navigate || ((url) => { mount.ownerDocument.defaultView.location.href = url; }) }); };
+    const barNow = () => (dead || !three || phase === 'waiting' || stepping() ? null : phase === 'paused' ? [{ key: 'go-on', label: 'Go on' }] : [...three.buttons(), ...(three.over() ? [OWN] : [])]);
     function tellBar() {
       const is = JSON.stringify(barNow());
       if (is === told) return;
@@ -387,11 +507,16 @@ registerModule(
       tellBar();
       root.dataset.full = full() ? '1' : '0';
       startEl.hidden = phase !== 'waiting';
+      root.dataset.before = phase === 'waiting' ? '1' : '0';
       root.dataset.on = phase === 'on' && !over() ? '1' : '0';
       if (full()) {
         root.dataset.dim = phase === 'paused' ? '1' : '0'; root.dataset.open = over() ? '1' : '0';
         const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.' }[phase] || (three ? note + three.line() : line || 'Opening the room.');
-        if (say.textContent !== words) say.textContent = words;
+        const more = three && phase === 'on' ? three.words() : '', is = `${words}|${more}`;
+        if (said !== is) {
+          said = is; say.textContent = words;
+          if (more) say.append(Object.assign(mount.ownerDocument.createElement('span'), { className: 'ep-heard', textContent: ` ${more}` }));
+        }
         return;
       }
       const p = puzzle();
@@ -410,6 +535,7 @@ registerModule(
         b.setAttribute('aria-disabled', String(!!cfg.stay && !go.solved && isRight(i, go)));
         b.setAttribute('aria-label', `${i.label}, facing ${wayOf(facing(i, go))}${lights[k].hits === 'ball' ? ', its light on the ball' : ''}`);
       });
+      said = '';
       const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.', resting: 'Resting. Press to wake.' }[phase] || line;
       if (say.textContent !== words) say.textContent = words;
     }
@@ -423,7 +549,7 @@ registerModule(
       if (other) {
         at = 0;
         if (full()) { room = { id: cfg.room, title: fullRoom(cfg.room)?.title || 'One I made', puzzles: [] }; go = null; line = ''; openFull(); } else {
-          opening += 1; closeFull(); room = roomById(cfg.room); fresh();
+          opening += 1; closeFull(); stow(); room = roomById(cfg.room); fresh();
           walk = createControlWalk(floor, { selector: '[data-st]', follow: false });
         }
       } else three?.bars();
@@ -435,7 +561,7 @@ registerModule(
         const doc = mount.ownerDocument;
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
-          + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
+          + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false }).replace(/<\/div>$/, `<button type="button" class="n-btn" data-own>${OWN.label}</button></div>`)}</div></div>`;
         [root, cell, floor, say, startEl] = ['.er', '.er-cell', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
@@ -450,20 +576,22 @@ registerModule(
         const on = { select: () => press(), next: () => step(1), prev: () => step(-1), left: () => press(-1), right: () => press(1),
           back: goBack, pause, resume };
         for (const [word, fn] of Object.entries(on)) bus.subscribe(`${GAME}/${word}`, fn);
+        offWho = followPerson(ctx, handed);
+        whenPersonKnown(ctx).then(handed);         // nobody chosen is an answer too, and followPerson does not tell of it
         startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && phase === 'waiting',
           start: () => { phase = 'resting'; draw(); },
           wait: () => { plays.pause(); draw(); } });   // a game waiting for Start tells the shell it is not playing
       },
       barButtons: barNow,
       barOver: true,                             // the picture goes on under the bar; --game-bar-room keeps the words clear of it
-      barPress: (key) => { if (key === 'go-on') resume(); else act(() => pressFull(key)); },
+      barPress: (key) => { if (key === 'go-on') resume(); else if (key === OWN.key) own1(); else act(() => pressFull(key)); },
       barCarries(on) { carried = !!on; three?.carry(carried); },
       onHide() { hidden = true; if (phase === 'on') { phase = 'paused'; plays.pause(); } after(); },
       onShow() { hidden = false; after(); },
       destroy() {
         dead = true;
         if (timer != null) { clearT(timer); timer = null; }
-        closeFull(); plays.destroy(); tones?.destroy();
+        closeFull(); plays.destroy(); tones?.destroy(); for (const c of credits.values()) c.gate?.destroy(); bag?.destroy(); offWho?.();
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('focusin', onFocus);
         root?.removeEventListener('keydown', onKey);

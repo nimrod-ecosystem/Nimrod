@@ -41,6 +41,7 @@
 //     from" on — that row, and why it defaults off, are Trivia's (its SETTINGS). `answerSourceText` is the words
 //     it reads: exactly the shown line's, so what is heard never says more than what is shown.
 
+import { datesInText } from './date_words.js';
 import { COMMON_KNOWLEDGE } from './packs.js';
 
 export const ANSWER_SOURCE_KEY = 'showSource';
@@ -156,7 +157,7 @@ export function answerExplainOn(saved = {}) {
 
 /** The sentence, trimmed, or '' — anything that is not text counts as none. */
 export function answerExplainText(explain) {
-  return typeof explain === 'string' ? explain.trim() : '';
+  return typeof explain === 'string' ? datesInText(explain.trim()) : '';
 }
 
 /**

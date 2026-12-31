@@ -22,6 +22,7 @@
 // as a dev convenience, from `?photoSource=<base_url>&photoAlbum=<album>` which the
 // module registers once and remembers.
 
+import { dateLocale } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import {
@@ -1776,7 +1777,7 @@ registerModule(
         if (gone.length) {
           out.push({ kind: 'heading', id: 'photos-removed-head', label: `Removed pictures (${gone.length})` });
           for (const e of gone.slice(0, HIDDEN_LIST_MAX)) {
-            const when = (() => { const t = Date.parse(e.at); return Number.isFinite(t) ? new Date(t).toLocaleDateString() : ''; })();
+            const when = (() => { const t = Date.parse(e.at); return Number.isFinite(t) ? new Date(t).toLocaleDateString(dateLocale()) : ''; })();
             out.push({ kind: 'item', id: `photos-restore:${e.key}`, label: `Bring back ${e.name || e.path}`,
               hint: `removed${when ? ` ${when}` : ''}, for everybody`, run: () => { touch(); restoreRemoved(e); } });
           }
@@ -1786,7 +1787,7 @@ registerModule(
         if (!list.length) return out;
         out.push({ kind: 'heading', id: 'photos-hidden-head', label: `Hidden pictures (${list.length})` });
         for (const e of list.slice(0, HIDDEN_LIST_MAX)) {
-          const when = (() => { const t = Date.parse(e.at); return Number.isFinite(t) ? new Date(t).toLocaleDateString() : ''; })();
+          const when = (() => { const t = Date.parse(e.at); return Number.isFinite(t) ? new Date(t).toLocaleDateString(dateLocale()) : ''; })();
           out.push({ kind: 'item', id: `photos-unhide:${e.key}`, label: `Bring back ${e.name || e.path}`,
             hint: `hidden${when ? ` ${when}` : ''}${e.scope === 'person' ? ', on this person’s screens only' : ', for everybody'}`,
             run: () => { touch(); hides.unhide(e); } });

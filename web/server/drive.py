@@ -46,6 +46,7 @@ from dataclasses import dataclass, field
 
 from play_relay import parse_follow, parse_play   # watching along (row 2.79): the `play` and `follow` messages
 from screen_access import parse_lend, parse_see_answer   # who may see a screen; a temporary permission (2026-10-12)
+import bar_relay   # a screen's own bar on a phone, and the phone as its trackpad (row 2.795)
 from game_rooms import parse_call_ask   # "play this game together", asked from a call (2026-10-12)
 
 # The verb vocabulary, mirrored from the client's actions.js. Deliberately duplicated as a
@@ -340,6 +341,10 @@ def parse_message(raw: dict) -> dict | None:
         # screens to open a game on the call. Only the game is kept; who may send it and how often is decided in
         # app.py with CallAsks.ask - never here, and it is never relayed as given.
         return parse_call_ask(raw)
+    if kind in bar_relay.PARSERS:
+        # a screen's own bar on a phone, a press on it, and the trackpad (row 2.795): checked and rebuilt there. Who may
+        # send which, and to whom it goes, is app.py's.
+        return bar_relay.PARSERS[kind](raw)
     if kind == "ping":
         # A page may tag its ping with a number (`n`) so it can match the answer to the question and time the round
         # trip (play_sync.js, the clock difference). Only a small whole number is echoed; anything else is ignored.
@@ -783,6 +788,10 @@ class ScreenTargets:
     def left(self, conn) -> None:
         self._who.pop(id(conn), None)
         self._used.pop(id(conn), None)
+
+    def who(self, conn):
+        """(device id, name) for a screen that said which it is, else None (2026-12-27, the press's `to`)."""
+        return self._who.get(id(conn))
 
     def listing(self, screens) -> list[dict]:
         """The named screens online, one row per device (two tabs of one device are one screen), by name."""

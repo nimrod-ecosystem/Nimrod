@@ -24,8 +24,9 @@ wrong; free play dresses them in anything. One switch (the light moves by itself
 <div id="themed" style="position:absolute;left:-9999px"><div id="host2" style="width:960px;height:540px"></div></div>
 
 <script type="module">
-import { harness, rig } from './quiz_test_rig.js';
+import { harness, rig, peopleRows } from './quiz_test_rig.js';
 import { getManifest } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import {
   GAME, DEFAULTS, LINES, QUALITIES, SPOKEN, WARDROBE, PEOPLE, WHO_NAME, IDLE_MS, DEMO_STEP_MS, fits, forWords, rackFor,
   pickQuality, outfitFrom, placeFrom, outfitName, dressedMarkup, qualityOf,
@@ -310,6 +311,27 @@ try {
     n.inst.destroy();
   }
 
+  section('*** the screen turns out to be somebody else\'s: they dress their own character, not the first person\'s ***');
+  {
+    const settle = () => new Promise((res) => setTimeout(res, 30));
+    const figs = { one: setFigurePart(DEFAULT_FIGURE, 'outfit', 'winterParka'), two: setFigurePart(DEFAULT_FIGURE, 'outfit', 'cozyKnit') };
+    const people = peopleRows(Object.fromEntries(Object.entries(figs).map(([k, figure]) => [`${k}:avatar`, { use: 'figure', figure }])));
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+    const r = R({ dressMode: 'free' }, { fresh: true, extra: { personKnown: known, makePersonState: people.make } });
+    await settle();
+    r.publish(`${GAME}/select`);
+    check('the first person\'s character is being dressed', r.g().who === 'me' && r.g().wearing === outfitIdFor(figs.one));
+    tapOutfit(r, r.g().rack[0]);
+    known.settle('two', 'found');
+    check('*** it is off the panel at once, and there is nothing to keep ***', r.g().who !== 'me' && !r.probe().stops.some((x) => x.kind === 'keep'), r.g().who);
+    await settle();
+    check('*** the second person\'s own is there, in their own clothes ***', r.g().who === 'me' && r.g().wearing === outfitIdFor(figs.two), r.g().wearing);
+    r.publish(`${GAME}/select`); const id = r.g().rack[0]; tapOutfit(r, id); tapCmd(r, 'keep');
+    check('*** kept: on theirs, and nothing was ever written to the first person\'s ***', people.row('two', 'avatar').get().figure.outfit === id && people.row('one', 'avatar').writes() === 0,
+      JSON.stringify([people.row('two', 'avatar').get(), people.row('one', 'avatar').writes()]));
+    r.inst.destroy(); known.destroy();
+  }
+
   section('*** nothing waits for ever: a game nobody presses comes to rest ***');
   {
     const r = R();
@@ -386,9 +408,9 @@ try {
       check('*** off by default: played, and no music ***', !audio.state()[`${GAME}-music:${GAME}-1`]?.active);
       r.inst.destroy();
     }
-    await musicPlayChecks({ check, name: 'Dress-up', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, instanceId, saved }) => {
+    await musicPlayChecks({ check, name: 'Dress-up', src: `${GAME}-music:gm1`, open: ({ audio, makeAudioContext, gameSongs, instanceId, saved }) => {
       // Waiting for Start (`fresh`): set to start by itself, a game is being played from the moment it starts.
-      const r = R(saved, { fresh: true, extra: { audio, makeAudioContext, instanceId } });
+      const r = R(saved, { fresh: true, extra: { audio, makeAudioContext, gameSongs, instanceId } });
       return { press: () => r.publish(`${GAME}/next`), pause: () => r.publish(`${GAME}/pause`), hide: () => r.inst.impl.onHide(),
         show: () => r.inst.impl.onShow(), set: (p) => r.setCfg(p), destroy: () => r.inst.destroy() };
     } });

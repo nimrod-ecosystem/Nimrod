@@ -33,6 +33,7 @@ import { ownScoreField } from '../score_source.js';
 import { createGameKit, readSettings } from '../game_kit.js';
 import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { esc } from '../quiz_flow.js';
+import { shuffle } from '../rng.js';
 
 export const GAME = 'card_box';
 export const TITLE = 'The Card Box';
@@ -124,8 +125,7 @@ export function wordsFor(which) {
 }
 /** A box of `count` different words, shuffled by `rand`. */
 export function dealBox(rand, which, count) {
-  const pool = wordsFor(which);
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const pool = shuffle(wordsFor(which), rand);
   return pool.slice(0, Math.max(1, Math.min(pool.length, Math.round(Number(count) || DEFAULTS.cardsPerBox))));
 }
 const SUP = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
@@ -152,7 +152,7 @@ const CSS = `
   padding:.05em .45em;border:2px solid currentColor;border-radius:4px}
 .cbx-pull{width:38%;height:.45em;border-radius:99px;background:var(--border)}
 .cbx-count{font-size:clamp(12px,2.6cqmin,22px)}
-.cbx-drawer.cbx-lit{border-color:var(--accent);background:var(--accent);color:var(--on-accent, var(--bg));
+.cbx-drawer.cbx-lit{border-color:var(--accent);background:var(--accent);text-shadow:none;color:var(--on-accent, var(--bg));
   box-shadow:0 0 0 5px var(--scan-ring,var(--focus,var(--link)))}
 .cbx-drawer.cbx-lit b{color:var(--on-accent, var(--bg))}
 .cbx-drawer.cbx-lit .cbx-pull{background:var(--on-accent, var(--bg))}

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>talk note</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="../layers.css">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5;--text:#0A3323;--surface:#fff;--border:#cfc9a0;--focus:#0A3323;--accent:#2c6e49}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px}#summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>talk_note.js (row 2.856)</h1>
+<p>A comment on what is showing, said or typed. The recogniser and the site here are made up; no microphone is opened.</p>
+<div id="stage"></div><div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { mountTalkNote, whatShows, showsWords, noteText, notePlace, setNotePlace, NOTE_WORDS, NOTE_KEY, ITEM_MAX, TYPE_MAX } from '../talk_note.js';
+import { heldRecognizer, NOTE_LISTENING, NOTE_MIC } from '../hold_to_talk.js';
+import { mountTeamRoom, TEAM_PATH, TEAM_WORDS, TEAM_TEXT_MAX } from '../team_room.js';
+import { mountDidYouKnow } from '../modules/didyouknow.js';
+import { paintBarGroups, barGroupOf } from '../transport_bar.js';
+import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
+
+const out = document.getElementById('results'), stage = document.getElementById('stage');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const until = async (f, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { if (f()) return true; await new Promise((r) => setTimeout(r, 20)); } return !!f(); };
+const kept = Object.keys(localStorage).filter((k) => k.startsWith('nimrod.commentButton')).map((k) => [k, localStorage[k]]);
+const fresh = () => { for (const k of Object.keys(localStorage)) if (k.startsWith('nimrod.commentButton')) localStorage.removeItem(k); setNotePlace('left'); };
+// The site, made up.
+const site = { status: 200, sent: [] };
+const fetchImpl = async (url, init = {}) => {
+  site.sent.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null });
+  return new Response(JSON.stringify(site.status === 200 ? { id: 1 } : { detail: 'The site said no.' }), { status: site.status, headers: { 'Content-Type': 'application/json' } });
+};
+// The recogniser, made up: the test says what it writes and when it ends.
+const mic = { on: 0, opts: null, dropped: 0 };
+const makeRecognizer = (o) => { mic.opts = o; return { start() { mic.on += 1; }, stop() { mic.on -= 1; o.onDone({ text: mic.text || '', error: mic.error || null }); }, drop() { mic.on -= 1; mic.dropped += 1; } }; };
+const make = (o = {}) => mountTalkNote({ fetchImpl, makeRecognizer, maker: 'Somebody', canSpeak: true, openMic: null, path: '/kiosk', ...o });
+const q = (n, k) => n.el.querySelector(k.startsWith('.') || k === 'textarea' ? k : `[data-tn="${k}"]`);
+
+try {
+  fresh();
+  const FACT = 'The oldest complete song we have was carved on a gravestone.';
+  stage.innerHTML = `<div data-note-module="word_hands"><p>private words in a panel</p><div data-note-item="fact"><p>Did you know?</p><p>${FACT}</p></div></div>
+    <div data-note-module="clock" hidden>x</div><div hidden data-note-item="quote">not on show</div>`;
+
+  // ---- what goes with it ----
+  const s = whatShows(document, window, '/kiosk');
+  check('it names the page, the modules on show by their own names, and the item', s.page === '/kiosk' && s.modules.length === 1 && s.modules[0] !== 'word_hands' && s.items.length === 1 && s.items[0].text === `Did you know? ${FACT}`, JSON.stringify(s));
+  check('*** a panel\'s other words are never taken ***', !JSON.stringify(s).includes('private words'));
+  check('a long item is cut', (() => { stage.querySelector('[data-note-item]').lastChild.textContent = 'a '.repeat(900); const t = whatShows(document, window, '/').items[0].text; stage.querySelector('[data-note-item]').lastChild.textContent = FACT; return t.length === ITEM_MAX && t.endsWith('…'); })());
+  check('nothing on show: just the page', showsWords({ page: '/home', modules: [], items: [] }) === 'Page /home');
+  const most = noteText('w'.repeat(TYPE_MAX), 'x'.repeat(5000));
+  check('*** a note is never longer than the room takes, and what was said is whole ***', most.length <= TEAM_TEXT_MAX && most.includes('w'.repeat(TYPE_MAX)), String(most.length));
+
+  // ---- the first press: nothing listens until who hears it has been read ----
+  const loud = [];
+  const onLoud = (e) => loud.push(e.detail.on);
+  window.addEventListener(NOTE_LISTENING, onLoud);
+  const n = make();
+  check('one to a page', make() === null);
+  check('the button is big enough for a thumb', (() => { const r = q(n, '.tn-open').getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })());
+  q(n, '.tn-open').click();
+  check('*** the first time, it says who hears it and does not listen ***', !q(n, '.tn-box').hidden && mic.on === 0 && q(n, 'hears').textContent.includes('Somebody'));
+  check('what goes with it is shown first', q(n, 'shows').textContent.includes(FACT) && q(n, 'shows').textContent.includes('/kiosk'));
+  q(n, 'speak').click();
+  check('Speak listens, says so, and quiets the page', mic.on === 1 && q(n, 'speak').textContent === NOTE_WORDS.stop && loud.join() === 'true');
+  mic.opts.onWords('this fact');
+  check('the words show as they are said', q(n, 'textarea').value === 'this fact');
+  mic.text = 'this fact needs a date'; q(n, 'speak').click();
+  check('Stop: the words are in, the page may sound again', q(n, 'textarea').value === 'this fact needs a date' && loud.join() === 'true,false' && mic.on === 0 && !q(n, 'textarea').readOnly);
+  mic.text = 'and a year'; q(n, 'speak').click(); q(n, 'speak').click();
+  check('speaking again adds to it', q(n, 'textarea').value === 'this fact needs a date and a year', q(n, 'textarea').value);
+  mic.text = ''; mic.error = 'not-allowed'; q(n, 'speak').click(); q(n, 'speak').click();
+  check('a blocked microphone is said, and the words stay', /blocked/.test(q(n, 'line').textContent) && q(n, 'textarea').value.includes('a year'));
+  mic.error = null;
+
+  // ---- sending ----
+  site.status = 500; q(n, 'send').click();
+  check('*** a send that fails keeps the words ***', await until(() => q(n, 'line').textContent === 'The site said no.') && q(n, 'textarea').value.includes('needs a date') && !q(n, '.tn-box').hidden);
+  site.status = 403; q(n, 'send').click();
+  check('not the owner here: said in words', await until(() => q(n, 'line').textContent === NOTE_WORDS.signIn));
+  site.status = 200; q(n, 'send').click();
+  check('sent: the window goes and it says when it is read', await until(() => q(n, '.tn-box').hidden && q(n, '.tn-said').textContent === NOTE_WORDS.sent));
+  const last = site.sent.at(-1);
+  check('*** it goes to the team room and nowhere else, and wakes nobody ***', site.sent.every((x) => x.url === TEAM_PATH && x.method === 'POST' && !('wake' in x.body)) && last.body.text.startsWith('Comment: this fact needs a date') && last.body.text.includes(FACT));
+
+  // ---- the second press listens at once; what goes with it can be left out ----
+  mic.text = 'hello'; q(n, '.tn-open').click();
+  check('after the first time, one press is enough to talk', mic.on === 1 && q(n, 'textarea').value === '');
+  mic.opts.onWords('hello'); q(n, 'with').click(); q(n, 'send').click();
+  await until(() => q(n, '.tn-box').hidden);
+  check('unticked: only the words go', site.sent.at(-1).body.text === 'Comment: hello' && mic.on === 0, site.sent.at(-1).body.text);
+  const count = site.sent.length;
+  q(n, '.tn-open').click(); mic.opts.onWords('never mind'); q(n, 'cancel').click();
+  check('*** Cancel sends nothing, keeps nothing, and stops listening ***', site.sent.length === count && mic.on === 0 && q(n, '.tn-box').hidden && q(n, 'textarea').value === '');
+  mic.text = ''; q(n, '.tn-open').click(); q(n, 'speak').click(); q(n, 'send').click();
+  check('nothing said: nothing sent', site.sent.length === count && q(n, 'line').textContent === NOTE_WORDS.empty && !q(n, '.tn-box').hidden, String(site.sent.length));
+  let leaked = 0; const leak = () => { leaked += 1; };
+  document.body.addEventListener('keydown', leak);
+  q(n, 'textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+  check('a key typed here is not the screen\'s', leaked === 0);
+  q(n, 'textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  document.body.removeEventListener('keydown', leak);
+  check('*** Escape closes it, and the next key is the screen\'s again ***', q(n, '.tn-box').hidden && !n.el.contains(document.activeElement));
+
+  // ---- where it is, and off ----
+  q(n, '.tn-open').click(); q(n, 'move').click();
+  check('it moves to the other side, and is remembered', n.el.dataset.side === 'right' && localStorage[NOTE_KEY] === 'right');
+  check('it fits a phone', q(n, '.tn-box').scrollWidth <= q(n, '.tn-box').clientWidth + 1);
+  q(n, 'hide').click();
+  check('hidden on this device, and it says how to get it back', q(n, '.tn-open').hidden && notePlace() === 'off' && q(n, '.tn-said').textContent === NOTE_WORDS.hidden);
+
+  // ---- beside a page's sidebar ----
+  setNotePlace('left');
+  const atX = () => Math.round(q(n, '.tn-open').getBoundingClientRect().left), alone = atX();
+  const side = document.createElement('nav'); side.className = 's-side'; stage.append(side);
+  check('beside a page\'s sidebar on a wide screen, not over its links; at the edge on a phone', alone < 40 && (innerWidth > 720 ? atX() >= 212 : atX() === alone), `${alone} ${atX()}`);
+  side.remove(); setNotePlace('off');
+
+  // ---- the team room turns it back on ----
+  const host = document.createElement('div'); stage.append(host);
+  const room = mountTeamRoom(host, { fetchImpl: async (url) => new Response(JSON.stringify(url === '/api/me' ? { user: 'x', site_owner: true } : url === TEAM_PATH ? { posts: [], members: [], more: false } : { chats: {} }), { status: 200 }) });
+  await room.ready;
+  const tog = () => host.querySelector('[data-tr-act="comment"]');
+  check('the team room says it is off', tog()?.textContent === TEAM_WORDS.comment(false));
+  tog()?.click();
+  check('*** and brings it back ***', notePlace() === 'left' && !q(n, '.tn-open').hidden && tog()?.textContent === TEAM_WORDS.comment(true));
+  room.destroy();
+  n.destroy();
+  check('gone: nothing left on the page', !document.querySelector('.talk-note'));
+  window.removeEventListener(NOTE_LISTENING, onLoud);
+
+  // ---- on the transport bar ----
+  const bar = (cls) => { const b = document.createElement('div'); b.className = cls; b.innerHTML = '<div class="tb-actions"><button data-act="hush">Hush</button><button data-act="settings">x</button></div>'; stage.append(b); return b; };
+  const b1 = bar('tb-bar'); paintBarGroups(b1.firstChild);
+  const onIt = (b) => b.querySelector('[data-act="comment"]');
+  check('*** anybody else\'s bar has no Comment button at all ***', !onIt(b1));
+  const w = make();
+  check('*** the owner\'s bar has it, before the gear, and the corner one is put away ***', onIt(b1)?.nextElementSibling?.dataset.act === 'settings' && !onIt(b1).hidden && barGroupOf(onIt(b1)) === 'screen' && q(w, '.tn-open').hidden);
+  const b2 = bar('k-controls'); paintBarGroups(b2.firstChild); paintBarGroups(b2.firstChild);
+  check('a bar drawn later gets one too, and only one', b2.querySelectorAll('[data-act="comment"]').length === 1);
+  onIt(b2).click();
+  check('a press on the bar opens the window', !q(w, '.tn-box').hidden && q(w, 'move').hidden);
+  q(w, 'cancel').click();
+  b1.insertAdjacentHTML('beforeend', '<div>the game\'s own buttons</div>');      // what a folded bar still shows, so it has a height
+  b1.firstChild.style.display = 'none'; b2.remove();
+  await new Promise((done) => setTimeout(done, 150));
+  check('folded into a game\'s More, the bar still counts: nothing covers the game', q(w, '.tn-open').hidden);
+  b1.style.display = 'none';
+  check('no bar on show: the corner button is back', await until(() => !q(w, '.tn-open').hidden));
+  b1.style.display = ''; b1.firstChild.style.display = '';
+  check('the bar comes back: the corner button goes', await until(() => q(w, '.tn-open').hidden));
+  b1.lastChild.style.display = 'none'; b1.firstChild.style.display = 'none';
+  check('a bar in sight that loses all its height does not count', await until(() => !q(w, '.tn-open').hidden));
+  b1.lastChild.style.display = ''; b1.firstChild.style.display = '';
+  check('...and counts again when it has one', await until(() => q(w, '.tn-open').hidden));
+  b1.style.marginTop = '9000px';
+  check('*** a bar scrolled out of sight does not count: the corner button shows ***', await until(() => !q(w, '.tn-open').hidden));
+  b1.style.marginTop = '';
+  check('...and it goes again with the bar in sight', await until(() => q(w, '.tn-open').hidden));
+  setNotePlace('off');
+  check('off on this device: off the bar too', onIt(b1).hidden && q(w, '.tn-open').hidden);
+  setNotePlace('left'); w.destroy();
+  check('gone from the bar with the page\'s window', onIt(b1).hidden);
+  b1.remove();
+
+  // ---- which microphone, and one that hears nothing ----
+  const level = { track: { kind: 'audio' }, stopped: 0, quiet: 0, gone: false, measured: true };
+  let at = 0, refuse = null, asked = null, tested = null;
+  const openMic = async (o) => { asked = o.value; if (refuse) throw refuse; return { track: level.track, label: 'Desk mic', measured: () => level.measured, level: () => 0.5, silent: () => level.quiet, ended: () => level.gone, stop() { level.stopped += 1; } }; };
+  const started = [];
+  const hearing = (o) => { const r = makeRecognizer(o); return { ...r, start(t) { started.push(t); r.start(); } }; };
+  const picks = [], onMic = (e) => Object.assign(e.detail, { value: 'in:Desk mic', pick: (v) => picks.push(v) });
+  window.addEventListener(NOTE_MIC, onMic);
+  const m = make({ openMic, makeRecognizer: hearing, now: () => at, openTester: (h, o) => { tested = o; return { el: null, close() {} }; } });
+  const said = () => q(m, 'line').textContent;
+  mic.on = 0; mic.text = ''; mic.error = null;
+  q(m, '.tn-open').click();
+  check('*** Speak hears with the microphone chosen here, and names it ***', await until(() => started.length === 1) && started[0] === level.track && asked === 'in:Desk mic' && q(m, 'micname').textContent === NOTE_WORDS.mic('Desk mic') && !q(m, 'mic').hidden, String(asked));
+  check('the bar moves with the sound', await until(() => q(m, 'mic').querySelector('i').style.width === '50%'));
+  at = 7000;
+  check('no words yet: it says so and offers another microphone', await until(() => said() === NOTE_WORDS.noWords('Desk mic')));
+  level.measured = false;
+  check('*** a level nobody could measure: no still bar, and nothing said about one ***', await until(() => said() === NOTE_WORDS.noWordsYet('Desk mic')) && q(m, 'mic').querySelector('.tn-bar').hidden);
+  level.measured = true; level.quiet = 5000;
+  check('*** no sound at all: said, with the microphone\'s name ***', await until(() => said() === NOTE_WORDS.silent('Desk mic')));
+  level.quiet = 0; mic.opts.onWords('there');
+  check('words arrive: the warning goes', said() === NOTE_WORDS.listening);
+  q(m, 'textarea').value = ''; q(m, 'speak').click();
+  check('stopped with nothing written: which microphone it was, and it is let go', said() === NOTE_WORDS.nothing('Desk mic') && level.stopped === 1 && mic.on === 0, said());
+  q(m, 'speak').click(); await until(() => started.length === 2); level.gone = true;
+  check('unplugged while listening: said, and it stops', await until(() => said() === NOTE_WORDS.gone('Desk mic')) && mic.on === 0 && level.stopped === 2, said());
+  level.gone = false; q(m, 'speak').click();
+  check('*** plugged back in: the next press opens it again, with no reload ***', await until(() => started.length === 3) && mic.on === 1);
+  q(m, 'choose').click();
+  check('choosing another stops listening first', mic.on === 0 && tested.current === 'in:Desk mic');
+  tested.onPick('in:Other');
+  check('the choice is kept where the page keeps it, and it listens again', picks.join() === 'in:Other' && await until(() => started.length === 4));
+  q(m, 'cancel').click();
+  refuse = { name: 'NotAllowedError' }; q(m, '.tn-open').click();
+  check('a blocked microphone: what to do, and nothing is started', await until(() => /site settings/.test(said())) && started.length === 4 && q(m, 'speak').textContent === NOTE_WORDS.speak, said());
+  refuse = { name: 'NotReadableError' }; q(m, 'speak').click();
+  check('busy elsewhere: the browser may still open its own', await until(() => started.length === 5) && started[4] === null);
+  q(m, 'cancel').click();
+  refuse = null; const had = level.stopped; q(m, '.tn-open').click(); q(m, 'cancel').click();
+  check('*** Cancel while it is still opening: nothing is left listening ***', await until(() => level.stopped === had + 1) && started.length === 5 && mic.on === 0);
+  m.destroy(); window.removeEventListener(NOTE_MIC, onMic);
+
+  // ---- a browser with no voice typing ----
+  const t = make({ canSpeak: false }); q(t, '.tn-open').click();
+  check('no voice typing here: typing works, and it says so', q(t, 'speak').hidden && q(t, 'hears').textContent === NOTE_WORDS.noVoice && document.activeElement === q(t, 'textarea'));
+  t.destroy();
+
+  // ---- the recogniser tells the words as they come ----
+  class FakeSR { start() { FakeSR.it = this; } stop() { this.onend(); } abort() { this.onend(); } }
+  const got = []; let end = null;
+  const r = heldRecognizer({ view: { SpeechRecognition: FakeSR }, onWords: (x) => got.push(x), onDone: (d) => { end = d; } });
+  r.start();
+  FakeSR.it.onresult({ results: [[{ transcript: 'needs' }]] }); FakeSR.it.onresult({ results: [[{ transcript: 'needs' }], [{ transcript: 'needs a date' }]] });
+  r.stop();
+  check('hold_to_talk.js heldRecognizer: onWords as they come, onDone once', got.join('|') === 'needs|needs a date' && end.text === 'needs a date', got.join('|'));
+
+  const took = [];
+  class HandSR extends FakeSR { start(...a) { took.push(a.length); if (HandSR.no && a.length) throw new TypeError('no track here'); } }
+  heldRecognizer({ view: { SpeechRecognition: HandSR } }).start({ readyState: 'live' });
+  HandSR.no = true; heldRecognizer({ view: { SpeechRecognition: HandSR } }).start({ readyState: 'live' });
+  heldRecognizer({ view: { SpeechRecognition: HandSR } }).start({ readyState: 'ended' });
+  check('a live track is handed to it; refused or ended, its own microphone', took.join() === '1,1,0,0', took.join());
+
+  // ---- Did you know marks its card ----
+  const dyk = document.createElement('div'); stage.replaceChildren(dyk);
+  const row = { pos: 0 };
+  const pack = (items) => readPack({ schema: RESEARCH_SCHEMA, name: 'p', kind: 'facts', items });
+  const card = mountDidYouKnow(dyk, { getIndex: () => buildIndex([pack([{ kind: 'fact', id: 'f1', text: FACT, topic: 'music', status: 'verified' }])]), state: { get: () => row, set: (p) => Object.assign(row, p) } });
+  check('*** a Did you know card says it is the item on show ***', await until(() => whatShows(document, window, '/').items[0]?.text.includes(FACT)) && whatShows(document, window, '/').items[0].kind === 'fact', dyk.innerHTML.slice(0, 200));
+  card.destroy?.();
+} catch (err) { check(`threw: ${err?.stack || err}`, false); }
+fresh(); localStorage.removeItem(NOTE_KEY); for (const [k, v] of kept) localStorage[k] = v;
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+document.title = failed ? 'FAIL' : 'PASS';
+</script>
+</body>
+</html>

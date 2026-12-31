@@ -38,12 +38,16 @@ import { TRIVIA_LESSON_QUESTIONS, WORDFORGE_LESSON_QUESTIONS, createLessons, rou
 import { TRANSCRIPT_STREAM } from '../transcript_quiz.js';
 import { LESSON_PARTS, CLASS_MINUTES, draftLessonPrompt, lessonFromReply, madeLessonId, TOPIC_MAX, LEARNER_MAX } from '../lesson_prompt.js';
 import { createAI } from '../ai.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
+import { createControlWalk, WALK_SECTIONS } from '../control_walk.js';   // the forms by switch (row 2.851)
 import { deviceAI, readAIBackend } from '../nimrod_ai.js';
 import { TUTOR_SETTINGS, tutorOffered, createTutor, BEYOND_LABEL, QUESTION_MAX } from '../lesson_tutor.js';
 import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
 import { COURSES } from '../lessons/courses_index.js';      // the courses that come with Nimrod (CK 3)
 import { closingBeats } from '../lesson_file.js';
 import { resolvePlayers, MAX_PLAYERS } from '../adaptive_play.js';            // who is taking it (2026-12-13)
+import { playerAt } from '../turns.js';                      // whose question it is
+import { effectRule, ensurePageMotion } from '../page_motion.js';      // how things arrive: the site's one pool
 import { mixedOrder } from '../mixed_order.js';               // where each answer goes, the same every time
 import { createLessonRecord, lessonsTaken } from '../lesson_record.js';        // ...and what each of them answered
 import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // Design's counting pictures (item 43)
@@ -343,6 +347,7 @@ const SETTINGS = [
   // LIVE LESSONS (row 2.561, notes IZ 3 and JE 3): "Ask", this device's AI answering from the class (lesson_tutor.js).
   ...TUTOR_SETTINGS,
   ASK_FIELD,
+  PANEL_BUTTONS_FIELD,
   // Carried from the old Lessons (same key, so a screen that chose already keeps its choice); "both" by default, as
   // Mike ruled for it on 2026-09-23. Quiz mix plays what Trivia gets. (2026-12-13) Standard, not advanced: Mike asked for
   // it as an option of its own, beside when the questions come.
@@ -403,7 +408,7 @@ export function answersOf(q) {
 }
 
 const CSS = `
-.lp{position:relative;height:100%;display:flex;flex-direction:column;color:var(--text);background:var(--bg,transparent);font:inherit;overflow:hidden}
+.lp{position:relative;height:100%;display:flex;flex-direction:column;color:var(--text);background:var(--see-box,var(--bg,transparent));font:inherit;overflow:hidden}
 .lp-top{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;color:var(--text-muted,var(--text));font-size:.9rem}
 .lp-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:14px;padding:10px 18px;text-align:center;overflow-y:auto}
 .lp-show{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:100%}
@@ -437,7 +442,7 @@ const CSS = `
 .lp-say{font-size:clamp(1rem,3.4cqw,1.6rem);max-width:46ch}
 .lp-cite{font-size:.85rem;color:var(--text-muted,var(--text))}
 .lp-ask{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--border,currentColor);background:var(--surface,transparent);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
+.lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--see-line,var(--border,currentColor));background:var(--see-btn,var(--surface,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
 .lp-ask .wg-btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
 .lp-ask button[data-lit],.lp-nav button[data-lit]{outline:4px solid var(--scan-ring,var(--focus,var(--accent,currentColor)));outline-offset:2px}
 .lp-ask button.lp-right{border-color:var(--accent,currentColor)}
@@ -475,20 +480,16 @@ const CSS = `
 .lp-read{overflow:auto;padding:14px 20px;max-width:46rem;margin:0 auto;line-height:1.5}
 .lp-read h2{margin:.2em 0}.lp-read h3{margin:1em 0 .2em}
 .lp-read .lp-goal,.lp-read .lp-fn{color:var(--text-muted,var(--text));font-size:.9rem}
-@keyframes lp-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes lp-left{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
-@keyframes lp-fade{from{opacity:0}to{opacity:1}}
-@keyframes lp-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes lp-lit{0%,100%{background:transparent}50%{background:var(--accent,currentColor);color:var(--surface,#fff)}}
-.lp-m-title-rise .lp-show{animation:lp-rise .6s ease-out both}
-.lp-m-slide-in-left .lp-show{animation:lp-left .6s ease-out both}
-.lp-m-fade .lp-show{animation:lp-fade .8s ease-out both}
-.lp-m-count-in .lp-dots i{animation:lp-fade .4s ease-out both;animation-delay:calc(var(--i) * .7s)}
-.lp-m-bars-grow .lp-bar b{animation:lp-grow .9s ease-out both}
-.lp-m-light-in-turn .lp-row span{animation:lp-lit .9s ease-in-out both;animation-delay:calc(var(--i) * .9s)}
-.lp-m-light-in-turn .lp-lines li{animation:lp-fade .5s ease-out both;animation-delay:calc(var(--i) * .9s)}
-.lp-m-count-in .lp-obj:not(.lp-empty) i{animation:lp-fade .4s ease-out both;animation-delay:calc(var(--i) * .7s)}
+${effectRule('.lp-m-title-rise .lp-show', 'rise', { ms: 600 })}
+${effectRule('.lp-m-slide-in-left .lp-show', 'slide', { ms: 600 })}
+${effectRule('.lp-m-fade .lp-show', 'fade', { ms: 800 })}
+${effectRule('.lp-m-count-in .lp-dots i', 'fade', { ms: 400, delay: 'calc(var(--i) * .7s)' })}
+${effectRule('.lp-m-bars-grow .lp-bar b', 'stretch', { ms: 900 })}
+${effectRule('.lp-m-light-in-turn .lp-row span', 'light', { ms: 900, delay: 'calc(var(--i) * .9s)' })}
+${effectRule('.lp-m-light-in-turn .lp-lines li', 'fade', { ms: 500, delay: 'calc(var(--i) * .9s)' })}
+${effectRule('.lp-m-count-in .lp-obj:not(.lp-empty) i', 'fade', { ms: 400, delay: 'calc(var(--i) * .7s)' })}
 .lp-make{overflow:auto}
+.lp-make .is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--accent,currentColor)));outline-offset:2px}
 .lp-make-in{max-width:44rem;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px;text-align:left}
 .lp-make-in h3,.lp-make-in h4{margin:.4em 0 .1em}
 .lp-make-f{display:flex;flex-direction:column;gap:4px;font-weight:600}
@@ -497,12 +498,13 @@ const CSS = `
 .lp-make-parts{border:1px solid var(--border,currentColor);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px 16px}
 .lp-make-parts label{display:flex;align-items:center;gap:6px;min-height:44px}
 .lp-make-row{display:flex;flex-wrap:wrap;gap:8px}
-.lp-make-row button{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--border,currentColor);background:var(--surface,transparent);color:var(--text);font:inherit;cursor:pointer}
+.lp-make-row button{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--see-line,var(--border,currentColor));background:var(--see-btn,var(--surface,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .lp-make-row button:disabled{opacity:.55;cursor:default}
 .lp-make-problems{margin:0;padding-left:1.2em;font-size:.88rem}
 @media (prefers-reduced-motion: reduce){.lp *{animation:none !important}}
 `;
 function ensureCss(doc) {
+  ensurePageMotion(doc);
   if (!doc || doc.getElementById('lesson-player-css')) return;
   const s = doc.createElement('style');
   s.id = 'lesson-player-css';
@@ -680,7 +682,12 @@ function lessonsModule(ctx) {
       const ps = players();
       let n = 0;
       for (let k = 0; k < Math.min(i, beats.length); k++) if (beats[k]?.beat?.ask) n++;
-      return ps[n % ps.length];
+      return playerAt(ps, n);
+    }
+    /** Which of the lesson's questions in these same words this one is, from 1; 0 when no other has them ("How many are there?" comes five times in one lesson). */
+    function nthInWords(i = at) {
+      const same = beats.flatMap((b, k) => (b?.beat?.ask && b.beat.ask.question === beats[i]?.beat?.ask?.question ? [k] : []));
+      return same.length > 1 ? same.indexOf(i) + 1 : 0;
     }
     const splitNow = () => begun && canSplit(beats[at]?.beat) && picked == null && !maker && !tutorUI && !recordView && !!lesson && form() !== 'read';
     /** The beat as it is showing: whole, or the step it is on. */
@@ -799,7 +806,8 @@ function lessonsModule(ctx) {
           const spk = four ? classCast(cfg).speakers[role] : 0;
           const debate = role === 'technical' || role === 'philosophical';
           const clipVoice = four && debate ? null : voiceSlot(who);
-          const data = { ...(clipVoice ? { clipVoice } : {}), ...(voice ? { voice } : {}),
+          // readAs: said the way it should sound, x² as "x squared" (say_aloud.js); the words on the page stay as written.
+          const data = { readAs: 'lesson', ...(clipVoice ? { clipVoice } : {}), ...(voice ? { voice } : {}),
             ...(spk > 0 ? { localVoice: CLASS_VOICE_MODEL, localSpeaker: spk } : {}) };
           const r = speech.say(text, { source: 'lesson', data });
           speechId = r.id;
@@ -918,16 +926,19 @@ function lessonsModule(ctx) {
       if (ms == null) return;
       after.start({ cfg: { afterBeatMs: ms }, text: words, spoken: done, onDone: () => {
         if (dead || paused || beats[at]?.beat !== b || picked != null) return;
-        picked = 'shown'; render(); sayResult(b);
+        picked = 'shown'; render(); keepAnswer(b); sayResult(b);
       } });
+    }
+    const howOf = (b) => (picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong');
+    /** (2026-12-13) The answer just given, kept for the one whose turn it was (lesson_record.js). Once, as it is given: Repeat, and play after a pause, say it again and add nothing. */
+    function keepAnswer(b) {
+      const how = howOf(b);
+      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, nth: nthInWords(), result: how }); }
+      catch (e) { console.error('lessons: could not keep the answer', e); }
     }
     /** The answer to the question showing, said (with why), then in Watch on to the next. */
     function sayResult(b) {
-      const how = picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong';
-      // (2026-12-13) Kept for the one whose turn it was (lesson_record.js).
-      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, result: how }); }
-      catch (e) { console.error('lessons: could not keep the answer', e); }
-      const words = verdictWords(b, how);
+      const words = verdictWords(b, howOf(b));
       thenNext(words, say(words));
     }
     // Start: from the lesson's name to its part, said. False when it had already started.
@@ -1028,7 +1039,7 @@ function lessonsModule(ctx) {
         } else if (picked == null) {
           // Pressable in both forms (row 2.113: a question waits for its answer in Watch too, "A question waits").
           ask = `<p class="lp-say"><b>${esc(b.ask.question)}</b></p><div class="lp-ask wg-btns" role="group" aria-label="${esc(b.ask.question)}">${answers.map((a, i) =>
-            `<button type="button" class="wg-btn" data-lp-answer="${esc(a)}"${i === lit ? ' data-lit' : ''}>${esc(a)}</button>`).join('')}</div>`;
+            `<button type="button" class="wg-btn" data-bar-wakes data-lp-answer="${esc(a)}"${i === lit ? ' data-lit' : ''}>${esc(a)}</button>`).join('')}</div>`;
         } else {
           const right = picked === b.ask.answer;
           const result = picked === 'shown' ? 'shown' : right ? 'right' : 'wrong';
@@ -1090,6 +1101,7 @@ function lessonsModule(ctx) {
 
     function draw() {
       if (dead || !rootEl) return;
+      syncFormWalk();
       if (maker) { renderMaker(); return; }
       if (tutorUI) { renderTutor(); return; }
       if (recordView) { rootEl.innerHTML = recordHTML(); return; }
@@ -1108,7 +1120,7 @@ function lessonsModule(ctx) {
       if (!begun) {
         rootEl.innerHTML = `<div class="lp gs-host" data-lp-form="${form()}" data-lp-waiting><div class="lp-top"><span>${cn ? `Class ${cn.n} · ${esc(cn.cls.title)}` : ''}</span></div>`
           + `<div class="lp-stage"><div class="lp-show"><div class="lp-heading">${esc(lesson.about.title)}</div></div></div>`
-          + `<div data-start-host>${startOverlayHtml({ text: 'Press Start to begin the lesson.' })}</div></div>`;
+          + `<div data-start-host data-bar-wakes>${startOverlayHtml({ text: 'Press Start to begin the lesson.' })}</div></div>`;
         return;
       }
       const cur = beats[Math.min(at, beats.length - 1)];
@@ -1118,13 +1130,16 @@ function lessonsModule(ctx) {
       const end = at >= beats.length;
       const nc = end ? classNow()?.next : null;     // a course's next class, offered at the end of this one (CK 3)
       // (2026-12-13) None, when nothing on it can be pressed (`pressable`, a recording).
-      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 && step !== 'ask' ? ' disabled' : ''}>Back</button>`
-        + `<button type="button" data-lp-act="repeat"${end ? ' disabled' : ''}>Repeat</button>`
-        + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
-        + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
-        + (end && keeping() ? `<button type="button" data-lp-act="record">Lessons taken</button>` : '')
+      // On the bar while this panel is picked. Its own Back and Next walk the buttons here, so they stand down only when every one of those is on
+      // the bar too: not with a question's answers to go to, and not at the end, which has more.
+      const does = (d) => (end || (cur.beat.ask && picked == null) ? '' : ` data-bar-does="${d}"`);
+      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back" data-bar="Back a part" data-bar-key="back"${does('prev')}${at === 0 && step !== 'ask' ? ' disabled' : ''}>Back</button>`
+        + `<button type="button" data-lp-act="repeat" data-bar data-bar-key="repeat"${end ? ' disabled' : ''}>Repeat</button>`
+        + (nc ? `<button type="button" data-lp-act="nextclass" data-bar data-bar-key="nextclass">Next class</button>` : '')
+        + (tutorOn() ? `<button type="button" data-lp-act="ask" data-bar data-bar-key="ask">Ask</button>` : '')
+        + (end && keeping() ? `<button type="button" data-lp-act="record" data-bar data-bar-key="record">Lessons taken</button>` : '')
         + (end ? askButton(ctx, { showAsk: setting('showAsk', true) }) : '')
-        + `<button type="button" data-lp-act="${end ? 'again' : 'next'}">${end ? 'Start again' : 'Next'}</button></div>`;
+        + `<button type="button" data-lp-act="${end ? 'again' : 'next'}" data-bar="${end ? 'Start again' : 'Next part'}" data-bar-key="${end ? 'again' : 'next'}"${does('next')}>${end ? 'Start again' : 'Next'}</button></div>`;
       rootEl.innerHTML = `<div class="lp" data-lp-form="${form()}"${paused ? ' data-lp-paused' : ''}><div class="lp-top"><span>${esc(top)}</span>`
         + `${paused ? '<span class="lp-paused">Paused</span>' : ''}<span>${esc(count)}</span></div>${stageHTML()}${nav}</div>`;
     }
@@ -1136,6 +1151,7 @@ function lessonsModule(ctx) {
       hush();
       picked = a;
       render();
+      keepAnswer(b);
       sayResult(b);
     }
     function act(name) {
@@ -1160,6 +1176,23 @@ function lessonsModule(ctx) {
       if (!t || !mount.contains(t) || t.disabled) return;
       if (t.dataset.lpAnswer != null) answer(t.dataset.lpAnswer);
       else act(t.dataset.lpAct);
+    }
+    // THE FORMS OVER THE LESSON, BY SWITCH (row 2.851, 2026-12-27): making a lesson, removing one, and Ask. The lesson's own walk
+    // knows only the lesson's buttons, so with a form open the light had nowhere to go, no press closed it, and Next moved the
+    // lesson on underneath. While one is open the shared walk has the moves, and Back closes it.
+    let formWalk = null;
+    function syncFormWalk() {
+      const open = !!(maker || tutorUI);
+      if (open && !formWalk) formWalk = createControlWalk(rootEl, { sections: WALK_SECTIONS, keep: true });
+      else if (!open && formWalk) { formWalk.destroy(); formWalk = null; }
+    }
+    /** One of the four moves, to the open form. False: no form is open. */
+    function formMove(verb) {
+      if (!formWalk) return false;
+      if (verb !== 'back') { formWalk[verb](); return true; }
+      const list = rootEl.querySelector('[data-ask-in-place] [data-aip-cancel]');   // a drop-down's list first
+      if (list) list.click(); else if (tutorUI) closeTutor(); else closeMaker();
+      return true;
     }
     // A switch: next/prev walk the buttons showing (answers, then Back and Next); select presses the lit one.
     const walk = () => [...mount.querySelectorAll('.lp-ask button:not([disabled]), .lp-rec-who button, .lp-nav button:not([disabled])')];
@@ -1239,9 +1272,9 @@ function lessonsModule(ctx) {
       if (!r.ok) { tutorUI.status = r.cancelled ? 'Canceled.' : r.reason; render(); return; }
       tutorUI.question = ''; tutorUI.status = '';
       render();
-      mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });
+      if (!formWalk?.current()) mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });   // asked by switch: the light stays, and the keyboard is not taken
       if (cfg.speak !== false) {
-        try { tutorSpeech = speech.say(r.text, { source: 'lesson' }).id; } catch (e) { console.error('lesson: say the answer', e); }
+        try { tutorSpeech = speech.say(r.text, { source: 'lesson', data: { readAs: 'lesson' } }).id; } catch (e) { console.error('lesson: say the answer', e); }
       }
     }
     function tutorAct(name) {
@@ -1331,7 +1364,7 @@ function lessonsModule(ctx) {
           `<label><input type="checkbox" data-lm-part="${p.id}"${m.parts.has(p.id) ? ' checked' : ''}> ${esc(p.label)}</label>`).join('')}</fieldset>
         <h4>1. Ask an AI</h4>
         <p class="lp-cite">Copy this to an AI you use (such as claude.ai or ChatGPT), or ask the AI on this computer. The one on this computer cannot look things up, so it writes from what it knows.</p>
-        <textarea readonly rows="6" data-lm-prompt>${esc(draftOf(m))}</textarea>
+        <textarea readonly rows="6" data-walk-skip data-lm-prompt>${esc(draftOf(m))}</textarea>
         <div class="lp-make-row"><button type="button" data-lm-act="copy">Copy the prompt</button>
           <button type="button" data-lm-act="computer"${m.working ? ' disabled' : ''}>Ask the AI on this computer</button>
           ${m.working ? '<button type="button" data-lm-act="cancel">Cancel</button>' : ''}</div>
@@ -1477,7 +1510,9 @@ function lessonsModule(ctx) {
       }
     }
 
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['lesson/next', 'lesson/prev', 'lesson/select'], onCarry: () => refit() });      // more room, or less
     return {
+      ...bar.impl,
       __probe: () => ({ at, step, shrink, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, begun, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
         unchecked, made: made.map((x) => x.id), files: fileLessons.map((x) => x.id), maker: maker ? (maker.kept ? 'kept' : maker.mode) : null,
         tutor: tutorUI ? { working: tutorUI.working, status: tutorUI.status, turns: tutor?.history() || [] } : null, askOffered: tutorOn() }),
@@ -1493,6 +1528,8 @@ function lessonsModule(ctx) {
         mount.addEventListener('change', onMakerInput);
         mount.addEventListener('submit', onTutorSubmit);
         cfg = { ...(state?.get?.() || {}) };
+        bar.attach(rootEl);
+        bar.set(cfg);
         if (typeof ctx.makeState === 'function') {
           // The person's own voice (the profile's settings row, as sprint.js reads it), for the second voice.
           try { prefRow = ctx.makeState('settings'); Promise.resolve(prefRow?.load?.()).catch(() => {}); } catch { prefRow = null; }
@@ -1512,14 +1549,14 @@ function lessonsModule(ctx) {
           folderRead = true;
           if (isFileLessonId(setting('lessonId', '')) && !maker) { load(); stopTimer(); render(); enter(); }
         });
-        state?.subscribe?.((s) => { if (!dead) apply(s); });
+        state?.subscribe?.((s) => { if (!dead) { bar.set(s); apply(s); } });
         // The bar's and a switch's verbs (actions.js MODULE_VERBS lesson_player). In Watch nothing waits to be pressed,
         // so next / prev move a part on or back; in Slides they walk the buttons, and select presses the lit one.
         // (row 2.113: Watch has buttons now too - answers, Back, Repeat, Next - so next / prev walk them in both forms.)
-        bus?.subscribe?.('lesson/next', () => { if (!gateInput()) moveLit(1); });
-        bus?.subscribe?.('lesson/prev', () => { if (!gateInput()) moveLit(-1); });
-        bus?.subscribe?.('lesson/select', () => { if (!gateInput()) selectLit(); });
-        bus?.subscribe?.('lesson/back', () => { if (!gateInput()) backward(); });
+        bus?.subscribe?.('lesson/next', () => { if (!formMove('next') && !gateInput()) moveLit(1); });
+        bus?.subscribe?.('lesson/prev', () => { if (!formMove('prev') && !gateInput()) moveLit(-1); });
+        bus?.subscribe?.('lesson/select', () => { if (!formMove('select') && !gateInput()) selectLit(); });
+        bus?.subscribe?.('lesson/back', () => { if (!formMove('back') && !gateInput()) backward(); });
         // A Lineup's turn (modules/director.js makeTurnAdapter, row 2.108): paused while it is not this module's turn,
         // played when it is. Where it got to is kept, so the next turn carries on.
         // And the transport bar's Pause / Play (actions.js MODULE_VERBS lessons pause / play, row 2.113).
@@ -1567,9 +1604,11 @@ function lessonsModule(ctx) {
       onResize() { refit(); },
       destroy() {
         dead = true;
+        bar.destroy();
         stopTimer();
         try { speech.destroy(); } catch { /* gone */ }
         mount.removeEventListener('click', onClick);
+        formWalk?.destroy(); formWalk = null;
         offAsk();
         mount.removeEventListener('input', onMakerInput);
         mount.removeEventListener('change', onMakerInput);

@@ -29,6 +29,7 @@
 // is a tile beside the first (up to 3 others on video, 5 with sound only - call_group.js MESH_MAX_OTHERS). When the
 // first screen leaves and others stay, the call carries on. With an older site (no group messages on the socket),
 // nothing here changes: the page places one call, exactly as before.
+import { PASSED } from './page_switch.js';
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createCallTransport, newCallSession } from './call_transport.js';
@@ -51,6 +52,7 @@ import { answerFor, askWords, rememberedAnswers, rememberedFor, withRemembered, 
 // row 2.144 step 4: the subtitle box's own line limit, for the lines of several people on this page (see `heardCaption`).
 import { SUBTITLES_DEFAULTS } from './subtitles.js';
 import { createState } from './state.js';
+import { openChosen, openMicTester, askForMics, chosenMic, rememberMic, micProblemText, watchDeadMic } from './mic_choice.js';
 import { playPath } from './game_together.js';   // the join page's address for a game's room (Quiz mix's as it always was)
 
 const esc = (s) => String(s == null ? '' : s)
@@ -170,7 +172,7 @@ export function iceWords(r) {
   let hint = '';
   if (!lHome && r.local.srflx) hint = 'This device offered only an internet address, so it is probably not on the same Wi-Fi as the screen (mobile data, or a guest network).';
   else if (lHome && rHome && !r.succeeded) hint = 'Both offered home-network addresses but could not reach each other: check both are on the same Wi-Fi, not a guest network.';
-  else if (!r.local.relay && !r.remote.relay) hint = 'Calls between different networks may need a relay server, and none is set up yet.';
+  else if (!r.local.relay && !r.remote.relay) hint = 'Calls between different networks usually need a private network, such as Tailscale, on both devices.';
   return `What each end offered: this device ${list(kinds(r.local))}; the screen ${list(kinds(r.remote))}. ${hint}`.trim();
 }
 
@@ -202,6 +204,13 @@ export const WORDS_SHOWN = 6;
 // the caller cannot be heard for a second or two. Not yet measured either way [training knowledge].
 export const WORDS_HOLD_MAX_MS = 8000;
 
+/**
+ * THE PAGE BY SWITCH (page_switch.js, row 2.852): what its light goes past, and when the page is showing something else.
+ *   HOW TO SET UP a private network, and the banner's link, are pages of words with no way back by switch.
+ *   A GAME BESIDE THE VIDEO is a page of its own in a frame, and a switch cannot play in it. "Not now" and "Close" are reached.
+ */
+export const callSwitch = (root) => ({ skip: `${PASSED}, [data-how], [data-how-up-front], [data-game-ask], [data-game-join]`, view: () => root.dataset.view || '' });
+
 export async function mountCallPage(root, {
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
   connect = connectDrive,
@@ -211,7 +220,7 @@ export async function mountCallPage(root, {
   // group calls: what makes this page's part in a group call (call_group.js). Returns null on a link with no group
   // messages (an older site, a suite's fake link), and then nothing about the call changes.
   makeGroup = (o) => createCallGroup(o),
-  getUserMedia = (c) => navigator.mediaDevices.getUserMedia(c),
+  getUserMedia = (c) => openChosen(c),   // this browser's chosen microphone ("Test the microphones"), else its default
   enumerateDevices = () => (typeof navigator !== 'undefined' && navigator.mediaDevices?.enumerateDevices
     ? navigator.mediaDevices.enumerateDevices() : Promise.resolve([])),
   // Plays a stream in an element. A seam so the suites can hand in fake streams a real <video> refuses.
@@ -349,7 +358,7 @@ export async function mountCallPage(root, {
       <h1>Call</h1>
       <p class="cp-lead">A video or audio call to a screen. Every screen of that person rings (or only the one you
         choose under Ring) and waits for whoever is there to answer or decline. ${esc(CALL_UP_FRONT)}
-        <a data-how-up-front href="${PRIVATE_NETWORK_URL}">How to set one up</a>. If whoever looks after those screens lets you drop in, it answers
+        <a data-how-up-front href="${PRIVATE_NETWORK_URL}">How to set one up</a>. If whoever looks after those screens gave you Auto answer, it answers
         by itself after a short countdown. The camera and microphone open only when you press a call button.</p>
       <p class="cp-note" data-not-nurse-call>Nimrod is not a nurse call or an emergency system.</p>
       ${ended ? `<p class="cp-ended" role="status" data-ended>${esc(ended)}${endedHow ? ` <a data-how href="${PRIVATE_NETWORK_URL}">How to set one up</a>` : ''}</p>` : ''}
@@ -362,6 +371,7 @@ export async function mountCallPage(root, {
       <div data-ring-box hidden></div>
       <button type="button" class="n-btn is-page cp-btn cp-primary cp-big" data-start="video">Video call</button>
       <button type="button" class="n-btn is-page cp-btn cp-big" data-start="audio">Audio call <span class="cp-sub">(sound only, no camera)</span></button>
+      <button type="button" class="n-btn is-page cp-btn" data-mic-test>Test the microphones</button>
       <a class="n-btn is-page cp-btn cp-big" data-checkin-link hidden href="./checkin.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">Check in quietly
         <span class="cp-sub">(see if they are asleep first; the room hears nothing, and the screen shows you are checking in)</span></a>
       <p class="cp-note" data-shown-as>The screen shows the call under the name it knows you by on its People page, with your picture. If you are not on it, by the name whoever looks after it gave you, or else as from “${esc(shownAs)}”${myName ? '' : ' (you have not set the name your notes are signed with)'}.</p>
@@ -499,7 +509,7 @@ export async function mountCallPage(root, {
         ${MESH_MAX_OTHERS.video + 1} people on video (${MESH_MAX_OTHERS.audio + 1} with sound only). A relay server
         that you run or rent could carry bigger calls, with every call encrypted so the relay cannot see or hear it.
         <b>This is not built yet:</b> whatever is set here, calls stay direct.</p>
-      ${relay ? `
+      ${relay && r.can_change === false ? '<p class="cp-note" data-relay-signed-in>Change this on your own phone or computer, signed in.</p>' : relay ? `
       <label class="cp-check"><input type="checkbox" data-relay-on${r.enabled ? ' checked' : ''}> Use a relay server for bigger calls</label>
       <label class="cp-field"><span>Relay address (starts with wss://)</span>
         <input type="url" data-relay-url value="${esc(r.url || '')}" placeholder="wss://relay.example.org" autocomplete="off"></label>
@@ -818,9 +828,10 @@ export async function mountCallPage(root, {
     setPhase('media');
     const got = await openMedia(mode);
     if (my !== run) { stopTracks(got?.stream); return; }
-    if (!got) { finish('This device did not allow its microphone, so it cannot join. Check the browser’s permission for this site.'); return; }
+    if (!got) { finish(`This device cannot join. ${micProblemText(mediaError)}`); return; }
     local = got.stream;
     if (got.fellBack) { mode = 'audio'; note = 'The camera could not be opened, so you are joining with sound only.'; }
+    watchMic();
     if (mode === 'video') await listCams();
     if (my !== run) return;
     attach(q('[data-self]'), mode === 'video' ? local : null);
@@ -1229,17 +1240,35 @@ export async function mountCallPage(root, {
   const waiters = new Set();
   const poke = () => { for (const w of [...waiters]) { try { w(); } catch { /* ignore */ } } };
 
+  // WHICH MICROPHONE THIS DEVICE CALLS WITH (2026-12-27, mic_choice.js): the screens' own tester, kept in this browser.
+  let micTester = null, mediaError = null, micWatch = null;
+  function testMics() {
+    try { micTester?.close(); } catch { /* gone */ }
+    micTester = openMicTester(doc.body, { ask: () => askForMics(), current: chosenMic(), onPick: (v) => rememberMic(v),
+      open: (id) => navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id } } }),
+      close: (id, s) => stopTracks(s) });
+  }
+  // A microphone that opened and sends nothing at all (a virtual one, a mute switch): said here, where it can be put right.
+  function watchMic() {
+    try { micWatch?.stop(); } catch { /* gone */ }
+    const my = run;
+    micWatch = watchDeadMic({ track: tracksOf('audio')[0], onDead: () => {
+      if (my !== run) return;
+      note = 'No sound is coming from this device’s microphone, so they cannot hear you. Hang up and press “Test the microphones” to choose another.';
+      paintLive();
+    } });
+  }
   async function openMedia(want) {
     if (want === 'video') {
       try { opened.media++; return { stream: await getUserMedia({ audio: AUDIO_CONSTRAINTS, video: { facingMode: 'user' } }), mode: 'video' }; }
       catch (err) {
         console.error('call: camera', err);
         try { opened.media++; return { stream: await getUserMedia({ audio: AUDIO_CONSTRAINTS }), mode: 'audio', fellBack: true }; }
-        catch (err2) { console.error('call: microphone', err2); return null; }
+        catch (err2) { console.error('call: microphone', err2); mediaError = err2; return null; }
       }
     }
     try { opened.media++; return { stream: await getUserMedia({ audio: AUDIO_CONSTRAINTS }), mode: 'audio' }; }
-    catch (err) { console.error('call: microphone', err); return null; }
+    catch (err) { console.error('call: microphone', err); mediaError = err; return null; }
   }
 
   async function listCams() {
@@ -1304,9 +1333,10 @@ export async function mountCallPage(root, {
     setPhase('media');
     const got = await openMedia(mode);
     if (my !== run) { stopTracks(got?.stream); return; }
-    if (!got) { finish('This device did not allow its microphone, so it cannot call. Check the browser’s permission for this site.'); return; }
+    if (!got) { finish(`This device cannot call. ${micProblemText(mediaError)}`); return; }
     local = got.stream;
     if (got.fellBack) { mode = 'audio'; note = 'The camera could not be opened, so this is an audio call.'; }
+    watchMic();
     if (mode === 'video') await listCams();
     if (my !== run) return;
     attach(q('[data-self]'), mode === 'video' ? local : null);
@@ -1469,6 +1499,8 @@ export async function mountCallPage(root, {
     try { l?.close?.(); } catch { /* gone */ }
     attach(q('[data-remote]'), null);
     attach(q('[data-self]'), null);
+    try { micWatch?.stop(); } catch { /* gone */ }
+    micWatch = null;
     stopTracks(local);
     local = null;
     cams = [];
@@ -1531,6 +1563,7 @@ export async function mountCallPage(root, {
     const s = e.target.closest?.('[data-start]');
     if (s) { start(s.dataset.start); return; }
     if (e.target.closest?.('[data-check-conn]')) { runCheck(q('[data-person]')?.value); return; }
+    if (e.target.closest?.('[data-mic-test]')) { testMics(); return; }
     if (e.target.closest?.('[data-hangup]')) { finish('The call ended.'); return; }
     if (e.target.closest?.('[data-mute]')) { toggleMic(); return; }
     if (e.target.closest?.('[data-cam]')) { toggleCam(); return; }
@@ -1626,7 +1659,7 @@ export async function mountCallPage(root, {
     // the hear half: which people this page tells the follow page it is on a call with (follow_sound.js).
     callingWith: () => (callNews?.people?.() || []),
     destroy() {
-      finish(null); wake.destroy(); ac.abort(); try { callNews?.destroy?.(); } catch { /* gone */ }
+      finish(null); try { micTester?.close(); } catch { /* gone */ } wake.destroy(); ac.abort(); try { callNews?.destroy?.(); } catch { /* gone */ }
       // A choice still waiting out its debounce is sent, not dropped (state.js `destroy` would only cancel it).
       try { Promise.resolve(personRow?.flush?.()).catch(() => {}); personRow?.destroy?.(); } catch { /* gone */ }
     },

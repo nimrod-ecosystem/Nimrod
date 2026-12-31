@@ -26,9 +26,25 @@
 /* WHO THIS PAGE IS FOR (note HY 2, site_nav.js `mountPersonSwitch`): only on an account with two people or more. 44px, the
    floor every control here keeps. */
 .s-person{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:.85rem;color:var(--text-muted,GrayText)}
-.s-person-pick{flex:1;min-width:0;min-height:44px;padding:6px 8px;border-radius:9px;font:inherit;font-size:.93rem;font-weight:600;
-  color:var(--text,CanvasText);background:var(--surface,Canvas);border:1px solid var(--border,GrayText)}
-.s-person-pick:focus-visible{outline:3px solid var(--focus,var(--accent,Highlight));outline-offset:2px}
+.s-person-pick{flex:1;min-width:0;font-size:.93rem;font-weight:600;overflow-wrap:anywhere}
+/* Its list, the question part (ask_in_place.js), under it. */
+.s-person + .aip{margin:0;padding:0 8px;border:0;background:none;font-size:.93rem;color:var(--text,CanvasText)}
+.s-person + .aip .aip-text{margin:0 0 6px}
+.s-person + .aip .aip-row{display:flex;flex-direction:column;gap:6px}
+.s-person + .aip .n-btn{overflow-wrap:anywhere}
+/* The setup from before somebody signed in (bring_setup.js): a bar over the page, asking. */
+.bring{box-sizing:border-box;margin:8px auto;max-width:60rem;padding:12px 14px;border:2px solid var(--accent,Highlight);border-radius:12px;
+  background:var(--surface,Canvas);color:var(--text,CanvasText);font-size:1rem;line-height:1.4}
+.bring-words{margin:0 0 10px}
+.bring-row{display:flex;flex-wrap:wrap;gap:8px}
+.bring-row > button{flex:1 1 14rem;text-align:left}
+.bring-row small{display:block;font-weight:400}
+.bring-row > .bring-usual{border:2px solid var(--accent,Highlight)}
+/* On Home the dashboard fills the window, so the bar is over it, as the "Trying it as someone new" strip is. */
+.bring-fixed{position:fixed;top:0;left:8px;right:8px;z-index:2147483000;pointer-events:none}
+.bring-fixed > *{pointer-events:auto}
+/* Beside the sidebar (212px, the .shell above), not over its first button. Full screen has no sidebar. */
+@media (min-width:721px){ body.has-side:not(.land-noside):not(:has(:fullscreen)) .bring-fixed{left:220px} }
 .s-nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 /* 44px: the touch-target floor every other control on these pages keeps (the old top bar's tabs had it). */
 .s-navb{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:44px;text-align:left;
@@ -59,9 +75,12 @@
   .s-nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;overscroll-behavior-x:contain}
   .s-nav > li{flex:none}
   .s-navb{width:auto;white-space:nowrap}
+  [data-page-walk] .s-nav{padding:7px}   /* the row scrolls, which cuts off a ring drawn outside a tab: room for it (2 + 4, and 1) */
   .s-out{margin:0;padding:0 6px 0 0;border-bottom:0;border-right:1px solid var(--border,GrayText)}
   .s-foot{margin-top:0;flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:center;flex-basis:100%;padding:0}
   .s-email{display:none}
   .s-person{padding:0}
   .s-person-pick{flex:none;max-width:14em}
+  .s-person + .aip{flex-basis:100%;padding:0}
+  .s-person + .aip .aip-row{flex-direction:row;flex-wrap:wrap}
 }

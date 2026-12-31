@@ -266,24 +266,7 @@
   .hb-status{margin-left:auto;font-size:.9rem;color:var(--text-soft);font-weight:650}
   .hb-status.dirty{color:var(--accent-warm-deep)}
 
-  .welcome{background:var(--surface);border:2px solid var(--link);border-radius:var(--radius);padding:16px 18px}
-  .welcome[hidden]{display:none}
-  .welcome h2{margin:0 0 4px;font-size:1.2rem}
-  .welcome p{margin:0 0 12px;color:var(--text-soft);max-width:70ch}
   .hbtns{display:flex;flex-wrap:wrap;gap:8px}
-
-  /* *** THE STARTING POINTS, UP FRONT (Mike, 2026-10-02: "this shouldn't be a hidden feature on the
-     transport bar"). *** One card per example, each saying what KIND it is in words, with Try it here and
-     Make this my Home. The card being shown on the stage is outlined (and says so), never colour alone. */
-  .ex-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0 0}
-  .ex-card{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--border);border-radius:14px;
-    background:var(--surface-alt)}
-  .ex-card[aria-current="true"]{outline:3px solid var(--link);outline-offset:1px}
-  .ex-card h3{margin:0;font-size:1.05rem}
-  .ex-card p{margin:0;color:var(--text-soft);font-size:.92rem;flex:1}
-  .ex-kind{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
-  .ex-now{font-size:.8rem;font-weight:700;color:var(--link)}
-  .ex-now[hidden]{display:none}
 
   /* *** DESIGN'S EDIT BAR, OVER THE REAL DASHBOARD (home-dashboard handoff, "The edit bar"). *** Scene, Add,
      Change: <thing>, Transform…, Undo, Redo; each tray opens below it, its way out (Close) first. Shown on
@@ -532,8 +515,6 @@
 
      What changes, and why (the numbers are Mike's brief: a 16px gutter, 44px targets):
        - the page column has a 16px gutter, and every control of Home's own is at least 44px;
-       - the starting points are ONE strip that scrolls sideways, the next card peeking (seven stacked cards
-         put the stage 2,800px down a 812px phone);
        - the stage is a screenful (88% of the height: the other 12% is room to grab the PAGE and scroll past
          it, which a stage exactly the screen's height would take away while its own panels scroll);
        - the bar in the stage is one row that scrolls sideways (wrapped, it was a 750px tower over the
@@ -553,9 +534,6 @@
     .theme-pick{min-height:44px}
 
     body.is-home .detail{padding:8px}
-    .welcome{padding:12px}
-    .ex-cards{display:flex;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;padding-bottom:6px}
-    .ex-card{flex:0 0 82%;scroll-snap-align:start}
 
     body.is-home .trystage{height:88vh;height:88svh;min-height:360px}
 
@@ -704,21 +682,6 @@
       <button type="button" class="hbtn" data-home="history">History</button>
       <span class="hb-status" id="hb-status" role="status" aria-live="polite"></span>
     </div>
-    <!-- YOUR HOME IS YOUR PROFILE (Mike, 2026-10-02). The starting points, UP FRONT: a card per example
-         (dashboards.js EXAMPLE_ORDER), each one press to try on the stage below and one press to make it
-         yours. Above the stage, never over it, so nothing waits on it; Skip comes first (it is optional). -->
-    <section class="welcome" id="examples" aria-labelledby="examples-h" hidden>
-      <h2 id="examples-h">Start your Home from an example. It is optional.</h2>
-      <p>Your Home is your profile: a dashboard you make your own. Pick a starting point and it is made
-        for you. Then change anything on it: the scene, what is on it, where things sit. Or skip this
-        and look around first. Nothing is made until you choose one.</p>
-      <div class="hbtns" id="ex-top">
-        <button type="button" class="hbtn" data-home="skip">Skip for now</button>
-        <button type="button" class="hbtn" data-home="cat">Show me how</button>
-        <button type="button" class="hbtn" data-home="nomore">Don’t show this again</button>
-      </div>
-      <div class="ex-cards" id="ex-cards"></div>
-    </section>
     <aside class="pick">
       <label class="sr" for="q">Search the parts</label>
       <input type="search" id="q" placeholder="Search — “photos”, “switch”, “game”…"
@@ -776,11 +739,14 @@
 import { mountVersionChip } from './version_watch.js';
 mountVersionChip();
 import { listManifests, getManifest } from './module.js';
+import { hourOptions } from './clock_hours.js';
+import { dateLocale } from './date_words.js';
 import { matchesQuery } from './sort_filter.js';
-import { GROUPS, USE, groupItems, reconcile, titleFor, stageOf } from './modules_catalog.js';
+import { GROUPS, USE, groupItems, reconcile, titleFor } from './modules_catalog.js';
 import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js): live first in every list here, beta in its own group, hideable per person.
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice, hiddenWords, splitStages } from './beta.js';
+import { loadAlpha, stageWords } from './alpha.js';
 import { INPUTS_KEY } from './input_runtime.js';
 // Importing the modules is what REGISTERS them. This page reads the same registry the home
 // page and the kiosk read, so it cannot describe a build that is not the one running.
@@ -842,17 +808,27 @@ import './modules/party_board.js';   // row 2.774: the party board game
 import './modules/relay_run.js';   // row 2.754: Relay Run
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/history.js';   // row 2.714: Through history, its map, and its notes
+import './modules/readout.js';   // row 2.878: Readout
+import './modules/dice.js';   // row 2.878: Dice
+import './modules/hearts.js';   // row 2.878: Hearts
 import './modules/how_big.js';   // row 2.772: How big is it?
 import './modules/lighthouse.js';   // row 2.304 (game jam): Little Lighthouse
 import './modules/beanstalk.js';   // game jam (2026-12-25): Beanstalk
 import './modules/whodunit.js';    // Who Took the Pie?
 import './modules/lamplighter.js';   // the game jam, 2026-12-24: The Lamplighter
 import './modules/music_box.js';   // round two of the jam, 2026-12-25: Peg Music Box
+import './modules/band.js';   // row 2.880: the Background band, music any signal can change
 import './modules/switchboard.js';   // game jam: Switchboard
 import './modules/escape_room.js';   // row 2.786: Escape room
 import './modules/brick_adventure.js';   // row 2.803: Brick Adventure
 import './modules/escape_maker.js';   // row 2.786: Escape room maker
+import './modules/puzzle_lock.js';   // row 2.838: Hidden behind a puzzle
 import './modules/game_maker.js';   // row 2.825: Game Maker
+import './modules/made.js';   // row 2.878: something built in the Module Maker, as a module
+import './modules/module_maker.js';   // row 2.878: Module Maker, and its three panels
+import './modules/world_builder.js';   // row 2.837: World Builder
+import './modules/stranded.js';   // row 2.881: Stranded in Time
+import './modules/inventory.js';   // row 2.896: Inventory
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';   // game jam (row 2.767): Patchwork Quilt
@@ -863,12 +839,23 @@ import './modules/game_jam.js';   // row 2.767: the game jam
 import './modules/bricks.js';       // bricks module (row 2.76): every Nimrod part, one module
 import './modules/brickbuilder.js'; // brick builder (2026-10-09): make a model from Nimrod parts
 import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP32 on a breadboard
+import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
+import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
+import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
+import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/songs.js';   // row 2.878: a song made of clips placed at bars
+import './modules/video_maker.js';   // row 2.878: your own videos, cut and layered
+import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
+import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
 import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';      // brick builder (2026-10-09): Build it
+import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
 import './modules/stackline.js';    // brick games (2026-10-10): Stack to the line
 import './modules/brickmosaic.js';  // brick games (2026-10-10): Brick mosaic
 import './modules/fill_plate.js';   // rows 2.699, 2.713: Fill the plate, and its word games
@@ -934,12 +921,16 @@ import { createState } from './state.js';
 import { openPersonLook } from './person_look.js';
 // 2026-10-04, later: Home's layout writes merge a change made elsewhere instead of overwriting it (writeHomeLayout).
 import { mergeSettingsDoc, mergeLayoutSave, lostEditWords } from './doc_merge.js';
-import { pickCurrent, readLastPerson, LAST_PERSON_KEY } from './people.js';
+import { pickCurrent, readLastPerson, writeLastPerson, LAST_PERSON_KEY } from './people.js';
 // 2026-10-04: "Try it as someone new" -- a test person seeing this page as their first visit (try_new.js argues it).
+import { createBringSetup, mountBringBar } from './bring_setup.js';
 import { readTrialRecord, syncTrial, previewScopeFor, browserNotesSource, startTrial, startOver, backToMe, mountTrialBar,
   TRYING_LABEL } from './try_new.js';
 import { localScopeRows, clearLocalScope, createLocalBackend } from './local_store.js';
 import * as HD from './home_dashboard.js';
+import { createSaved } from './save_as.js';
+import { SPEECH_PASS_FIELDS } from './speech_engines.js';
+import { fieldsFor } from './settings_fields.js';
 // 2026-10-02: your Home is your profile -- started from an example (dashboards.js), edited with Design's
 // edit bar over the real dashboard (home_profile.js).
 import * as HP from './home_profile.js';
@@ -954,7 +945,7 @@ import { createEvents } from './events.js';
 import { leaveFullscreen } from './fullscreen.js';   // the one way in and out (2026-12-11)
 // (Mike, 2026-12-13) dashboards kept for the whole account (the usual) or each person: which one Home opens.
 import { openDashboardsScope, homeDashboardFor } from './dashboards_scope.js';
-import { PREBUILT_DASHBOARDS, exampleCards, prebuiltRecord, layoutFor as exampleLayout,
+import { PREBUILT_DASHBOARDS, prebuiltRecord, layoutFor as exampleLayout,
   createDashboardMaker, LOCKED_KEY, LANDING_KEY, START_KEY, LANDING_KEYS, recordSettings, remapSettingsIds } from './dashboards.js';
 // 2026-10-02: edit any panel in place (edit_mode.js) -- Home's "Edit the chosen panel" says it on the bus.
 import { EDIT_PANEL_TOPIC } from './edit_mode.js';
@@ -976,7 +967,18 @@ import { CAT_STEPS, HOME_PAGE as CAT_HOME, CAT_BAR_SELECTOR, catGoThere, remembe
 // the visitor's real dashboard or just demo it -- see `liveHost()` and the `§three-live-
 // findings, item 3` writeup in MIKE_CHANGE_LIST.md for why this stopped being optional.
 let currentUser = null;
+let onScreenKey = false;        // /api/me: let in by a screen's own key, not somebody's sign-in
 let signedOutForSure = false;   // 2026-10-07: /api/me said 401 (not offline): see the hand-over at the bottom
+
+// Who this page can be for, and whether it may change now: the sidebar's choice and the dashboard's own ⚙ menu.
+const PEOPLE_HERE = { list: [], personId: '' };
+function mayChangePerson() {
+  if (HOME.on && HOME.draft?.dirty?.()) {
+    toast('Save or leave your changes first. Then pick who this page is for.');
+    return false;
+  }
+  return true;
+}
 
 // A PROMISE, NOT JUST A CALL — the theme step below has to wait for THIS to actually finish
 // resolving `currentUser` before it can check it. Two separate `(async () => {})()` blocks
@@ -991,6 +993,7 @@ const signedIn = (async () => {
     if (!r.ok) return;   // 401 or offline -- leave the signed-out header exactly as it was
     const me = await r.json();
     currentUser = me.user;
+    onScreenKey = me.screen === true;
     const brand = document.querySelector('.top a.brand');
     const signIn = document.querySelector('.top nav a.solid');
     // Home is THIS page for a signed-in visitor since 2026-09-30 (row 2.29); their list of screens
@@ -1007,19 +1010,15 @@ const signedIn = (async () => {
     let onModule = null;
     try { onModule = new URLSearchParams(location.search).get('m'); } catch { onModule = null; }
     const sideNav = mountSiteSide(document.querySelector('[data-site-side]'), { here: 'home', signedIn: true, email: me.email || '', onModule, owner: me.site_owner === true });
+    if (me.site_owner === true) import('./talk_note.js').then((m) => m.mountTalkNote({ user: me.user })).catch((err) => console.error('comment button', err));   // row 2.856
     // WHO HOME IS FOR (note HY 2, site_nav.js `mountPersonSwitch`): the people bar's choice, here too. With unsaved
     // changes it refuses and says so, as a pick made on My dashboards does (`followPicked`).
     try {
       const pp = createProfilesClient({ user: me.user });
+      await bringFirst(pp);            // somebody set up here before signing in is on this list too
       const [list, shown] = await Promise.all([pp.people(), pickedPerson(pp)]);
-      mountPersonSwitch(sideNav, { people: list, personId: shown?.id || '',
-        onPick: () => {
-          if (HOME.on && HOME.draft?.dirty?.()) {
-            toast('Save or leave your changes first. Then pick who this page is for.');
-            return false;
-          }
-          return true;
-        } });
+      mountPersonSwitch(sideNav, { people: list, personId: shown?.id || '', onPick: mayChangePerson });
+      PEOPLE_HERE.list = list; PEOPLE_HERE.personId = shown?.id || '';   // and in the dashboard's own ⚙ menu (HOME_HOST)
     } catch (err) { console.error('home: who this is for', err); }
   } catch { /* offline or blocked -- the signed-out header is still correct in that case */ }
 })();
@@ -1040,6 +1039,33 @@ const signedIn = (async () => {
 // ONE "make sure this person has their default screen" per page load, shared by the theme step and Home's
 // boot. Two independent calls race on a new account and each makes a screen (see the theme step).
 let defaultScreenP = null;
+// "SIGN IN TO KEEP IT" (bring_setup.js): a setup made here before signing in, looked at once a load and before anything
+// makes a starter dashboard for an empty account. `BRING.bar`: the question, while it is open (also rows in the ⚙ menu).
+const BRING = { ready: null, ask: null, bar: null };
+function bringFirst(profiles) {
+  if (!BRING.ready) {
+    BRING.ready = (async () => {
+      if (onScreenKey) return;
+      const bring = createBringSetup({ user: currentUser, profiles });
+      const got = await bring.check();
+      if (got.state === 'none') return;
+      if (got.state !== 'ask') { toast(got.words); return; }
+      const at = document.createElement('div');
+      at.className = 'bring-fixed';
+      document.body.append(at);
+      BRING.ask = got;
+      BRING.bar = mountBringBar(at, { ask: got, choose: bring.choose,
+        onClose: () => { at.remove(); BRING.bar = null; hostChanged(); },
+        onDone: (r) => { if (r.state === 'moved') location.reload(); else toast(r.words); } });
+      // In full screen only the full-screen element is painted: the bar goes inside it, and back out after (as the toast).
+      document.addEventListener('fullscreenchange', () => {
+        const into = document.fullscreenElement || document.body;
+        if (BRING.bar && at.parentNode !== into) into.append(at);
+      });
+    })().catch((err) => { console.error('home: a setup from before signing in', err); });
+  }
+  return BRING.ready;
+}
 // *** HOME IS THE PICKED PERSON'S (2026-10-04). *** The person picked on the people bar (people.js, My dashboards;
 // "Try it as someone new" picks the test person the same way) is who this page is for: THEIR default screen (their
 // first, made for them exactly as a brand-new account's first person's is when they have none), so their theme,
@@ -1078,6 +1104,7 @@ const homeScreenOf = async (profiles, user, personId) => homeDashboardFor({ by: 
 function defaultScreen(profiles) {
   if (!defaultScreenP) {
     defaultScreenP = (async () => {
+      await bringFirst(profiles);
       let person = null;
       try { person = await pickedPerson(profiles); } catch { person = null; }
       // Nobody can be read (offline): the account's, as before; `bootHome` corrects it once the person is known.
@@ -1144,9 +1171,16 @@ document.getElementById('legend').innerHTML = Object.entries(USE).map(([k, v]) =
 // the copy that was on the cards is now the DETAIL PANE, shown for whichever row is selected,
 // and there is one stage big enough to be worth looking at.
 const ITEMS = [];
-for (const g of GROUPS) {
-  for (const m of groupItems(g.id, manifests)) ITEMS.push({ ...m, group: g });
+function fillItems() {
+  ITEMS.length = 0;
+  for (const g of GROUPS) {
+    for (const m of groupItems(g.id, manifests)) ITEMS.push({ ...m, group: g });
+  }
 }
+fillItems();
+// ALPHA (alpha.js): filled again once the server has said which modules are in alpha and whether this login is shown them. The
+// start at the bottom of this page waits for it, so a link to one opens it only for somebody who is.
+const alphaKnown = loadAlpha({ user: new URLSearchParams(location.search).get('user') }).then((ok) => { if (ok) { fillItems(); renderList(); } });
 // LIVE AND BETA (2026-10-14, beta.js): "Beta things", the person's own once Home has read their row (bootHome), this
 // browser's for a visitor. Read at every draw.
 let betaChoice = createBetaChoice();
@@ -1165,7 +1199,7 @@ const HOME = {
   trialArmed: false,      // the ⚙ row's Start over has been pressed once (the second press does it)
   settings: HD.readHomeSettings(null), settingsRow: null, defaultSurface: undefined,
   subject: null, target: null, draft: null, doc: null, docRow: null, restoredFrom: null,
-  welcome: false, busy: false, dlg: null,
+  busy: false, dlg: null,
   profileMade: false, catStart: false,
   // 2026-10-02: Home is your profile.
   maker: null,            // dashboards.js createDashboardMaker, for this person
@@ -1187,7 +1221,6 @@ const HOME = {
   land: false,
   landAtBoot: false,      // what the first history entry was (popstate with no state of its own)
   landAfter: false,       // "Dashboard" pressed on a module page: land once the Home subject is back
-  examplesOpen: false,    // the starting points, up front
   editView: false,        // edit view: the ⚙ menu open AND Design's edit bar showing
   tray: null,             // the edit bar's open tray: 'scene' | 'add' | 'change' | 'switch' | null
   gate: null, gatePid: null,       // unlocks.js createUnlockGate for the Home's dashboard (made on first use)
@@ -1259,7 +1292,7 @@ function renderList() {
           aria-current="${m.type === selected}">
           <span class="dot ${esc(m.use)}" title="${esc(USE[m.use].label)}"></span>
           <span class="nm">${esc(titleFor(m, manifests))}</span>
-          ${m.stage === 'beta' ? `<span class="vb opt" data-beta title="${esc(BETA_WORDS.detail)}">${esc(BETA_WORDS.badge)}</span>` : ''}
+          ${m.stage !== 'live' ? `<span class="vb opt" data-beta title="${esc(stageWords(m.type)?.detail)}">${esc(stageWords(m.type)?.badge)}</span>` : ''}
           ${v ? `<span class="vb v-${esc(v)}">${esc(VERDICTS[v])}</span>` : ''}
         </button>`;
   };
@@ -1309,9 +1342,9 @@ function renderDetail(m, isLive, mode) {
   const page = from && from !== m.type ? ITEMS.find((c) => c.type === from) : null;
   detailEl.innerHTML = `${page ? `<p data-back-to><a href="/modules.html?m=${encodeURIComponent(page.type)}">\u25C2 ${esc(titleFor(page, manifests))}</a></p>` : ''}
     <h2>${esc(titleFor(m, manifests))}
-      <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage === 'beta'
-        ? ` <span class="pill opt" data-beta-pill>${esc(BETA_WORDS.badge)}</span>` : ''}</h2>
-    ${m.stage === 'beta' ? `<p class="note" data-beta-note>${esc(BETA_WORDS.detail)}</p>` : ''}
+      <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage !== 'live'
+        ? ` <span class="pill opt" data-beta-pill>${esc(stageWords(m.type)?.badge)}</span>` : ''}</h2>
+    ${m.stage !== 'live' ? `<p class="note" data-beta-note>${esc(stageWords(m.type)?.detail)}</p>` : ''}
     <p class="lead">${esc(m.lead)}</p>
     <p class="why">${esc(m.why)}</p>
     ${m.note ? `<p class="note">${esc(m.note)}</p>` : ''}
@@ -1376,7 +1409,7 @@ listEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pick]');
   if (!b) return;
   if (HOME.on) {
-    // Start here / Your Home: which one, and never an example being tried (that is the cards' to show).
+    // Start here / Your Home: which one, and never an example being tried.
     if (b.dataset.pick === HD.PROFILE_SUBJECT) goPlace(b.dataset.place === 'home' ? 'home' : 'landing');
     else requestSubject(b.dataset.pick);
   } else select(b.dataset.pick);
@@ -1470,13 +1503,12 @@ async function liveHost() {
 //   your Home (kind 'home')        live: the whole dashboard you made your own (home_embed.js), with
 //                                  Design's edit bar over it (2026-10-02)
 //   an example (kind 'example')    a preview of exactly what the maker would make (dashboards.js); Save,
-//                                  or "Make this my Home", makes it and makes it your Home
+//                                  makes it and makes it your Home
 // (An old profile from the profile game is a Home too: it keeps loading, untouched, until another is picked.)
 // So nothing is added to anybody's screen just by looking -- which used to happen on this page (a pick
 // added the module for real). With an explicit Save, adding is part of what Save does.
 //
-// *** NOTHING HERE CAN STRAND ANYBODY. *** The starting points sit above the stage, never over it, and the
-// bar and the module work under it. Dialogs are the browser's own <dialog>: Escape and Cancel close
+// *** NOTHING HERE CAN STRAND ANYBODY. *** Dialogs are the browser's own <dialog>: Escape and Cancel close
 // them, and Cancel is first. The "you have unsaved changes" question is asked only of a person
 // leaving this page at a computer; the real kiosk never loads any of this and saves as it always did.
 // =====================================================================================================
@@ -1532,8 +1564,8 @@ function homePersonHost() {
 const subjectTitle = (s, t = HOME.target) => (s === HD.PROFILE_SUBJECT
   ? (t?.landing ? landTitle() : PROFILE_TITLE)
   : titleFor(ITEMS.find((m) => m.type === s) || { type: s }, manifests));
-const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short',
-  hour: 'numeric', minute: '2-digit' });
+const when = (t) => new Date(t).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short',
+  hour: 'numeric', minute: '2-digit', ...hourOptions() });
 const menuOpen = () => { try { return !!embed?.kiosk?.menu?.isOpen?.(); } catch { return false; } };
 const currentView = () => (menuOpen() ? 'edit' : 'live');
 
@@ -1554,10 +1586,10 @@ function noteFor(t) {
     if (t.landing) {
       return `Trying “${esc(rec?.title || t.key)}”: this is where you land. Nothing is made on your account until `
         + `you press Save (it keeps a copy you can change). ${HOME.home ? 'Your own Home is one press away: My Home, on the bar.'
-          : 'Make a Home of your own from the starting points above, or from My Home on the bar.'}`;
+          : 'My Home, on the bar, is where you pick one of your dashboards to be your own Home.'}`;
     }
     return `Trying “${esc(rec?.title || t.key)}”. Nothing is made on your account until you press `
-      + 'Make this my Home (or Save on the bar below). The bar and its ⚙ menu work as they will on a real '
+      + 'Save on the bar below, which makes it your Home. The bar and its ⚙ menu work as they will on a real '
       + 'screen. Or choose anything else from Modules.';
   }
   if (t.kind === 'home' && t.landing) {
@@ -1856,6 +1888,13 @@ function mountHomeTrialBar() {
     if (el.parentNode !== into) into.append(el);
   });
 }
+// The question about a setup from before signing in, as rows: the bar over the page is a pointer's and the Tab key's, and a
+// switch walks the menu.
+function bringMenuRows() {
+  if (!BRING.bar) return [];
+  return [{ kind: 'heading', id: 'bring-head', label: 'Dashboards on this device that are not in your account' },
+    ...BRING.ask.choices.map((c) => ({ kind: 'item', id: `bring:${c.id}`, label: c.label, hint: c.hint, run: () => { BRING.bar?.choose(c.id); } }))];
+}
 // (`plain`: the ⚙ menu over Your people, kiosk.js "THE ⚙ MENU IN PLAIN WORDS" -- the same row, without "account".)
 function trialMenuRows({ plain = false } = {}) {
   if (!HOME.person) return [];
@@ -1882,8 +1921,11 @@ const HOME_HOST = {
   // "THE ⚙ MENU IN PLAIN WORDS". "All settings…" there asks again without it.)
   menuItems: (o) => (HOME.on
     ? [...HD.homeMenuModel({ ...homeView(), plain: !!o?.plain }), ...trialMenuRows({ plain: !!o?.plain })]
-      .map((it) => (it.kind === 'item' ? { ...it, run: () => homePress(it.act) } : it))
+      .map((it) => (it.kind === 'item' ? { ...it, run: () => homePress(it.act) } : it)).concat(bringMenuRows())
     : []),
+  // Who this page is for, in the ⚙ menu too (kiosk.js `pagePeople`): the sidebar's choice, where a switch reaches it.
+  people: () => (HOME.on ? { ...PEOPLE_HERE,
+    pick: (id) => { if (mayChangePerson()) { writeLastPerson(id); location.reload(); } } } : null),
   barHideMs: () => HOME.settings.barHideMs,
   // 2026-10-04: over Your people, filling the window, the bar keeps to plain words (modules/transport_bar.js
   // `plainBar`): no panel chips, no Switch module, nothing that pages through a panel. Edit brings them all back.
@@ -1913,9 +1955,9 @@ function hostChanged() {
 function homePress(act, p = null) {
   if (!HOME.on || !act) return;
   const t = HOME.target;
-  // What lives on the editing page (the picker, the starting points, the edit bar, Nimrod the cat's walk over
+  // What lives on the editing page (the picker, the edit bar, Nimrod the cat's walk over
   // the page) brings the page back first: on the dashboard filling the window there is nothing to show it in.
-  if (HOME.land && ['picker', 'examples', 'rewelcome', 'editbar', 'cat'].includes(act)) setLand(false);
+  if (HOME.land && ['picker', 'editbar', 'cat'].includes(act)) setLand(false);
   switch (act) {
     // 2026-10-02 evening: the dashboard filling the window <-> this page as the editor (home_dashboard.js arriveIn).
     case 'edit': setLand(false); break;
@@ -1923,7 +1965,7 @@ function homePress(act, p = null) {
       if (HOME.subject === HD.PROFILE_SUBJECT) setLand(true);
       else { HOME.landAfter = true; requestSubject(HD.PROFILE_SUBJECT); }
       break;
-    // 2026-10-02: the tutorial dashboard, tried on the stage like any example (Make this my Home or Save
+    // 2026-10-02: the tutorial dashboard, tried on the stage like any example (Save
     // keeps it) -- from Nimrod's "Go to the tutorial" and the ⚙ menu's "Nimrod's tutorial".
     case 'tutorial': requestSubject(HD.PROFILE_SUBJECT, { previewKey: 'tutorial' }); break;
     // 2026-10-04: Your people's "More" (modules/people.js) -- Start here, as the landing, with the way back on the bar;
@@ -1941,7 +1983,7 @@ function homePress(act, p = null) {
     // only being tried there is nothing made to put it in yet, and it says so.
     case 'place': {
       if (!p || typeof p.type !== 'string') break;
-      if (!homeLive()) { toast('Make this your Home first (Make this my Home, or Save): then a module can go in its place.'); break; }
+      if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then a module can go in its place.'); break; }
       if (p.id && things().some((x) => x.id === p.id)) HOME.sel = p.id;
       gatedDo('switch', p.type);
       break;
@@ -1950,7 +1992,7 @@ function homePress(act, p = null) {
     // page as it does for 'place'): the same as Add with "Over the dashboard" chosen. `p.type`: the module.
     case 'overlay': {
       if (!p || typeof p.type !== 'string') break;
-      if (!homeLive()) { toast('Make this your Home first (Make this my Home, or Save): then a module can go over it.'); break; }
+      if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then a module can go over it.'); break; }
       if (gateCheck(p.type)?.locked) { HOME.tray = 'add'; HOME.addOver = true; gatedDo('add', p.type); break; }
       addThing(p.type, { over: true });
       break;
@@ -1973,11 +2015,7 @@ function homePress(act, p = null) {
     case 'saveas': if (t && !HOME.busy) openDialog('saveAs', { name: defaultSaveName() }); break;
     case 'history': if (t?.live && !HOME.busy) openDialog('history'); break;
     case 'view': applyView(menuOpen() ? 'live' : 'edit'); break;
-    case 'rewelcome':
-      saveHomeSettings({ welcomeDone: false });
-      openExamples();
-      break;
-    case 'examples': openExamples(); break;
+    case 'examples': toDashboards(); break;
     // Switch module (the bar's, or the menu's): the Switch tray for the panel the bar's Panel ▸ chose --
     // or, when the sender named a type (Nimrod: "Replace the pictures"), the first panel of that type.
     case 'switch': openSwitch(p && typeof p.type === 'string' ? p.type : null); break;
@@ -1985,7 +2023,7 @@ function homePress(act, p = null) {
     case 'editbar': takeBarScan(); break;
     // Flatten the 3D room to 2D, or re-bake / go back to 3D (the first row that can act: room_flat.js).
     case 'flatten':
-      if (!homeLive()) { toast('Make this your Home first (Make this my Home, or Save): then its room can be flattened.'); break; }
+      if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then its room can be flattened.'); break; }
       flatRow(null);
       break;
     case 'cat': startWalk(); break;
@@ -2057,7 +2095,7 @@ window.addEventListener('popstate', (e) => {
   setLand(want, { push: false });
 });
 
-// ---- the page around the stage: the fallback bar, the welcome, the menu and bar background -----------
+// ---- the page around the stage: the fallback bar, the menu and bar background -----------
 function paintHome() {
   if (!HOME.on) return;
   // The site's sidebar beside the dashboard filling the window, unless the person's row puts it away (2026-10-13,
@@ -2083,7 +2121,6 @@ function paintHome() {
     if (it.expanded != null) b.setAttribute('aria-expanded', String(!!it.expanded));
   }
   $h('hb-name').textContent = v.title;
-  paintExamples();
   paintEdit();
   // What Nimrod's first step watches for: your Home exists (cat_steps.js PROFILE_MADE).
   document.body.dataset.homeProfile = HOME.profileMade ? 'made' : 'preview';
@@ -2134,7 +2171,7 @@ function saveHomeSettings(patch) {
 }
 
 // =====================================================================================================
-// YOUR HOME IS YOUR PROFILE (Mike, 2026-10-02) -- the starting points up front, and Design's edit bar over
+// YOUR HOME IS YOUR PROFILE (Mike, 2026-10-02) -- Design's edit bar over
 // the real dashboard. The decisions are in home_profile.js's header; this is the page's half: reading and
 // writing the dashboard, and drawing the bar and its trays.
 // =====================================================================================================
@@ -2170,7 +2207,7 @@ async function resolveLandings() {
 
 /** Make example `key` this person's Home (once: picking it again finds the one already made). What was
  *  changed while trying it (`snapshot`, under the preview's ids in `refs`) is written onto the new one. */
-// `asHome` (2026-10-02): whether the made one becomes this person's Home. Yes for "Make this my Home" and for
+// `asHome` (2026-10-02): whether the made one becomes this person's Home. Yes for
 // Save on any example -- except the LANDING, saved by somebody who already has a Home: that makes their own
 // copy of the landing (where they land from then on) and leaves their Home as it was. With no Home yet, the
 // landing saved IS their Home too (there is nothing else for My Home to mean).
@@ -2178,16 +2215,17 @@ async function resolveLandings() {
 // it stays the landing even for somebody with no Home yet.
 async function makeHome(key, { name = null, snapshot = null, refs = null, asHome = true, firstIsHome = true } = {}) {
   const r = await HOME.maker.ensure(key);
+  let doc = null;
   if (r.created) {
     const rows = await madeRows(r.id, refs, snapshot);
     if (Object.keys(rows).length) await writeRows(r.id, rows);
-    await writeHistory(r.id, HD.PROFILE_HISTORY_KEY, (doc) => HD.commitVersion(doc, {
+    doc = await writeHistory(r.id, HD.PROFILE_HISTORY_KEY, (was) => HD.commitVersion(was, {
       name: name || PREBUILT_DASHBOARDS[key].name, snapshot: rows, keep: HOME.settings.keepVersions }));
   }
   // (Either landing, made: Your people or Start here -- 2026-10-04.)
   if (LANDING_KEYS.includes(key)) { HOME.landings[key] = { id: r.id }; if (key === HOME.landKey) HOME.landing = { id: r.id }; }
   const home = asHome || (firstIsHome && !HOME.home);
-  Object.assign(HOME, { previewKey: null, examplesOpen: false, sel: null });
+  Object.assign(HOME, { previewKey: null, sel: null });
   if (home) {
     Object.assign(HOME, { home: { id: r.id, legacy: false }, profileMade: true, place: 'home' });
     saveHomeSettings({ homeId: r.id });
@@ -2195,7 +2233,7 @@ async function makeHome(key, { name = null, snapshot = null, refs = null, asHome
     HOME.place = 'landing';
   }
   HOME.undo.clear();
-  return { ...r, home };
+  return { ...r, home, doc };
 }
 /** A preview's rows (`snapshot`, under the preview's ids in `refs`) as rows of the made dashboard `id`. */
 async function madeRows(id, refs, snapshot) {
@@ -2212,94 +2250,24 @@ async function madeRows(id, refs, snapshot) {
 /** Go to the landing dashboard or your own Home (asking first about unsaved changes, as any move does). */
 function goPlace(place) {
   if (place === 'home' && !HOME.home) {
-    toast('You have not made a Home of your own yet. Pick a starting point: it is made for you, and then it is yours to change.');
-    openExamples();
+    toDashboards('nohome');
     return;
   }
   requestSubject(HD.PROFILE_SUBJECT, { previewKey: null, place });
 }
 
-async function makeThisMyHome(key) {
-  if (HOME.busy || !PREBUILT_DASHBOARDS[key]) return;
-  const t = HOME.target;
-  // Trying THIS one: what was changed while trying it is kept (the same Save, without asking a name).
-  // ("Make this my Home" means your Home, even pressed on the landing: `asHome`.)
-  if (t?.kind === 'example' && t.key === key) { await commitSave(PREBUILT_DASHBOARDS[key].name, { asHome: true }); return; }
-  // Trying ANOTHER one, with changes: those would be lost -- ask first (the leave dialog).
-  if (HOME.draft?.dirty()) { openDialog('leave', { next: HD.PROFILE_SUBJECT, previewKey: key }); return; }
-  HOME.busy = true;
-  paintHome();
-  try {
-    const r = await makeHome(key);
-    HOME.busy = false;
-    await openSubject(HD.PROFILE_SUBJECT, { view: 'edit' });
-    toast(r.created ? `${PREBUILT_DASHBOARDS[key].title} is your Home now. Change anything on it.`
-      : 'You had made this one already: here it is, as you left it. It is your Home now.');
-  } catch (err) {
-    console.error('home: make', err);
-    toast('That did not work. Check your connection and press it again. Pressing it again is safe.');
-  } finally { HOME.busy = false; paintHome(); }
+// *** THE READY-MADE DASHBOARDS ARE ON THE DASHBOARDS PAGE, NOT HERE (Mike, 2026-12-27: "I think the home page should be how it
+// was, and the dashboard should stay on the dashboard page"). *** Since 2026-10-02 their cards stood on this page above the
+// stage for anybody with no Home of their own, and since 2026-12-15 each name on the Dashboards page was a link here
+// (`?example=`), which opened the cards over the Home of somebody who had one. Home shows Home now; every way to them goes there.
+// An old `?example=` link still tries that one on the stage, with no cards.
+function toDashboards(why = '') {
+  if (HOME.draft?.dirty() && !autosaveCovers()) { toast('Save or leave your changes first. Then go to Dashboards.'); return; }
+  const u = new URLSearchParams({ tab: 'screens', ...(why ? { why } : {}) });
+  const user = new URLSearchParams(location.search).get('user');       // a dev sign-in rides along, as on the sidebar
+  if (user) u.set('user', user);
+  Promise.resolve(autosaveCovers() ? autosaveNow() : null).catch(() => {}).then(() => location.assign(`/home.html?${u}`));
 }
-
-function openExamples() {
-  leaveFullScreen();
-  HOME.examplesOpen = true;
-  if (HOME.subject !== HD.PROFILE_SUBJECT) requestSubject(HD.PROFILE_SUBJECT);
-  paintHome();
-  const sec = $h('examples');
-  try { sec?.scrollIntoView({ block: 'start' }); } catch { /* old browser */ }
-  sec?.querySelector('button:not([disabled])')?.focus();
-}
-
-function paintExamples() {
-  const sec = $h('examples');
-  if (!sec) return;
-  const show = HOME.on && !!HOME.maker && HOME.examplesOpen && HOME.subject === HD.PROFILE_SUBJECT;
-  sec.hidden = !show;
-  if (!show) return;
-  // The way out first: Close once there is a Home to go back to; before that, Skip for now.
-  const top = $h('ex-top');
-  const first = top.firstElementChild;
-  if (HOME.home && first?.dataset.home !== 'close-examples') {
-    const c = document.createElement('button');
-    c.type = 'button'; c.className = 'hbtn'; c.dataset.home = 'close-examples'; c.textContent = 'Close';
-    top.prepend(c);
-  } else if (!HOME.home && first?.dataset.home === 'close-examples') first.remove();
-  const showing = HOME.target?.kind === 'example' ? HOME.target.key : null;
-  const sig = `${showing}|${HOME.busy}|${!!HOME.home}`;
-  const cards = $h('ex-cards');
-  if (cards.dataset.sig === sig) return;          // unchanged: keep focus where it is
-  const had = document.activeElement?.closest?.('#ex-cards') ? document.activeElement.dataset : null;
-  cards.dataset.sig = sig;
-  cards.innerHTML = exampleCards().map((c) => `
-    <article class="ex-card" data-example="${esc(c.key)}" aria-current="${c.key === showing}">
-      <span class="ex-kind">${esc(c.kindLabel)}</span>
-      <h3>${esc(c.title)}</h3>
-      <p>${esc(c.blurb)}</p>
-      ${slowLine(c.kind)}
-      <span class="ex-now" ${c.key === showing ? '' : 'hidden'}>Showing below now</span>
-      <div class="hbtns">
-        <button type="button" class="hbtn" data-ex-try="${esc(c.key)}" ${c.key === showing ? 'aria-pressed="true"' : ''}>Try it here</button>
-        <button type="button" class="hbtn primary" data-ex-make="${esc(c.key)}" ${HOME.busy ? 'disabled' : ''}>Make this my Home</button>
-      </div>
-    </article>`).join('');
-  if (had) cards.querySelector(had.exTry ? `[data-ex-try="${had.exTry}"]` : `[data-ex-make="${had.exMake}"]`)?.focus();
-}
-
-/** "May be slow on this device" for a 3D kind on a device measured slow, as a small line; '' otherwise. */
-function slowLine(kind) {
-  let note = '';
-  try { note = slowNote(kind, deviceCapability()); } catch { note = ''; }
-  return note ? `<p class="ex-slow" data-slow-note><small>${esc(note)}</small></p>` : '';
-}
-
-document.addEventListener('click', (e) => {
-  if (!HOME.on) return;
-  const b = e.target instanceof Element ? e.target.closest('[data-ex-try],[data-ex-make]') : null;
-  if (!b || b.disabled) return;
-  if (b.dataset.exTry) requestSubject(HD.PROFILE_SUBJECT, { previewKey: b.dataset.exTry });
-  else makeThisMyHome(b.dataset.exMake);
-});
 
 // ---- the edit bar: reading and writing YOUR HOME --------------------------------------------------------
 const dash = () => { try { return embed?.kiosk?.dashboard?.() || null; } catch { return null; } };
@@ -2590,7 +2558,7 @@ function addOverThing(key) {
  *  where a thing is saves as it is made). `corner`: one of CLOCK_CORNERS. A corner with no clock adds one. */
 function smallClockTo(corner) {
   if (!CLOCK_CORNERS.includes(corner)) return Promise.resolve();
-  if (!homeLive()) { toast('Make this your Home first (Make this my Home, or Save): then its clock can be set.'); return Promise.resolve(); }
+  if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then its clock can be set.'); return Promise.resolve(); }
   const words = SMALL_CLOCK_FIELD.options.find((o) => o.value === corner)?.label.toLowerCase() || 'a corner';
   const said = corner === 'off' ? 'The small clock is off. Its settings are kept for when it is turned back on.'
     : `The small clock is in the ${words} corner.`;
@@ -2607,7 +2575,7 @@ function smallClockTo(corner) {
 
 /** "Small clock and mirror over a full-screen game" from the same menu (arrangement.js CLOCK_GAMES_FIELD). */
 function clockGamesTo(on) {
-  if (!homeLive()) { toast('Make this your Home first (Make this my Home, or Save): then its clock can be set.'); return Promise.resolve(); }
+  if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then its clock can be set.'); return Promise.resolve(); }
   return editOp(async () => {
     await writeHomeClock({ overGames: on });
     return on ? 'The small clock and the mirror stay over a full-screen game.' : 'The small clock and the mirror step aside for a full-screen game.';
@@ -2907,13 +2875,14 @@ function paintEdit() {
   const show = HOME.on && HOME.subject === HD.PROFILE_SUBJECT && !!HOME.target
     && (HOME.editView || HOME.tray === 'switch' || HOME.scan.on);
   bar.hidden = !show;
+  $h('stage')?.toggleAttribute('data-arranging', show && !HOME.land);   // see-through panels show their edges (kiosk.css)
   if (!show) { tray.hidden = true; paintScanCursor(); return; }
   const live = homeLive() && !HOME.editBusy;
   const list = things();
   const t = selThing();
   const model = HP.editBarModel({ live, thing: t && { ...t, title: thingTitle(t) }, count: list.length,
     canUndo: HOME.undo.canUndo(), canRedo: HOME.undo.canRedo(), tray: HOME.tray });
-  const note = !homeLive() ? 'Make this your Home first (Make this my Home, or Save): then you can change what is on it.'
+  const note = !homeLive() ? 'Make a Home first (Save, on the bar, makes this one yours): then you can change what is on it.'
     : HOME.editBusy ? 'Changing…' : '';
   setHTML(bar, '<span class="lbl">Edit</span>'
     + model.map((b) => ebtn(`data-edit="${b.act}"`, esc(b.label), { disabled: b.disabled, expanded: b.expanded, hint: b.hint })).join('')
@@ -3013,8 +2982,9 @@ function moduleButtons(attr, { except = null, disabled = false } = {}) {
   const { live, beta } = splitStages(ITEMS.filter((m) => m.type !== except));
   const btn = (m) => {
     const k = mark(m.type, titleFor(m, manifests));
-    const label = m.stage === 'beta' ? `${k.label} · ${BETA_WORDS.badge}` : k.label;
-    return ebtn(`${attr}="${esc(m.type)}"`, esc(label), { disabled, hint: k.hint || (m.stage === 'beta' ? BETA_WORDS.detail : '') });
+    const sw = stageWords(m.type);
+    const label = sw ? `${k.label} · ${sw.badge}` : k.label;
+    return ebtn(`${attr}="${esc(m.type)}"`, esc(label), { disabled, hint: k.hint || (sw ? sw.detail : '') });
   };
   const groups = GROUPS.map((g) => {
     const xs = live.filter((m) => m.group.id === g.id);
@@ -3093,7 +3063,7 @@ function paintTray(live, list, t) {
   const placed = !!(t && HP.whereIs(HOME.layoutNow, t.id)?.kind === 'placed');
   const model = HP.changeTrayModel({ thing: t, placed, count: list.length, locked: lockedNow(t) });
   const head = t ? `Change: ${esc(thingTitle(t))} <small>(${list.findIndex((x) => x.id === t.id) + 1} of ${list.length})</small>${
-    t.type && stageOf(t.type) === 'beta' ? ` <small data-beta>· ${esc(BETA_WORDS.badge)}</small>` : ''}` : 'Choose a thing';
+    t.type && stageWords(t.type) ? ` <small data-beta>· ${esc(stageWords(t.type).badge)}</small>` : ''}` : 'Choose a thing';
   const btns = model.filter((b) => b.act !== 'close').map((b) => ebtn(
     `data-edit-change="${b.act}"${b.d != null ? ` data-d="${esc(Array.isArray(b.d) ? b.d.join(',') : b.d)}"` : ''}`,
     esc(b.label), { disabled: b.disabled, cls: b.warn ? 'warn' : '', hint: b.hint }));
@@ -3217,7 +3187,7 @@ document.addEventListener('click', (e) => {
 
 // ---- NIMROD THE CAT, walking Home (game/cat_steps.js) --------------------------------------------------
 // Only when asked: `mountCat` returns null unless a walk was started in this browser ("Show me how" in
-// the ⚙ menu, on the welcome card, or on the game page). His path is Home only while the profile is on
+// the ⚙ menu, or on the game page). His path is Home only while the profile is on
 // the stage; anywhere else he waits with a link back to it (which this page answers without a reload).
 // His words go to the stage's own output bus, his Next / Back / Close answer `nimrod-cat/*` on its bus
 // (so a switch bound to them drives him), and while he points at the bar the kiosk holds it -- placed
@@ -3368,16 +3338,12 @@ function changedSince(before, after) {
 //   AGAINST, and it decides it: Save is a choice somebody made on the editing page; this is a side effect of pressing
 //   Colours. Becoming their Home is a decision with consequences they never asked for -- their Home record is
 //   written, My Home then opens the very page they are on (a button that seems to do nothing), and the starting
-//   points stop greeting them on the editing page (they open only for somebody with no Home), hiding them from the
-//   moment this person does want to build. As the landing only, nothing else changes: My Home still offers the
-//   starting points, and Save (or "Make this my Home") on the editing page still follows Save's rule.
+//   way to pick one is gone from the moment this person does want to build. As the landing only, nothing else changes:
+//   My Home still goes to the Dashboards page to pick one, and Save on the editing page still follows Save's rule.
 async function autosaveMake(draft, t, { reopen }) {
   const first = draft.pending();
-  const examplesOpen = HOME.examplesOpen;
   const r = await makeHome(t.key, { name: PREBUILT_DASHBOARDS[t.key].name, snapshot: draft.snapshot(), refs: t.refs,
     asHome: false, firstIsHome: false });
-  // (makeHome puts the starting points away; a save nobody pressed leaves them as they were.)
-  HOME.examplesOpen = examplesOpen;
   // What makeHome did not write: a change made while it was making it; or, when it was made already (another tab, a
   // moment ago; or a try here that failed half way), every change the person made here -- their own only, never the
   // starting settings the preview was seeded with, which would put back what that copy has changed since.
@@ -3440,6 +3406,17 @@ async function writeHistory(pid, key, change) {
   return next;
 }
 
+// (row 2.878, beta) A press of Save also puts a file in the Nimrod folder (home_dashboard.js saveFile). Not waited for: the save is done, and a folder on a drive
+// that is asleep must not hold the page. A save the page makes by itself puts none there.
+let saveFiles = null;
+function fileToo(pid, key, doc) {
+  // The save is done by now: nothing here may make the page say it was not.
+  try {
+    const secret = HD.secretNames([...listManifests().flatMap((m) => fieldsFor(m)), ...SPEECH_PASS_FIELDS]);
+    HD.saveFile(saveFiles ||= createSaved({ kind: 'dashboard', ask: false }), { pid, key, doc, secret });
+  } catch (err) { console.error('home: the file of a save', err); }
+}
+
 async function commitSave(name, { asHome = null } = {}) {
   const t = HOME.target;
   const draft = HOME.draft;
@@ -3451,7 +3428,7 @@ async function commitSave(name, { asHome = null } = {}) {
       const snapshot = draft.snapshot();
       await draft.commitLive();
       const restoredFrom = HOME.restoredFrom;
-      await writeHistory(t.docPid, t.docKey, (doc) => HD.commitVersion(doc, { name, snapshot, keep, restoredFrom }));
+      fileToo(t.docPid, t.docKey, await writeHistory(t.docPid, t.docKey, (doc) => HD.commitVersion(doc, { name, snapshot, keep, restoredFrom })));
       HOME.restoredFrom = null;
       toast(`Saved as “${name}”.`);
     } else if (t.kind === 'module') {
@@ -3460,8 +3437,8 @@ async function commitSave(name, { asHome = null } = {}) {
       const mod = await ensureModuleInstance(HOME.profiles, HOME.defaultId, prof, t.type);
       const rows = HD.remapSnapshot(snapshot, { [t.previewKey]: mod.id });
       await writeRows(HOME.defaultId, rows);
-      await writeHistory(HOME.defaultId, HD.HISTORY_PREFIX + mod.id,
-        (doc) => HD.commitVersion(doc, { name, snapshot: rows, keep }));
+      fileToo(HOME.defaultId, HD.HISTORY_PREFIX + mod.id, await writeHistory(HOME.defaultId, HD.HISTORY_PREFIX + mod.id,
+        (doc) => HD.commitVersion(doc, { name, snapshot: rows, keep })));
       draft.reset();
       const view = currentView();
       HOME.busy = false;
@@ -3472,6 +3449,7 @@ async function commitSave(name, { asHome = null } = {}) {
       // whatever was changed while trying it, on top.
       // (The landing, saved by somebody who has a Home already, is their own landing -- not their Home.)
       const r = await makeHome(t.key, { name, snapshot: draft.snapshot(), refs: t.refs, asHome: asHome ?? !(t.landing && HOME.home) });
+      if (r.doc) fileToo(r.id, HD.PROFILE_HISTORY_KEY, r.doc);
       draft.reset();
       HOME.busy = false;
       await openSubject(HD.PROFILE_SUBJECT, { view: 'edit' });
@@ -3512,7 +3490,8 @@ function dialogHTML(d) {
     const vs = (HOME.doc?.versions || []);
     return `<h2 id="home-dlg-h">History</h2>
       <p>Your last ${keep} saves are kept. You can change how many in the ⚙ menu, under This page. Restoring one
-        deletes nothing. It opens as unsaved changes, and saving it adds a new version.</p>
+        deletes nothing. It opens as unsaved changes, and saving it adds a new version. If this browser may write in
+        your Nimrod folder, each Save also puts a file there, under Projects (beta).</p>
       <div class="vers">${vs.length ? vs.map((v, i) => `<div class="ver"><span>${esc(v.name)}
         <small>${esc(when(v.at))}${i === 0 ? ' · newest' : ''}${v.restoredFrom ? ' · a restored version' : ''}</small></span>
         <button type="button" class="hbtn" data-home-dlg="restore" data-i="${i}">Restore</button></div>`).join('')
@@ -3580,32 +3559,14 @@ hdlg().addEventListener('keydown', (e) => {
 });
 hdlg().addEventListener('close', () => { HOME.dlg = null; });
 
-// ---- the fallback bar's buttons and the welcome card ---------------------------------------------------
+// ---- the fallback bar's buttons ------------------------------------------------------------------------
 // The fallback bar's buttons are the host's acts, so they go through the same `homePress` as the real
-// bar's. The welcome card's own three are the card's.
+// bar's.
 document.addEventListener('click', (e) => {
   if (!HOME.on) return;
   const b = e.target instanceof Element ? e.target.closest('[data-home]') : null;
   if (!b || b.disabled) return;
-  switch (b.dataset.home) {
-    case 'skip':
-      HOME.examplesOpen = false;
-      document.body.classList.add('pick-open');
-      qEl.focus();
-      break;
-    case 'close-examples':
-      HOME.examplesOpen = false;
-      // Closing them while one is being tried goes back to your own Home (asking first if it was changed).
-      if (HOME.home && HOME.previewKey) { paintHome(); requestSubject(HD.PROFILE_SUBJECT, { previewKey: null }); return; }
-      break;
-    case 'nomore':
-      HOME.examplesOpen = false;
-      saveHomeSettings({ welcomeDone: true });
-      toast('The examples will not open by themselves again. They are in the ⚙ menu: Start from an example…');
-      break;
-    default: homePress(b.dataset.home); return;
-  }
-  paintHome();
+  homePress(b.dataset.home);
 }, true);
 
 // Leaving the page with unsaved changes: the browser's own "leave this page?". A person at a computer
@@ -3699,11 +3660,8 @@ async function bootHome(wanted) {
   // 2026-10-04: which dashboard the landing is -- Your people, unless "Open on" says Start here.
   setLandKey(land.place === 'start' ? START_KEY : LANDING_KEY);
   const subject = land.subject === HD.PROFILE_SUBJECT && !maker ? ITEMS[0]?.type : land.subject;
-  // The starting points open up front for somebody with no Home yet (until they say not to).
-  HOME.examplesOpen = !!maker && !HOME.home && land.subject === HD.PROFILE_SUBJECT && !settings.welcomeDone;
   if (maker && PREBUILT_DASHBOARDS[exParam] && land.subject === HD.PROFILE_SUBJECT) {
     HOME.previewKey = exParam;
-    HOME.examplesOpen = true;
   }
   document.body.classList.add('is-home');
   document.title = 'Nimrod — Home';
@@ -3758,7 +3716,6 @@ function undoHome() {
   document.body.classList.remove('is-home', 'pick-open', 'is-land', 'land-noside');
   delete document.body.dataset.homeProfile;
   $h('stage-bar').hidden = true;
-  $h('examples').hidden = true;
 }
 
 // ---- RUN THEM ALL --------------------------------------------------------------------
@@ -3867,6 +3824,7 @@ window.__home.infoLine = () => infoLine;
 Promise.allSettled([
   loadEmbedding().catch((err) => { console.error('modules: embedded kiosk unavailable', err); }),
   signedIn,
+  alphaKnown,
 ]).then(async () => {
   // HOME'S FIRST PAINT (2026-10-13): the page is veiled until this says how the load ended (`__homeBoot`, in the
   // <head>). Absent (the audit, `?all=1`), there is no veil to lift.

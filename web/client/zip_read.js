@@ -49,17 +49,19 @@ export async function zipEntries(file) {
   }
 }
 
-/** One entry's bytes, as a Blob. Throws with a sentence when it cannot be read. */
-export async function zipEntryBlob(file, entry, type = '') {
+/** One entry's bytes, as a Blob. Throws with a sentence when it cannot be read. `most`: bytes it may come out as, for a zip from anybody: a small one can unpack to gigabytes, whatever size it says it is. */
+export async function zipEntryBlob(file, entry, type = '', { most = Infinity } = {}) {
   if (entry.encrypted) throw new Error('it is locked with a password');
   if (entry.method !== 0 && entry.method !== 8) throw new Error('it is packed in a way that is not read here');
   const head = new DataView(await file.slice(entry.offset, entry.offset + 30).arrayBuffer());
   if (head.getUint32(0, true) !== LOC_SIG) throw new Error('it is damaged');
   const start = entry.offset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
   const raw = file.slice(start, start + entry.packed);
+  if (entry.method === 0 && raw.size > most) throw new Error('it is too big');
   if (entry.method === 0) return new Blob([raw], { type });
   if (typeof DecompressionStream !== 'function') throw new Error('this browser cannot unpack it');
-  const stream = raw.stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  let out = 0; const counted = new TransformStream({ transform(part, to) { out += part.byteLength; if (out > most) to.error(new Error('it is too big')); else to.enqueue(part); } });
+  const stream = raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(counted);
   return new Blob([await new Response(stream).arrayBuffer()], { type });
 }
 

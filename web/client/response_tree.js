@@ -41,6 +41,9 @@ export const branchOf = (id) => BRANCHES.find((b) => b.id === id) || null;
  */
 export const SOURCES = Object.freeze(['mine-first', 'mine', 'suggested', 'both']);
 export const SOURCE_DEFAULT = 'mine-first';
+/** The same choice as a settings row's options, in the same words wherever it is asked (ask_ball.js, reply_words.js). */
+export const SOURCE_OPTIONS = Object.freeze([['mine-first', 'Mine first, the suggested ones when I have none'], ['mine', 'Only mine'],
+  ['suggested', 'Only the suggested ones'], ['both', 'Mine and the suggested ones together']].map(([value, label]) => Object.freeze({ value, label })));
 
 /**
  * How often a branch is picked, as a weight. Mike: "The weights would live in the background and advanced settings." So
@@ -73,6 +76,79 @@ export function optionsAt(id, { source = SOURCE_DEFAULT, saved = [], suggested =
   if (s === 'suggested') return theirs;
   if (s === 'both') return [...mine, ...theirs.filter((t) => !mine.includes(t))];
   return mine.length ? mine : theirs;
+}
+
+// ---- SOMEBODY SAID THIS, SO HERE ARE THINGS TO SAY BACK (row 2.899) ----
+// Mike, 2026-12-29: "if this person says that, here's some things you might say back to them", "something you would have in the messaging app".
+// Messages use it (chat.js), and the communication boards can. NO AI, AND NOTHING LEAVES THE DEVICE: a short list of ways people open a sentence, read
+// from the top, the first that fits. When none fits, the everyday ones do. An AI's own ideas would join through `suggested`, as they do in optionsAt.
+// AGAINST a list: it knows English only, and it takes "Can you believe it?" for a question. What it offers is a button and never an answer sent.
+const line = (id, ...say) => ({ id, say });
+const CUES = [
+  [/\b(i )?love (you|u|ya)\b/, 'love', () => [line('love', 'Love you too'), line('thanks', 'Thank you'), line('greeting', 'Thinking of you')]],
+  [/^(good ?bye|bye|see (you|ya)|good ?night|talk (to you )?(soon|later)|take care)\b/, 'bye', () => [line('bye', 'Bye!', 'Good night'), line('later', 'Talk soon'), line('thanks', 'Thanks for writing')]],
+  [/\bhow (are|r) (you|u|things)\b|\bhow('s| is) (it going|everything)\b|\bhow (was|is) your day\b|\bhow('re| are) you (doing|feeling)\b/,
+    'how', () => [line('agree', 'I’m doing well'), line('maybe', 'So-so'), line('disagree', 'Not my best day'), line('question', 'How are you?')]],
+  [/\b(sorry|apologi[sz]e)\b/, 'sorry', () => [line('agree', 'That’s okay'), line('question', 'What happened?'), line('thanks', 'Thank you for saying so')]],
+  [/\b(thank you|thanks|thank u|thx)\b/, 'thanks', () => [line('agree', 'You’re welcome'), line('greeting', 'Any time'), line('later', 'Talk soon')]],
+  [/\b(happy (birthday|new year|holidays|thanksgiving|easter|hanukkah|anniversary)|merry christmas|congrat\w*)\b/, 'happy', () => [line('thanks', 'Thank you!'), line('agree', 'You too!'), line('question', 'How are you celebrating?')]],
+];
+// Hard news, read only when nothing was asked ("Are you sick?" is a question first). A cheerful button under it would hurt (found in a browser, 2026-12-29).
+const HARD = /\b(rough|bad|hard|awful|terrible|horrible|tough|worst) (day|night|week|month|year|time|news)\b|\b(sad|died|passed away|funeral|in the hospital|crying|heartbroken|lonely|miserable|scared|worried|hurts?|sick|miss (him|her|them)|not (doing|feeling) (so |very |too )?(well|good|great))\b/;
+const HARD_REPLIES = () => [line('agree', 'I’m sorry to hear that'), line('question', 'Do you want to talk about it?'), line('love', 'Thinking of you'), line('later', 'I’m here')];
+const ASKS = /^(do|does|did|is|are|am|was|were|will|would|can|could|should|shall|have|has|had|want|wanna|may|might)\b/;
+const WH = [[/^(when|what time)\b/, 'when', ['Soon', 'Later today', 'Tomorrow']], [/^where\b/, 'where', ['Here', 'At home', 'Come and see']], [/^(who|whose)\b/, 'who', ['Me', 'Somebody you know', 'Guess!']],
+  [/^why\b/, 'why', ['Just because', 'Long story', 'I’ll tell you later']], [/^(what|which|how)\b/, 'what', ['Good question', 'Let me think', 'I’ll tell you later']]];
+const EVERYDAY = [line('question', 'Tell me more'), line('agree', 'Okay'), line('thanks', 'Thank you'), line('later', 'Talk soon')];
+// "Tea or coffee?" is answered with either one. Up to three words on a side, so a long sentence with an "or" in it is not cut in a strange place.
+const EITHER = /(?:^|.*?\b(?:want|like|prefer|have|for|some|a|the|be|it|is)\s+|^(?:do|is|are|should)\b.*?\s)?((?:[\w'-]+\s){0,2}[\w'-]+),?\s+or\s+((?:[\w'-]+\s){0,2}[\w'-]+)\?*$/;
+const up = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * THE PLACES A PERSON CAN KEEP WORDS OF THEIR OWN (row 2.345: "save custom options for places on the trees"), one for each kind of thing that gets said to
+ * them. A yes or no question uses the tree's own four. The rest are named for what was SAID and not for the answer: "Yes" and "You're welcome" are both
+ * agreeing, and somebody who keeps "Yep" for one does not mean it for the other. `label` is what a settings page can call it.
+ */
+export const REPLY_PLACES = Object.freeze([['agree', 'Saying yes'], ['disagree', 'Saying no'], ['maybe', 'Saying maybe'], ['question', 'Asking back'],
+  ['either', 'When it is this or that'], ['hello', 'When somebody says hello'], ['how', 'When somebody asks how you are'], ['thanks', 'When somebody thanks you'],
+  ['love', 'When somebody says they love you'], ['sorry', 'When somebody says sorry'], ['happy', 'When somebody wishes you well'], ['hard', 'When somebody has hard news'],
+  ['bye', 'When somebody says goodbye'], ['when', 'When somebody asks when'], ['where', 'When somebody asks where'], ['who', 'When somebody asks who'],
+  ['why', 'When somebody asks why'], ['what', 'When somebody asks what or how'], ['everyday', 'Anything else']].map(([id, label]) => Object.freeze({ id, label })));
+
+/**
+ * Things that might be said back to `said`: [{ branch, place, text }], `most` of them, no two alike. `saved`: { thanks: [words] }, a person's own for a place
+ * in REPLY_PLACES (a list, or text as savedFrom reads it), with `source` as in optionsAt: 'mine-first' shows only theirs where they have some, 'both' theirs and
+ * then ours, 'suggested' ours, and 'mine' theirs alone, which can be nothing. PURE. Four, because each is one more stop for one switch.
+ */
+export function repliesTo(said, { most = 4, saved = {}, source = SOURCE_DEFAULT } = {}) {
+  const all = String(said || '').toLowerCase().replace(/’/g, "'").replace(/:\w+:/g, ' ').replace(/\s+/g, ' ').trim();
+  // The last question in a message is the thing being asked. Without one, the whole message is read.
+  const asked = (all.match(/[^.!?]*\?/g) || []).at(-1)?.trim() || '', first = asked || all;
+  const mineAt = (place) => savedFrom(saved?.[place]), onlyMine = source === 'mine';
+  const at = (place, lines) => optionsAt(place, { source, saved: mineAt(place), suggested: lines.map((l) => l.say[0]) })
+    .map((text) => ({ branch: lines.find((l) => l.say[0] === text)?.id || place, place, text }));
+  const yesNo = (place) => optionsAt(place, { source, saved: mineAt(place) }).slice(0, 1).map((text) => ({ branch: place, place, text }));
+  const cue = (words) => { const c = CUES.find(([re]) => re.test(words)); return c ? [c[1], c[2]()] : null; };
+  // What kind of thing was said, and our words for it. `lead`: what was offered in the message itself, which comes before anybody's own words.
+  let kind = !asked && HARD.test(all) ? ['hard', HARD_REPLIES()] : cue(first), lead = [], out = null, m;
+  if (!kind && asked && !WH.some(([re]) => re.test(asked)) && (m = EITHER.exec(asked))) {
+    kind = ['either', [line('maybe', 'Either one'), line('disagree', 'Neither, thanks')]];
+    if (!onlyMine) lead = [m[1], m[2]].map((w) => ({ branch: 'agree', place: 'either', text: up(w) }));
+  }
+  if (!kind && asked) { const w = WH.find(([re]) => re.test(asked)); if (w) kind = [w[1], [...w[2].map((x) => line('later', x)), line('disagree', 'I don’t know')]]; }
+  if (!kind && (asked || ASKS.test(all))) out = ['agree', 'disagree', 'maybe', 'question'].flatMap(yesNo);
+  if (!kind && !out) kind = cue(all);
+  if (!kind && !out && /^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(all)) kind = ['hello', [line('greeting', 'Hello!'), line('question', 'How are you?'), line('agree', 'Good to hear from you'), line('later', 'Talk soon')]];
+  if (kind) out = [...lead, ...at(...kind)];
+  // Filled up with the everyday ones, unless this place has the person's own and they asked for those.
+  const theirs = kind && !onlyMine && source !== 'both' && source !== 'suggested' && mineAt(kind[0]).length > 0;
+  if (!out?.length || !theirs) out = [...(out || []), ...at('everyday', EVERYDAY)];
+  const got = [], seen = new Set();
+  for (const r of out) {
+    if (got.length >= most) break;
+    if (!seen.has(r.text.toLowerCase())) { seen.add(r.text.toLowerCase()); got.push(r); }
+  }
+  return got;
 }
 
 /**

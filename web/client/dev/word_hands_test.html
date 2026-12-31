@@ -195,6 +195,13 @@ try {
     const g = R.newGame({ rand: mulberry32(1) });
     g.pile = [...g.pile, ...g.deck.splice(0)];
     const before = g.pile.length, top = R.topOf(g).id;
+    // The shuffle is the site's one now (rng.js). This is the one the game had, so the same draws have to give the same cards.
+    const asBefore = (cards, rand) => { const c = cards.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+    check('*** the cards are dealt as they were before the shared shuffle ***', [1, 7, 42].every((seed) => {
+      const d = R.newGame({ computers: 1, rand: mulberry32(seed) }), all = [...d.players.flatMap((p) => p.hand), ...[...d.pile, ...[...d.deck].reverse()]];
+      const want = asBefore([...all].sort((a, b) => a.id - b.id), mulberry32(seed)), dealt = d.players.length * d.sizes[0];
+      return JSON.stringify(want.slice(0, dealt)) === JSON.stringify(all.slice(0, dealt)) && JSON.stringify(want.slice(dealt).reverse()) === JSON.stringify(all.slice(dealt));
+    }));
     check('*** an empty deck is made again from the thrown cards, the top one left ***', R.take(g, 'deck') && g.pile.length === 1 && R.topOf(g).id === top && g.deck.length === before - 2);
   }
 
@@ -580,6 +587,61 @@ try {
     check('the last round is marked as the end of a game', whole.end === true && whole.round === 1 && whole.rounds === 1);
   }
 
+  section('*** the other ways you could have gone out (Mike, 2026-12-27) ***');
+  {
+    const W = await import('../word_hands_ways.js');
+    const run = (it) => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
+    const vocab = R.vocabulary({ tier: 3, wide: true });
+    const tries = [{ turn: 0, hand: 'jaz', top: 'b', took: false, got: 'v' }, { turn: 1, hand: 'cab', top: 'v', took: false, got: 'm' }];
+    const found = run(W.searchWays(tries, vocab, PTS));
+    const jab = found.find((w) => w.faceUp === 'b');
+    check('*** a face-up card passed by is looked at, and marked ***', jab?.words.join() === 'jab' && jab.turn === 0 && jab.left.join() === 'z' && /Turn 1, if you had taken the face-up B/.test(W.whenWords(jab)), J(found));
+    check('...and the cards that were held, unmarked', found.some((w) => w.turn === 1 && w.faceUp === null), J(found));
+    check('the most points first, and no words twice', found.every((w, i) => !i || found[i - 1].points >= w.points) && new Set(found.map((w) => w.words.slice().sort().join())).size === found.length);
+    check('the face-up card thrown straight back was not needed', run(W.searchWays([{ turn: 0, hand: 'cat', top: 'v', took: false, got: 'v' }], vocab, PTS)).every((w) => w.faceUp === null));
+    const all = run(W.searchWays([{ turn: 0, hand: 'cat', top: null, took: false, got: 'v' }], vocab, PTS));
+    check('*** the way you went out is not another way, nor the same cards in another order ***', all.length === 1 && run(W.searchWays([{ turn: 0, hand: 'cat', top: null, took: false, got: 'v' }], vocab, PTS, { used: [[...all[0].words[0]].reverse().join('')] })).length === 0, J(all));
+    check('a plain Q beside a U is found', run(W.searchWays([{ turn: 0, hand: 'Quee', top: null, took: false, got: 'n' }, { turn: 1, hand: 'Queen', top: 'x', took: false, got: null }], vocab, PTS)).some((w) => w.words[0] === 'queen'));
+    check('nothing kept, or nonsense: no ways, not a fault', run(W.searchWays(undefined, vocab, PTS)).length === 0 && run(W.searchWays([null, { hand: 7 }, { hand: 'a', top: 'zz' }], vocab, PTS)).length === 0);
+    const ways = [{ words: ['jab'], points: 12, faceUp: 'j', turn: 0, left: ['e'] }, { words: ['cat'], points: 5, faceUp: null, turn: 1, left: ['v'] }];
+    check('*** the button says in words, and with a star, that one scores more ***', W.waysLabel(ways, 5, true) === '★ Other ways out: 2, 1 scores more' && W.waysLabel(ways, 12, true) === 'Other ways out: 2' && W.waysLabel([], 5, false) === 'No ways out this round');
+    check('...and so does the line', W.betterLine(ways, 5) === '★ JAB would have scored 12, with the face-up J.' && W.betterLine(ways, 12) === '');
+    // The longest single step is what a press can wait for. 100 ms here is about half a second on a Raspberry Pi 4.
+    const rand = mulberry32(9), bag = Object.entries(R.DECK).flatMap(([f, n]) => Array(n).fill(f)), pick = () => bag[Math.floor(rand() * bag.length)];
+    const long = Array.from({ length: 12 }, (_, turn) => ({ turn, hand: Array.from({ length: 10 }, pick).join(''), top: pick(), took: false, got: pick() }));
+    const it = W.searchWays(long, vocab, PTS); let slowest = 0; const t0 = performance.now();
+    for (;;) { const a = performance.now(); const r = it.next(); slowest = Math.max(slowest, performance.now() - a); if (r.done) break; }
+    console.log(`ways out: 24 hands of eleven in ${Math.round(performance.now() - t0)} ms, slowest step ${Math.round(slowest)} ms`);
+    check(`no step keeps a press waiting (${Math.round(slowest)} ms)`, slowest < 100);
+
+    const t = mount(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const btn = () => t.host.querySelector('[data-key="ways"]');
+    const settle = async () => { for (let i = 0; i < 200 && !t.probe().ways; i++) await wait(20); };
+    t.pub('next'); t.go('solo');
+    check('a turn is kept as it stood', (() => { const g = t.probe().g; const top = R.topOf(g).f, hand = g.players[0].hand.map((c) => c.f).join(''); t.go('deck');
+      const k = g.tries[0]; return g.tries.length === 1 && k.top === top && k.hand === hand && k.took === false && k.got === g.players[0].hand.at(-1).f; })());
+    let g = t.probe().g;
+    g.tries = [{ turn: 0, hand: 'jab', top: 's', took: false, got: 'v' }];
+    give(g, 'catx');
+    ['c:1000', 'c:1001', 'c:1002', 'word', 'out'].forEach((k) => t.go(k));
+    check('*** gray while it looks, and a switch passes it by ***', btn()?.disabled === true && /Looking/.test(btn().textContent) && !t.probe().items.includes('ways'), btn()?.outerHTML);
+    await settle();
+    check('*** then the button counts them, starred, and the line names the best ***', !btn().disabled && btn().hasAttribute('data-better') && /★ Other ways out: \d+, \d+ scores? more/.test(btn().textContent) && /★ .* would have scored/.test(t.line()), `${btn()?.outerHTML} ${t.line()}`);
+    check('what a switch had lit is still lit', t.probe().litKey === 'go', t.probe().litKey);
+    t.go('ways');
+    const sheet = t.host.querySelector('[data-ways]');
+    check('*** the list: each total beside what you got ***', /You got 5 points/.test(sheet?.textContent || '') && sheet.querySelectorAll('tbody tr').length === t.probe().ways.length && /JAB/.test(sheet.textContent) && t.probe().items[0] === 'ways', sheet?.textContent);
+    t.go('ways');
+    check('...and back to the round', !t.host.querySelector('[data-ways]') && t.probe().items[0] === 'go');
+    t.go('go'); t.go('deck'); g = t.probe().g; g.tries = [{ turn: 0, hand: 'vvkk', top: 'v', took: false, got: 'v' }]; give(g, 'vvkkv');
+    t.go('throw'); t.go(t.probe().items.find((k) => k.startsWith('t:'))); g.tries.length = 1; t.go('stop');
+    g.tries.length = 1; await settle();
+    check('*** none at all: gray, and it says so ***', t.probe().ways?.length === 0 && btn()?.disabled && btn().textContent === 'No ways out this round', `${J(t.probe().ways)} ${btn()?.textContent}`);
+    t.state.set({ otherWays: false }); await wait(20);
+    check('off: no button', !btn());
+    t.inst.destroy(); t.host.remove();
+  }
+
   section('the level, when nobody has picked one');
   {
     const doc = fakeState({});
@@ -587,6 +649,7 @@ try {
     await new Promise((ok) => setTimeout(ok, 40));
     const keys = () => t.probe().items.map((i) => i.key || i);
     check('*** it is asked on the opening page, after the ways to play ***', keys().filter((k) => String(k).startsWith('lvl:')).length === 4 && keys()[0] === 'solo' && /Pick your level/.test(t.line()), J(t.probe().items));
+    check('the opening page says nothing about the Qs; the line in a hand that holds one does', !/\bQ\b/.test(t.line()), t.line());
     t.go('lvl:hard'); await new Promise((ok) => setTimeout(ok, 20));
     check('*** picked, it is kept on the person, where every game reads it, and is not asked again ***', doc.get().start === 'hard' && !!doc.get().startMark && !keys().some((k) => String(k).startsWith('lvl:')) && /Adult/.test(t.line()), J(doc.get()));
     t.go('computer');

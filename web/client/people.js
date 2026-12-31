@@ -209,7 +209,8 @@ export function mountPeople(root, { profiles, onChange = null, storage = globalT
     if (busy) return;
     busy = true;
     try { await fn(); }
-    catch (e) { say(e.message || 'that did not work', true); console.error(e); }
+    // 403: a browser with a screen's key and nobody signed in (claims.py "screen-change").
+    catch (e) { say(e.status === 403 ? 'Do this on your own phone or computer, signed in - not from a screen in a room.' : e.message || 'that did not work', true); console.error(e); }
     finally { busy = false; }
   }
 

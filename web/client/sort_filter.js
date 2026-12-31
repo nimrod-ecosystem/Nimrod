@@ -169,14 +169,14 @@ export const SORT_FILTER_CSS = `
   background:var(--bg,var(--surface));font:inherit;color:var(--text)}
 .sf-select{padding:7px 8px;border-radius:10px;border:1px solid var(--border);background:var(--bg,var(--surface));max-width:100%;
   font:inherit;color:var(--text)}
-.sf-btn{border:1px solid var(--border);background:var(--surface-alt,var(--surface));border-radius:10px;padding:6px 12px;
+.sf-btn{border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border-radius:10px;padding:6px 12px;
   cursor:pointer;min-height:40px;font:inherit;color:var(--text)}
 .sf-more{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sf-more[hidden]{display:none}
 .sf-small{font-size:.85rem;color:var(--text-muted)}
 .sf-row{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:0 0 auto;padding:2px 2px 4px;scrollbar-width:thin}
 .sf-row[hidden]{display:none}
-.sf-chip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface-alt,var(--surface));border-radius:999px;
+.sf-chip{flex:0 0 auto;border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-alt,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);border-radius:999px;
   padding:5px 12px;cursor:pointer;min-height:36px;min-width:44px;white-space:nowrap;font:inherit;color:var(--text)}
 .sf-chip[aria-pressed=true]{border-color:var(--focus, var(--accent));font-weight:600;box-shadow:inset 0 0 0 1px var(--focus, var(--accent))}
 /* AT A PHONE'S WIDTH THE CHIP ROWS WRAP (2026-10-06). One sideways row cut the last chips off at the panel's side

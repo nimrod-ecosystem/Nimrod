@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>film: videos cut and layered, as data</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{height:700px;margin:12px 0;border:1px solid #888}
+</style>
+</head>
+<body>
+<h1>Films (row 2.878)</h1>
+<p>A film as data, how films are kept, and which file is which. The files are made up here, and nothing is kept.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import * as F from '../film.js';
+import { createFilms, filmsIn, FILM_LETTERS } from '../film_kept.js';
+import { KEPT } from '../kept_book.js';
+import { createFilmFiles, kindOfFile } from '../film_files.js';
+import { fileKind, sizeOf } from '../film_save.js';
+import { timeWords, clockWords } from '../modules/video_maker.js';
+import { memoryState } from '../memory_state.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, near = (a, b, by = 0.001) => Math.abs(a - b) <= by;
+const VID = { of: 'f-a', kind: 'video', long: 10, wide: 1920, high: 1080 }, PIC = { of: 'f-p', kind: 'picture', long: 0, wide: 400, high: 400 }, SND = { of: 'f-s', kind: 'sound', long: 6, wide: 0, high: 0 };
+const base = () => { const f = F.addRow(F.newFilm('v1')); return { f, id: f.rows[0].id }; };
+const spots = (f, i = 0) => f.rows[i].spots;
+
+(async () => {
+  try {
+    section('*** putting in, and cutting ***');
+    {
+      const { f, id } = base(), a = F.putFile(f, id, VID, 2);
+      check('all of it goes in, where it is put', J(spots(a)) === J([{ file: 'f2', at: 2, long: 10, from: 0 }]) && F.longOf(a) === 12);
+      check('*** nothing lies over anything else ***', F.putFile(a, id, VID, 5) === null && F.putFile(a, id, VID, 0) === null && F.nextFree(a, id, 0, 10) === 12);
+      const two = F.putFile(a, id, VID, 12); check('the same file again is not kept twice', Object.keys(two.files).length === 1 && spots(two).length === 2);
+      const c = F.cutSpot(a, id, 5); check('*** a cut: the second part goes on from where the first stops ***', J(spots(c)) === J([{ file: 'f2', at: 2, long: 3, from: 0 }, { file: 'f2', at: 5, long: 7, from: 3 }]), J(spots(c)));
+      check('...and what it was made from is as it was', spots(a).length === 1); check('too close to an edge is not cut', F.cutSpot(a, id, 2) === null && F.cutSpot(a, id, 2.05) === null && F.cutSpot(a, id, 1) === null);
+      const g = F.dropSpot(c, id, 2, { close: true }); check('*** taken out, with the gap closed ***', J(spots(g)) === J([{ file: 'f2', at: 2, long: 7, from: 3 }])); check('...and without', spots(F.dropSpot(c, id, 2))[0].at === 5);
+      check('a file nothing uses is not held', Object.keys(F.dropSpot(a, id, 2).files).length === 0);
+      const t = F.trimStart(a, id, 2, 1.5); check('*** less of its beginning: what is left stays when it was ***', J(spots(t)) === J([{ file: 'f2', at: 3.5, long: 8.5, from: 1.5 }]));
+      check('...and back again', J(spots(F.trimStart(t, id, 3.5, -1.5))) === J(spots(a))); check('no more than there is', J(spots(F.trimStart(t, id, 3.5, -9))) === J(spots(a)) && F.trimStart(a, id, 2, -1) === null);
+      const e = F.trimEnd(a, id, 2, -4); check('less of its end, and more', spots(e)[0].long === 6 && spots(F.trimEnd(e, id, 2, 50))[0].long === 10 && F.trimEnd(a, id, 2, 1) === null); check('something is always left', F.trimEnd(a, id, 2, -10) === null && F.trimStart(a, id, 2, 9.95) === null);
+      const p = F.putFile(f, id, PIC, 0); check('a picture shows for five seconds, or as long as wanted', spots(p)[0].long === F.PICTURE_LONG && spots(F.trimEnd(p, id, 0, 95))[0].long === 100);
+      check('a tenth of a second added up a hundred times is ten', (() => { let x = p, at = 0; for (let i = 0; i < 100; i += 1) { const to = Math.round((at + 0.1) * 100) / 100; x = F.changeSpot(x, id, at, { to }); at = to; } return spots(x)[0].at === 10; })());
+    }
+    section('*** rows: what is in front, what is seen, what is heard ***');
+    {
+      let { f, id } = base(); f = F.putFile(f, id, VID, 0); f = F.addRow(f); const top = f.rows[0].id; f = F.putFile(f, top, PIC, 2); f = F.changeSpot(f, top, 2, { place: F.PLACES.topright, in: 1, out: 2 });
+      check('*** a new row is in front ***', f.rows[1].id === id && F.showingAt(f, 4).map((x) => x.row).join() === [id, top].join()); check('...and is moved behind', F.moveRow(f, top, 1).rows[0].id === id && F.moveRow(f, top, -1) === null);
+      const see = (t) => F.showingAt(f, t).find((x) => x.row === top)?.see ?? null; check('*** it comes, stays, and goes ***', near(see(2.5), 0.5) && see(4) === 1 && near(see(6), 0.5) && see(7) === null && see(1.9) === null, J([see(2.5), see(4), see(6)]));
+      check('how far into its file it is', F.showingAt(F.trimStart(f, id, 0, 3), 5)[0].second === 5);
+      const v = (g) => F.showingAt(g, 1)[0]; check('*** quiet and hidden are two things ***', v(F.changeRow(f, id, { quiet: true })).hear === 0 && v(F.changeRow(f, id, { quiet: true })).see === 1 && v(F.changeRow(f, id, { hidden: true })).see === 0 && v(F.changeRow(f, id, { hidden: true })).hear === 1 && v(F.changeRow(f, id, { level: 0.4 })).hear === 0.4);
+      check('what is next', J(F.comingAt(f, 0.5, 3).map((x) => [x.row, x.second])) === J([[top, 0]]) && F.comingAt(f, 3, 3).length === 0);
+      const b = F.boxOf(spots(f)[0], PIC, 1280, 720); check('*** in a corner, its own shape, all inside the picture ***', near(b.w, b.h) && b.x + b.w <= 1280 && b.y >= 0 && b.x > 640, J(b));
+      const half = F.boxOf({ place: F.PLACES.left }, { wide: 720, high: 1280 }, 1280, 720); check('a tall one in the left half is as tall as the picture', near(half.h, 720) && near(half.x + half.w / 2, 320)); const all = F.boxOf({}, PIC, 1280, 720), fill = F.boxOf({ fill: true }, PIC, 1280, 720); check('whole: all of it is seen. Filled: nothing is left empty', near(all.h, 720) && near(all.x, 280) && near(fill.w, 1280) && near(fill.y, -280));
+      check('a sound has no place in the picture', !spots(F.changeSpot(F.putFile(base().f, 'r1', SND, 0), 'r1', 0, { long: 3, place: F.PLACES.left }))[0].place);
+      let many = F.newFilm('v2'); for (let i = 0; i < F.ROWS_MOST; i += 1) many = F.addRow(many); check('there is a most', F.addRow(many) === null);
+      const moved = F.changeSpot(f, top, 2, { row: id }); check('into another row, only where there is room', moved === null && spots(F.changeSpot(f, top, 2, { row: id, to: 10 }), 1).length === 2);
+    }
+    section('*** read back, from anywhere ***');
+    {
+      let { f, id } = base(); f = F.changeSpot(F.putFile(f, id, VID, 1), id, 1, { in: 1, place: F.PLACES.left }); f = F.changeFilm(f, { song: { id: 's1' }, shape: 'tall' });
+      check('*** kept and read is the same ***', J(F.readFilm(JSON.parse(J(f)))) === J(f), J(F.readFilm(f))); check('a song under it is quieter than the video', f.song.level === F.SONG_LEVEL && F.changeFilm(f, { song: null }).song === undefined && F.changeFilm(f, { name: 'x' }).song.id === 's1');
+      const bad = F.readFilm({ ...f, shape: 'x', files: { ...f.files, f9: { of: '<b>', kind: 'video', long: 3 }, zz: VID }, rows: [...f.rows, { id: 'r2' }, { id: 'r7', name: 3, spots: [{ file: 'f9', at: 0, long: 1 }, { file: 'f2', at: 3, long: 999 }, { file: 'f2', at: 5, long: 2 }, { file: 'f2', at: NaN, long: 2 }] }] });
+      check('*** what is wrong is left out, and the rest is safe ***', bad.shape === 'wide' && !bad.files.f9 && bad.rows.at(-1).spots.length === 1 && bad.rows.at(-1).spots[0].long === 10, J(bad));
+      check('one from a newer page is not guessed at', F.readFilm({ ...f, needs: ['speed'] }) === null && /newer/.test(F.fromFile({ ...f, needs: ['speed'] }).why) && /no video project/.test(F.fromFile({ a: 1 }).why) && F.fromFile(f, 'v9').film.id === 'v9');
+    }
+    section('*** kept ***');
+    {
+      const state = memoryState({}), k = createFilms({ state }); await k.ready; const f = F.addRow(k.get()); check('a change is kept, and undone', k.change(f) && state.get().film.rows.length === 1 && k.undo() && k.get().rows.length === 0 && k.redo());
+      check('*** another one beside it ***', k.start('Second') && k.list().length === 1 && k.open(k.list()[0].id) && k.get().name === 'My first video' && filmsIn(state.get()).length === 2); check('words of its own', !k.takeIn({}) && /video project/.test(k.note()));
+      const big = { ...k.get(), rows: Array.from({ length: 5 }, (_, i) => ({ id: `r${i + 1}`, name: 'x'.repeat(FILM_LETTERS / 4), level: 1, spots: [] })) }; check('too big says so', !k.change(big) && /make the video too big/.test(k.note()), k.note()); check('its row is its own', Object.keys(state.get()).some((x) => x.startsWith(KEPT)));
+      k.destroy();
+    }
+    section('*** which file is which, on this device ***');
+    {
+      const name = `film-files-test-${Date.now()}`, file = (n, type, size = 5) => new File(['x'.repeat(size)], n, { type }), look = async (kind) => (kind === 'picture' ? { long: 0, wide: 10, high: 10 } : { long: 4.5, wide: 100, high: 50 });
+      const here = { 'beach.mp4': file('beach.mp4', 'video/mp4') }, dir = { async* entries() { for (const [n, f] of Object.entries(here)) yield [n, { kind: 'file', getFile: async () => f }]; }, getFileHandle: async (n) => { if (!here[n]) throw new Error('gone'); return { getFile: async () => here[n] }; } };
+      let may = 'granted'; const folder = async () => ({ source: 'root', permission: may, dir: may === 'granted' ? dir : null, holder: { queryPermission: async () => may, requestPermission: async () => { may = 'granted'; return may; } }, mode: 'readwrite' });
+      const a = createFilmFiles({ dbName: name, look, folder }), one = file('a.mov', 'video/quicktime');
+      const got = await a.add([{ file: one }, { file: file('b.txt', 'text/plain') }]); check('a video is known, and a letter is not one', got.added.length === 1 && got.added[0].long === 4.5 && /b\.txt is not a video/.test(got.notes[0]));
+      const of = got.added[0].of; check('*** what a film is told has no name in it ***', !J(got.added).includes('a.mov') && a.name(of) === 'a.mov' && a.where(of) === 'here' && (await a.url(of)).startsWith('blob:')); check('the same one again is the same', (await a.add([{ file: one }])).added[0].of === of && a.list().length === 1);
+      const there = await a.inFolder(); check('*** the Videos folder, with no window to pick in ***', there.files.length === 1 && there.files[0].name === 'beach.mp4'); const beach = (await a.add([await there.files[0].take()])).added[0].of;
+      const b = createFilmFiles({ dbName: name, look, folder }); await b.load(); check('*** after a reload: names are known, and one in the folder is found again ***', b.name(of) === 'a.mov' && !!await b.url(beach) && b.where(beach) === 'here'); check('...one with no way back is gone, and said to be', await b.url(of) === null && b.where(of) === 'gone');
+      const was = got.added[0]; check('*** picked again, it is back in its place ***', await b.again(was, { file: file('renamed.mov', 'video/quicktime') }) === '' && !!await b.url(of) && b.name(of) === 'renamed.mov'); check('...and not with another kind, or another length', /not a video/.test(await b.again(was, { file: file('c.png', 'image/png') })) && /not as long/.test(await b.again({ ...was, long: 9 }, { file: one })));
+      may = 'prompt'; const c = createFilmFiles({ dbName: name, look, folder }); await c.load(); check('a folder that has to be asked for is not asked by itself', await c.url(beach) === null && c.where(beach) === 'ask' && (await c.inFolder()).why === 'ask'); check('...and is, from a press', await c.allow([beach]) === 1 && c.where(beach) === 'here');
+      delete here['beach.mp4']; const d = createFilmFiles({ dbName: name, look, folder }); await d.load(); check('one taken out of the folder is gone', await d.url(beach) === null && d.where(beach) === 'gone'); await d.forget(beach); check('forgotten', d.name(beach) === '');
+      const e = createFilmFiles({ dbName: name, look: async () => null, folder }); check('one this browser can’t show says so', /can’t show z\.mp4/.test((await e.add([{ file: file('z.mp4', 'video/mp4', 9) }])).notes[0])); for (const x of [a, b, c, d, e]) x.close(); indexedDB.deleteDatabase(name);
+      check('kinds, by name first', kindOfFile({ name: 'A.MOV', type: '' }) === 'video' && kindOfFile({ name: 'x', type: 'audio/mpeg' }) === 'sound' && kindOfFile({ name: 'x.pdf', type: '' }) === null);
+    }
+    section('*** words, and the finished file ***');
+    {
+      check('how long', timeWords(1) === '1 second' && timeWords(5.2) === '5.2 seconds' && timeWords(60) === '1 minute' && timeWords(125.5) === '2 minutes 5.5 seconds' && clockWords(65) === '1:05' && timeWords(59.999) === '1 minute');
+      const R = (...ok) => ({ isTypeSupported: (t) => ok.some((x) => t.startsWith(x)) }); check('*** an mp4 where it can be made, and a webm where not ***', fileKind(R('video/mp4', 'video/webm')).ext === 'mp4' && fileKind(R('video/webm')).ext === 'webm' && fileKind(R()) === null && fileKind({}) === null); check('about 39 megabytes a minute', near(sizeOf(60), 39, 1));
+    }
+  } catch (err) { check(`it ran to the end: ${err.stack || err}`, false); }
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+})();
+</script>
+</body>
+</html>

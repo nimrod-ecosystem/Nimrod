@@ -25,8 +25,9 @@ import { CAT_PICK } from '../cat_kit.js';
 import { THEME_SET_IDS } from '../aac_themed.js';
 import { THEME_SETS } from '../aac_sets.js';
 import { DND_THEMES, dndArtTheme } from '../dnd_art.js';
-import { BRICK_MATERIALS } from '../sheet_colours.js';
+import { materialsFor } from '../sheet_colours.js';
 import { STAGE_SKINS } from '../rhythm_stage.js';
+import { THEME_ROADSIDE } from '../roadside.js';
 import { HOLIDAY_IDS, HOLIDAYS } from '../seasons.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -77,7 +78,7 @@ export const CHECKS = {
     return worstContrast(v['--good'], v) >= 3 && worstContrast(v['--bad'], v) >= 3 ? true : '--good / --bad under 3:1';
   },
   // Brick materials (wall, wood, soft, accent): sheet_colours.js.
-  materials: (id) => (own(BRICK_MATERIALS, id) ? true : 'no brick materials'),
+  materials: (id) => (materialsFor(id, THEMES[id].vars) ? true : 'no brick materials'),
   // Design's character kit (2026-10-12): the theme has outfits of its own in the wardrobe AND its court wears them
   // (COURT_PICK). A theme without is dressed in the Royal robe in its deck's colours: Design's fallback, named below.
   outfits: (id) => {
@@ -108,6 +109,8 @@ export const LATER = [
     check: (id) => (own(STAGE_SKINS, id) ? true : { borrows: 'the plain stage' }) },
   { id: 'catOutfit', label: 'Outfit for Nimrod the cat', where: 'cat_kit.js CAT_OUTFITS',     // Mike, 2026-11-03: "outfits for each theme"
     check: (id) => (CAT_PICK[design(id)] ? true : 'wears nothing of this theme') },
+  { id: 'roadside', label: 'Road, trees, lamps, fence and signs', where: 'roadside.js THEME_ROADSIDE',
+    check: (id) => (own(THEME_ROADSIDE, id) ? true : 'no roadside set of its own') },
   { id: 'town', label: 'Town and homes', where: 'town.js TOWN_DRESS',
     check: (id) => (own(TOWN_DRESS, design(id)) ? true : { borrows: "Nimrod's town" }) },
   { id: 'kit', label: 'World furniture', where: 'theme_kits.js KIT',
@@ -148,18 +151,31 @@ export function coverage() {
   return { missing, plain, borrows, lines: rows.map((r) => ({ id: r.id, label: r.label })), themes };
 }
 
-/** The report in lines short enough to read at a publish: by owner, then by piece. */
-export function reportLines(c = coverage()) {
+/**
+ * The report in lines short enough to read at a publish: by owner, then by piece. With `use` (piece_use.js) the pieces most
+ * places use come first, each with where it is seen (Mike, 2026-12-26: "by how often things get used, we can determine the
+ * priority of making it"); without it, in Design's order.
+ */
+export function reportLines(c = coverage(), use = null) {
   const name = (ids) => (ids.length === c.themes.length ? 'every theme' : ids.join(', '));
   const by = (list, label) => name(list.filter((g) => g.label === label).map((g) => g.theme));
   const out = [`${c.missing.length} missing, over ${c.lines.length} things that change with ${c.themes.length} themes`];
+  const score = (label) => use?.lines[c.lines.find((l) => l.label === label)?.id]?.score || 0;
+  const seen = (label) => {
+    const u = use?.lines[c.lines.find((l) => l.label === label)?.id];
+    if (!u) return '';
+    const parts = [['dashboards', 'starter dashboard'], ['modules', 'module'], ['rooms', 'room']].filter(([k]) => u[k]).map(([k, w]) => `${u[k]} ${w}${u[k] === 1 ? '' : 's'}`);
+    return ` (${parts.join(', ') || 'seen nowhere yet'})`;
+  };
   const group = (head, list) => {
     if (!list.length) return;
     out.push(`${head}: ${list.length}`);
-    for (const label of new Set(list.map((g) => g.label))) out.push(`  ${label}: ${by(list, label)}`);
+    // Array.sort keeps the order of equals, so a tie stays in Design's order.
+    for (const label of [...new Set(list.map((g) => g.label))].sort((a, b) => score(b) - score(a))) out.push(`  ${label}${seen(label)}: ${by(list, label)}`);
   };
-  for (const owner of new Set(c.missing.map((g) => g.owner))) group(`${owner} to make`, c.missing.filter((g) => g.owner === owner));
+  for (const owner of new Set(c.missing.map((g) => g.owner))) group(`${owner} to make${use ? ', the most used first' : ''}`, c.missing.filter((g) => g.owner === owner));
   group('Plain on purpose', c.plain);
   group('Borrowing, which is allowed', c.borrows);
+  if (use) out.push(`Pieces of a room, by how many of the site's ${use.of.rooms} rooms have one: ${use.pieces.map(([k, n]) => `${k} ${n}`).join(', ')}`);
   return out;
 }

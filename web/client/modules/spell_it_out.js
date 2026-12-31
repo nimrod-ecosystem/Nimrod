@@ -26,6 +26,7 @@
 // the board", and `done()` is called instead of showing the list, which belongs to the panel of its own and is not read or written here.
 
 import { registerModule } from '../module.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { esc } from '../quiz_flow.js';
 
@@ -76,6 +77,7 @@ const SETTINGS = [
     onLabel: 'On', offLabel: 'Off' },
   { key: 'capitals', label: 'Say which letters are capitals', default: DEFAULTS.capitals, level: 'standard',
     onLabel: 'On', offLabel: 'Off (an email does not care)' },
+  PANEL_BUTTONS_FIELD,
 ];
 
 // ---- the rules: plain functions, no DOM ------------------------------------------------------------------------
@@ -114,7 +116,7 @@ const CSS = `
   container-type:inline-size}
 .sio [hidden]{display:none !important}
 .sio button,.sio input{font:inherit}
-.sio button{min-height:48px;padding:.3em .9em;border-radius:10px;border:3px solid var(--border);background:var(--surface);
+.sio button{min-height:48px;padding:.3em .9em;border-radius:10px;border:3px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text-strong, var(--text));font-weight:700;cursor:pointer}
 .sio button:focus-visible,.sio input:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .sio .is-scan{outline:4px solid var(--scan-ring, var(--focus, var(--accent)));outline-offset:2px}
@@ -132,7 +134,7 @@ const CSS = `
 .sio-show{display:flex;flex-direction:column;align-items:center;gap:.6rem;text-align:center;flex:1}
 .sio-whole{margin:0;font-size:clamp(18px,5cqi,34px);font-weight:700;letter-spacing:.06em;overflow-wrap:anywhere;color:var(--text-strong, var(--text))}
 .sio-whole span{padding:0 .04em;border-radius:4px}
-.sio-whole .sio-now{background:var(--accent);color:var(--on-accent, var(--bg))}
+.sio-whole .sio-now{background:var(--accent);text-shadow:none;color:var(--on-accent, var(--bg))}
 .sio-whole .sio-done{opacity:.6}
 .sio-big{display:grid;place-items:center;min-width:min(100%,14em);padding:.4em 1em;border-radius:14px;border:3px solid var(--border);
   background:var(--surface)}
@@ -227,15 +229,15 @@ registerModule(
     // ---- drawing -------------------------------------------------------------------------------------------------------
     function listHtml() {
       const list = items.length
-        ? `<ul class="sio-list">${items.map((x) => `<li><button type="button" class="sio-item" data-spell="${esc(x.id)}">`
+        ? `<ul class="sio-list">${items.map((x) => `<li><button type="button" class="sio-item" data-bar-wakes data-spell="${esc(x.id)}">`
           + `<b>${esc(x.label || x.text)}</b>${x.label && x.label !== x.text ? `<span>${esc(x.text)}</span>` : ''}</button></li>`).join('')}</ul>`
         : '<p class="sio-empty">Nothing kept yet. Type something below, then Spell it, or Keep it for next time.</p>';
       const full = items.length >= ITEMS_MAX;
       return `${list}<form class="sio-add" data-add>`
         + `<label>Spell this<input name="text" maxlength="${TEXT_MAX}" autocomplete="off" spellcheck="false"></label>`
         + `<label>A name for it, if you keep it<input name="label" maxlength="${LABEL_MAX}" autocomplete="off"></label>`
-        + `<div class="sio-row"><button type="submit" value="spell">Spell it</button>`
-        + `<button type="submit" value="keep"${full ? ' disabled' : ''}>Keep it</button></div>`
+        + `<div class="sio-row"><button type="submit" value="spell" data-bar-wakes>Spell it</button>`
+        + `<button type="submit" value="keep" data-bar-wakes${full ? ' disabled' : ''}>Keep it</button></div>`
         + `${full ? `<p class="sio-empty">The list is full (${ITEMS_MAX}). Take one off to keep another.</p>` : ''}</form>`
         + (items.length ? `<details data-change><summary>Change the list</summary><div class="sio-row">${items.map((x) =>
           `<button type="button" data-remove="${esc(x.id)}">Take off “${esc(x.label || x.text)}”</button>`).join('')}</div></details>` : '');
@@ -252,10 +254,10 @@ registerModule(
           : `<span class="sio-letter">${esc(p.show)}</span>${p.as ? `<span class="sio-as">${esc(p.as)}</span>` : ''}`}</div>`
         + `<p class="sio-count">${end ? `${esc(s.label || 'Done')}` : `${s.at + 1} of ${s.parts.length}`}</p>`
         + `<div class="sio-btns">${end
-          ? '<button type="button" data-act="again">Start over</button><button type="button" data-act="close">' + doneLabel + '</button>'
-          : '<button type="button" data-act="next">Next letter</button><button type="button" data-act="again">Say it again</button>'
-            + `<button type="button" data-act="back"${s.at === 0 ? ' disabled' : ''}>Back a letter</button>`
-            + `<button type="button" data-act="close">${doneLabel}</button>`}</div></div>`;
+          ? '<button type="button" data-act="again" data-bar>Start over</button><button type="button" data-act="close" data-bar>' + doneLabel + '</button>'
+          : '<button type="button" data-act="next" data-bar data-bar-does="next">Next letter</button><button type="button" data-act="again" data-bar>Say it again</button>'
+            + `<button type="button" data-act="back" data-bar data-bar-does="prev"${s.at === 0 ? ' disabled' : ''}>Back a letter</button>`
+            + `<button type="button" data-act="close" data-bar>${doneLabel}</button>`}</div></div>`;
     }
     // A redraw replaces the buttons, and the walk lights a redrawn stop's place without pressing it (control_walk.js). With
     // one switch that would make every letter two presses. So when a stop was lit, the light is put back on the same
@@ -304,7 +306,9 @@ registerModule(
       else begin(text, label.trim());
     };
 
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${TYPE}/${v}`) });
     return {
+      ...bar.impl,
       __probe: () => ({ items: items.map((x) => ({ ...x })), spelling: spelling ? { ...spelling, parts: [...spelling.parts] } : null,
         timer: timer != null, cfg: { ...cfg }, lit: walk?.current?.() || null }),
       init() {
@@ -314,6 +318,7 @@ registerModule(
         root = mount.querySelector('[data-sio]');
         root.addEventListener('click', onClick);
         root.addEventListener('submit', onSubmit);
+        bar.attach(root);
         walk = createControlWalk(root);
         offs.push(bindWalk(bus, TYPE, walk));
         offs.push(bus.subscribe(VERBS.right, () => nextLetter()));
@@ -325,6 +330,7 @@ registerModule(
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           const was = cfg.advance;
           cfg = next;
+          bar.set(s);
           if (Array.isArray(s.items)) items = cleanItems(s.items);
           if (was !== cfg.advance) arm();
         };
@@ -339,6 +345,7 @@ registerModule(
         dead = true;
         stopTimer();
         for (const off of offs) { try { off?.(); } catch { /* gone */ } }
+        bar.destroy();
         try { walk?.destroy(); } catch { /* gone */ }
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('submit', onSubmit);

@@ -837,7 +837,7 @@ SIGN_IN_FIRST = ("Saving or removing a key for everywhere, or for a person, need
 def owner_here(request: Request, user: str) -> bool:
     """The account's owner is at this browser: it is not a screen, or it is one somebody has signed in on with this
     account's own login (identity.signed_in_here: Mike's computer showing a screen page)."""
-    return not via_device_key(request) or signed_in_here(request, user)
+    return signed_in_here(request, user) or not via_device_key(request)
 
 
 def _may_change(request: Request, user: str, level: str) -> None:

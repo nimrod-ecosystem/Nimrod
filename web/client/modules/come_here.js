@@ -2,7 +2,9 @@
 //
 // A button for each person on the account but the one this screen is for: a press puts "come here when you have a
 // minute" in that person's mailbox (notify.js), and every screen of theirs shows it and says it once (notify_host.js).
-// The panel says "Sent to Robin." under the buttons.
+// The panel says "Sent to Robin." above the buttons, and it stays in sight when they scroll: under them, on a phone, the
+// control bar covered it (2026-12-26).
+// SAID ON A DASHBOARD WITHOUT THIS PANEL, "ask Robin to come" is come_ask.js's.
 //
 // WHAT THE BUTTONS SEND (step 2): a setting, "come here when you have a minute" by default, or "are you hungry?" (any
 // kind in notify.js). Each carries its answers; the reply shows on this person's own screens ("Robin: On my way").
@@ -14,16 +16,16 @@
 // that person's own button twice).
 // SOME REACHED, SOME NOT: said by name ("Sent to Robin. Sam was not reached: press Upstairs again to try Sam."), and the
 // next press of that group tries only the ones missed, so nobody gets the same question twice.
-// WHO IS ON THE LIST: only people this account looks after (notify.js `reachable`): a card for somebody whose profile
-// lives on another login is read by their own login's screens, not this card's, so a letter there would reach nobody.
+// WHO IS ON THE LIST: the people this account looks after (notify.js `reachable`), and, for the usual kind only, anybody with
+// their own login who said this one may ask them (`comeReachable`; web/server/come_asks.py passes it to their own mailbox).
 // FROM WHOM: the screen's person, by name, so the notice reads "Sam: come here when you have a minute". A screen with no
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // SIGNED IN, ON A PAGE THAT ONLY TRIES IT (2026-12-26). Mike, signed in, opened this on the Modules page and read "This
 // screen is not signed in to an account". A module that is not on your screen is tried there in a sandbox with no account
-// (module_try.js), and the sandbox was what answered. The page does say who is looking (kiosk.js `personHost`, as Game jam
-// reads it), so with no mailbox of the screen's own, that person's account is used: their people, their groups, and a press
-// that really asks. ARGUED: a try that sends nothing would be safer from a stray press, but it would say "Sent" and lie, or
-// say it cannot, which is what he met; a press on somebody's name is on purpose, and the panel says it is real.
+// (module_try.js), and the sandbox was what answered. The account of whoever is looking is used there (panel_account.js):
+// their people, their groups, and a press that really asks. ARGUED: a try that sends nothing would be safer from a stray
+// press, but it would say "Sent" and lie, or say it cannot, which is what he met; a press on somebody's name is on purpose,
+// and the panel says it is real.
 // WHAT NEEDS SETTING UP is one sentence and where to do it. A link only on a page (`links`): on a real screen it would open
 // over the screen, with no way back for somebody who cannot reach a keyboard, so there it is words.
 // WALKED like every panel: a turn lights each button in turn, a press presses it (control_walk.js).
@@ -42,10 +44,9 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
-import { createProfilesClient } from '../profile.js';
-import { createEvents } from '../events.js';
-import { createState } from '../state.js';
+import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, comeReachable, canAsk, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
+import { panelAccount, signInHref } from '../panel_account.js';
+import { dndFor, DND_COMMAND_TOPIC } from '../dnd.js';
 import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, askName, normalize } from '../input_speech.js';
 
 export const COME_HERE_TYPE = 'come_here';
@@ -87,12 +88,13 @@ const STYLE = `
 .ch-list{display:flex;flex-wrap:wrap;gap:10px}
 .ch-groups{margin-top:12px}
 .ch-groups:empty{display:none}
-.ch-btn{min-height:56px;min-width:9em;padding:10px 18px;border:2px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;font-size:1.1em;font-weight:700;cursor:pointer}
+.ch-btn{min-height:56px;min-width:9em;padding:10px 18px;border:2px solid var(--see-line,var(--border));border-radius:14px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:1.1em;font-weight:700;cursor:pointer}
 .ch-btn.ch-group{border-style:dashed}
-.ch-btn:hover:not(:disabled){background:var(--surface-alt)}
+.ch-btn:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt))}
 .ch-btn:disabled{opacity:.5;cursor:default}
 .ch-root .is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
-.ch-said{min-height:1.4em;margin:12px 0 0;font-weight:700}
+.ch-said{position:sticky;top:0;z-index:1;min-height:1.4em;margin:0 0 10px;font-weight:700}
+.ch-said:not(:empty){background:var(--surface);border-radius:8px;padding:4px 8px}
 `;
 
 /**
@@ -118,8 +120,8 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   // What it is for, at a glance: the module's own name for the usual kind, the question or alarm for the others.
   const titleWords = () => (KIND() === COME_HERE_DEFAULT_KIND ? 'Ask someone to come' : kindOf(KIND()).label);
   root.innerHTML = `<h2 data-ch-title>${esc(titleWords())}</h2><p class="ch-lead" data-ch-lead></p>`
-    + '<div class="ch-list" data-ch-list><p>Loading…</p></div><div class="ch-list ch-groups" data-ch-groups></div>'
     + '<p class="ch-said" data-ch-said role="status" aria-live="polite"></p>'
+    + '<div class="ch-list" data-ch-list><p>Loading…</p></div><div class="ch-list ch-groups" data-ch-groups></div>'
     + `<p class="ch-lead ch-bound" data-ch-boundary hidden>Only people on this account. ${esc(EMERGENCY_BOUNDARY)}</p>`;
   mount.append(style, root);
   const list = root.querySelector('[data-ch-list]');
@@ -154,7 +156,8 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     sets = gs.map((g) => ({ ...g, members: g.members.filter((m) => m.id !== me.id) })).filter((g) => g.members.length);
     let every = true;
     try { every = everybody() !== false; } catch { every = true; }
-    if (every && others.length >= 2) sets.push({ id: EVERYBODY_ID, name: 'Everybody', members: others.map((p) => ({ id: p.id, name: p.name })) });
+    const here = reachable(others);          // this login's own people: not somebody in another house who said yes to being asked
+    if (every && here.length >= 2) sets.push({ id: EVERYBODY_ID, name: 'Everybody', members: here.map((p) => ({ id: p.id, name: p.name })) });
     glist.innerHTML = sets.map((g) => `<button type="button" class="ch-btn ch-group" data-ch-group="${esc(g.id)}"`
       + ` title="${esc(names(g.members))}">${esc(g.name)}</button>`).join('');
     tellNames();
@@ -181,7 +184,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   }
 
   let counts = null;   // Map(person id -> screens) when known
-  const noScreen = (ps) => (counts ? ps.filter((p) => (counts.get(p.id) || 0) === 0) : []);
+  const noScreen = (ps) => (counts ? ps.filter((p) => !canAsk(p) && (counts.get(p.id) || 0) === 0) : []);
   /** " Lee has no screen yet, so it shows nowhere for them." for the reached ones with none; '' otherwise. */
   const noScreenWords = (ps) => {
     const none = noScreen(ps);
@@ -195,9 +198,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     try { ok = canSend() !== false; } catch { ok = true; }
     if (!ok) {
       drawLead(false);
-      const loc = doc.defaultView?.location;
-      const back = loc ? `?next=${encodeURIComponent(loc.pathname + loc.search)}` : '';
-      list.innerHTML = `<p data-ch-why="no-account">This asks the people on your account to come to you. Nobody is signed in here yet. ${link(`/auth/login${back}`, 'Sign in')}, and a button for each of them shows here.</p>`;
+      list.innerHTML = `<p data-ch-why="no-account">This asks the people on your account to come to you. Nobody is signed in here yet. ${link(signInHref(doc), 'Sign in')}, and a button for each of them shows here.</p>`;
       glist.innerHTML = '';
       others = []; sets = [];
       tellNames();
@@ -211,11 +212,12 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     if (torn) return;
     const me = self() || {};
     all = reachable(got);
-    others = all.filter((p) => p.id !== me.id);
+    const usual = KIND() === COME_HERE_DEFAULT_KIND;
+    others = (usual ? comeReachable(got) : all).filter((p) => p.id !== me.id);
     drawLead(others.length > 0);
     // Who is not offered, and why, in plain words (a card whose profile is on another login is read there, not here).
-    const away = (got || []).filter((p) => p && p.id && p.home === false && p.id !== me.id);
-    const awayNote = away.length ? `<p class="ch-lead" data-ch-why="away">Not offered: ${esc(names(away))}. ${away.length > 1 ? 'Their profiles are' : 'Their profile is'} on their own login, and a message from here does not reach it.</p>` : '';
+    const away = (got || []).filter((p) => p && p.id && p.home === false && p.id !== me.id && !(usual && canAsk(p)));
+    const awayNote = away.length ? `<p class="ch-lead" data-ch-why="away">Not offered: ${esc(names(away))}. ${away.length > 1 ? 'They have their own logins' : 'They have their own login'}, and ${usual ? 'have not said this one may ask. They turn on “Come here” there, on your card.' : 'this message does not reach it.'}</p>` : '';
     list.innerHTML = others.length
       ? others.map((p) => `<button type="button" class="ch-btn" data-ch-to="${esc(p.id)}">${esc(p.name || 'Somebody')}</button>`).join('') + awayNote
       : `<p data-ch-why="nobody">Nobody to ask yet${me.name ? `: ${esc(me.name)} is the only person on this account this screen can reach` : ''}. Add a person on ${link(DASHBOARDS_HREF, 'My dashboards')}, and a button for them shows here.</p>${awayNote}`;
@@ -310,49 +312,33 @@ registerModule(
     };
     const onAsk = (p) => {
       if (torn || !p || typeof p !== 'object' || p.kind !== 'ask' || (p.to ?? null) !== (ctx.instanceId || null)) return;
+      // "Ask Robin about do not disturb" is not these buttons' to send: it goes to the screen, as it does with no panel here.
+      const dn = dndFor(`ask ${askName(p.name)} ${p.text || ''}`);
+      if (dn) { try { bus?.publish?.(DND_COMMAND_TOPIC, { ...dn, text: p.text }); } catch (err) { console.error('come here: do not disturb', err); } return; }
       panel?.byVoice(p.name, p.text || '');
     };
     return {
       async init() {
-        const personName = () => { try { return ctx.noteContext?.()?.person || ''; } catch { return ''; } };
-        const screenPerson = () => { try { return ctx.personId || ''; } catch { return ''; } };
-        // A mailbox of the screen's own at all (its maker gives none signed out or on a page that only tries this).
-        const ownBox = () => {
-          if (typeof ctx.makePersonEvents !== 'function') return false;
-          try { const b = ctx.makePersonEvents(screenPerson() || 'probe', NOTIFY_STREAM); if (!b) return false; b.destroy?.(); return true; } catch { return false; }
-        };
-        // The header, "SIGNED IN, ON A PAGE THAT ONLY TRIES IT": whoever the page says is looking, and their account.
-        const page = !ownBox() && ctx.personHost?.personId ? ctx.personHost : null;
-        const user = page ? page.user ?? page.history?.user ?? null : null;
-        const push = page?.history?.push;
-        const site = page ? createProfilesClient({ user }) : ctx.profiles;
-        const makeBox = page ? (pid, stream) => createEvents({ url: site.personEventsURL(pid, stream), user, ...(push ? { push } : {}) }) : ctx.makePersonEvents;
-        const personId = () => (page ? page.personId : screenPerson());
-        let cardName = '';   // the person's name as their card has it, for a page or a screen whose bar has not said it
-        try {
-          groupsRow = page ? createState({ url: site.notifyGroupsURL(), user, cacheKey: `account:${user}:notify-groups`, ...(push ? { push } : {}) })
-            : typeof ctx.makeNotifyGroups === 'function' ? ctx.makeNotifyGroups() : null;
-        } catch { groupsRow = null; }
+        const account = panelAccount(ctx);   // the screen's, or the person looking on a page that only tries this
+        const { personId, personName } = account;
+        try { groupsRow = account.makeNotifyGroups?.() || null; } catch { groupsRow = null; }
         panel = mountComeHere(mount, {
           people: async () => {
             try { await ctx.personKnown?.whenSettled?.(); } catch { /* drawn without */ }
             try { await groupsRow?.load?.(); } catch { /* drawn without groups; they come with the next push */ }
-            if (typeof site?.people !== 'function') return [];
-            const rows = ((await site.people(personId() || undefined)) || []).map((p) => ({ id: p.id, name: p.name, home: p.home }));
-            cardName = rows.find((p) => p.id === personId())?.name || '';
-            return rows;
+            return ((await account.people()) || []).map((p) => ({ id: p.id, name: p.name, home: p.home, can_ask: canAsk(p) }));
           },
-          self: () => ({ id: personId(), name: personName() || cardName }),
-          trying: () => !!page,
+          self: () => ({ id: personId(), name: personName() }),
+          trying: () => account.trying,
           links: ctx.isScreen === false,
           kind: () => (state?.get?.() || {}).kind,
           everybody: () => (state?.get?.() || {}).everybody,
           groups: () => groupsRow?.get?.() || null,
-          canSend: () => !!page || ownBox(),
+          canSend: () => account.signedIn,
           // How many screens each person has: a message shows only on a screen set to its person.
           screens: async () => {
-            if (typeof site?.list !== 'function') return null;
-            const rows = await site.list();
+            if (typeof account.profiles?.list !== 'function') return null;
+            const rows = await account.profiles.list();
             // None at all is not an answer: a page showing this module hands it an empty list on purpose (module_try.js),
             // and reading that as "nobody has a screen" said so about everybody.
             if (!Array.isArray(rows) || !rows.length) return null;
@@ -361,7 +347,7 @@ registerModule(
             return m;
           },
           send: async (toId, letter) => {
-            const box = typeof makeBox === 'function' ? makeBox(toId, NOTIFY_STREAM) : null;
+            const box = account.makePersonEvents?.(toId, NOTIFY_STREAM) || null;
             if (!box) throw new Error('come here: this screen has no mailbox to send through');
             try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
           },

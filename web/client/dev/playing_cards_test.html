@@ -372,7 +372,7 @@ try {
     check('the default theme wears Design\'s Nimrod deck (Design calls it "nimrod", the site "default")', deckFor('default') === 'nimrod' && hasOwnDeck('default'));
     const borrowing = ids.filter((id) => !hasOwnDeck(id));
     check(`themes with no deck of their own wear the Nimrod deck: ${borrowing.join(', ')}`, borrowing.every((id) => deckFor(id) === 'nimrod')
-      && borrowing.join() === 'dusk,contrast,warm,forge', borrowing.join());
+      && borrowing.join() === 'dusk,contrast,warm,forge,concert', borrowing.join());
     check('every other theme wears its own deck, by the same id', ids.filter((id) => hasOwnDeck(id) && id !== 'default').every((id) => deckFor(id) === id));
     check('no theme, or an unknown one, is the default theme\'s deck', deckFor(null) === 'nimrod' && deckFor('nope') === 'nimrod' && !hasOwnDeck('nope'));
     check('Design\'s alias "empty" is not counted as a theme\'s own deck', !hasOwnDeck('empty'));

@@ -108,6 +108,8 @@
 
 import { YES_WORDS, NO_WORDS } from './word_games_words.js';
 import { esc } from './esc.js';
+import { shuffle } from './rng.js';
+export { shuffle };   // the shared one, handed on: the question games ask for it here
 import { gameMusicFields } from './game_music_host.js';
 import { ADVANCE_DEFAULTS, readingMs, speechBackstopMs, waitsForNext, createAfterWait } from './advance.js';
 export { readingMs, speechBackstopMs, waitsForNext, createAfterWait };   // THE WAIT AFTER AN ANSWER: advance.js (row 2.207)
@@ -209,8 +211,8 @@ export const FLOW_DEFAULTS = Object.freeze({
   // music to the games?" The same rows as Wait and Go, Brick drop, Brick breaker and Stack line (game_music_host.js),
   // added HERE so Spelling, Name that, Brain games, Thinking games, Who's who, Word builder, Card sort, Quiz mix and
   // Math have them from one place, played while the game is being played (quiz_view.js).
-  // DEFAULT 'off' HERE, 'mine' (your music) in the action, card and building games. Argued (Rule 1):
-  //   FOR 'mine', as the other games: one default everywhere is simpler to explain, and the bed is ducked under speech
+  // DEFAULT 'off' HERE, 'same' (as other games) in the action, card and building games. Argued (Rule 1):
+  //   FOR 'same', as the other games: one default everywhere is simpler to explain, and the bed is ducked under speech
   //     and silenced while the screen listens (audio_bus.js), so it never covers a word outright.
   //   AGAINST, and it decides it: in these games the SPOKEN QUESTION IS THE GAME - every one of them says its question
   //     aloud by default (`speak: true`) and takes a spoken answer - and a bed under a question, even ducked to half,
@@ -283,7 +285,7 @@ export const ASK_ANOTHER_FIELD = Object.freeze({ key: 'askAnother', label: 'Betw
 export function flowSettings({ lines = {}, labels = {}, sayChoice = true } = {}) {
   const allLines = { ...FLOW_LINES, ...lines };
   return [
-    { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+    { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
       onLabel: 'On', offLabel: 'Off' },
     ...(sayChoice ? [{ key: 'sayChoice', label: 'Say the switch choice too', default: true, level: 'standard',
       onLabel: 'Yes ("Is it this one?")', offLabel: 'Only the question',
@@ -336,15 +338,6 @@ export function fillHtml(template, htmlVals = {}) {
     const m = /^\{(\w+)\}$/.exec(p);
     return m ? (htmlVals[m[1]] == null ? '' : htmlVals[m[1]]) : esc(p);
   }).join('').replace(/\s{2,}/g, ' ').trim();
-}
-
-export function shuffle(items, rand = Math.random) {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 const firstToken = (t) => t.split(' ')[0] || '';

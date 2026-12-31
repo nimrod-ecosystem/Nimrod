@@ -52,6 +52,8 @@
 //   * Changing the note on the panel is allowed. A panel somebody might press by accident (the fridge
 //     in a scanned room) can turn it off; the note is still shown, and still changes from elsewhere.
 
+import { dateLocale } from '../date_words.js';
+import { hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 
 export const NOTE_STREAM = 'note';
@@ -155,17 +157,17 @@ export function parseReady(line) {
 
 const pad = (n) => String(n).padStart(2, '0');
 const localDay = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-/** "today 11:02", "yesterday 18:30", or "Mon 28 Sep 09:12" — local time, as the person reads it. */
+/** "today 11:02", "yesterday 18:30", or "Mon, Sep 28 09:12" — local time, as the person reads it. */
 export function whenWords(ms, now = Date.now()) {
   if (!ms) return '';
   const d = new Date(ms);
   let time;
-  try { time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(d); }
+  try { time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', ...hourOptions() }).format(d); }
   catch { time = `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
   if (localDay(ms) === localDay(now)) return `today ${time}`;
   if (localDay(ms) === localDay(now - 86400000)) return `yesterday ${time}`;
   let day;
-  try { day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(d); }
+  try { day = new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(d); }
   catch { day = localDay(ms); }
   return `${day} ${time}`;
 }

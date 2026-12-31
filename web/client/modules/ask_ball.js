@@ -18,10 +18,11 @@
 // it never flashes.
 
 import { reducedMotionOf } from '../game_kit.js';
+import { ensurePageMotion } from '../page_motion.js';      // modules.css fades the answer with it
 import { registerModule } from '../module.js';
 import { crystalBallBack } from '../ask_ball_art.js';
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, WEIGHT_DEFAULT, weightOf, optionsAt, pickAnswer,
-  savedFrom } from '../response_tree.js';
+  savedFrom, SOURCE_OPTIONS } from '../response_tree.js';
 
 export const BALL_TYPE = 'ask_ball';
 // How long the ball turns before it answers. ARGUED: long enough to feel like an answer is being found (the suspense IS the
@@ -65,9 +66,7 @@ export const BALL_SETTINGS = [
       { value: 'none', label: 'It just appears' }],
     note: 'With reduced motion on this screen, the ball never turns.' },
   { key: 'source', label: 'Where its words come from', kind: 'choice', default: SOURCE_DEFAULT, level: 'standard',
-    options: [{ value: 'mine-first', label: 'Mine first, the suggested ones when I have none' },
-      { value: 'mine', label: 'Only mine' }, { value: 'suggested', label: 'Only the suggested ones' },
-      { value: 'both', label: 'Mine and the suggested ones together' }],
+    options: SOURCE_OPTIONS.map((o) => ({ ...o })),
     note: 'Your own answers are set for each kind below. Until an AI is connected, the suggested ones are the ball’s own.' },
   { key: 'fromBoard', label: 'Questions from the AAC board', kind: 'choice', default: 'off', level: 'standard',
     options: [{ value: 'off', label: 'Off' }, { value: 'line', label: 'A line said from the board asks it' },
@@ -146,6 +145,7 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
   let torn = false;
   let thinking = false;
   let last = null;           // { question, branch, text }
+  ensurePageMotion(mount?.ownerDocument);
   const cfg = () => ballConfig(state?.get?.() || {});
   function render() {
     if (torn || !mount) return;

@@ -25,6 +25,8 @@
 //      legible over it. Those numbers are Design's ESTIMATES; Code measures them (PRIORITY.md #2).
 
 import { normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
+// What sways, drifts, bobs, glows, swells, and spins, from the one pool (row 2.901). Each at its own pace, which its scene writes inline: hence ms: 0.
+import { loopRule, ensurePageMotion } from './page_motion.js';
 // THE SKY OUTSIDE (2026-10-05): which weather overlays and washes a scene gets for the time of day and the
 // weather. Data and pure functions; see `sky` in mountScene and setSceneSky below.
 import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
@@ -190,21 +192,20 @@ const CSS = `
   .ng-balloon{animation:ngBalloon 160s linear infinite}
   .ng-shoot{animation:ngShoot 70s linear infinite}
   .ng-butterfly{animation:ngButterfly 50s ease-in-out infinite}
-  .ng-tail{animation:ngTail ease-in-out infinite alternate}
+  ${loopRule('.ng-tail', 'sway', { from: '-7deg', to: '9deg', ms: 0, asked: true })}
   .ng-eye{animation:ngBlink 7s steps(1,end) infinite}
-  .ng-mist,.ng-haze{animation:ngSlide ease-in-out infinite alternate}
-  .ng-shaft,.ng-kelp{animation:ngSway ease-in-out infinite alternate}
-  .ng-gear{animation:ngSpin linear infinite}
+  ${loopRule('.ng-mist,.ng-haze,.ng-canopy', 'drift', { from: '-3%', to: '3%', ms: 0, asked: true })}
+  ${loopRule('.ng-shaft,.ng-kelp', 'sway', { from: '-2.5deg', to: '2.5deg', ms: 0, asked: true })}
+  ${loopRule('.ng-gear', 'spin', { ms: 0, asked: true })}
   .ng-steam{animation:ngRise ease-out infinite}
-  .ng-rivet,.ng-lit{animation:ngGlint ease-in-out infinite alternate}
+  ${loopRule('.ng-rivet,.ng-lit', 'glow', { from: '.3', to: '.9', ms: 0, asked: true })}
   .ng-bar,.ng-sign{animation:ngFlicker steps(1,end) infinite}
   .ng-glow{animation:ngBreathe ease-in-out infinite}
-  .ng-canopy{animation:ngSlide ease-in-out infinite alternate}
   .ng-blob{animation:ngDrift ease-in-out infinite alternate}
-  .ng-dust{animation:ngFloat ease-in-out infinite alternate}
-  .ng-pulse{animation:ngPulse ease-in-out infinite alternate}
-  .ng-breath{animation:ngBreath 4.2s ease-in-out infinite alternate}
-  .ng-wing{animation:ngFlap 1.4s ease-in-out infinite alternate}
+  ${loopRule('.ng-dust', 'bob', { from: '0px', to: 'var(--dy,-16px)', ms: 0, asked: true })}
+  ${loopRule('.ng-pulse', 'glow', { from: '.12', to: '.95', ms: 0, asked: true })}
+  ${loopRule('.ng-breath', 'swell', { from: '1, 1', to: '1, 1.045', ms: 4200, asked: true })}
+  ${loopRule('.ng-wing', 'swell', { from: '1, 1', to: '.35, 1', ms: 1400, asked: true })}
 }
 @keyframes ngFall{from{translate:0 0;transform:translateX(0) rotate(0deg) scale(var(--s,1))}to{translate:0 126cqh;transform:translateX(var(--sway,18px)) rotate(var(--spin,420deg)) scale(var(--s,1))}}
 @keyframes ngStreak{from{translate:0 0}to{translate:0 136cqh}}
@@ -213,11 +214,7 @@ const CSS = `
    element spends most of the loop out of frame and crosses briefly; a continuous drift would make
    it furniture, and furniture is not an event. */
 @keyframes ngUfo{0%,72%{left:-22%;top:12%;opacity:0}74%{opacity:.95}80%{top:8%}88%{opacity:.95}92%,100%{left:118%;top:14%;opacity:0}}
-@keyframes ngSlide{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
-@keyframes ngSway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
-@keyframes ngSpin{to{transform:rotate(360deg)}}
 @keyframes ngRise{0%{transform:translateY(20%) scale(.7);opacity:0}30%{opacity:.5}100%{transform:translateY(-140%) scale(1.6);opacity:0}}
-@keyframes ngGlint{from{opacity:.3}to{opacity:.9}}
 /* ONE DIP A CYCLE, NOT A STUTTER (photosensitivity audit, 2026-09-30). The old flicker went
    .85 > .3 > 1 > .38 > .85 inside 10% of its cycle: two flashes in half a second per sign, ten signs
    out of phase adding up, and the UFO's 1.6 s strip at speed 3 near four a second. Now one shallower
@@ -226,16 +223,11 @@ const CSS = `
 @keyframes ngFlicker{0%,98%{opacity:.85}98.5%,100%{opacity:.45}}
 @keyframes ngBreathe{0%,100%{opacity:.4}50%{opacity:.8}}
 @keyframes ngDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(var(--dx,30px),var(--dy,-22px)) scale(1.16)}}
-@keyframes ngFloat{from{transform:translateY(0)}to{transform:translateY(var(--dy,-16px))}}
-@keyframes ngTail{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
 /* A blink is two frames long out of a seven-second cycle, and it is the only thing on the nimrod
    ground that changes shape rather than brightness. Long gaps, brief event — same reasoning as the
    UFO: a cat that blinks every second is a strobe, not a cat. */
-@keyframes ngPulse{from{opacity:.12}to{opacity:.95}}
-/* A sleeping animal's breath: four seconds a cycle, four percent of its height. Slower than that and
+/* A sleeping animal's breath (.ng-breath): four seconds a cycle, four percent of its height. Slower than that and
    nobody sees it; faster and it is panting, which reads as distress rather than sleep. */
-@keyframes ngBreath{from{transform:scaleY(1)}to{transform:scaleY(1.045)}}
-@keyframes ngFlap{from{transform:scaleX(1)}to{transform:scaleX(.35)}}
 /* RARE CROSSINGS, same rule as the UFO: most of the loop off screen, a brief visit. */
 @keyframes ngBalloon{0%,55%{left:-16%;top:30%;opacity:0}57%{opacity:1}98%{opacity:1}100%{left:108%;top:12%;opacity:0}}
 @keyframes ngShoot{0%,97%{transform:translate(0,0) rotate(-24deg);opacity:0}97.4%{opacity:1}99.2%,100%{transform:translate(190px,86px) rotate(-24deg);opacity:0}}
@@ -2154,28 +2146,24 @@ const SEASON_CSS = `
 .ngs-flame{transform-origin:bottom center;border-radius:50% 50% 45% 45% / 62% 62% 38% 38%}
 @media (prefers-reduced-motion: no-preference){
   .ngs-cloud{animation:ngsCloud linear infinite;left:-30% !important}
-  .ngs-twinkle{animation:ngsTwinkle ease-in-out infinite alternate}
-  .ngs-flame{animation:ngsFlame ease-in-out infinite alternate}
+  ${loopRule('.ngs-twinkle', 'glow', { from: '.35', to: '1', ms: 0, asked: true })}
+  ${loopRule('.ngs-flame', 'swell', { from: '1, 1', to: '.88, 1.12', ms: 0, asked: true })}
   .ngs-rise{animation:ngsRise linear infinite;top:106% !important}
   .ngs-bat{animation:ngsBat linear infinite;left:-12% !important;top:var(--y,22%) !important}
   .ngs-burst{animation:ngsBurst ease-out infinite}
   [data-photosafe] .ngs-burst{animation-name:ngsBurstSoft;animation-duration:16s!important}
-  .ngs-hang{animation:ngsHang ease-in-out infinite alternate}
+  ${loopRule('.ngs-hang', 'sway', { from: '-3deg', to: '3deg', ms: 0, asked: true })}
   .ngs-shimmer{animation:ngsShimmer linear infinite}
   .ngs-sail{animation:ngsSail 140s linear infinite;left:-14% !important}
-  .ngs-bob{animation:ngsBob ease-in-out infinite alternate}
+  ${loopRule('.ngs-bob', 'bob', { from: '0px', to: '-4px', ms: 0, asked: true })}
 }
 @keyframes ngsCloud{from{translate:0 0}to{translate:140cqw 0}}
-@keyframes ngsTwinkle{from{opacity:.35}to{opacity:1}}
-@keyframes ngsFlame{from{transform:scale(1,1)}to{transform:scale(.88,1.12)}}
 @keyframes ngsRise{from{translate:0 0;transform:translateX(0)}50%{transform:translateX(var(--sway,14px))}to{translate:0 -122cqh;transform:translateX(0)}}
 @keyframes ngsBat{0%,64%{translate:0 0;opacity:0}66%{opacity:1}80%{translate:55.11cqw -6cqh}96%{opacity:1}100%{translate:124cqw 0;opacity:0}}
 @keyframes ngsBurst{0%,58%{transform:scale(.15);opacity:0}62%{transform:scale(.55);opacity:.95}78%{transform:scale(1);opacity:.75}92%,100%{transform:scale(1.06);opacity:0}}
 @keyframes ngsBurstSoft{0%,40%{transform:scale(.6);opacity:0}60%{transform:scale(1);opacity:.45}90%,100%{transform:scale(1.02);opacity:0}}
-@keyframes ngsHang{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @keyframes ngsShimmer{from{transform:translateX(0)}to{transform:translateX(240px)}}
 @keyframes ngsSail{0%{translate:0 0}100%{translate:126cqw 0}}
-@keyframes ngsBob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
 `;
 
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -3310,6 +3298,40 @@ if (!GROUND_THEMES.medieval) {
     },
   };
 }
+// CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open. Loaded only when it shows, like
+// Medieval, so "calm" has to be put on here: render()'s own pass over the lengths runs before the stage has arrived.
+if (!GROUND_THEMES.concert) {
+  GROUND_THEMES.concert = {
+    label: 'Concert stage (beta)',
+    ground: 'linear-gradient(180deg,#0b0e18,#191d31 60%,#06070c)',
+    tokens: {
+      '--ab-bg': '#10131f', '--ab-card': '#191d2e', '--ab-ink': '#e9e6f4', '--ab-line': '#8d7be0', '--ab-lit': '#e8a34c',
+      '--ab-sym-yes': '#bfe0c4', '--ab-sym-no': '#e8c0c4', '--ab-sym-need': '#e8d6a0',
+      '--ab-sym-hot': '#e8b394', '--ab-sym-cold': '#bfd6ee', '--ab-sym-love': '#d3c4ee',
+      '--ab-veil': 'rgba(11,14,24,.72)',
+    },
+    // What real lights that follow this scene do (light_cues.js): the stage's own three light colors, in the order they hang
+    // (concert_stage.js LIGHTS), changing about as often as its beams take to swing across, 15 to 22 s.
+    lights: { colors: ['#8d7be0', '#e8a34c', '#5f8fe0'], everyMs: 18000 },
+    halo: 'dark',
+    render: ({ motion } = {}) => {
+      const box = __lsh('div', { className: 'ls-concert' });
+      box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+      import('./concert_stage.js').then((m) => {
+        if (!box.isConnected) return;                 // taken down, or drawn again, while it loaded
+        const stage = m.concertStage(box.ownerDocument);
+        if (motion === 'calm') {
+          for (const el of stage.querySelectorAll('[style]')) {
+            const d = parseFloat(el.style.animationDuration);
+            if (d > 0) el.style.animationDuration = (d * CALM_STRETCH) + 's';
+          }
+        }
+        box.append(stage);
+      }).catch((err) => console.error('livescene: concert', err));
+      return [box];
+    },
+  };
+}
 // NO WORLD (2026-10-18, row 2.104, modules/overlays.js): only the inhabitants and the weather, on a clear ground, for
 // laying over a dashboard or a module that has its own look. Not one of the scenes a person picks (listScenes).
 export const NO_WORLD = 'none';
@@ -3322,6 +3344,25 @@ export const overlayForWeatherCode = weatherOverlay;
 /** [{value,label}] for a settings `choice`, in the order Design presents them. */
 export function listScenes() {
   return Object.entries(SCENES).map(([id, s]) => ({ value: id, label: s.label }));
+}
+/**
+ * (2026-12-27, light_cues.js) THE LIGHT A SCENE CASTS, for real lights in the room to follow: a cue. A scene says its own with
+ * `lights: { colors: ['#rrggbb', ...], everyMs }` beside its `tokens`; one that says nothing gives its lit color, steady.
+ */
+export function sceneLights(id) {
+  const s = SCENES[id];
+  if (!s) return null;
+  const lit = s.tokens?.['--ab-lit'];
+  return s.lights || (lit ? { color: lit } : null);
+}
+/** The scene showing on this page: the largest one drawn (a small preview is not it), the last of equals (a room's is inside). */
+export function shownScene(doc = document) {
+  let best = null, most = 0;
+  for (const el of doc.querySelectorAll('.ls[data-scene]')) {
+    const r = el.getBoundingClientRect(), a = r.width * r.height;
+    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el.dataset.scene; most = a; }
+  }
+  return best;
 }
 export function listOverlays() {
   return Object.entries(OVERLAYS).map(([id, o]) => ({ value: id, label: o.label, group: o.group, note: o.note }));
@@ -3449,6 +3490,7 @@ export function normalizeSky(sky) {
 }
 
 function injectCss(doc) {
+  ensurePageMotion(doc);
   if (doc.getElementById('livescene-css')) return;
   const el = doc.createElement('style');
   el.id = 'livescene-css';
@@ -3526,7 +3568,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     const snow = snowLook(cfg.scene, cfg.sky, own);
     if (cfg.parts?.snow !== undefined && cfg.parts.snow <= 0) snow.falling = false;
     const ng = __lsh('div', { className: 'ng' }, s.render({ date: dateNow(), time: cfg.sky?.time || null, weather: cfg.sky?.weather || null,
-      settings: own, snow }));
+      settings: own, snow, motion: m }));
     // The shared layer's weather overlays join the scene's own, once each (a theme already wearing
     // rain does not get a second rain).
     const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky, undefined, own);

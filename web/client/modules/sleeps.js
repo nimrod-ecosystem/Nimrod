@@ -19,8 +19,10 @@
 // A SLEEP is a midnight between today and the day: tomorrow is 1 sleep. Days are counted on the screen's own calendar, so a clock
 // change in spring or autumn never makes a day of 23 or 25 hours count wrong.
 
+import { dateLocale } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
+import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { HOLIDAY_DAY_IDS, holidayLabel, nextHoliday, holidayNamed } from '../holiday_days.js';
 import { esc } from '../quiz_flow.js';
 
@@ -64,6 +66,7 @@ export const SLEEPS_SETTINGS = [
   { key: 'sayOnNext', label: 'Say each day as it comes up', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Say it' },
   ...HOLIDAY_DAY_IDS.map((id) => ({ key: holidayKey(id), label: `Holiday: ${holidayLabel(id)}`, default: true, level: 'advanced',
     onLabel: 'Count to it', offLabel: 'Leave it out' })),
+  PANEL_BUTTONS_FIELD,
 ];
 
 const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -199,7 +202,7 @@ export function askDay(text, cfg, now = new Date()) {
   if (!d) return { problem: `I could not find “${said.slice(0, 40)}”. Try a holiday, a weekday, or a date like March 6.` };
   const date = nextOf(d, now);
   if (!date) return { problem: 'That day has already been.' };
-  return { name: date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(d.year != null ? { year: 'numeric' } : {}) }), date };
+  return { name: date.toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric', ...(d.year != null ? { year: 'numeric' } : {}) }), date };
 }
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -219,7 +222,7 @@ export function monthWeeks(y, m) {
 }
 
 const DATE_FMT = { weekday: 'long', day: 'numeric', month: 'long' };
-const dateWords = (d, now) => d.toLocaleDateString(undefined, d.getFullYear() === now.getFullYear() ? DATE_FMT : { ...DATE_FMT, year: 'numeric' });
+const dateWords = (d, now) => d.toLocaleDateString(dateLocale(), d.getFullYear() === now.getFullYear() ? DATE_FMT : { ...DATE_FMT, year: 'numeric' });
 
 /** The count in words: "3 sleeps to go", "1 day to go", "It's today!". PURE. */
 export function countWords(n, countIn = 'sleeps') {
@@ -242,7 +245,7 @@ export function spokenFor(e, cfg, now = new Date()) {
 const CSS_ID = 'sleeps-css';
 const CSS = `
 .slp{display:flex;flex-direction:column;gap:.6em;padding:.8em;height:100%;box-sizing:border-box;overflow:auto;color:var(--text)}
-.slp-big{background:var(--surface);border-radius:12px;padding:.8em 1em;text-align:center}
+.slp-big{background:var(--see-box,var(--surface));border-radius:12px;padding:.8em 1em;text-align:center}
 .slp-name{font-size:1.4em;font-weight:700;margin:0;overflow-wrap:anywhere}
 .slp-count{font-size:3.2em;font-weight:800;line-height:1.1;margin:.1em 0;color:var(--accent)}
 .slp-count small{display:block;font-size:.32em;font-weight:600;color:var(--text)}
@@ -250,7 +253,7 @@ const CSS = `
 .slp-moons{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:.5em 0 0}
 .slp-moons svg{width:18px;height:18px;color:var(--accent)}
 .slp-row{display:flex;gap:.5em;flex-wrap:wrap}
-.slp-row button,.slp-list button{font:inherit;padding:.5em .9em;border-radius:10px;border:2px solid var(--accent);background:var(--surface);color:var(--text);cursor:pointer}
+.slp-row button,.slp-list button{font:inherit;padding:.5em .9em;border-radius:10px;border:2px solid var(--accent);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);cursor:pointer}
 .slp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35em}
 .slp-list button{width:100%;display:flex;justify-content:space-between;gap:1em;text-align:left;border-width:1px}
 .slp-list button[aria-current="true"]{border-width:3px}
@@ -258,7 +261,7 @@ const CSS = `
 .slp-ask{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
 .slp-ask label{flex:1 1 100%;font-weight:600}
 .slp-ask input{flex:1 1 9em;min-width:0;min-height:48px;box-sizing:border-box;font:inherit;padding:.4em .7em;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text)}
-.slp-cal{background:var(--surface);border-radius:12px;padding:.6em}
+.slp-cal{background:var(--see-box,var(--surface));border-radius:12px;padding:.6em}
 .slp-cal-top{display:flex;align-items:center;justify-content:space-between;gap:.5em}
 .slp-cal h4{margin:0;font-size:1.15em}
 .slp-cal table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.4em}
@@ -317,18 +320,18 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
     const rest = all.filter((x) => x !== e && x.key !== ASKED_KEY).slice(0, c.listOf);
     mount.innerHTML = `<div class="slp" data-slp>
       ${big}
-      <div class="slp-row">
-        <button type="button" data-slp-next${all.length < 2 ? ' disabled' : ''}>Next day</button>
-        <button type="button" data-slp-say>Say it</button>
-        <button type="button" data-slp-month aria-expanded="${!!month}">${month ? 'Close the calendar' : 'Calendar'}</button>
-        ${e?.key === ASKED_KEY ? '<button type="button" data-slp-keep>Keep this day</button>' : ''}
+      <div class="slp-row" data-bar-has>
+        <button type="button" data-slp-next data-bar data-bar-key="next"${all.length < 2 ? ' disabled' : ''}>Next day</button>
+        <button type="button" data-slp-say data-bar data-bar-key="say">Say it</button>
+        <button type="button" data-slp-month data-bar data-bar-key="month" aria-expanded="${!!month}">${month ? 'Close the calendar' : 'Calendar'}</button>
+        ${e?.key === ASKED_KEY ? '<button type="button" data-slp-keep data-bar data-bar-key="keep">Keep this day</button>' : ''}
       </div>
       ${month ? monthHtml(all, e, t) : ''}
       <form class="slp-ask" data-slp-ask><label for="${uid}">How many ${c.countIn} until…</label>
         <input id="${uid}" data-slp-text type="text" maxlength="80" autocomplete="off" placeholder="Easter, Friday, March 6" value="${esc(typed)}">
-        <button type="submit" class="n-btn" data-slp-find>Count</button></form>
+        <button type="submit" class="n-btn" data-bar-wakes data-slp-find>Count</button></form>
       <p class="slp-note" role="status" data-slp-problem>${esc(problem)}</p>
-      ${rest.length ? `<ul class="slp-list" data-slp-list>${rest.map((x) => `<li><button type="button" data-slp-pick="${esc(x.key)}">
+      ${rest.length ? `<ul class="slp-list" data-slp-list>${rest.map((x) => `<li><button type="button" data-bar-wakes data-slp-pick="${esc(x.key)}">
         <span>${esc(x.name)}</span><span class="slp-n">${esc(countWords(x.sleeps, c.countIn))}</span></button></li>`).join('')}</ul>` : ''}
       ${skipped.length ? `<p class="slp-note" data-slp-skipped>Could not read: ${esc(skipped.join('; '))}. Use a name, a comma, then a date like March 2 or 2027-07-14.</p>` : ''}
       ${at > 0 ? '<p class="slp-note">Showing a later day. The nearest one comes back at midnight.</p>' : ''}
@@ -347,7 +350,7 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
       return `<td><button type="button" data-slp-day="${isoOf(d)}" title="${esc(words)}" aria-label="${esc(words)}"${on.length ? ' data-day-has' : ''}${isoOf(d) === isoOf(today) ? ' aria-current="date"' : ''}`
         + ` aria-pressed="${!!e && isoOf(e.date) === isoOf(d)}"${d < today ? ' disabled' : ''}>${d.getDate()}</button></td>`;
     };
-    return `<div class="slp-cal" data-slp-cal><div class="slp-cal-top"><button type="button" class="n-btn" data-slp-turn="-1"${first ? ' disabled' : ''}>Earlier</button>
+    return `<div class="slp-cal" data-bar-wakes data-slp-cal><div class="slp-cal-top"><button type="button" class="n-btn" data-slp-turn="-1"${first ? ' disabled' : ''}>Earlier</button>
       <h4 aria-live="polite">${esc(title)}</h4><button type="button" class="n-btn" data-slp-turn="1">Later</button></div>
       <table><thead><tr>${short.map((w) => `<th scope="col">${esc(w)}</th>`).join('')}</tr></thead><tbody>
       ${monthWeeks(y, m).map((w) => `<tr>${w.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -358,7 +361,7 @@ export function mountSleeps(mount, { state, say = () => {}, now = () => new Date
     const have = upcomingDays(cfg(), now()).filter((x) => isoOf(x.date) === isoOf(date));
     const same = have.find((x) => x.name === name) || (name === '' ? have[0] : null);
     if (same) return pick(same);
-    const words = name || date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    const words = name || date.toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric' });
     state?.set?.({ asked: { name: words, date: isoOf(date) } });
     return pick(list().find((x) => x.key === ASKED_KEY));
   }
@@ -433,10 +436,14 @@ registerModule(
     const { mount, bus, state } = ctx;
     let panel = null, walk = null;
     const offs = [];
+    const bar = createMarkedButtons(ctx, { picked: true, moves: ['next', 'prev', 'select'].map((v) => `${SLEEPS_TYPE}/${v}`) });
     return {
+      ...bar.impl,
       init() {
         panel = mountSleeps(mount, { state, now: typeof ctx.now === 'function' ? ctx.now : () => new Date(),
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: SLEEPS_TYPE }); } });
+        bar.attach(mount); bar.set(state?.get?.());
+        offs.push(state?.subscribe?.((s) => bar.set(s || {})));
         walk = createControlWalk(mount);
         offs.push(bindWalk(bus, SLEEPS_TYPE, walk));
         offs.push(bus.subscribe(`${SLEEPS_TYPE}/say`, () => panel?.sayIt()));
@@ -446,6 +453,7 @@ registerModule(
       onResize() {},
       onHide() { state.flush?.(); },
       destroy() {
+        bar.destroy();
         for (const o of offs) { try { o?.(); } catch { /* gone */ } }
         try { walk?.destroy(); } catch { /* gone */ }
         try { panel?.destroy(); } catch { /* gone */ }

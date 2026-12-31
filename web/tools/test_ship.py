@@ -2,6 +2,7 @@
 touches.   Run: py -3.13 web/tools/test_ship.py
 """
 import contextlib
+import datetime
 import io
 import subprocess
 import sys
@@ -81,7 +82,7 @@ class BuiltTwiceTest(unittest.TestCase):
     def run_with(self, results):
         class R:
             def __init__(self, code, out): self.returncode, self.stdout, self.stderr = code, out, ''
-        old, S.subprocess.run = S.subprocess.run, lambda *a, **k: R(*results.pop(0))
+        old, S.subprocess.run = S.subprocess.run, lambda *a, **k: R(*(results.pop(0) if results else (0, '')))
         try:
             return S.built_twice(['web/client/modules/a.js'])
         finally:
@@ -96,6 +97,10 @@ class BuiltTwiceTest(unittest.TestCase):
         got = self.run_with([(1, 'Traceback\nboom'), (0, 'the full read: 40 days ago. ANOTHER IS DUE')])
         self.assertIn('did not finish', got[0])
         self.assertIn('ANOTHER IS DUE', got[1])
+
+    def test_something_locked_inside_one_module_is_said(self):
+        got = self.run_with([(0, ''), (0, ''), (1, 'locked inside a module: 1 new, 5 already known\n  modules/a.js:7: rollDie can be used by this module only\n')])
+        self.assertEqual(got, ['modules/a.js:7: rollDie can be used by this module only'])
 
     def test_nothing_new_and_nothing_asked_of_a_change_with_no_code(self):
         self.assertEqual(self.run_with([(0, ''), (0, '')]), [])
@@ -161,6 +166,36 @@ class PushesWhatItCheckedTest(unittest.TestCase):
         self.assertNotIn('newer', said)
         self.assertNotIn('the tests also saw', said)
 
+    # --- the list of every module's settings: the program that makes it is played by `made` ---------------------------------------
+    def settings_list(self, made, code=0):
+        f = self.root / 'web' / 'client' / 'module_settings.json'
+        f.parent.mkdir(exist_ok=True)
+        f.write_text('old', encoding='utf-8')
+        (f.parent / 'clock.js').write_text('x', encoding='utf-8')
+        sha, real = self.commit('two'), subprocess.run
+
+        def run(args, *a, **k):
+            if 'make_module_settings.py' not in ' '.join(map(str, args)):
+                return real(args, *a, **k)
+            f.write_text(made, encoding='utf-8')
+            return subprocess.CompletedProcess(args, code, 'no Chrome found', '')
+        with mock.patch.object(S, 'ROOT', self.root), mock.patch.object(S.subprocess, 'run', run):
+            return S.settings_list_stale(['web/client/clock.js'], sha), S.settings_list_stale(['web/client/dev/clock_test.html', 'web/server/app.py'], sha)
+
+    def test_a_stale_list_of_settings_stops_it_and_says_what_to_do(self):
+        (stop, said), other = self.settings_list('new')
+        self.assertTrue(stop)
+        self.assertIn('commit it', said)
+        self.assertEqual(other, (False, ''))
+
+    def test_a_list_that_is_right_or_cannot_be_made_here_does_not(self):
+        self.assertEqual(self.settings_list('old')[0], (False, 'up to date'))
+
+    def test_no_chrome_is_said_and_the_push_goes_on(self):
+        stop, said = self.settings_list('old', code=2)[0]
+        self.assertFalse(stop)
+        self.assertIn('no Chrome found', said)
+
     # --- --on-github: GitHub is played by a function, and the place pushed to is the same scratch folder -----------------------------
     def on_github(self, answer, **k):
         """`answer(sha, asks)`: what GitHub says about this commit's run at that asking; None for no answer."""
@@ -173,7 +208,8 @@ class PushesWhatItCheckedTest(unittest.TestCase):
             branches.append(self.g('branch', '--list', 'check/*', at='far'))
             run = answer(checked, len(asks))
             return run and {'workflow_runs': [{'id': 1, 'path': '.github/workflows/web.yml', 'head_branch': f'check/{checked[:12]}',
-                                               'head_sha': checked, 'html_url': 'the-run', **run}]}
+                                               'head_sha': checked, 'html_url': 'the-run',
+                                               'created_at': datetime.datetime.now(datetime.timezone.utc).isoformat(), **run}]}
         code, far, said = self.ship(argv=['--on-github'], github=github, **k)
         self.assertEqual(self.g('branch', '--list', 'check/*', at='far'), '', 'the side branch is taken away')
         return code, far == checked, said, asks, branches
@@ -209,6 +245,7 @@ class PushesWhatItCheckedTest(unittest.TestCase):
             'never finishes': lambda sha, n: {'status': 'in_progress', 'conclusion': None},
             'another commit': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'head_sha': 'f' * 40},
             'another workflow': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/names.yml'},
+            'an earlier run of the same commit': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'created_at': '2026-12-01T00:00:00Z'},
             'another branch': lambda sha, n: {'status': 'completed', 'conclusion': 'success', 'head_branch': 'main'},
         }.items():
             with self.subTest(name):

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>alpha: modules only some logins are shown — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{width:640px;height:420px;position:relative;border:1px solid #ddd8b4;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>alpha</h1>
+<p>Mike, 2026-12-27: some modules "will be in alpha where they'll only show to me", with an option to show other people. The
+page's half (<code>alpha.js</code>, <code>modules_catalog.js</code> <code>isOffered</code>): every list leaves an alpha module
+out unless this login is shown it, and the site's owner moves one from its details. A stand-in answers for the server, whose
+rules are in <code>web/server/test_alpha_stage.py</code>. The switch on a person's card is in <code>claim_test</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { listManifests, offeredManifests } from '../module.js';
+import { CATALOG, GROUPS, groupItems, stageOf, isOffered, applyStages } from '../modules_catalog.js';
+import { loadAlpha, moveModule, giveAlpha, canMove, stageWords, ALPHA_WORDS } from '../alpha.js';
+import { BETA_WORDS, splitStages } from '../beta.js';
+import { libraryItems, resolveModuleName, mountLibrary, LIBRARY_AI_ACTIONS } from '../library.js';
+import { allowedActions } from '../nimrod_ai.js';
+import { moduleEntries } from '../voice_open.js';
+import { sceneModuleChoices } from '../scenes_page.js';
+import { offeredGames, MINI_GAMES } from '../mini_games.js';
+import { booksFromList } from '../modules/room.js';
+import '../modules/clock.js';
+import '../modules/calculator.js';
+import '../modules/town.js';
+import '../modules/library.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (x) => JSON.stringify(x);
+const settle = () => new Promise((r) => setTimeout(r, 30));
+const realFetch = window.fetch;
+const T = 'town';
+const KEPT = 'nimrod.stages';
+const wasKept = localStorage.getItem(KEPT);
+
+// The stand-in server: what it knows, and what it was asked.
+const site = { as: null, stages: {}, access: false, manage: false, fixed: ['clock'], asked: [], down: false };
+const fake = async (url, opts = {}) => {
+  if (site.down) throw new TypeError('offline');
+  site.as = opts.headers?.['X-Dev-User'] ?? null;
+  site.asked.push([opts.method || 'GET', url, opts.body ? JSON.parse(opts.body) : null]);
+  const m = /^\/api\/alpha\/modules\/(\w+)$/.exec(url);
+  if (m && !site.manage) return new Response(J({ detail: 'Only the site’s owner can do that.' }), { status: 403 });
+  if (m) { if (JSON.parse(opts.body).alpha) site.stages[m[1]] = 'alpha'; else delete site.stages[m[1]]; }
+  if (/\/alpha$/.test(url) && url.startsWith('/api/people/')) return new Response(J({ alpha: JSON.parse(opts.body).on }));
+  return new Response(J({ stages: site.stages, access: site.access, manage: site.manage, ...(site.manage ? { fixed: site.fixed } : {}) }));
+};
+const load = () => loadAlpha({ fetchImpl: fake });
+
+try {
+  section('nothing in alpha: nothing changes');
+  await load();
+  check('every module is offered', CATALOG.every((c) => isOffered(c.type)) && offeredManifests().length === listManifests().length);
+  const before = stageOf(T);
+  check('the town is in beta or live', before === 'beta' || before === 'live');
+
+  section('*** a module in alpha, on a login that is not shown it ***');
+  site.stages = { [T]: 'alpha' };
+  check('the server answered', await load());
+  const lists = () => ({
+    catalog: groupItems(CATALOG.find((c) => c.type === T).group, listManifests()).some((c) => c.type === T),
+    library: libraryItems().some((i) => i.type === T),
+    name: resolveModuleName(T) === T,
+    ai: LIBRARY_AI_ACTIONS[0].help.split(/[ ,]+/).includes(T),
+    allowed: allowedActions().filter((a) => a.name === 'place').some((a) => a.help.split(/[ ,]+/).includes(T)),
+    voice: moduleEntries({ manifests: listManifests() }).some((e) => e.type === T),
+    scenes: sceneModuleChoices(listManifests()).some((c) => c.type === T),
+    books: booksFromList(T).includes(T),
+    add: offeredManifests().some((m) => m.type === T),
+  });
+  check('*** it is in none of the lists, by none of the ways to ask for it ***', Object.values(lists()).every((v) => v === false), J(lists()));
+  check('the rest of the lists are as they were', libraryItems().some((i) => i.type === 'calculator'));
+  check('*** its name is still known, for a panel that is already on a dashboard ***', listManifests().some((m) => m.type === T));
+  check('"put back what this panel was" can still offer it', libraryItems({ keep: [T] }).some((i) => i.key === `module:${T}`));
+  check('said by name, it opens where it is already on the screen',
+    moduleEntries({ manifests: listManifests(), here: new Set([T]) }).some((e) => e.type === T));
+  check('*** and there it says it is off the lists, before it is taken off ***', stageWords(T).badge === 'Alpha'
+    && stageWords(T).detail === ALPHA_WORDS.keptDetail && /off the lists/.test(stageWords(T).panelHint));
+  check('no button to move it', !canMove(T));
+
+  section('a game picked for somebody is not one they are not shown');
+  const games = MINI_GAMES.map((g) => g.type);
+  site.stages = Object.fromEntries(games.slice(1).map((t) => [t, 'alpha']));
+  await load();
+  check('only the one left is picked', offeredGames().map((g) => g.type).join() === games[0]);
+  site.stages = Object.fromEntries(games.map((t) => [t, 'alpha']));
+  await load();
+  check('with every one of them in alpha it still picks one, so a board already in play goes on', offeredGames().length === MINI_GAMES.length);
+
+  section('*** a login that is shown them ***');
+  site.stages = { [T]: 'alpha' }; site.access = true;
+  await load();
+  check('*** it is in every one of those lists ***', Object.values(lists()).every((v) => v === true), J(lists()));
+  check('its item says alpha', libraryItems().find((i) => i.key === `module:${T}`).stage === 'alpha');
+  const split = splitStages([{ stage: 'live' }, { stage: 'alpha' }, { stage: 'beta' }]);
+  check('it goes with the beta ones, not the finished ones', split.live.length === 1 && split.beta.length === 2);
+  check('it says Alpha, and who sees it', stageWords(T).detail === ALPHA_WORDS.detail && stageWords('calculator') === BETA_WORDS);
+  check('being shown them does not let anybody move one', !canMove(T));
+
+  section('*** offline, and before the server answers: left out ***');
+  check('what is kept in this browser is which modules, not that this login sees them', localStorage.getItem(KEPT) === J({ [T]: 'alpha' }));
+  applyStages(JSON.parse(localStorage.getItem(KEPT)));          // what alpha.js does as a page starts
+  site.down = true;
+  check('a load that fails says so and changes nothing', (await load()) === false && !isOffered(T));
+  site.down = false;
+  check('an answer that is not this route’s is not used', (await loadAlpha({ fetchImpl: async () => new Response('{}') })) === false && !isOffered(T));
+
+  section('*** the site’s owner moves one, from its details in the library ***');
+  site.stages = {}; site.manage = true;
+  await load();
+  window.fetch = fake;
+  const b = document.createElement('div'); b.className = 'box'; document.body.append(b);
+  let lib = mountLibrary(b, { items: () => libraryItems(), keys: false });
+  const card = (t) => b.querySelector(`.lib-card[data-lib-key="module:${t}"]`);
+  const act = (a) => b.querySelector(`[data-lib-act="${a}"]`);
+  card(T).click();
+  check('its details have "Move to alpha"', act('to-alpha')?.textContent.trim() === ALPHA_WORDS.toAlpha);
+  act('to-alpha').click(); await settle();
+  check('*** one press moves it, on the server ***', site.stages[T] === 'alpha' && stageOf(T) === 'alpha', J(site.asked.at(-1)));
+  check('...the details say so, and the button is the way back', /Alpha/.test(b.querySelector('[data-lib-beta]')?.textContent || '') && !!act('to-beta'));
+  act('close').click();
+  check('its card has the Alpha badge', card(T)?.querySelector('.lib-badge.is-beta')?.textContent === 'Alpha');
+  card(T).click(); act('to-beta').click(); await settle();
+  check('*** and one press moves it back to where it was ***', !site.stages[T] && stageOf(T) === before && !!act('to-alpha'));
+  act('close').click();
+  card('clock').click();
+  check('one that has to stay has no button', !act('to-alpha'));
+  lib.destroy();
+  lib = mountLibrary(b, { items: () => libraryItems(), keys: false, isScreen: true });
+  card(T).click();
+  check('*** and none of them has one on a screen in somebody’s room ***', !act('to-alpha'));
+  lib.destroy();
+  site.manage = false;
+  const no = await moveModule(T, true, { fetchImpl: fake });
+  check('a no from the server is said in its words, and nothing moves', !no.ok && /owner/.test(no.why) && stageOf(T) === before);
+  await load();
+  lib = mountLibrary(b, { items: () => libraryItems(), keys: false });
+  card(T).click();
+  check('nobody else has the button', !act('to-alpha'));
+  lib.destroy(); b.remove();
+
+  section('giving somebody access');
+  const g = await giveAlpha('p 1', true, { fetchImpl: fake });
+  check('it asks the server for that one card', g.ok && J(site.asked.at(-1)) === J(['PUT', '/api/people/p%201/alpha', { on: true }]), J(site.asked.at(-1)));
+
+  section('a panel that was not told who is looking asks as the page did');
+  await loadAlpha({ user: 'pat-test', fetchImpl: fake });
+  check('the page says who', site.as === 'pat-test', String(site.as));
+  await load();
+  check('*** the next one asks as the same login ***', site.as === 'pat-test', String(site.as));
+
+  section('every list of modules in the site asks isOffered');
+  check('every group still lists something', GROUPS.some((gr) => groupItems(gr.id, listManifests()).length));
+} catch (e) { check('no exception', false, e.stack || String(e)); }
+window.fetch = realFetch;
+if (wasKept === null) localStorage.removeItem(KEPT); else localStorage.setItem(KEPT, wasKept);
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+document.title = failed ? `✗ ${failed} failed` : `✓ ${passed} passed`;
+</script>
+</body>
+</html>

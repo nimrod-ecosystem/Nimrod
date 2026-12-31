@@ -46,7 +46,7 @@
 // deterministic in tests, the same injection pattern director.js uses.
 
 import { registerModule } from '../module.js';
-import { createPointsLedger } from '../points.js';
+import { createPointsLedger, streakBonus } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { createAdaptiveSession, adaptiveSettings, openPersonLadder } from '../adaptive_play.js';
@@ -61,9 +61,10 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { answerMarkHtml } from '../answer_mark.js';
 import { packCredit } from '../definition_credit.js';
 import { createPlayWatch } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
+import { shuffle } from '../rng.js';
+export { shuffle };
 
 export const GAME = 'wordforge';
 
@@ -248,12 +249,12 @@ export const DEFAULTS = {
   ...Object.fromEntries(LADDER_ROWS.map((r) => [r.key, r.default])),
   // *** MUSIC (row 2.107, 2026-10-31). *** Mike: "What happened to adding music to the games?" The same rows as every
   // game with music (game_music_host.js), played only while somebody is playing (the play watch: from a press until
-  // nobody has pressed for the idle time, or the panel hides). DEFAULT 'mine' (your Music folder, else a quiet hum),
+  // nobody has pressed for the idle time, or the panel hides). DEFAULT 'same' (as other games),
   // argued (Rule 1): FOR 'off', as the answer games that read their questions aloud (quiz_flow.js): it is a word game.
   // AGAINST, and it decides it: this panel says nothing aloud and listens for nothing - the question is READ, on the
   // screen - so the reason those games are quiet does not reach it, and it is the action and card games' default.
   // One row turns it off. [Guess, on Mike's list.]
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
+  music: 'same', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   // A READY-MADE PACK, DEFAULT SINCE 2026-09-22 — same additive shape Trivia's own
   // `contentSource` ships (2026-09-08 MIKE_CHANGE_LIST §3), flipped the same day and for the
   // same reason: Mike, "There should be default packs, so people can play the games without
@@ -288,15 +289,6 @@ export const CONCEPT_PAIRS = 'sentence quality';
 // ---------- pure helpers ----------
 
 // Fisher–Yates with an injectable rand, so a test can pin the order.
-export function shuffle(items, rand = Math.random) {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 // A round is a shuffled mix of word items (two kinds), sentence pairs, and — 2026-09-23 —
 // any pre-formed multiple-choice questions a lesson pack has routed here (`given`; see
 // lessons.js's own `questionsTo` setting and `TRIVIA_LESSON_QUESTIONS`/
@@ -480,7 +472,7 @@ export function othersSaid(q) {
 export function scoreFor({ correct, streak = 0, spent = 0, cfg = DEFAULTS }) {
   if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints };
   const base = cfg.guessMode === 'multi' ? mcqWorth(spent, cfg.correctPoints) : cfg.correctPoints;
-  const bonus = (cfg.streakEvery > 0 && streak > 0 && streak % cfg.streakEvery === 0) ? cfg.streakBonus : 0;
+  const bonus = streakBonus(streak, cfg.streakEvery, cfg.streakBonus);
   return { base, bonus, total: base + bonus };
 }
 
@@ -1203,8 +1195,7 @@ registerModule(
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's. Made before the
         // settings are read (`applyState`, below), which hands it each change.
         musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `wordforge-music:${ctx.instanceId || 'wf'}`,
-          cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          cfg: () => cfg });
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
 
         // NAMED rather than inline, so a change to the SHARED bank row can re-run exactly the

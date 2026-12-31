@@ -39,6 +39,7 @@ import { CALLER_GIVE_UP_MS } from './call_page.js';
 import { CALL_BLOCKED_SHORT } from './private_network.js';   // 2026-10-26 (note CV): what fixes it, in words
 import { CALL_ANSWER_TOPIC, CALL_DECLINE_TOPIC } from './actions.js';
 import { createCallerFace } from './caller_face.js';
+import { remotePressNow } from './sender.js';
 
 export const CALL_NOTICE_KEY = 'callNotice';
 export const CALL_NOTICE_MODES = Object.freeze(['notice', 'off']);
@@ -57,7 +58,7 @@ export const CALL_NOTICE_FIELD = Object.freeze({
     { value: 'off', label: 'Don’t ring here' },
   ],
   note: 'A screen with a Call panel on it rings in the panel either way. The notice waits for somebody to '
-      + 'press Answer, except for people you let drop in (on the Remote page): their calls answer by themselves '
+      + 'press Answer, except for people you gave Auto answer (on the Remote page): their calls answer by themselves '
       + 'after a short countdown, with Decline on the screen.',
 });
 
@@ -373,7 +374,7 @@ export function createCallNotice({
   }
 
   async function answer() {
-    if (phase !== 'ringing') return false;
+    if (phase !== 'ringing' || remotePressNow()) return false;      // somebody in the room answers (sender.js argues it)
     phase = 'answering';
     paint();
     whoEl.textContent = `Answering ${nameOf(who)}…`;

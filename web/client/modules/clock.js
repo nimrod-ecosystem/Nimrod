@@ -44,7 +44,11 @@
 // a timer's minutes. Lost on purpose: a timer length is one menu row, and a turn that changed the kind while a timer was
 // counting would throw the count away (a kind starts clean), so while anything counts or rings a turn only says so.
 
+import { dateLocale } from '../date_words.js';
+import { clockSays, hourOptions } from '../clock_hours.js';
 import { registerModule } from '../module.js';
+import { createPorts } from '../ports.js';
+import { shortSoundLevel } from '../audio_bus.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 
 // *** THE ALERT PULSE AND THE FLASH LIMIT (photosensitivity audit, 2026-09-30). *** The finished
@@ -203,7 +207,7 @@ export function worldRows(cfg, now) {
     if (!zone) continue;
     let time;
     try {
-      time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: cfg.hour12, timeZone: zone }).format(now);
+      time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', ...hourOptions(cfg.hour12), timeZone: zone }).format(now);
     } catch { continue; }   // a zone this browser does not know: the row is left out, not shown wrong
     const there = wallParts(now, zone);
     const dayDiff = Math.round((Date.UTC(there.y, there.mo - 1, there.d) - Date.UTC(here.y, here.mo - 1, here.d)) / 86400000);
@@ -244,7 +248,7 @@ const SETTINGS = [
   // ESSENTIAL, all but one, and that is not inflation. Each row is about whether somebody can
   // READ the clock or whether it is telling them the truth, which is the whole module.
   { key: 'hour12', label: 'Clock style', default: true, level: 'essential',
-    onLabel: '12-hour (2:30 PM)', offLabel: '24-hour (14:30)' },
+    onLabel: '12-hour (2:30 PM)', offLabel: '24-hour (14:30)', note: 'Other times on this screen, like the weather’s hours, follow it.' },
   { key: 'showDate', label: 'Show the date', default: true, level: 'essential',
     onLabel: 'Yes', offLabel: 'No' },
   { key: 'size', label: 'Size', kind: 'choice', default: 'm', level: 'essential',
@@ -354,11 +358,11 @@ export function partOfDay(hour) {
 export function fmt(cfg, now) {
   const zone = cfg.tz ? { timeZone: cfg.tz } : {};
   const time = new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric', minute: '2-digit', hour12: cfg.hour12,
+    hour: 'numeric', minute: '2-digit', ...hourOptions(cfg.hour12),
     ...(cfg.seconds ? { second: '2-digit' } : {}), ...zone,
   }).format(now);
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long', ...zone }).format(now);
-  const date = new Intl.DateTimeFormat(undefined,
+  const date = new Intl.DateTimeFormat(dateLocale(),
     { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', ...zone }).format(now);
   // 0–23 hour in the chosen zone, for part-of-day.
   const h = parseInt(new Intl.DateTimeFormat('en-US',
@@ -404,6 +408,24 @@ export function fmtDuration(ms) {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+// What it can be wired to (row 2.878). The hour is a number with the minutes in it (13.5 is half past one), in the place the clock shows,
+// and is sent once a minute: nothing that follows a day can be seen to move faster than that.
+export const CLOCK_PORTS = [
+  { id: 'hour', direction: 'out', class: 'continuous', type: 'number', range: [0, 24], label: 'The time of day' },
+  { id: 'minute', direction: 'out', class: 'event', type: 'signal', label: 'A new minute' },
+  { id: 'done', direction: 'out', class: 'event', type: 'signal', label: 'The timer is done' },
+  { id: 'alarm', direction: 'out', class: 'event', type: 'signal', label: 'The alarm rings' },
+];
+/** The hour in `tz` (none: this device's), minutes and all. PURE. */
+export function hourOf(date, tz) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', ...(tz ? { timeZone: tz } : {}) })
+      .formatToParts(date).map((x) => [x.type, Number(x.value)]));
+    if (Number.isFinite(p.hour) && Number.isFinite(p.minute)) return (p.hour % 24) + p.minute / 60;
+  } catch { /* a zone this browser does not know */ }
+  return date.getHours() + date.getMinutes() / 60;
+}
+
 registerModule(
   // FALLBACK EXPOSURE. A clock needs nothing but the browser - but Mike's point stands:
   // *"even clock can have a fail state if the time/date isn't right."* There is no safe
@@ -411,11 +433,23 @@ registerModule(
   // `cannotFail`. This makes it a good LAST RESORT, not a guarantee.
   { dependsOn: 'none',
     type: 'clock', title: 'Clock', description: 'The time, the day and the date. Useful for somebody who has lost track of all three.',
+    ports: CLOCK_PORTS,
     settings: SETTINGS },
   (ctx) => {
     const { mount, state } = ctx;
     let cfg = { ...DEFAULTS };
     let timer = null;
+    let ports = null;
+    let toldHour = null;
+    function tellTime(nowMs) {
+      if (!ports) return;
+      const h = hourOf(new Date(nowMs), cfg.tz);
+      if (h === toldHour) return;
+      const first = toldHour === null;
+      toldHour = h;
+      ports.emit('hour', h);
+      if (!first) ports.emit('minute', true);   // appearing is not a minute going by
+    }
 
     // *** THE TESTABILITY SEAM, SAME CONVENTION AS `call.js`'s `ctx.callIO`. ***
     // Nothing here reaches for `Date.now()`/`setInterval` directly — every mode's math runs
@@ -565,7 +599,9 @@ registerModule(
     function fireAlert(kind) {
       alertKind = kind;
       alertUntil = now() + 4000;
-      beep(kind === 'pomodoro-break' ? 660 : 880, soundGain);
+      if (kind === 'timer') ports?.emit('done', true);
+      // The level now, not `soundGain`: the bus leaves that at 0 once an alarm has stopped, and the next timer to end was silent.
+      beep(kind === 'pomodoro-break' ? 660 : 880, shortSoundLevel(ctx.audio, { through: 'alarm' }));
     }
     // One short beep. `level` is the audio bus's say for this panel (1 with no bus): 0 is silent - a call, Hush, a
     // muted panel - and the visual alert carries on regardless.
@@ -608,7 +644,7 @@ registerModule(
     const audio = ctx.audio || null;
     const AUDIO_ID = `clock:${ctx.instanceId || 'clock'}`;
     let soundGain = 1;
-    try { audio?.register?.(AUDIO_ID, { tier: 'sfx', onGain: (l) => { soundGain = Number.isFinite(Number(l)) ? Number(l) : 1; } }); }
+    try { audio?.register?.(AUDIO_ID, { tier: 'sfx', through: 'alarm', onGain: (l) => { soundGain = Number.isFinite(Number(l)) ? Number(l) : 1; } }); }
     catch { /* the bus is advice; the clock works without it */ }
 
     // ---------------------------------------------------------------------------------
@@ -623,6 +659,7 @@ registerModule(
       ringUntil = nowMs + (Number(cfg.alarmRingMs) || DEFAULTS.alarmRingMs);
       lastBeep = nowMs;
       rings = 0;
+      ports?.emit('alarm', true);
       try { audio?.setActive?.(AUDIO_ID, true); } catch { /* advice only */ }
       beep(880, soundGain, rings++);
     }
@@ -691,6 +728,7 @@ registerModule(
       root.dataset.size = cfg.size;
       root.dataset.mode = cfg.mode;
       alarmTick(nowMs);
+      tellTime(nowMs);
 
       // The time shows in Clock and in the world clock (this panel's own, above the other places).
       const clockOn = cfg.mode === 'clock';
@@ -719,9 +757,9 @@ registerModule(
           list.innerHTML = '';
           for (const r of rows) {
             const li = document.createElement('li');
-            li.dataset.zone = r.zone;
-            const city = document.createElement('span'); city.className = 'w-city'; city.textContent = r.city;
-            const t = document.createElement('span'); t.className = 'w-time'; t.textContent = r.time;
+            li.dataset.zone = r.zone; li.dataset.city = r.key;
+            const city = document.createElement('span'); city.className = 'w-city'; city.dataset.cityName = r.key; city.textContent = r.city;
+            const t = document.createElement('span'); t.className = 'w-time'; t.dataset.cityTime = r.key; t.textContent = r.time;
             const more = document.createElement('span'); more.className = 'w-more';
             more.textContent = r.day ? `${r.day}, ${r.ahead}` : r.ahead;
             li.append(city, t, more);
@@ -900,10 +938,10 @@ registerModule(
           @keyframes clockAlertPulse{0%,100%{opacity:1}50%{opacity:.3}}
           .clock .cd-controls{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
           .clock .cd-controls button{min-width:120px;min-height:64px;font-size:1.15rem;font-weight:700;
-            border-radius:var(--radius, 16px);border:2px solid var(--accent);background:var(--surface);
+            border-radius:var(--radius, 16px);border:2px solid var(--accent);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
             color:var(--text-strong);cursor:pointer;padding:10px 20px}
           .clock .cd-controls button:disabled{opacity:.5;cursor:default}
-          .clock .cd-controls button[data-cd-toggle],.clock .cd-controls button[data-alarm-toggle]{background:var(--accent);color:var(--on-dark)}
+          .clock .cd-controls button[data-cd-toggle],.clock .cd-controls button[data-alarm-toggle]{background:var(--accent);text-shadow:none;color:var(--on-dark)}
           .clock[data-alerted="1"] .alarm .cd-value{color:var(--accent-warm-deep, #a85f52)}
           .clock .al-now{font-size:1rem;color:var(--text-soft)}
           .clock .world{width:100%;display:flex;justify-content:center}
@@ -941,6 +979,7 @@ registerModule(
         mount.querySelector('[data-cd-reset]').addEventListener('click', resetCd);
         mount.querySelector('[data-alarm-toggle]').addEventListener('click', press);
         // The keys (2026-11-29): the router turns next / prev / select / play / pause into these for the focused panel.
+        if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: CLOCK_PORTS } });
         ctx.bus?.subscribe?.('clock/next', () => turn(1));
         ctx.bus?.subscribe?.('clock/prev', () => turn(-1));
         ctx.bus?.subscribe?.('clock/select', () => press());
@@ -951,6 +990,7 @@ registerModule(
         // load, or another device via the poller), then repaint.
         state.subscribe((s) => {
           cfg = { ...DEFAULTS, ...s };
+          clockSays(s, DEFAULTS.hour12);   // every other time on the page follows (clock_hours.js)
           syncControls();
           syncModeState();
           paint();
@@ -964,6 +1004,7 @@ registerModule(
       destroy() {
         clearTick(timer); timer = null;
         stopRing();
+        ports?.dispose(); ports = null;
         try { audio?.unregister?.(AUDIO_ID); } catch { /* gone */ }
       },
       // EDIT MODE (edit_mode.js, 2026-10-02): the parts of the clock, each with the rows ABOUT it (its own
@@ -973,10 +1014,10 @@ registerModule(
         const q = (s) => mount.querySelector(s);
         const shown = (el) => !!el && !el.hidden;
         const out = [];
-        if (shown(q('[data-date]')) || shown(q('[data-when]'))) {
-          out.push({ id: 'date', label: 'The date', el: shown(q('[data-date]')) ? q('[data-date]') : q('[data-when]'),
-            also: [q('[data-when]')].filter(shown), keys: ['showDate', 'tz'], help: 'The day and the date under the time.' });
-        }
+        // The two lines under the time are two things, each with a place of its own on the face (face.js). With the date off, its row is on
+        // the line that is left, so it can be turned on again from there.
+        if (shown(q('[data-date]'))) out.push({ id: 'date', label: 'The date', el: q('[data-date]'), keys: ['showDate', 'tz'], help: 'The date under the time.' });
+        if (shown(q('[data-when]'))) out.push({ id: 'when', label: 'The part of the day', el: q('[data-when]'), keys: ['showDate', 'tz'], help: 'The line under the time: morning, afternoon, evening, or night.' });
         if (shown(q('[data-time]'))) {
           out.push({ id: 'time', label: 'The time', el: q('[data-time]'), keys: ['hour12', 'seconds', 'size', 'tz'],
             help: 'The time itself: 12 or 24 hours, seconds, its size and its time zone.' });
@@ -990,6 +1031,13 @@ registerModule(
             help: 'When the alarm rings, on which days, and for how long.' });
         }
         if (shown(q('[data-world]'))) {
+          for (const li of mount.querySelectorAll('[data-city]')) {
+            const key = li.dataset.city, name = li.querySelector('[data-city-name]'), at = li.querySelector('[data-city-time]');
+            const say = name?.textContent || 'A city';
+            if (name) out.push({ id: `${key}-name`, label: `${say}: the name`, el: name, keys: [key], help: 'Which city this is.' });
+            if (at) out.push({ id: `${key}-time`, label: `${say}: the time`, el: at, keys: ['hour12'], help: 'The time there now.' });
+            out.push({ id: key, label: say, el: li, keys: [key, 'hour12'], help: 'One city: its name, its time, and how far ahead or behind it is.' });
+          }
           out.push({ id: 'world', label: 'The other places', el: q('[data-world]'), keys: ['mode', 'world1', 'world2', 'world3', 'hour12'],
             help: 'Which places the world clock shows beside this one.' });
         }

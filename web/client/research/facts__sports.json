@@ -45,7 +45,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1971",
+    "precision": "year",
+    "source": "https://airandspace.si.edu/collection-objects/head-golf-club-apollo-14-replica/nasm_A19751468000"
+   }
   },
   {
    "kind": "fact",
@@ -88,7 +92,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1908",
+    "precision": "year",
+    "source": "https://www.olympedia.org/results/56369"
+   }
   },
   {
    "kind": "fact",
@@ -130,7 +138,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2010-06-22",
+    "to": "2010-06-24",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Isner%E2%80%93Mahut_match_at_the_2010_Wimbledon_Championships"
+   }
   },
   {
    "kind": "fact",
@@ -167,7 +180,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2010-06",
+    "precision": "month",
+    "source": "https://en.wikipedia.org/wiki/Isner%E2%80%93Mahut_match_at_the_2010_Wimbledon_Championships"
+   }
   },
   {
    "kind": "fact",
@@ -210,7 +227,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1966",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/1966_theft_of_the_Jules_Rimet_Trophy"
+   }
   },
   {
    "kind": "fact",
@@ -252,7 +273,12 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1900",
+    "to": "1920",
+    "precision": "year",
+    "source": "https://www.cnn.com/2012/08/10/sport/olympics-tug-of-war"
+   }
   },
   {
    "kind": "fact",
@@ -294,7 +320,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1904",
+    "precision": "year",
+    "source": "https://www.cnn.com/2012/08/10/sport/olympics-tug-of-war"
+   }
   },
   {
    "kind": "fact",
@@ -385,6 +415,11 @@
      "url": "https://www.britannica.com/sports/basketball",
      "title": "Basketball",
      "publisher": "Encyclopaedia Britannica"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Basketball",
+     "title": "Basketball",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -410,7 +445,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1891",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Basketball"
+   }
   },
   {
    "kind": "fact",
@@ -426,6 +465,11 @@
     {
      "url": "https://en.wikipedia.org/wiki/Basket_(basketball)",
      "title": "Basket (basketball)",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Basketball",
+     "title": "Basketball",
      "publisher": "Wikipedia"
     }
    ],
@@ -452,7 +496,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1891",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Basketball"
+   }
   },
   {
    "kind": "fact",
@@ -489,7 +537,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1891-12-21",
+    "precision": "day",
+    "source": "https://www.history.com/this-day-in-history/december-21/basketball-invention-james-naismith"
+   }
   },
   {
    "kind": "fact",
@@ -501,6 +553,11 @@
      "url": "https://www.britannica.com/sports/marathon-race",
      "title": "Marathon",
      "publisher": "Encyclopaedia Britannica"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Marathon",
+     "title": "Marathon",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -527,7 +584,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "1984",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Marathon"
+   }
   },
   {
    "kind": "fact",
@@ -846,6 +907,11 @@
      "url": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0160%3Abook%3D5%3Achapter%3D21%3Asection%3D2",
      "title": "Pausanias, Description of Greece, 5.21.2",
      "publisher": "Perseus Digital Library, Tufts University"
+    },
+    {
+     "url": "https://greekreporter.com/2026/10/14/olympic-cheaters-ancient-greece-paid-statues-shame/",
+     "title": "How Olympic Cheaters in Ancient Greece Paid for Statues of Shame",
+     "publisher": "GreekReporter.com"
     }
    ],
    "status": "verified",
@@ -870,7 +936,13 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "-0388",
+    "precision": "year",
+    "about": true,
+    "note": "when the first of the statues went up",
+    "source": "https://greekreporter.com/2026/10/14/olympic-cheaters-ancient-greece-paid-statues-shame/"
+   }
   },
   {
    "kind": "fact",

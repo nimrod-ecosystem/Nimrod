@@ -266,10 +266,10 @@ export function mountAutomationPanel(root, {
       keySel.append(el('option', { value: r.key, disabled: r.ok ? null : true,
         text: r.ok ? r.label : `${r.label} — ${r.why}` }));
     }
-    const first = rows.find((r) => r.ok);
+    const first = rows.find((r) => r.ok && r.min !== null) || rows.find((r) => r.ok);   // a number first: this window is mostly about ranges
     if (first) keySel.value = first.key;
     if (!rows.length) keySel.append(el('option', { value: '', disabled: true, text: 'This panel has no settings' }));
-    else if (!first) say('Nothing on this panel can be changed by something else. Only settings that are numbers can.');
+    else if (!first) say('Nothing on this panel can be changed by something else. Settings that are words, or that only a person should change, can’t.');
     paintRange();
   }
   const settingNow = () => settingsOf(panelById(panelSel.value)).find((x) => x.key === keySel.value && x.ok) || null;
@@ -277,6 +277,8 @@ export function mountAutomationPanel(root, {
     const r = settingNow();
     outMin.value = r ? r.min : '';
     outMax.value = r ? r.max : '';
+    // A yes/no, a choice, or a color has no lowest and highest to ask for.
+    for (const box of [outMin, outMax]) { const row = box.closest('.auto-field'); if (row) row.style.display = r && r.min === null ? 'none' : ''; }
     if (r) { outMin.min = outMax.min = r.min; outMin.max = outMax.max = r.max; }
   }
   function paintSource() {

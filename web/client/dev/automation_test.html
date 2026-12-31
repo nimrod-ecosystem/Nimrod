@@ -35,7 +35,7 @@ import { AMPLIFY_FIELDS } from '../amplify.js';
 import { createTryHost } from '../module_try.js';
 import {
   createAutomation, normalizeBinding, normalizeSource, normalizeMap, applyCurve, clockValue, lfoValue,
-  readNumber, bindable, bindableSettings, AUTOMATION_DEFAULTS, LFO_MIN_PERIOD_MS, LFO_MIN_TICKS, DEFAULT_GUARDS, lfoMinPeriodMs,
+  readNumber, bindable, bindableSettings, stopsOf, AUTOMATION_DEFAULTS, LFO_MIN_PERIOD_MS, LFO_MIN_TICKS, DEFAULT_GUARDS, lfoMinPeriodMs,
 } from '../automation.js';
 import { worstInAnySecond } from '../flash_limit.js';
 import { mountAutomationPanel } from '../automation_panel.js';
@@ -283,6 +283,70 @@ try {
       JSON.stringify(base2.get()) === snap2 && base2.writes.length === 0, JSON.stringify(base2.get()));
     check('(the first handle\'s original snapshot was a real row)', snapshot.includes('"level":42'));
     eng.destroy();
+  }
+
+  section('a yes/no, a choice, and a color, on a panel (row 2.878)');
+  {
+    const LOOK = { type: 'x', settings: [{ key: 'on', label: 'On', kind: 'toggle', default: false }, { key: 'mode', label: 'Mode', kind: 'choice', default: 'b', options: ['a', 'b', 'c'] },
+      { key: 'ink', label: 'Ink', kind: 'color', default: '#000000' }, { key: 'listenTo', label: 'Listen', kind: 'toggle', default: false }, { key: 'micTest', label: 'Mic', kind: 'toggle', default: false, automatable: true },
+      { key: 'fixed', label: 'Fixed', kind: 'toggle', default: false, automatable: false }, { key: 'words', label: 'Words', kind: 'text', default: '' }, { key: 'one', label: 'One', kind: 'choice', default: 'a', options: ['a'] }] };
+    const by = (type) => Object.fromEntries(bindableSettings({ ...LOOK, type }).map((r) => [r.key, r]));
+    const x = by('x');
+    check('*** each can be changed by a wire ***', x.on.ok && x.mode.ok && x.ink.ok, JSON.stringify([x.on.why, x.mode.why, x.ink.why]));
+    check('*** nothing that listens, unless its module says so; and one that says no is refused ***', !x.listenTo.ok && x.micTest.ok && !x.fixed.ok);
+    check('not words, and not a list of one', !x.words.ok && !x.one.ok);
+    check('*** none of a call, a person, or a camera ***', ['call', 'people', 'camera', 'page_you'].every((t) => ['on', 'mode', 'ink', 'micTest'].every((k) => !by(t)[k].ok)));
+    check('and how somebody’s switch works, and movement, are theirs', ['twoSwitch', 'boardScan', 'calm', 'motion', 'allowVideo', 'apiKeyFor', 'who', 'players', 'askclaude', 'keepRecord', 'intercomAutoAnswer'].every((key) => !bindable({ key, kind: 'toggle' }, null, DEFAULT_GUARDS, 'x').ok));
+    check('ordinary ones are not caught by those words', ['look', 'mode', 'sayIt', 'level', 'sides', 'showKind', 'difficulty', 'theme', 'answers', 'musicOn', 'videos'].every((key) => bindable({ key, kind: 'toggle' }, null, DEFAULT_GUARDS, 'x').ok));
+
+    const make = (more = {}) => {
+      const bus = createBus(), clk = fakeClock(), base = memState({}), eng = createAutomation({ bus, now: clk.now, setTimer: clk.setTimer, clearTimer: clk.clearTimer, ...more });
+      const st = eng.wrapState('p', base, { manifest: LOOK });
+      const wire = (key, source, map) => eng.add({ id: `w-${key.toLowerCase()}`, target: { instance: 'p', key }, source: { kind: 'link', instance: 's', port: 'out', ...source }, map });
+      const send = (value = true, edge) => bus.publish(linkTopic(bus, { instance: 's', port: 'out' }), wrapValue({ value, class: 'event', edge }));
+      return { bus, clk, base, eng, st, wire, send };
+    };
+    {
+      const t = make(); t.wire('mode', { how: 'go' }, { to: 'c' });
+      check('nothing has happened: what the person set', t.st.get() === t.base.get());
+      t.send(); check('*** it goes there, and stays ***', t.st.get().mode === 'c' && (t.clk.advance(60000), t.st.get().mode === 'c'));
+      check('and what they set is still kept underneath', t.base.writes.length === 0);
+      t.eng.remove('w-mode'); check('*** the wire gone, theirs is back ***', t.st.get() === t.base.get()); t.eng.destroy();
+    }
+    {
+      const t = make(); t.wire('on', { how: 'pulse', holdMs: 1000 }); t.send();
+      check('a yes/no goes over', t.st.get().on === true); t.clk.advance(1001);
+      check('*** and comes back to what the person set ***', t.st.get() === t.base.get()); t.eng.destroy();
+    }
+    {
+      const t = make(), got = []; t.wire('mode', { how: 'step', step: 0.1 });
+      for (let i = 0; i < 4; i++) { t.send(); t.send(true, 'release'); got.push(t.st.get().mode); t.clk.advance(5000); }
+      check('*** each time, the next one, starting after theirs and coming round ***', got.join('') === 'cabc', got.join('')); t.eng.destroy();
+    }
+    {
+      const t = make(), got = []; t.wire('mode', { range: [0, 24] });
+      for (const h of [0, 7, 9, 15, 17, 24]) { t.send(h); got.push(t.st.get().mode); t.clk.advance(5000); }
+      check('*** a number is shared out evenly: a third of the day each ***', got.join('') === 'aabbcc', got.join('')); t.eng.destroy();
+    }
+    {
+      const t = make(); check('one that is not on the list says so', t.wire('mode', { how: 'go' }, { to: 'gone' }).ok && /not on the list/.test(t.eng.status('w-mode'))); t.eng.destroy();
+    }
+    {
+      const inks = stopsOf(bindableSettings(LOOK).find((r) => r.key === 'ink').field);
+      check('a color has a list of them', inks.length > 3);
+      for (const [what, limit] of [['a limit of one a second', 1], ['a limit of three', 3]]) {
+        const t = make({ flashLimit: limit }); let changes = 0, was = null;
+        t.st.subscribe((row) => { if (row.ink !== was) { was = row.ink; changes += 1; } }); changes = 0;
+        t.wire('ink', { how: 'step', step: 0.1 });
+        for (let i = 0; i < 100; i++) { t.send(); t.clk.advance(50); }
+        check(`*** pressed twenty times a second for five seconds, ${what}: never more than that ***`, changes > 1 && changes <= 5 * limit + 1, String(changes)); t.eng.destroy();
+      }
+      const t = make({ flashLimit: 1 }); let changes = 0; t.st.subscribe(() => { changes += 1; }); changes = 0;
+      t.eng.add({ id: 'wave', target: { instance: 'p', key: 'ink' }, source: { kind: 'lfo', periodMs: 1000 } }); t.clk.advance(10000);
+      check('*** a wave across every color is held to it too ***', changes > 1 && changes <= 11, String(changes)); t.eng.destroy();
+    }
+    check('the way it goes is kept with the wire, and an older rule is the same rule', normalizeBinding({ target: { instance: 'p', key: 'on' }, source: { kind: 'link', instance: 'a', port: 'b', how: 'go' }, map: { to: false } }).map.to === false
+      && !('to' in normalizeBinding({ target: { instance: 'p', key: 'on' }, source: { kind: 'lfo' } }).map));
   }
 
   section('one driver per setting; a setting that cannot be driven is refused with its reason');
@@ -889,13 +953,14 @@ try {
         judged += 1;
         if (rows.length) {
           drivable += 1;
-          const k = rows[0];
+          // Its first number and, the next time round, whatever comes first: a yes/no, a choice, or a color is driven the same way (row 2.878).
+          const k = drivable % 2 ? rows[0] : rows.find((r) => r.kind === 'number') || rows[0];
           const r = eng.add({ id: `m-${m.type}`, target: { instance: `${m.type}-try`, key: k.key }, source: { kind: 'bus', topic: `probe/${m.type}` } });
           const before = calls;
           try { th.bus.publish(`probe/${m.type}`, 1); } catch (err) { broke.push(`${m.type}: ${err.message}`); }
           await sleep(10);
           if (!r.ok) broke.push(`${m.type}: ${r.reason}`);
-          else if (calls > before && state.get()[k.key] === k.max) told += 1;
+          else if (calls > before && state.get()[k.key] === (k.kind === 'number' ? k.max : stopsOf(k.field).at(-1))) told += 1;
           else deaf.push(`${m.type}.${k.key}`);
           eng.remove(`m-${m.type}`);
         }
@@ -928,7 +993,7 @@ try {
     const light = opts.find((o) => o.value === 'inkLightness');
     const words = opts.find((o) => o.value === 'label');
     check('the lightness of the words is offered', light && !light.disabled);
-    check('the words (text) are listed, disabled, WITH the reason', words && words.disabled && /only numbers/.test(words.textContent), words?.textContent);
+    check('the words (text) are listed, disabled, WITH the reason', words && words.disabled && /can’t write words/.test(words.textContent), words?.textContent);
     check('the first drivable setting is preselected, with its range', root.querySelector('[data-a="outMin"]').value !== '');
     root.querySelector('[data-a="key"]').value = 'inkLightness';
     root.querySelector('[data-a="key"]').dispatchEvent(new Event('change'));
@@ -963,10 +1028,11 @@ try {
     const { SCORE_TOPIC, createScoreSource } = await import('../score_source.js');
     const { POINTS_TOPIC, createPointsLedger } = await import('../points.js');
     const { LISTENING_TOPIC, ANSWERING_TOPIC } = await import('../input_speech.js');
+    const { TODO_DUE_TOPIC, publishDue } = await import('../todo_due.js');
     const { createDefaultRegistry } = await import('../actions.js');
     const J = (v) => JSON.stringify(v);
     const keyOf = (e) => `${e.topic}|${e.path || ''}`;
-    const owners = [AIM_TOPIC, EDGE_TOPIC, SCORE_TOPIC, POINTS_TOPIC, LISTENING_TOPIC, ANSWERING_TOPIC];
+    const owners = [AIM_TOPIC, EDGE_TOPIC, SCORE_TOPIC, POINTS_TOPIC, LISTENING_TOPIC, ANSWERING_TOPIC, TODO_DUE_TOPIC];
     check('there is a list', Array.isArray(AUTOMATION_TOPICS) && AUTOMATION_TOPICS.length >= owners.length, String(AUTOMATION_TOPICS?.length));
     check('*** every name is a REAL topic, taken from the file that publishes it (none hand-typed) ***',
       AUTOMATION_TOPICS.every((e) => owners.includes(e.topic)), J(AUTOMATION_TOPICS.map((e) => e.topic)));
@@ -1018,6 +1084,9 @@ try {
     // `announce({ on, reason })` and the answering `{ on, source, instanceId, phase }`).
     await prove(find(LISTENING_TOPIC, 'on'), 'listening after the wake phrase', (bus) => { bus.publish(LISTENING_TOPIC, { on: true, reason: 'wake', ms: 8000 }); }, 100);
     await prove(find(ANSWERING_TOPIC, 'on'), 'a game waiting for a spoken answer', (bus) => { bus.publish(ANSWERING_TOPIC, { on: true, source: 'trivia', instanceId: 't1', phase: 'answer' }); }, 100);
+    await prove(find(TODO_DUE_TOPIC), 'the To-do list\'s own count (five due, two not)', (bus) => {
+      publishDue(bus, [...Array(5).fill({ due: '2026-12-01' }), { due: '2026-12-01', done: true }, { due: '2027-01-01' }], '2026-12-10');
+    }, 100);
     check('*** EVERY listed message is proven by a producer (a new one cannot be added unproven) ***',
       AUTOMATION_TOPICS.every((e) => proven.has(keyOf(e))), J(AUTOMATION_TOPICS.filter((e) => !proven.has(keyOf(e))).map(keyOf)));
 

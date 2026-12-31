@@ -64,6 +64,7 @@ export { DEVICE_THEME, isDeviceTheme };
 // bricks module (row 2.76): each theme's brick colours, put on the page as --brick-1 .. --brick-5 (below THEMES).
 import { brickVars } from './brick_colours.js';
 import { sheetVars } from './sheet_colours.js';
+import { wordVars } from './words_over.js';
 
 const SYSTEM_FONT =
   '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -305,6 +306,48 @@ export const THEMES = {
     },
   },
   ...liveThemes(BASE),
+  // CONCERT STAGE (row 2.841, 2026-12-27; beta). Mike: "make like a theme that's like a concert stage". It was a background only, under
+  // "Rooms and places", and Mike looked for it among the themes. Its colors are the stage's own (concert_stage.js): the dark hall, and the
+  // violet, amber and blue of its lights. Its deck and outfits are borrowed until they are drawn (dev/theme_surfaces_test.html ADDED_SINCE).
+  concert: {
+    label: 'Concert stage (beta) — a band under the lights',
+    dark: true,
+    scene: 'concert',
+    overlays: [],
+    vars: {
+      ...BASE,
+      '--bg': '#10131f',
+      '--text': '#e9e6f4',
+      '--text-soft': '#ccc8e0',
+      '--text-muted': '#aaa6c4',
+      '--border': '#8d7be0',
+      '--surface': '#191d2e',
+      '--surface-alt': '#22273c',
+      '--ok-surface': '#1a2e28',
+      '--bad-surface': '#351f2c',
+      '--text-strong': '#f6f4fd',
+      '--accent': '#a99aee',
+      '--link': '#8fb6f2',
+      '--on-dark': '#e9e6f4',
+      '--accent-warm': '#e8a34c',
+      '--accent-warm-deep': '#f0bd7c',
+      '--wallpaper-hue': '250',
+      // The board over the stage, when its surface is veil or clear: the scene's own tokens (livescene.js SCENES.concert).
+      '--board-bg': '#10131f',
+      '--board-card': '#191d2e',
+      '--board-text': '#e9e6f4',
+      '--board-border': '#8d7be0',
+      '--board-lit': '#e8a34c',
+      '--board-veil': 'rgba(11,14,24,.72)',
+      '--board-halo': '0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6)',
+      '--board-sym-yes': '#bfe0c4',
+      '--board-sym-no': '#e8c0c4',
+      '--board-sym-need': '#e8d6a0',
+      '--board-sym-hot': '#e8b394',
+      '--board-sym-cold': '#bfd6ee',
+      '--board-sym-love': '#d3c4ee',
+    },
+  },
   // Spring, Summer and a look for each holiday (Design's seasons-holidays handoff, 2026-10-05). The holiday
   // ones carry `group: 'holiday'`; since 2026-10-06 listThemes offers them too (see there). THEMES has them all, so
   // every check that walks THEMES measures them, and applyTheme can paint one when its day comes.
@@ -313,7 +356,7 @@ export const THEMES = {
 
 // bricks module (row 2.76): every theme carries its five brick colours (brick_colours.js argues them; a theme with no
 // set of its own gets the default theme's), so "every theme defines every key" still holds and switching overwrites.
-for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id), sheetVars(id));
+for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, brickVars(id));
 
 export const DEFAULT_THEME = 'default';
 
@@ -450,6 +493,10 @@ export const FOCUS_MIN = 3;
 // The surfaces a ring or a muted line can sit on. The worst of the three is what counts.
 const SURFACE_VARS = ['--bg', '--surface', '--surface-alt'];
 
+// Right and wrong marks and the rhythm game's floor tiles (sheet_colours.js): a theme's own, else worked out from its colors. Here and
+// not beside the bricks above because the working out measures with `contrast`, which reads the table over it.
+for (const [id, t] of Object.entries(THEMES)) Object.assign(t.vars, sheetVars(id, t.vars, contrast));
+
 /**
  * The WORST contrast `fg` makes against a theme's surfaces, with normal vision AND simulated
  * deuteranopia. `vars` is a theme's map (or any object with some of `--bg`/`--surface`/
@@ -530,6 +577,32 @@ export function scanRingColor(vars) {
 }
 
 /**
+ * WHAT A SEE-THROUGH PANEL, CORNER NOTICE OR POP-UP SITS ON, SO THE THEME'S OWN WORDS READ ON IT WHATEVER IS BEHIND (2026-12-26). PURE.
+ * It was `--board-veil`, which goes with the talk board's own words, not the theme's. Six themes have dark words and a dark
+ * veil, so on the default theme "Come here" was dark green on dark gray, about 2 to 1.
+ *   The tint is that veil where the theme's words read on it, else the theme's `--surface`, where its quieter words
+ *   (`--text-soft`) are held to 4.5 to 1 too. A theme that keeps its own veil is not made more solid for the quieter ones: it was
+ *   drawn for its scene, they read there, and it looks as it did.
+ *   How solid: as the veil was, then more, until the words are at 4.5 to 1 with white behind it and with black behind it.
+ * AGAINST making some more solid than Design drew them: Design set the veil against each theme's own scene, for the board. A
+ * notice can sit over anybody's photo, and it is the one thing on the screen that has to be read.
+ */
+const VEIL_USUAL = 0.72;             // the veil's own strength in the default theme, for one that has none
+export function noticeVeil(theme) {
+  const v = theme?.vars || {}, words = v['--text'] || '#000000';
+  const hex = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+  const own = (/^rgba?\(([^)]+)\)$/.exec(String(v['--board-veil'] || '').trim())?.[1] || '').split(',').map(Number);
+  const mine = own.length >= 3 && own.every(Number.isFinite) && contrast(words, hex(own.slice(0, 3))) >= TEXT_MIN;
+  // parseHex gives shares of 1; a tint is written in 0 to 255.
+  const tint = mine ? own.slice(0, 3) : (parseHex(v['--surface']) || parseHex(onColor(words))).map((c) => Math.round(c * 255));
+  const held = mine || !parseHex(v['--text-soft']) ? [words] : [words, v['--text-soft']];
+  const reads = (a) => [0, 255].every((behind) => held.every((w) => contrast(w, hex(tint.map((c) => c * a + behind * (1 - a)))) >= TEXT_MIN));
+  let pct = Math.round((own.length === 4 && Number.isFinite(own[3]) ? own[3] : VEIL_USUAL) * 100);
+  while (pct < 100 && !reads(pct / 100)) pct += 1;
+  return `rgba(${tint.join(',')},${pct / 100})`;
+}
+
+/**
  * *** THE HALO BEHIND WORDS ON A CLEAR PANEL, DERIVED FROM THE THEME'S OWN WORDS (2026-10-07). ***
  *
  * A clear panel has no surface of its own, so kiosk.css puts a halo behind its words. It drew `--board-halo`, which
@@ -564,6 +637,11 @@ export const ACCENT_VARS = ['--accent', '--link', '--accent-warm-deep'];
 // id RETURNED is that painted theme's, so every caller's `THEMES[applyTheme(...)]` is still a real theme.
 // `now`/`lat`/`holidays` pass through to paintedTheme, for a suite.
 let pageThemeId = null;
+/** Sent on the document after a theme is painted, for a drawing that is made for the theme and cannot take it from CSS. */
+export const THEME_PAINTED_EVENT = 'nimrod-theme-painted';
+const paintedOn = new WeakMap();          // each element a theme was painted on -> that theme
+/** The theme `el` is showing: the nearest one painted on it or around it (a panel may wear its own), or null. */
+export function themeOn(el) { for (let n = el; n; n = n.parentElement) { const t = paintedOn.get(n); if (t) return t; } return null; }
 /** The choice the page's own <html> is wearing now (what it was asked for, e.g. "device"), or null before the first. */
 export const pageTheme = () => pageThemeId;
 export function applyTheme(rootEl, id, opts = {}) {
@@ -595,6 +673,10 @@ export function applyTheme(rootEl, id, opts = {}) {
   set('--scan-ring', scanRingColor(vars));
   // The halo behind words on a FULLY CLEAR panel (kiosk.css `panelSurface: clear`, the default since 2026-10-07).
   set('--panel-halo', panelHalo(theme));
+  // Words straight over a scene or a photo, no panel behind them (words_over.js; the classes are in modules.css).
+  for (const [k, v] of Object.entries(wordVars(theme))) set(k, v);
+  // What a see-through panel sits on (kiosk.css), and a notice where panels are see-through or clear (live_notices.css).
+  set('--notice-veil', noticeVeil(theme));
   // *** `color-scheme`, NOT JUST OUR OWN CSS VARS. *** This is the one thing a theme controls
   // that our own stylesheet cannot override: the browser's OWN chrome for native form controls
   // (`<input type="time">`'s spinner and clock icon, scrollbars, and everything else this
@@ -612,6 +694,8 @@ export function applyTheme(rootEl, id, opts = {}) {
   // choices, keyed by scene id (the kiosk's "The village looks"); omitted, each scene draws its defaults.
   syncScene(rootEl, theme, { ...(flashLimit !== undefined ? { flashLimit } : {}), ...(motion ? { motion } : {}),
     ...(sceneSettings !== undefined ? { sceneSettings } : {}) });
+  paintedOn.set(rootEl, theme);
+  try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(THEME_PAINTED_EVENT)); } catch { /* nobody listening */ }
   return resolved;
 }
 
@@ -766,14 +850,21 @@ export function refreshUserFont({ storage } = {}) {
 // wants Christmas all December, or the Halloween look all October, now just picks it. "With the seasons" stays,
 // last, as the choice that follows the date. A holiday theme picked by hand is that theme every day: it does not
 // switch itself off when the holiday ends (that is what "With the seasons" is for).
-// (2026-10-07) "Best for this device" (theme_default.js) last of all: the default, and the way back to it.
+// (2026-12-27) The automatic choice (theme_default.js, `device`) is NOT in it: it is a rule about the device, not a look, and has
+// a row of its own (kiosk.js THEME_AUTO_KEY). It is still a value a row may hold, so a field that shows one takes
+// `themeOptions()`, which can name it without offering it, and a plain <select> takes `themesWith(what is chosen)`.
 export function listThemes() {
   return [
     ...Object.entries(THEMES).map(([id, t]) => ({ id, label: t.label })),
     ...Object.entries(FOLLOW_THEMES).map(([id, t]) => ({ id, label: t.label, follows: true })),
-    { id: DEVICE_THEME, label: DEVICE_THEME_LABEL, follows: true },
   ];
 }
+const AUTOMATIC = Object.freeze({ id: DEVICE_THEME, label: DEVICE_THEME_LABEL, follows: true });
+/** The themes as a field's options, and the automatic choice as one that is named when it is in force and never offered. */
+export const themeOptions = () => [...listThemes().map((t) => ({ value: t.id, label: t.label })),
+  { value: AUTOMATIC.id, label: AUTOMATIC.label, offList: true }];
+/** The themes, and the automatic choice only while it is what is chosen (a <select> has to hold what it shows). */
+export const themesWith = (current) => (isDeviceTheme(current) ? [...listThemes(), AUTOMATIC] : listThemes());
 
 // --- anonymous theme choice -------------------------------------------------------
 // "Themes are per-PROFILE" (DECISIONS.md) still holds for anyone signed in -- see
@@ -803,7 +894,7 @@ export function mountThemePicker(selectEl, { onChange = null } = {}) {
   if (!selectEl) return;
   const current = resolveThemeId(getStoredTheme());
   selectEl.innerHTML = '';
-  for (const { id, label } of listThemes()) {
+  for (const { id, label } of themesWith(current)) {
     const opt = document.createElement('option');
     opt.value = id; opt.textContent = label;
     if (id === current) opt.selected = true;

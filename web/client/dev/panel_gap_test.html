@@ -35,7 +35,7 @@ changing it changes the screen at once. Needs the server (<code>SUITE_BASE</code
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
-import { mountKiosk, PANEL_GAPS, PANEL_GAP_DEFAULT, PANEL_GAP_FIELD } from '../kiosk.js';
+import { mountKiosk, PANEL_GAPS, PANEL_GAP_DEFAULT, PANEL_GAP_FIELD, PANEL_LINES_FIELD } from '../kiosk.js';
 
 const USER = 'panel-gap-' + Math.floor(Math.random() * 1e6);
 const out = document.getElementById('results');
@@ -112,6 +112,9 @@ try {
     && PANEL_GAP_FIELD.label === 'Space between panels' && PANEL_GAP_FIELD.default === 'none'
     && J(PANEL_GAP_FIELD.options.map((o) => o.value)) === J(PANEL_GAPS));
 
+  check('"Lines between see-through panels" is a setting, off by default', PANEL_LINES_FIELD.key === 'panelLines'
+    && PANEL_LINES_FIELD.kind === 'toggle' && PANEL_LINES_FIELD.default === false);
+
   for (const [W, H] of [[1280, 720], [1920, 1080]]) {
     for (const dash of [false, true]) {
       const path = dash ? 'the dashboard path' : 'today’s path';
@@ -132,11 +135,48 @@ try {
         quarters(k.cells(), screen), J(rects(k.cells())));
       const mod = k.cells()[0].querySelector('.k-mod');
       check(`[${W} ${path}] square corners where panels meet`, getComputedStyle(mod).borderTopLeftRadius === '0px', getComputedStyle(mod).borderTopLeftRadius);
+      // (2026-12-27, DELIBERATELY changed: the line is round SOLID panels only. Nothing chosen is clear panels, so: none.)
+      const widths = () => k.cells().map((c) => getComputedStyle(c)).map((c) => [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth].join(' '));
+      const none = () => widths().every((w) => w === '0px 0px 0px 0px')
+        && k.cells().every((c) => getComputedStyle(c).outlineStyle === 'none' && getComputedStyle(c).boxShadow === 'none'
+          && getComputedStyle(c.querySelector('.k-mod')).borderTopWidth === '0px' && getComputedStyle(c.querySelector('.k-mod')).boxShadow === 'none');
+      const line0 = () => getComputedStyle(k.cells()[0]).borderRightWidth;
+      const lineRow = { set: (p) => { for (const h of k.rows) h.set(p); } };
+      check(`[${W} ${path}] *** clear panels, the default: no line, border or shadow at any panel's edge ***`,
+        k.kioskEl.dataset.panelSurface === 'clear' && k.kioskEl.dataset.panelLines === 'off' && none(), `${k.kioskEl.dataset.panelSurface} ${J(widths())}`);
+      lineRow.set({ panelSurface: 'veil' });
+      check(`[${W} ${path}] *** see-through panels: none either ***`, await until(() => k.kioskEl.dataset.panelSurface === 'veil', 4000) && none(), J(widths()));
+      lineRow.set({ [PANEL_LINES_FIELD.key]: true });
+      check(`[${W} ${path}] "Lines between see-through panels" on: the hairline is back, at once`,
+        await until(() => k.kioskEl.dataset.panelLines === 'on', 4000) && line0() === '1px', J(widths()));
+      lineRow.set({ [PANEL_LINES_FIELD.key]: false });
+      check(`[${W} ${path}] ...and off again`, await until(() => k.kioskEl.dataset.panelLines === 'off', 4000) && none(), J(widths()));
+      // Arranging: a panel being edited (edit_mode.js marks its box) shows every panel's edge, and nothing inside changes size.
+      const wide = k.cells().map((c) => c.querySelector('.k-mod').clientWidth);
+      k.cells()[0].dataset.editing = '1';
+      check(`[${W} ${path}] *** while a panel is edited every panel's edge shows, and no panel changes size ***`,
+        k.cells().slice(1).every((c) => getComputedStyle(c).outlineStyle === 'dashed' && getComputedStyle(c).outlineWidth === '1px')
+        && J(k.cells().map((c) => c.querySelector('.k-mod').clientWidth)) === J(wide), getComputedStyle(k.cells()[1]).outline);
+      delete k.cells()[0].dataset.editing;
+      check(`[${W} ${path}] ...and goes when the editing ends`, none(), getComputedStyle(k.cells()[1]).outline);
+      // The ring for a switch or a key is still drawn, on the panel.
+      const lit = k.cells()[1]; const was = lit.dataset.focused; const ring = k.kioskEl.dataset.panelRing;
+      lit.dataset.focused = '1'; k.kioskEl.dataset.panelRing = 'always'; delete k.kioskEl.dataset.panelRingIdle;
+      check(`[${W} ${path}] *** the chosen panel still gets its ring ***`, getComputedStyle(lit.querySelector('.k-mod')).outlineStyle === 'solid'
+        && getComputedStyle(lit.querySelector('.k-mod')).outlineWidth === '3px', getComputedStyle(lit.querySelector('.k-mod')).outline);
+      if (was === undefined) delete lit.dataset.focused; else lit.dataset.focused = was;
+      if (ring === undefined) delete k.kioskEl.dataset.panelRing; else k.kioskEl.dataset.panelRing = ring;
+      // One solid panel among them keeps its own line; the rest have none.
+      const solo = k.cells()[0].querySelector('.k-mod'); solo.dataset.panelSurface = 'solid';
+      check(`[${W} ${path}] one solid panel among see-through ones keeps its line, alone`, widths()[0] === '0px 1px 1px 0px' && widths().slice(1).every((w) => w === '0px 0px 0px 0px'), J(widths()));
+      delete solo.dataset.panelSurface;
+      lineRow.set({ panelSurface: 'solid' });
+      await until(() => k.kioskEl.dataset.panelSurface === 'solid', 4000);
       const c0 = getComputedStyle(k.cells()[0]);
       // The theme's --border, resolved the same way: a probe coloured with it, beside the cell.
       const probe = document.createElement('i'); probe.style.color = 'var(--border)'; k.grid().append(probe);
       const borderColour = getComputedStyle(probe).color; probe.remove();
-      check(`[${W} ${path}] *** a hairline between them, in the theme’s own --border, inside each panel’s quarter ***`,
+      check(`[${W} ${path}] *** solid panels: a hairline between them, in the theme’s own --border, inside each panel’s quarter ***`,
         c0.borderRightWidth === '1px' && c0.borderBottomWidth === '1px' && c0.borderLeftWidth === '0px' && c0.borderRightStyle === 'solid'
         && c0.borderRightColor === borderColour && c0.boxSizing === 'border-box',
         `${c0.borderRightWidth} ${c0.borderRightStyle} ${c0.borderRightColor} vs ${borderColour} ${c0.boxSizing}`);

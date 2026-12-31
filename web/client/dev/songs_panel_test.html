@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>songs: the panel, and a song played</title>
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{height:640px;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>Songs, the panel (row 2.878)</h1>
+<p>A song is made, played, changed while it plays, and saved, with the panel's own buttons. The sound card is a pretend one, so nothing comes out of a speaker.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import * as S from '../songs.js';
+import { createSongPlayer } from '../songs_play.js';
+import { TYPE, TOPICS, SONG_PORTS, placeWords, longWords } from '../modules/songs.js';
+import { ROW } from '../songs_kept.js';
+import { SHARED_KEY } from '../sound_names.js';
+import { savedPhrases } from '../clips.js';
+import { createBand, builtIn, SONG_TEMPO } from '../band.js';
+import { msOf, readMidi } from '../midi_file.js';
+import { smallSong } from './midi_bytes.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { createAudioBus } from '../audio_bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { portsFor, linkTopic, wrapValue } from '../links.js';
+import { MODULE_VERBS } from '../actions.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify, near = (a, b, by) => Math.abs(a - b) <= by;
+// An ear in place of every instrument: what was asked for, and when.
+function ears() { const said = []; return { said, instrumentFor: (name) => ({ play(ac, to, n) { const e = { name, ...n, stops: [] }; said.push(e); return { stop(t) { e.stops.push(t); } }; }, quiet() {} }) }; }
+/** Timers that go when they are told to, all of them in a row. */
+function looks() { const all = new Set(); return { every: (fn) => { all.add(fn); return () => all.delete(fn); }, look: () => { for (const f of [...all]) f(); }, count: () => all.size }; }
+const four = (id, midi, name = id) => ({ id, name, beats: 4, role: 'keys', key: 60, mode: 'major', sound: 'ready:bell', notes: [0, 1, 2, 3].map((at) => ({ at, long: 0.9, midi: midi + at })) });
+const LOW = four('low', 48), HIGH = four('high', 72);
+
+function rig(song) {
+  const ac = createFakeAudioContext(), e = ears(), t = looks(); let now = song, ends = 0;
+  const band = createBand({ fx: null, makeContext: () => ac, every: t.every, hidden: () => false, instrumentFor: e.instrumentFor, tempos: SONG_TEMPO });
+  const player = createSongPlayer({ band, song: () => now, every: t.every, onEnd: () => { ends += 1; } });
+  return { ac, band, player, ...e, looks: t, ends: () => ends, go(s) { for (let left = s; left > 1e-9; left -= 0.05) { ac.currentTime += Math.min(0.05, left); t.look(); } }, to(next) { if (!next) throw new Error('no such change'); now = next; player.changed(); } };
+}
+const made = (...rows) => rows.reduce((s, spots) => { let n = S.addRow(s); const id = n.rows.at(-1).id; for (const [p, at, long] of spots) n = S.putClip(n, id, p, at, long ?? null); return n; }, S.changeSong(S.newSong('s1', 'A test'), { bpm: 120 }));
+/** The notes that were not taken back before they began. */
+const heard = (r) => r.said.filter((n) => !n.stops.some((t) => t <= n.at)).sort((a, b) => a.at - b.at || a.midi - b.midi);
+
+(async () => {
+  try {
+    section('*** a song, played ***');
+    {
+      const s = made([[LOW, 0], [HIGH, 8]], [[HIGH, 4, 8]]), r = rig(s), want = S.notesIn(s);
+      check('from the start', r.player.play() && r.player.playing()); r.go(8);
+      const got = heard(r), t0 = got[0].at;
+      check('*** every note, once, each at its moment ***', got.length === want.length && got.every((n, i) => near(n.at - t0, want.sort((a, b) => a.at - b.at || a.midi - b.midi)[i].at / 2, 0.003) && n.midi === want[i].midi), J([got.length, want.length]));
+      check('*** it ends by itself, and says so once ***', r.ends() === 1 && !r.player.playing() && r.player.beat() === null && !r.band.state().playing);
+      const m = rig(s); m.player.play(6); m.go(6.5); const g = heard(m), w = S.notesIn(s, 6);
+      check('*** from the middle: what is there already is where it would be ***', g.length === w.length && g.every((n) => w.some((x) => x.midi === n.midi)), J([g.map((n) => n.midi), w.map((n) => n.midi)]));
+      check('...and from past its end, it is the start', m.player.play(400) && near(m.player.beat(), 0, 0.3)); m.player.destroy(); check('gone is gone', !m.player.play(0) && m.looks.count() === 0);
+      const n = rig(S.newSong()); check('an empty one does not play', !n.player.play());
+      const long = rig(made([...Array(40)].map((_, i) => [LOW, i * 4]))); long.player.play(); const few = long.band.state().loops; long.go(85); check('*** a long one is handed over a little at a time, and all of it is heard ***', few <= 6 && heard(long).length === 160 && long.ends() === 1, J([few, heard(long).length]));
+    }
+    section('*** changed while it plays ***');
+    {
+      const s = made([[LOW, 0], [LOW, 8]]), id = s.rows[0].id, r = rig(s); r.player.play(); r.go(1);
+      const before = r.said.length; r.to(S.changeSong(s, { name: 'Another name' })); check('a change that is not heard starts nothing again', r.said.length === before && heard(r).every((n) => !n.stops.length));
+      r.to(S.changeSpot(s, id, 8, { to: 4 })); r.go(4); const got = heard(r);
+      check('*** a clip moved ahead of the line is heard where it is now ***', got.length === 8 && near(got[4].at - got[0].at, 2, 0.003) && r.ends() === 1, J(got.map((n) => n.at)));
+      const q = rig(made([[LOW, 0, 16]])); q.player.play(); q.go(2.1); const row = q.said.length; const qs = made([[LOW, 0, 16]]); q.to(S.dropSpot(qs, qs.rows[0].id, 0)); check('*** the last clip taken out ends it ***', q.ends() === 1 && !q.player.playing() && row > 0);
+      const l = made([[LOW, 0, 32]]), v = rig(l); v.player.play(); v.go(1); v.to(S.changeRow(l, l.rows[0].id, { quiet: true })); v.go(1); const n0 = v.said.length; v.go(1); check('a quiet row is quiet', v.player.playing() && v.said.length <= n0 + 1, J([n0, v.said.length]));
+    }
+    section('*** round again, and a speed that changes ***');
+    {
+      const s = S.changeSong(made([[LOW, 0], [HIGH, 4]]), { again: true }), r = rig(s); r.player.play(); r.go(13); const got = heard(r);
+      check('*** it goes round, with no gap ***', r.player.playing() && r.ends() === 0 && got.length >= 25 && got.every((n, i) => near(n.at - got[0].at, i / 2, 0.003)), J(got.slice(0, 12).map((n) => n.at)));
+      check('...and says where in it it is', r.player.beat() >= 0 && r.player.beat() < 8);
+      r.to(S.dropSpot(s, s.rows[0].id, 4)); check('*** shorter, on a later time round: it goes on from the same place ***', r.player.playing() && r.player.beat() < 4);
+      const speed = { instance: S.SONG, port: 'speed' }, f = S.putNumber(S.putNumber(made([[LOW, 0], [HIGH, 4]]), speed, 0, 60), speed, 4, 200), q = rig(f); q.player.play(); q.go(9);
+      const ms = msOf(S.speedsOf(f)), g = heard(q), w = S.notesIn(f).sort((a, b) => a.at - b.at);
+      check('*** each note is where a file of it would say ***', g.length === 8 && g.every((n, i) => near(n.at - g[0].at, (ms(w[i].at) - ms(w[0].at)) / 1000, 0.003)), J(g.map((n) => n.at - g[0].at)));
+      const fa = S.changeSong(f, { again: true }), a = rig(fa); a.player.play(); a.go(24); const t = heard(a).map((n) => n.at), once = t[8] - t[0]; check('*** the second time round has the same speeds ***', t.length > 20 && near(t[11] - t[8], t[3] - t[0], 0.02) && near(t[19] - t[16], t[3] - t[0], 0.02), J([once, t.length]));
+    }
+
+    section('*** the panel ***');
+    const mounted = [];
+    const fakeSaved = () => ({ list: async () => ({ versions: [], where: 'here' }), save: async () => ({}), drop: async () => {}, file: () => null, back: async () => null });
+    async function panel({ row = {}, songs = {}, clips = {}, width = 900, more = {} } = {}) {
+      const bus = createBus(), ac = createFakeAudioContext(), timers = [], files = [], t = looks(), e = ears(), frames = new Set();
+      const box = document.createElement('div'); box.className = 'box'; box.style.width = `${width}px`; document.getElementById('host').append(box); applyTheme(box, 'default');
+      const states = []; bus.subscribe(TOPICS.state, (s) => states.push(s));
+      const state = memoryState(row), rows = { [SHARED_KEY]: memoryState(clips), [ROW]: memoryState(songs) };
+      const mod = mountModule(TYPE, { mount: box, personId: null, events: null, bus: bus.scope ? bus.scope('s1') : bus, rootBus: bus, state, makeState: (k) => rows[k], audio: createAudioBus(), instanceId: 's1', makeAudioContext: () => ac, instrumentFor: e.instrumentFor,
+        every: t.every, everyLook: t.every, handOver: (doc, name, bytes, type) => files.push({ name, bytes, type }), everyFrame: (fn) => { frames.add(fn); return () => frames.delete(fn); }, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; }, ...more });
+      await mod.init(); mounted.push(mod);
+      const inst = mod.impl, $ = (q) => box.querySelector(q), has = (a) => !!$(`[data-act="${a}"]`);
+      const press = (a) => { const b = $(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} is off`); b.click(); };
+      const pick = async (v) => { const b = document.querySelector(`.chp-dialog [data-chp-pick="${v}"]`); if (!b) throw new Error(`no choice ${v}`); b.click(); await 0; };
+      return { bus, files, state, rows, box, $, has, press, pick, states, timers, frames, mod, inst, ...e, probe: () => inst.__probe(), song: () => inst.__probe().song, go: (s) => { for (let i = 0; i < Math.round(s * 20); i += 1) { ac.currentTime += 0.05; t.look(); for (const f of [...frames]) f(); } } };
+    }
+    const MINE = { ...four('my_low', 48, 'Low steps'), made: 1 }, clips = { phrase_my_low: MINE };
+    {
+      check('a place is said as somebody would', placeWords(S.newSong(), 0) === 'bar 1' && placeWords(S.newSong(), 18.5) === 'bar 5, beat 3 and a half' && longWords(S.newSong(), 8) === '2 bars' && longWords(S.newSong(), 1) === '1 beat');
+      const p = await panel({ clips });
+      check('an empty one says how to begin', /Add a row/.test(p.probe().said) && p.song().rows.length === 0 && !p.has('put')); p.press('play'); check('...and Play says what is missing', /Put a clip in first/.test(p.probe().said) && !p.probe().playing);
+      p.press('addrow'); p.press('put'); await p.pick('my_low'); const r1 = p.song().rows[0].id;
+      check('*** a clip goes in where somebody is ***', p.song().rows[0].spots.length === 1 && p.song().rows[0].spots[0].at === 0 && p.probe().spot === 0 && p.box.querySelectorAll('[data-spot]').length === 1);
+      check('the next one is offered the next place', /bar 2/.test(p.$('[data-act="put"]').textContent)); p.press('put'); await p.pick('my_low'); check('*** ...and goes there, with nobody hunting for a gap ***', p.song().rows[0].spots.map((x) => x.at).join() === '0,4' && Object.keys(p.song().clips).length === 1);
+      p.press('x:later'); check('later, by a bar', p.song().rows[0].spots[1].at === 8 && p.probe().spot === 8 && /bar 3/.test(p.probe().said)); p.press('x:earlier'); p.press('x:earlier'); check('*** nothing is put on top of something, and it says so ***', p.song().rows[0].spots[1].at === 4 && /something is there/i.test(p.probe().said));
+      p.press('step'); p.press('x:longer'); check('longer, by a beat', p.song().rows[0].spots[1].long === 5 && /5 beats/.test(p.probe().said)); p.press('x:shorter'); p.press('again'); check('again after it', p.song().rows[0].spots.map((x) => x.at).join() === '0,4,8');
+      p.press('step'); p.press('step'); p.press('on'); p.press('on'); p.press('spot:4'); check('where you are does not move when a clip is picked', p.probe().at === 8 && !p.has('cut')); p.press('step'); p.press('back'); p.press('back'); check('*** a place inside the clip can cut it ***', p.probe().at === 6 && p.has('cut')); p.press('cut'); check('...in two, the second going on from the first', p.song().rows[0].spots.map((x) => [x.at, x.long, x.from ?? null]).join('|') === '0,4,|4,2,|6,2,2|8,4,' && p.probe().spot === 6, J(p.song().rows[0].spots));
+      p.press('undo'); check('Undo', p.song().rows[0].spots.length === 3); p.press('redo'); check('Redo', p.song().rows[0].spots.length === 4); p.press('undo');
+      p.press('addrow'); const r2 = p.song().rows[1].id; p.press(`row:${r1}`); p.press('spot:4'); p.press('other'); await p.pick(r2); check('*** into another row ***', p.song().rows[1].spots[0].at === 4 && p.probe().row === r2 && p.probe().spot === 4);
+      p.press('out'); check('out', p.song().rows[1].spots.length === 0 && p.probe().spot === null); p.press('undo');
+      p.press('sound'); await p.pick('ready:marimba'); check('a row on another instrument', p.song().rows[1].sound === 'ready:marimba'); p.press('r:softer'); check('quieter', near(p.song().rows[1].level, S.LEVEL - 0.1, 0.001)); p.press('quiet'); check('off, and still there', p.song().rows[1].quiet === true && p.song().rows[1].spots.length === 1); p.press('quiet');
+      p.press('rowname'); const box = p.$('[data-ask-in-place] input'); check('a name is asked for in place', !!box); if (box) { box.value = 'Bells'; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 0)); await 0; check('...and it is called that', p.song().rows[1].name === 'Bells', p.song().rows[1].name); }
+
+      p.press('go:0'); p.press('play'); p.go(0.5); check('*** Play ***', p.probe().playing && p.said.length > 0 && p.states.at(-1).playing === true && p.$('[data-act="play"]').textContent === 'Stop' && p.frames.size === 1 && !p.$('[data-now]').hidden);
+      check('a row has the instrument it was given', (() => { p.go(3.5); return p.said.some((n) => n.name === 'ready:marimba'); })());
+      p.press('on'); check('*** somebody can go on working at another place while it plays ***', p.probe().playing && p.probe().at === 1 && p.probe().beat > 2); p.press('here'); p.go(0.2); check('...and play from there', p.probe().playing && p.probe().beat < 2.5, String(p.probe().beat));
+      const keep = p.$('[data-act="put"]'); p.go(0.5); check('*** no button is made again while it plays ***', p.$('[data-act="put"]') === keep);
+      p.press('play'); const n0 = p.said.length; p.go(2); check('*** Stop is now, and where somebody was is kept ***', !p.probe().playing && p.said.length === n0 && p.probe().at === 1 && p.frames.size === 0);
+      p.press('begin'); p.go(20); check('at its end it stops, and says so', !p.probe().playing && /end of the song/.test(p.probe().said));
+      p.press('round'); p.press('begin'); p.go(20); const tm = p.timers.filter((x) => x.fn && x.ms === 3600000); check('*** one that goes round has an end too ***', p.probe().playing && tm.length === 1); tm[0]?.fn(); check('...by itself', !p.probe().playing && /by itself/.test(p.probe().said)); p.press('round');
+
+      p.press('number:level'); p.press('go:0'); p.press('less'); p.press('step'); p.press('step'); p.press('on'); p.press('on'); p.press('more');
+      const lv = p.song().tracks[0]; check('*** a row that gets louder as it goes ***', lv.keys.length === 2 && lv.keys[1][0] === 8 && lv.keys[1][1] > lv.keys[0][1] && /bar 3/.test(p.probe().said), J(p.song().tracks)); p.press('ease'); check('gently', p.song().tracks[0].keys[1][2] !== lv.keys[1][2]);
+      p.press('r:louder'); check('the plain button says where to look, when it would do nothing', /changes over the song/.test(p.probe().said)); p.press('unkey'); p.press('steady'); check('the same all through', p.song().tracks.length === 0);
+      p.press('number:speed'); p.press('more'); check('the speed can change', p.song().tracks[0].to.port === 'speed'); p.press('steady'); p.press('faster'); check('faster, all of it', p.song().bpm > S.newSong().bpm); p.press('meter'); await p.pick('3/4'); check('counted another way', p.song().meter === '3/4' && /bar 3, beat 3/.test(p.box.querySelector('[data-page]').textContent)); p.press('undo');
+      p.press('rowout'); check('a row out', p.song().rows.length === 1);
+    }
+    {
+      const p = await panel({ clips }); p.press('addrow'); p.press('make'); check('*** a new clip opens in the note editor ***', !!p.probe().editor && p.song().rows[0].spots.length === 0);
+      const cell = () => p.box.querySelector('[data-edit] .ne-cell:not(.is-on)').click(); cell();
+      const mine = () => savedPhrases(p.rows[SHARED_KEY].get()).filter((x) => x.id !== 'my_low');
+      check('*** its first note puts it in the song, and with somebody\'s clips ***', p.song().rows[0].spots.length === 1 && mine().length === 1 && Object.values(p.song().clips)[0].notes.length === 1, J(p.song().clips));
+      cell(); check('*** the next ones change that one ***', p.song().rows[0].spots.length === 1 && Object.keys(p.song().clips).length === 1 && Object.values(p.song().clips)[0].notes.length === 2 && mine().length === 1 && mine()[0].notes.length === 2, J(p.song().clips));
+      check('the song does not say its own clip is out of date', !p.has('newer')); p.box.querySelector('[data-edit] .is-on').click(); const chosen = p.$('[data-edit] [data-act="longer"]'); check('the two sets of buttons are apart', !chosen || (p.has('x:longer') && !p.$('[data-page] [data-act="longer"]')));
+      p.press('hearnotes'); p.go(0.5); check('it can be heard on its own', p.probe().editor.playing && !p.probe().playing); p.press('play'); p.go(0.3); check('*** Play closes the notes, and plays the song ***', !p.probe().editor && p.probe().playing); p.press('play');
+      const m = mine()[0]; p.rows[SHARED_KEY].set({ [`phrase_${m.id}`]: { ...m, notes: [0, 1, 2].map((at) => ({ at, long: 1, midi: 64 })) } }); const spots = p.song().rows[0].spots[0].at; if (p.probe().spot === null) p.press(`spot:${spots}`);
+      check('*** changed somewhere else: the song keeps its own, and says so ***', p.has('newer') && Object.values(p.song().clips)[0].notes.length !== 3); p.press('newer'); check('...until somebody takes the newer one', Object.values(p.song().clips)[0].notes.length === 3 && !p.has('newer'));
+      p.press('put'); await p.pick('roots'); p.press('notes'); cell(); check('*** a ready-made clip that is changed becomes a copy ***', mine().length === 2 && p.song().rows[0].spots.length === 2, J([mine().length, p.song().rows[0].spots]));
+      p.press('notesdone'); check('done', !p.probe().editor);
+    }
+    {
+      const p = await panel({ clips }); p.press('addrow'); p.press('put'); await p.pick('my_low'); const first = p.song().id;
+      p.press('new'); check('*** another song, and the first is kept ***', p.song().id !== first && p.song().rows.length === 0 && p.has(`open:${first}`)); p.press(`open:${first}`); check('...and opens again', p.song().id === first && p.song().rows.length === 1);
+      const other = p.box.querySelector('[data-act^="drop:"]').dataset.act; p.press(other); p.$('[data-aip-yes]').click(); await new Promise((r) => setTimeout(r, 0)); check('one can be deleted, once it is asked', !p.has(other));
+      p.press('midi'); const f = p.files[0]; check('*** a MIDI file of it is handed over ***', f?.name.endsWith('.mid') && f.type === 'audio/midi' && readMidi(f.bytes).tracks[0].notes.length === 4, J([f?.name, f?.type]));
+      await p.inst.__file(new File([smallSong()], 'old_tune.mid')); check('*** and one is opened as another song ***', p.song().rows.length === 3 && p.song().name === 'A test' && /is open/.test(p.probe().said) && p.has(`open:${first}`), p.probe().said); await p.inst.__file(new File(['no'], 'broken.mid')); check('one that is not says so', /not a MIDI file/.test(p.probe().said) && p.song().rows.length === 3); p.press(`open:${first}`);
+      { const w = await panel({ clips, songs: { song: made([[LOW, 0]], [[HIGH, 0, 4]]) }, more: { instrumentFor: (n) => builtIn(n) } }), file = async () => { for (let i = 0; i < 400 && !w.files.length; i += 1) await new Promise((r) => setTimeout(r, 25)); return w.files[0]; };
+        w.press('wav'); check('*** a sound file is being made, and there is a way to stop it ***', w.has('wavstop') && !w.has('wav') && /Making/.test(w.probe().said), w.probe().said); w.press('wavstop'); check('*** and at once the button makes one again ***', w.has('wav') && !w.has('wavstop')); await new Promise((r) => setTimeout(r, 300)); check('stopped: none is handed over', !w.files.length && w.has('wav') && /Stopped/.test(w.probe().said), w.probe().said);
+        w.press('wav'); const f = await file(); check('*** it is handed over, and nothing was played ***', /\.wav$/.test(f?.name) && f.type === 'audio/wav' && f.bytes.byteLength > 80000 && !w.probe().playing && w.has('wav') && /is saved/.test(w.probe().said), J([f?.name, f?.type, f?.bytes?.byteLength, w.probe().said])); w.mod.destroy(); w.box.remove(); }
+      {
+        const opts = {}; let polled = 0; const shared = memoryState({}), was = shared.startPolling; shared.startPolling = () => { polled += 1; was(); };
+        const w = await panel({ more: { makeState: (k, o) => { opts[k] = o; return k === SHARED_KEY ? shared : memoryState({}); } } }); check('*** it asks to hear of what is made in another panel ***', polled === 1 && opts[SHARED_KEY]?.pollMs === 15000, J([polled, opts]));
+        w.press('addrow'); shared.set({ kit_new: { id: 'new', name: 'Pots and pans', pads: [{ name: 'Boom', hit: 'kick' }], updated: 9 } }); w.press('sound'); check('*** a kit made meanwhile can be picked ***', /Pots and pans/.test(document.querySelector('.chp-dialog')?.textContent || '')); await w.pick('kit:new'); check('and is what the row is played on', w.song().rows[0].sound === 'kit:new');
+        shared.set({ kit_new: { id: 'new', name: 'Pots, pans, and lids', pads: [{ name: 'Boom', hit: 'kick' }], updated: 10 } }); check('*** its new name is on the button ***', /Pots, pans, and lids/.test(w.$('[data-act="sound"]').textContent), w.$('[data-act="sound"]').textContent); w.mod.destroy(); w.box.remove();
+      }
+      const bare = await panel({ clips, songs: { song: S.addRow(S.newSong('sbare')) } }); check('*** opened again with a row and no clip, it does not say to press Play ***', bare.probe().said === 'Put a clip in.', bare.probe().said); bare.mod.destroy(); bare.box.remove();
+      const again = await panel({ clips, songs: p.rows[ROW].get() }); check('*** it is there the next time ***', J(again.song()) === J(p.song()));
+      const wire = (port, value, edge) => p.bus.publish(linkTopic(p.bus, { instance: 's1', port }), wrapValue({ value, class: 'event', edge, seq: Math.random() * 1e9 | 0 }));
+      wire('play', true); p.go(0.3); check('*** a wire from any button plays it ***', p.probe().playing); p.bus.publish(TOPICS.stop); check('any message can stop it', !p.probe().playing); p.bus.publish(TOPICS.start); p.go(0.2); check('...and start it', p.probe().playing); p.bus.publish(TOPICS.stop);
+      check('every wire end is a good one', portsFor(getManifest(TYPE)).length === SONG_PORTS.length); check('the verbs are there', MODULE_VERBS[TYPE]?.play === TOPICS.play && MODULE_VERBS[TYPE]?.pause === TOPICS.stop);
+      const lit = () => p.box.querySelector('.is-scan')?.dataset.act; let got = null; for (let i = 0; i < 80 && got !== 'put'; i += 1) { p.bus.publish(`${TYPE}/next`); got = lit(); if (!got && p.box.querySelector('.is-scan')) { const at = p.box.querySelector('.is-scan'); if (at.querySelector?.('[data-act="put"]')) p.bus.publish(`${TYPE}/select`); } }
+      check('*** one switch can reach "Put a clip in" ***', lit() === 'put', String(lit()));
+      // Its list lies over the panel. The light used to go on behind it (seen in a browser 2026-12-29), so all of it is by switch here, to the clip being in.
+      { const were = p.song().rows[0].spots.length; p.bus.publish(`${TYPE}/select`); check('it opens the list', !!document.querySelector('.chp-dialog'));
+        for (let i = 0; i < 4; i += 1) p.bus.publish(`${TYPE}/next`); p.bus.publish(`${TYPE}/select`); if (document.querySelector('.chp-dialog')) { p.bus.publish(`${TYPE}/next`); p.bus.publish(`${TYPE}/select`); }
+        check('*** one switch can pick a clip from the list, and it goes in ***', !document.querySelector('.chp-dialog') && p.song().rows[0].spots.length === were + 1, J([!!document.querySelector('.chp-dialog'), were, p.song().rows[0].spots.length])); p.press('undo'); }
+      const map = p.$('[data-in]').getBoundingClientRect(), ln = p.$('[data-line]').getBoundingClientRect(); p.$('[data-line]').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: map.left + map.width * 0.5, clientY: ln.top + 30 })); check('*** a touch on the picture goes there ***', p.probe().at > 20 && p.probe().at % 4 === 0, String(p.probe().at));
+      p.$('[data-spot]').click(); check('...and one on a clip picks it', p.probe().spot === 0); check('the picture is not in a switch\'s way', p.$('[data-map]').getAttribute('aria-hidden') === 'true' && !p.$('[data-map]').querySelector('button'));
+      check('its few buttons go on the bar', p.inst.barButtons().map((b) => b.key).join() === 'play,begin,undo,redo'); p.inst.barCarries(true); check('...and off the panel while they are there', !p.has('begin')); p.inst.barCarries(false);
+      const names = [...p.box.querySelectorAll('button')]; check('*** every button has words ***', names.every((b) => (b.getAttribute('aria-label') || b.textContent).trim())); const keys = names.map((b) => b.dataset.walkKey).filter(Boolean); check('no two buttons have one name', new Set(keys).size === keys.length, keys.filter((k, i) => keys.indexOf(k) !== i).join());
+      const tiny = await panel({ clips, songs: p.rows[ROW].get(), width: 320 }); check('on a phone, only the picture is wider than the page', tiny.$('.so').scrollWidth <= tiny.$('.so').clientWidth + 1, J([tiny.$('.so').scrollWidth, tiny.$('.so').clientWidth]));
+    }
+    for (const m of mounted) m.destroy(); check('gone: nothing is left on the page', document.querySelectorAll('.so').length === 0);
+  } catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed === 0 ? 'pass' : 'fail';
+})();
+</script>
+</body>
+</html>

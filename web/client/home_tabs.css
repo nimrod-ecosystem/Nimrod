@@ -69,14 +69,14 @@
 .h-scope:empty{display:none}
 .h-scope [aria-pressed="true"]{border:2px solid var(--accent, currentColor);font-weight:700}
 .h-new{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.h-ready{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px}.h-ready a{text-decoration:none}
+.h-ready{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px}
 .h-new input{flex:1 1 260px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface);color:var(--text);font:inherit;font-size:.95rem}
-.h-btn{padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+.h-btn{padding:9px 15px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
-.h-btn:hover:not(:disabled){background:var(--surface-alt)}
+.h-btn:hover:not(:disabled){background:var(--see-btn-on,var(--surface-alt))}
 .h-btn:disabled{opacity:.45;cursor:not-allowed}
-.h-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.h-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:#fff}
 .h-primary:hover:not(:disabled){filter:brightness(.93);background:var(--accent)}
 
 .h-msg{min-height:1.4em;font-size:.85rem;font-weight:600;color:var(--link);margin-bottom:10px}
@@ -281,10 +281,7 @@
 /* (from home.html's 720px rule, whose other half is the shell's padding) */
 @media (max-width:720px){ .i-add select{max-width:100%;min-width:0} }
 /* ask_in_place.js: a question asked where the press was, in place of the browser's confirm() and prompt() */
-.aip{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt)}
-.aip-text{margin:0 0 8px}
-.aip-text input{font:inherit;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-width:12em;max-width:100%}
-.aip-row{display:flex;gap:8px;flex-wrap:wrap}
+/* .aip, a question in place: buttons.css, so a page without this file has it too */
 
 /* Notification groups (notify_groups_panel.js, 2026-11-30): one block per group, its people as ticks. */
 .ng-group{margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px}

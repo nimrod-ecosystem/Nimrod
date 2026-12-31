@@ -18,7 +18,16 @@
 // NAMES NEED PERMISSION: a browser hides microphone names until the page may use one. A screen started by the kiosk
 // launcher has it (--use-fake-ui-for-media-stream); elsewhere the tester asks once, when somebody opens it.
 
+// ONE CHOICE FOR EVERYTHING ON THIS DEVICE (2026-12-27). *** Mike: "We should get the mic setup dialed in ... for voice
+// commands, because I think that's a key issue." *** Found: this row was read by calls ONLY. Spoken commands, the intercom
+// and Amplify took the ordered list on Home's Devices page, so "Use this one" here changed nothing they heard. Now the
+// choice goes first (`micLadder`) and the list is what to fall back to; the call, intercom and phone microphone pages use
+// it too (`openChosen`), remembered in this browser (`rememberMic`), because a microphone belongs to a computer.
+// Conversation mode is spoken commands kept open, so it hears with the same one.
+import { PROFILES } from './mic_owner.js';
+
 export const MIC_KEY = 'micUse';
+export const MIC_LOCAL_KEY = 'nimrod.micUse';
 export const IN_PREFIX = 'in:';
 // How long the tester stays open with nobody touching it: long enough to try three microphones, short enough that a
 // tester left open does not keep every microphone on for long.
@@ -52,6 +61,73 @@ export function micIdFor(value, list = mics) {
   return hit ? hit.id : null;
 }
 
+const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
+/** The choice kept in this browser: a Microphone value, '' = the computer's own default. */
+export function chosenMic(storage = store()) { try { return String(storage?.getItem(MIC_LOCAL_KEY) || ''); } catch { return ''; } }
+export function rememberMic(value, storage = store()) {
+  try { if (value) storage?.setItem(MIC_LOCAL_KEY, String(value)); else storage?.removeItem(MIC_LOCAL_KEY); } catch { /* private mode */ }
+}
+/** Device ids to try, best first: the chosen microphone when it is here, then the person's own ordered list. PURE. */
+export function micLadder(value, have = mics, list = []) {
+  const id = micIdFor(value, have || []);
+  const rest = (Array.isArray(list) ? list : []).filter(Boolean);
+  return id ? [id, ...rest.filter((x) => x !== id)] : rest;
+}
+
+/**
+ * WHY A MICROPHONE DID NOT OPEN, in words with something to do about it. `err` is what getUserMedia threw (or { name }).
+ * -> { kind: 'blocked' | 'none' | 'busy' | 'insecure' | 'other', line, fix }. One set of words for every page. PURE.
+ */
+export function micProblem(err, { secure = typeof isSecureContext === 'undefined' || isSecureContext } = {}) {
+  const n = String(err?.name || err || '');
+  if (!secure) return { kind: 'insecure', line: 'This page was not opened with a secure address, so the browser will not let it use a microphone.', fix: 'Open the site with its https address.' };
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') {
+    return { kind: 'blocked', line: 'The microphone is blocked for this site.', fix: 'Allow it in the browser’s site settings (the button beside the address), and check that this device’s own privacy settings let the browser use the microphone.' };
+  }
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') {
+    return { kind: 'none', line: 'No microphone was found.', fix: 'Plug one in, or turn it on in this device’s sound settings.' };
+  }
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') {
+    return { kind: 'busy', line: 'The microphone would not start. Another program may be using it.', fix: 'Close other programs that use the microphone, or unplug it and plug it back in.' };
+  }
+  return { kind: 'other', line: 'The microphone could not be opened.', fix: 'Unplug it and plug it back in, or try another one.' };
+}
+export const micProblemText = (err, o) => { const p = micProblem(err, o); return `${p.line} ${p.fix}`; };
+
+/**
+ * getUserMedia with this browser's chosen microphone, for a page with no screen of its own (a phone, the call page).
+ * Nothing chosen, or it is not plugged in: the constraints go through untouched, so the default is used, never silence.
+ */
+export async function openChosen(constraints, { md = (typeof navigator !== 'undefined' ? navigator.mediaDevices : null),
+  gum = (c) => md.getUserMedia(c), value = chosenMic() } = {}) {
+  let c = constraints;
+  if (value && constraints?.audio) {
+    let have = [];
+    try { have = ((await md?.enumerateDevices?.()) || []).filter((d) => d.kind === 'audioinput').map((d) => ({ id: d.deviceId, label: d.label || '' })); } catch { have = []; }
+    const id = micIdFor(value, have.filter((d) => d.id && d.id !== 'default' && d.id !== 'communications'));
+    // `ideal`, not `exact`: unplugged between the list and the open is still a microphone.
+    if (id) c = { ...constraints, audio: { ...(typeof constraints.audio === 'object' ? constraints.audio : {}), deviceId: { ideal: id } } };
+  }
+  return gum(c);
+}
+
+/** For the tester on a page with no microphone owner of its own: one microphone by its id, and letting it go. */
+export const testOpen = (id, gum = (c) => navigator.mediaDevices.getUserMedia(c)) => gum({ audio: { deviceId: { exact: id } } });
+export const testClose = (id, stream) => { for (const t of stream?.getTracks?.() || []) { try { t.stop(); } catch { /* stopped */ } } };
+
+/** The microphones with their names, asking the browser's permission once when it hides them. -> { list, error }. */
+export async function askForMics({ list = null, md = (typeof navigator !== 'undefined' ? navigator.mediaDevices : null),
+  gum = (c) => md.getUserMedia(c) } = {}) {
+  await refreshMics({ list, md });
+  if (mics.length && mics.every((m) => m.label)) return { list: knownMics(), error: null };
+  try {
+    const s = await gum({ audio: true });
+    for (const t of s?.getTracks?.() || []) { try { t.stop(); } catch { /* stopped */ } }   // the permission, not the sound
+  } catch (err) { return { list: knownMics().filter((m) => m.label), error: err || { name: 'Error' } }; }
+  await refreshMics({ list, md });
+  return { list: knownMics(), error: mics.length ? null : { name: 'NotFoundError' } };
+}
+
 /** The Devices row, with the microphones known now. Null when there are fewer than two (nothing to choose). */
 export function micField(list = mics) {
   const named = (list || []).filter((m) => m.label);
@@ -59,8 +135,46 @@ export function micField(list = mics) {
   return {
     key: MIC_KEY, label: 'Microphone', kind: 'choice', level: 'standard', default: '',
     options: [{ value: '', label: 'This computer’s own default' }, ...named.map((m) => ({ value: `${IN_PREFIX}${m.label}`, label: m.label }))],
-    note: 'What calls use to hear this room. "Test the microphones" shows which one hears you. A microphone unplugged '
-      + 'later is not an error: the default is used until it is back.',
+    note: 'What calls, spoken commands and the intercom hear with on this device. "Test the microphones" shows which one '
+      + 'hears you. A microphone unplugged later is not an error: another is used until it is back.',
+  };
+}
+
+/**
+ * Can this browser's voice typing be HANDED a microphone, so it hears with the chosen one? Desktop Chrome and Edge (Chromium's notice:
+ * desktop, from 133; an older one ignores what it is handed). Not a phone, which gives the microphone to one of them at a time. PURE.
+ */
+export const canHandMic = (ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '')) => /\bChrom(e|ium)\//.test(ua) && !/Android|Mobile/i.test(ua);
+
+/**
+ * The chosen microphone, open, with its name and a level. Raw, as spoken commands have it (mic_owner.js PROFILES).
+ * -> { track, label, measured(), level(), silent(), ended(), stop() }; throws what getUserMedia throws. `silent()`: how long, in ms, it has sent
+ * nothing but exact zeros (see DEAD_MIC_MS); 0 when it cannot be measured, so nothing is claimed that was not measured.
+ */
+export async function openMeter({ value = chosenMic(), md, gum, now = () => Date.now(),
+  AudioContextImpl = (typeof AudioContext !== 'undefined' ? AudioContext : null) } = {}) {
+  const stream = await openChosen({ audio: { ...PROFILES.raw } }, { value, ...(md ? { md } : {}), ...(gum ? { gum } : {}) });
+  const track = stream.getAudioTracks()[0];
+  let ctx = null, an = null, buf = null, since = null;
+  try {
+    ctx = new AudioContextImpl();
+    Promise.resolve(ctx.resume?.()).catch(() => {});
+    an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(an.fftSize);
+    ctx.createMediaStreamSource(stream).connect(an);
+  } catch { an = null; }
+  const read = () => {
+    if (!an || ctx.state !== 'running') { since = null; return false; }
+    an.getFloatTimeDomainData(buf);
+    if (!allZero(buf)) since = null; else if (since == null) since = now();
+    return true;
+  };
+  return {
+    track, label: track?.label || '',
+    measured: () => !!an && ctx.state === 'running',      // a browser may hold sound back until the page is pressed: then a still bar means nothing
+    level() { if (!read()) return 0; let sum = 0; for (const v of buf) sum += v * v; return Math.min(1, Math.sqrt(sum / buf.length) * 4); },   // levelOf's scale
+    silent: () => (read() && since != null ? now() - since : 0),
+    ended: () => track?.readyState === 'ended',
+    stop() { for (const t of stream.getTracks()) { try { t.stop(); } catch { /* stopped */ } } try { ctx?.close?.(); } catch { /* closed */ } },
   };
 }
 
@@ -151,32 +265,42 @@ export function watchDeadMic({ track, onDead = () => {}, ms = DEAD_MIC_MS, every
  * "Test the microphones": a box over `host` listing every microphone with a live level and "Use this one". `open(id)`
  * returns a MediaStream for a device (mic_owner.js acquire, or getUserMedia); `close(id, stream)` lets it go. `onPick(
  * value)` is called with the Microphone row's value. Returns { el, close() }.
+ * `ask` (askForMics): the names, asking permission when they are hidden; what went wrong is said with what to do and "Try
+ * again". Without it, `list` is shown as given. `also`: one more line (a microphone chosen elsewhere). `voice`: { line(),
+ * onHeard(fn) }, what spoken commands are doing and the last thing they heard, so the whole path is checked in one place.
  */
 export function openMicTester(host, { list = knownMics(), current = '', open, close: release = () => {}, onPick = () => {},
   AudioContextImpl = (typeof AudioContext !== 'undefined' ? AudioContext : null), setTimer = (f, ms) => setTimeout(f, ms),
   clearTimer = (h) => clearTimeout(h), raf = (f) => (typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(f) : setTimeout(f, 50)),
-  idleMs = TESTER_IDLE_MS, now = () => Date.now() } = {}) {
+  idleMs = TESTER_IDLE_MS, now = () => Date.now(), ask = null, also = '', voice = null } = {}) {
   const doc = host?.ownerDocument;
   if (!doc) return { el: null, close() {} };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = doc.createElement('div');
   el.dataset.micTester = '';
+  el.dataset.walkOnly = '';      // open over a page, it is all a switch's light walks (page_switch.js)
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Test the microphones');
-  el.style.cssText = 'position:fixed;inset:5vh 5vw;z-index:2147482000;overflow:auto;padding:16px 18px;border-radius:14px;'
+  // As tall as what is in it, and no wider than a comfortable line to read (44rem, the width private_network.js uses).
+  el.style.cssText = 'position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(44rem,90vw);height:fit-content;max-height:90vh;'
+    + 'z-index:2147482000;overflow:auto;padding:16px 18px;border-radius:14px;'
     + 'background:var(--surface,#fff);color:var(--text,#222);border:2px solid var(--accent,#2b6cb0);box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:1.05rem';
-  const named = list.filter((m) => m.label);
+  let named = [];
+  const rows = () => (named.length ? named.map((m) => {
+    const v = `${IN_PREFIX}${m.label}`;
+    return `<div data-mic-row="${esc(m.id)}" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0">`
+      + `<span style="flex:3 1 12rem">${esc(m.label)}${v === current ? ' <b>(in use)</b>' : ''}<span data-mic-dead hidden><br><b>No sound at all from this one</b> - it may be broken, muted, or need plugging in again.</span><span data-mic-why hidden></span></span>`
+      + `<span style="flex:2 1 7rem;height:18px;border-radius:9px;background:var(--surface-alt,#eee);overflow:hidden"><span data-mic-level style="display:block;height:100%;width:0;background:var(--accent,#2b6cb0)"></span></span>`
+      + `<button type="button" class="n-btn is-go" data-mic-use="${esc(v)}">Use this one</button></div>`;
+  }).join('') : '<p>No microphones with names were found on this computer.</p>');
   el.innerHTML = `<h2 style="margin:0 0 6px">Which microphone hears you?</h2>`
-    + `<p style="margin:0 0 12px">Say something. The bar beside the microphone that hears you moves. Then press “Use this one”.</p>`
-    + (named.length ? named.map((m) => {
-      const v = `${IN_PREFIX}${m.label}`;
-      return `<div data-mic-row="${esc(m.id)}" style="display:grid;grid-template-columns:1fr minmax(120px,30%) auto;gap:10px;align-items:center;margin:8px 0">`
-        + `<span>${esc(m.label)}${v === current ? ' <b>(in use)</b>' : ''}<span data-mic-dead hidden><br><b>No sound at all from this one</b> - it may be broken, muted, or need plugging in again.</span></span>`
-        + `<span style="height:18px;border-radius:9px;background:var(--surface-alt,#eee);overflow:hidden"><span data-mic-level style="display:block;height:100%;width:0;background:var(--accent,#2b6cb0)"></span></span>`
-        + `<button type="button" data-mic-use="${esc(v)}" style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer">Use this one</button></div>`;
-    }).join('') : '<p>No microphones with names were found on this computer.</p>')
-    + `<div style="display:flex;gap:10px;margin-top:12px"><button type="button" data-mic-use="" style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;cursor:pointer">Use this computer’s own default</button>`
-    + `<button type="button" data-mic-close style="min-height:48px;padding:6px 14px;border-radius:10px;font:inherit;cursor:pointer">Close</button></div>`;
+    + `<p style="margin:0 0 12px">Say something. The bar beside the microphone that hears you moves. Then press “Use this one”. Calls, spoken commands and the intercom on this device all use it.</p>`
+    + (also ? `<p data-mic-also style="margin:0 0 12px">${esc(also)}</p>` : '')
+    + `<div data-mic-problem role="status" hidden style="margin:0 0 12px"><p style="margin:0 0 8px"></p><button type="button" class="n-btn is-go" data-mic-again>Try again</button></div>`
+    + `<div data-mic-body></div>`
+    + (voice ? '<p data-mic-voice role="status" style="margin:12px 0 0"></p>' : '')
+    + `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button type="button" class="n-btn" data-mic-use="">Use this computer’s own default${current ? '' : ' (in use)'}</button>`
+    + `<button type="button" class="n-btn" data-mic-close>Close</button></div>`;
   doc.body.append(el);
   const live = [];             // { id, stream, analyser, buf, bar }
   let ctx = null, done = false, timer = null;
@@ -184,13 +308,28 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
   // A context made without a press can start suspended, and then every bar reads silence (seen on the bench Pi,
   // 2026-10-26, in a browser without the kiosk's autoplay flag). Resuming is harmless when it is already running.
   try { Promise.resolve(ctx?.resume?.()).catch(() => {}); } catch { /* it plays or it does not */ }
-  (async () => {
+  let round = 0;
+  const letGo = () => { for (const e of live) { try { release(e.id, e.stream); } catch { /* gone */ } } live.length = 0; };
+  function problem(err) {
+    const box = el.querySelector('[data-mic-problem]');
+    box.hidden = !err;
+    if (err) box.querySelector('p').textContent = micProblemText(err);
+  }
+  async function show(found) {
+    const mine = ++round;
+    letGo();
+    named = (found || []).filter((m) => m.label);
+    el.querySelector('[data-mic-body]').innerHTML = rows();
     for (const m of named) {
-      if (done) return;
-      let stream = null;
-      try { stream = await open?.(m.id); } catch { stream = null; }
+      if (done || mine !== round) return;
+      let stream = null, why = null;
+      try { stream = await open?.(m.id); } catch (err) { stream = null; why = err; }
+      if (why && !done && mine === round) {
+        const w = el.querySelector(`[data-mic-row="${CSS.escape(m.id)}"] [data-mic-why]`);
+        if (w) { w.hidden = false; w.innerHTML = `<br><b>${esc(micProblemText(why))}</b>`; }
+      }
       if (!stream) continue;
-      if (done) { try { release(m.id, stream); } catch { /* gone */ } return; }
+      if (done || mine !== round) { try { release(m.id, stream); } catch { /* gone */ } return; }
       const entry = { id: m.id, stream, bar: el.querySelector(`[data-mic-row="${CSS.escape(m.id)}"] [data-mic-level]`) };
       try {
         if (ctx) {
@@ -203,9 +342,32 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
       } catch { /* a bar that does not move; the choice still works */ }
       live.push(entry);
     }
-  })();
+  }
+  async function look() {
+    problem(null);
+    round += 1; letGo();
+    el.querySelector('[data-mic-body]').innerHTML = '<p>Looking for microphones…</p>';
+    let got = null;
+    try { got = await ask(); } catch (err) { got = { list: [], error: err }; }
+    if (done) return;
+    if (got?.error) { problem(got.error); if (!got.list?.length) { el.querySelector('[data-mic-body]').innerHTML = ''; return; } }
+    await show(got?.list || []);
+  }
+  if (ask) look(); else show(list);
+  let lastHeard = '', voiceAt = -Infinity, offHeard = null;
+  try { offHeard = voice?.onHeard?.((text) => { lastHeard = String(text || '').trim() || lastHeard; voiceAt = -Infinity; arm(); }) || null; } catch { offHeard = null; }
+  function paintVoice() {
+    if (!voice || now() - voiceAt < 500) return;      // twice a second is plenty for a line of words
+    voiceAt = now();
+    let said = '';
+    try { said = String(voice.line?.() || ''); } catch { said = ''; }
+    const text = [said && `Spoken commands: ${said}`, lastHeard && `Last heard: “${lastHeard}”`].filter(Boolean).join('. ');
+    const p = el.querySelector('[data-mic-voice]');
+    if (p && p.textContent !== text) p.textContent = text;
+  }
   const paint = () => {
     if (done) return;
+    paintVoice();
     for (const e of live) {
       if (!e.analyser || !e.bar) continue;
       try { e.analyser.getByteTimeDomainData(e.buf); e.bar.style.width = `${Math.round(levelOf(e.buf) * 100)}%`; } catch { /* stopped */ }
@@ -230,8 +392,8 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
     if (done) return;
     done = true;
     if (timer != null) clearTimer(timer);
-    for (const e of live) { try { release(e.id, e.stream); } catch { /* gone */ } }
-    live.length = 0;
+    try { offHeard?.(); } catch { /* gone */ }
+    letGo();
     try { ctx?.close?.(); } catch { /* closed */ }
     doc.removeEventListener('keydown', onKey, true);
     try { el.remove(); } catch { /* gone */ }
@@ -241,6 +403,7 @@ export function openMicTester(host, { list = knownMics(), current = '', open, cl
     arm();
     const use = e.target.closest?.('[data-mic-use]');
     if (use) { try { onPick(use.getAttribute('data-mic-use') || ''); } catch { /* the row's problem */ } close(); return; }
+    if (e.target.closest?.('[data-mic-again]')) { if (ask) look(); return; }
     if (e.target.closest?.('[data-mic-close]')) close();
   });
   doc.addEventListener('keydown', onKey, true);

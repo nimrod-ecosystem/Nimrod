@@ -10,9 +10,12 @@
 // THE DEVICE TEAM fills the stations a link has not: the coordinator's GET /office (web/team/office.py), asked only where
 // the page was told the team's address (team_office.js: the same rule as Home controls' bridge). A link wins.
 //
-// It draws only when a number changes, at most four times a second (a link can send many numbers a second, and a 1600 by
-// 900 drawing redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
-// The workers stand still for now: the site's character kit has not got Design's newer motions yet.
+// THE AI SESSIONS OPEN ON THIS COMPUTER (2026-12-27) each have a cubicle in the same room, a plain worker each (office_room.js), when the
+// device team here tells of them. They go from the team to this page on the same computer, and nowhere else: never to the site.
+//
+// It draws only when a number changes, at most four times a second (a link can send many numbers a second, and the whole
+// room redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
+// The room is laid out for the panel's own size and shape, and again when that changes, so it fills any panel.
 //
 // TASKS YOU CAN SEE (note JZ 4 a; Design note 94; task_cues.js): the To-do list the `tasks` setting names is read each
 // minute, and its overdue, important and long-waiting tasks show as things in the picture (a coffee pot running over, a
@@ -20,13 +23,16 @@
 
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
-import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
-import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
+import { OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
+import { teamFrom, createTeamFeed, lookHere, TEAM_EVERY_MS } from '../team_office.js';
+import { officeRoom, roomWords, threadName, whoWords, ROOM_MOVING } from '../office_room.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
+import { localNetworkPermission } from '../media_sources.js';
+import { esc } from '../esc.js';
 
 // TASKS YOU CAN SEE (note JZ 4 a; task_cues.js). Each number argued (Rule 1), each a setting:
 //   tasksEverySec 60: the list is read again each minute; a cue that grows by the day needs no faster, and a task ticked
@@ -38,6 +44,23 @@ export const AO_TASK_DEFAULTS = Object.freeze({ tasks: TODO_DEFAULT_LIST, tasksE
 export const AO_TYPE = 'ai_office';
 export const AO_STATIONS = Object.freeze(['research', 'drawing', 'music', 'checking']);
 export const AO_REDRAW_MS = 250;
+// NICKNAMES FOR THE AI SESSIONS (2026-12-27): what the owner calls one, by its id in Claude's address, kept in this browser only.
+export const NICKS_KEY = 'nimrod:office-nicknames';
+export const NICK_MAX = 40;
+// How many are kept: the newest, so the list cannot grow for ever.
+const NICKS_KEPT = 200;
+const pageStorage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
+export function readNicks(storage) {
+  try { const v = JSON.parse(storage?.getItem?.(NICKS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+export function keepNick(storage, open, words) {
+  const all = readNicks(storage), n = String(words || '').trim().slice(0, NICK_MAX);
+  delete all[open]; if (n) all[open] = n;
+  try { storage?.setItem?.(NICKS_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-NICKS_KEPT)))); } catch { /* this visit only */ }
+  return all;
+}
+/** Where a session is in Claude. */
+export const chatAddress = (open) => `https://claude.ai/code/${open}`;
 const STATION_LABEL = { research: 'Research', drawing: 'Drawing', music: 'Music', checking: 'Checking' };
 const PROGRESS_CHOICES = [{ value: '', label: 'The theme’s own' },
   ...Object.keys(PROGRESS).map((k) => ({ value: k, label: PROGRESS_LABELS[k] || k }))];
@@ -59,6 +82,9 @@ export const AO_SETTINGS = [
     options: [{ value: 'break', label: 'Go to the break table' }, { value: 'desk', label: 'Stay at their desk' }] },
   { key: 'potsAt', label: 'The coffee pots', kind: 'choice', default: 'break', level: 'advanced',
     options: [{ value: 'break', label: 'On the break table' }, { value: 'station', label: 'At each station' }] },
+  { key: 'moving', label: 'How many of the workers move at once', kind: 'choice', default: ROOM_MOVING, level: 'advanced',
+    options: [0, 2, 4, 8, 16].map((v) => ({ value: v, label: v ? String(v) : 'None' })),
+    note: 'Fewer is easier on a slow screen. A screen that asks for less motion shows them all still.' },
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
     options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
     note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
@@ -94,6 +120,7 @@ export function aoConfig(s = {}) {
   c.thing = SHARED[r.thing] ? r.thing : OFFICE_THEMES[c.theme].shared;
   c.sharedLabel = typeof r.shared === 'string' && r.shared.trim() ? r.shared.trim().slice(0, 32) : '';
   c.shared = c.sharedLabel || SHARED_LABELS[c.thing] || c.thing;      // the name in force, for the sentence
+  c.moving = [0, 2, 4, 8, 16].includes(Number(r.moving ?? ROOM_MOVING)) ? Number(r.moving ?? ROOM_MOVING) : ROOM_MOVING;
   c.restAt = r.restAt === 'desk' ? 'desk' : 'break';
   c.potsAt = r.potsAt === 'station' ? 'station' : 'break';
   for (const id of AO_STATIONS) {
@@ -141,7 +168,10 @@ export function officeArgs(cfg, progress, baton, waiting = []) {
     shared: cfg.thing, ...(cfg.sharedLabel ? { sharedLabel: cfg.sharedLabel } : {}), restAt: cfg.restAt, potsAt: cfg.potsAt };
 }
 
-/** The sentence under the picture: who is using the shared thing, who is working. PURE. */
+/** What officeWords says when no station has a job. */
+export const NO_JOBS = 'Nobody has a job right now.';
+
+/** The sentence over the picture: who is using the shared thing, who is working. PURE. */
 export function officeWords(cfg, progress, baton, waiting = []) {
   const name = (id) => cfg.names[id] || STATION_LABEL[id];
   const has = (id) => typeof progress[id] === 'number' && progress[id] < 100;
@@ -150,12 +180,17 @@ export function officeWords(cfg, progress, baton, waiting = []) {
   const b = baton ? `${name(baton)} is using ${cfg.shared || SHARED_LABELS.bigComputer}. ` : '';
   const w = held.length ? ` Waiting for a turn: ${held.map(name).join(', ')}.` : '';
   const words = busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.`
-    : held.length ? '' : 'Nobody has a job right now.';
+    : held.length ? '' : NO_JOBS;
   return `${b}${words}${w}`.trim();
 }
 
+// Chrome asks once whether a website may reach this computer, and keeps the answer. After a no, every request fails at once and
+// nothing is shown, so the panel has to say it (asking what the answer was shows nobody anything).
+export const TEAM_BLOCKED = 'This browser is set to stop this website from reaching this computer. To allow it, open the site’s settings (the icon to the left of the address), then reload the page.';
+
 /** What the panel says about the device team, after its main sentence. PURE. */
 export function teamWords(team, anyLinked) {
+  if (team === 'blocked') return TEAM_BLOCKED;
   if (team === 'quiet') return 'The device team on this computer is not answering.';
   if (team === 'none' && !anyLinked) return 'Nothing is connected yet: connect numbers to it, or start the device team on this computer.';
   return '';
@@ -166,8 +201,8 @@ export function teamWords(team, anyLinked) {
  * the device team's feed calls (team_office.js), `team(null)` when it does not answer. A LINK WINS: a station or the baton
  * a link has set keeps the link's value, and the team fills the rest.
  */
-export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
-  now = () => new Date() } = {}) {
+export function mountOffice(mount, { state, team = 'none', onLook = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
+  now = () => new Date(), storage = pageStorage() } = {}) {
   const linked = {};
   let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
   let card = null, cardTimer = null;
@@ -175,36 +210,83 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
   let fromTeam = { stations: {}, baton: null, waiting: [] };
   let room = '';            // the team room's address, for the site's owner only (row 2.731: two things, each opens the other)
   let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
+  let owner = false, looked = '';     // the button that looks for the team here; what came of the last press
+  let places = {};          // where each worker stood at the last draw (office_room.js)
   let timer = null;
+  let who = null, nicks = readNicks(storage);     // whose card is open; what the owner calls them
+  const typing = () => !!mount?.contains?.(document.activeElement) && document.activeElement.matches('[data-ao-nick]');
   let torn = false;
   let draws = 0;
+  let drawn = { w: 0, h: 0 };          // the panel's size at the last draw
+  const sizeNow = () => ({ w: mount?.clientWidth || 0, h: mount?.clientHeight || 0 });
   const cfg = () => aoConfig(state?.get?.() || {});
   const progress = () => ({ ...fromTeam.stations, ...linked });
   const batonNow = () => (linkedBaton !== undefined ? linkedBaton : fromTeam.baton);
-  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   function draw() {
+    if (timer != null) clearTimer(timer);     // drawn now: a second draw right after would cut short whoever is walking
     timer = null;
     if (torn || !mount) return;
+    if (typing()) { timer = setTimer(draw, AO_REDRAW_MS); return; }     // a redraw would take the box away from whoever is typing in it
     const c = cfg();
     const p = progress(), b = batonNow();
     // A station a link has set is the link's: the team's "waiting" is about the team's own jobs.
     const w = (fromTeam.waiting || []).filter((id) => !(id in linked));
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
-    const cues = cueLayer({ theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
-    const scene = officeSvg(officeArgs(c, p, b, w)).replace(/<\/svg>\s*$/, `${cues.svg}</svg>`);
+    // Names are the owner's to see. Without the owner here, one that came anyway is dropped.
+    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work })) || null;
+    // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
+    const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
+    drawn = sizeNow();
+    const scene = officeRoom({ ...officeArgs(c, p, b, w), size: drawn, threads, crew, moving: c.moving, before: places, clock: now().getTime() / 1000 });
+    places = scene.places;
+    const cues = cueLayer({ spots: scene.spots, theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
+    // With the AIs here to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
+    const jobs = officeWords(c, p, b, w);
+    const says = [roomWords(threads), threads && jobs === NO_JOBS ? '' : jobs].filter(Boolean).join(' ');
+    const look = owner && onLook && teamState === 'none' && !Object.keys(linked).length;
     const shown = card ? tasks.find((t) => t.id === card.id) : null;
     if (card && !shown) closeCard(false);
-    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}"><div class="ao-scene" data-ao-scene>${scene}</div>`
-      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b, w))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
-      + (room ? `<a data-ao-room style="display:inline-flex;align-items:center;min-height:44px;color:inherit" href="${esc(room)}">Open the team room</a>` : '')
+    const one = who ? (threads || []).find((t) => t.id === who) : null;
+    if (who && !one) who = null;
+    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}">`
+      // The picture fills the panel, and the words are a sign on its wall: at the top, because the screen's bar comes up over the bottom.
+      + `<div class="ao-scene" data-ao-scene>${scene.svg.replace(/<\/svg>$/, `${cues.svg}</svg>`)}</div>`
+      + `<div class="ao-top"><p class="ao-says" data-ao-says aria-live="polite">${esc(says)}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
+      + (look ? `<button type="button" class="ao-look" data-ao-look>Show the AIs on this computer</button>${looked ? `<span data-ao-looked role="status">${esc(looked)}</span>` : ''}` : '')
+      + (room ? `<a class="ao-room" data-ao-room href="${esc(room)}">Open the team room</a>` : '')
+      + '</div>'
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
+      + (one ? whoCard(one) : '')
       + '</div>';
+  }
+  // A cubicle's card: who it is, the way to its chat, and what to call it.
+  function whoCard(t) {
+    return `<div class="ao-who" data-ao-whocard role="dialog" aria-label="${esc(threadName(t))}"><h3>${esc(threadName(t))}</h3><p>${esc(whoWords(t))}${t.nick && t.name ? ` Its title: ${esc(t.name)}.` : ''}`
+      + `${t.private ? ' Its title looks private, so it is not shown here.' : ''}</p>`
+      + (t.open ? `<a class="ao-look" data-ao-open href="${chatAddress(t.open)}" target="_blank" rel="noopener noreferrer">Open this chat in Claude</a>`
+        + `<label>Nickname <input data-ao-nick maxlength="${NICK_MAX}" value="${esc(t.nick || '')}" placeholder="${esc(t.name || 'What to call it here')}"></label>` : '')
+      + '<button type="button" class="ao-look" data-ao-shut>Close</button></div>';
+  }
+  function openWho(id) {
+    who = id; if (card) closeCard(false);
+    if (cardTimer != null) clearTimer(cardTimer);
+    // It closes by itself like a task's card, but not under somebody typing in it.
+    const later = () => { cardTimer = setTimer(() => { cardTimer = null; if (typing()) later(); else shutWho(); }, cfg().cardSec * 1000); };
+    later(); draw();
+  }
+  function shutWho() {
+    const box = mount.querySelector('[data-ao-nick]'), t = (fromTeam.threads || []).find((x) => x.id === who);
+    if (box && t?.open && box.value.trim() !== (nicks[t.open] || '')) nicks = keepNick(storage, t.open, box.value);
+    box?.blur(); who = null;
+    if (cardTimer != null) { clearTimer(cardTimer); cardTimer = null; }
+    draw();
   }
   // A press (or Enter / Space) on a cue shows its card; a press on the card, or the time running out, closes it.
   function openCard(id, kind) {
     const t = tasks.find((x) => x.id === id);
     if (!t) return;
+    who = null;
     const c = cfg();
     const cue = cuesFor(t, { today: now(), settings: c.cueSettings }).find((x) => x.kind === kind) || null;
     card = { id, cue };
@@ -220,12 +302,20 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
   const onPress = (e) => {
     const el = e.target instanceof Element ? e.target : null;
     if (!el || !mount.contains(el)) return;
+    if (el.closest('[data-ao-look]')) { looked = 'Looking…'; draw(); onLook?.(); return; }
+    if (el.closest('[data-ao-shut]')) { shutWho(); return; }
+    if (el.closest('[data-ao-whocard]')) return;
+    const cell = el.closest('[data-ao-who]');
+    if (cell) { openWho(cell.getAttribute('data-ao-who')); return; }
     if (el.closest('[data-ao-card]')) { closeCard(true); return; }
     const q = el.closest('.tq');
     if (q) openCard(q.getAttribute('data-task'), q.getAttribute('data-cue'));
   };
   const onKey = (e) => {
+    if (who && (e.key === 'Escape' || (e.key === 'Enter' && typing()))) { e.preventDefault(); shutWho(); return; }
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    const cell = e.target instanceof Element ? e.target.closest('[data-ao-who]') : null;
+    if (cell && mount.contains(cell)) { e.preventDefault(); openWho(cell.getAttribute('data-ao-who')); return; }
     const q = e.target instanceof Element ? e.target.closest('.tq') : null;
     if (!q || !mount.contains(q)) return;
     e.preventDefault();
@@ -235,11 +325,14 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
   mount.addEventListener?.('keydown', onKey);
   const soon = () => { if (!torn && timer == null) timer = setTimer(draw, AO_REDRAW_MS); };
   draw();
+  // Another size or shape: laid out again for it (the picture is cropped to the panel until then, not stretched).
+  const watch = typeof ResizeObserver === 'function' && mount ? new ResizeObserver(() => { const n = sizeNow(); if (n.w && n.h && (n.w !== drawn.w || n.h !== drawn.h)) soon(); }) : null;
+  watch?.observe(mount);
   return {
     set(id, v) { if (!AO_STATIONS.includes(id) || typeof v !== 'number' || !Number.isFinite(v) || linked[id] === v) return; linked[id] = v; soon(); },
     pass(v) { const b = batonStation(v, cfg()); if (b !== linkedBaton) { linkedBaton = b; soon(); } },
-    team(view) {
-      const next = view ? 'ok' : 'quiet';
+    team(view, blocked = false) {
+      const next = view ? 'ok' : blocked ? 'blocked' : 'quiet';
       const v = view || { stations: {}, baton: null, waiting: [] };
       if (next === teamState && JSON.stringify(v) === JSON.stringify(fromTeam)) return;
       teamState = next; fromTeam = v; soon();
@@ -251,12 +344,18 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
       if (JSON.stringify(next) === JSON.stringify(tasks)) return;
       tasks = next; soon();
     },
-    room(href) { room = href || ''; soon(); },
+    room(href) { room = href || ''; owner = !!room; soon(); },
+    /** What came of the press: the team is here (its feed takes over), or it did not answer. */
+    look(found, blocked = false) {
+      looked = found ? '' : blocked ? TEAM_BLOCKED : 'The device team did not answer. It may not be running, or the browser was not allowed to ask.';
+      if (found) teamState = 'quiet';
+      soon();
+    },
     refresh: soon, now: draw,
-    get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
+    get draws() { return draws; }, get owner() { return owner; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
     get card() { return card ? card.id : null; },
     destroy() {
-      torn = true; if (timer != null) clearTimer(timer); timer = null;
+      torn = true; watch?.disconnect(); if (timer != null) clearTimer(timer); timer = null;
       if (cardTimer != null) clearTimer(cardTimer); cardTimer = null;
       mount.removeEventListener?.('click', onPress); mount.removeEventListener?.('keydown', onKey);
     },
@@ -290,13 +389,26 @@ registerModule(
       init() {
         // (HD 2) The device team on this computer, only where the page was told where it is (team_office.js says why).
         const address = teamFrom();
-        panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none' });
+        const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
+        const blocked = async () => (await localNetworkPermission('loopback')) === 'denied';
+        const listen = (at) => {
+          feed = createTeamFeed({ address: at, stations: AO_STATIONS, every, names: () => !!panel?.owner, onView: async (v) => {
+            const no = !v && await blocked();
+            panel?.team(v, no);
+          } });
+          feed.start();
+        };
+        panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none',
+          onLook: () => lookHere({ stations: AO_STATIONS }).then(async (at) => {
+            const no = !at && await blocked();
+            if (listTorn) return;
+            panel?.look(!!at, no);
+            if (at && !feed?.live) listen(at);
+          }) });
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: AO_PORTS } });
         for (const id of AO_STATIONS) ports.on(id, (v) => panel?.set(id, v));
         ports.on('baton', (v) => panel?.pass(v));
-        const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
-        feed = createTeamFeed({ address, stations: AO_STATIONS, every, onView: (v) => panel?.team(v) });
-        feed.start();
+        listen(address);
         state.subscribe?.(() => panel?.refresh());
         readTasks();
         // The way to the team room, for the site's owner signed in. A screen's own key is not the owner, so a TV shows none.

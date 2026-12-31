@@ -24,6 +24,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { sortFilter, searchBoxHTML, selectHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { makerOf, makersIn, makerHTML, makerWords, MAKER_CSS } from '../makers.js';
+import { isOffered } from '../modules_catalog.js';
 import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound } from '../jam_games.js';
 
 export const GAME_JAM_TYPE = 'game_jam';
@@ -43,12 +44,12 @@ const STYLE = `
 .gj-by,.gj-count{color:var(--text-muted);font-size:.95rem}
 .gj-by button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;margin:-10px -4px;text-decoration:underline;cursor:pointer}
 .gj-by button:focus-visible{outline:3px solid var(--focus,currentColor)}
-.gj-root .mk-acts button{min-height:48px}
-.gj-root .mk-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
+.gj-root .mkr-acts button{min-height:48px}
+.gj-root .mkr-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
 .gj-meet{min-height:44px;margin:0 0 12px}
 .gj-line{flex:1}
 .gj-acts{display:flex;gap:8px;margin-top:6px}
-.gj-acts button{flex:1;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-raised,var(--surface));color:var(--text);font:inherit;cursor:pointer}
+.gj-acts button{flex:1;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--see-line,var(--border));background:var(--see-btn-on,var(--surface-raised,var(--surface)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .gj-acts button[aria-pressed="true"]{border:3px solid var(--highlight,currentColor);font-weight:700}
 .gj-acts button:disabled{cursor:default;color:var(--text-muted)}
 .gj-acts button.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
@@ -59,7 +60,7 @@ registerModule(
     description: 'small new things to try, each made by a different AI' },
   (ctx) => {
     const { mount, bus } = ctx;
-    const games = Array.isArray(ctx.jamGames) ? ctx.jamGames : JAM_GAMES;     // `jamGames`: a suite's own list
+    const games = Array.isArray(ctx.jamGames) ? ctx.jamGames : JAM_GAMES.filter((g) => isOffered(g.type));     // `jamGames`: a suite's own list
     const doc = mount.ownerDocument;
     const goTo = ctx.navigate || ((url) => { doc.defaultView.location.href = url; });
     // WHO IS VOTING. The screen's person; or, tried on the Modules page or Home, the person the page says is looking (kiosk.js

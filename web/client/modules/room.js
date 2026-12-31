@@ -51,7 +51,7 @@
 //   zoom on focus stays this module's "Grow what the cursor is on" (off by default); the screen-wide
 //                 version for panels is `../zoom_focus.js`.
 
-import { registerModule, listManifests } from '../module.js';
+import { registerModule, offeredManifests } from '../module.js';
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { mountRoomScene, RENDER_DEFAULTS, OBJECT_DEFAULTS, DEFAULT_BOOKS, MAX_BOOKS, moduleLabel, CLOSEUP_PARTS } from '../room_scene.js';
 import { listPresets, presetRecipe, DEFAULT_PRESET } from '../room_presets.js';
@@ -82,6 +82,7 @@ import { mountNotifyEditor } from '../room_notify_editor.js';
 import { flashLimit } from '../flash_limit.js';
 import { toggleFullscreen } from '../fullscreen.js';   // the one way in and out (2026-12-11)
 import { createRoomThings, mountThing } from '../room_things.js';
+import { shortSoundLevel } from '../audio_bus.js';
 import { LOOKS, LOOK_DEFAULT, normalizeLooks, LOOK_FIELD, builtActions } from '../brick_builds.js';
 
 // Every default argued (Rule 1), and every one of them a setting:
@@ -232,7 +233,7 @@ export const SETTINGS = [
 /** "Photos, weather, AAC board" -> module types, matched by type or by title. Unknown names dropped. */
 export function booksFromList(text = '', manifests = null) {
   let all = manifests;
-  if (!all) { try { all = listManifests(); } catch { all = []; } }
+  if (!all) { try { all = offeredManifests(); } catch { all = []; } }
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const out = [];
   for (const raw of String(text || '').split(',')) {
@@ -398,7 +399,7 @@ registerModule(
       return editor;
     }
     function onSound(name, info = {}) {
-      const level = Number(ctx.audio?.master?.());
+      const level = shortSoundLevel(ctx.audio);
       // (row 2.309) "Their theme": the theme of whoever the event is about (motif.js), through the audio bus as a sound
       // effect; with nobody named, the event's own made theme.
       if (name === 'theme') {
@@ -407,7 +408,7 @@ registerModule(
           .catch?.((err) => console.error('room: a theme', err));
         return;
       }
-      playSound(name, { level: Number.isFinite(level) ? level : 1 });
+      playSound(name, { level });
     }
 
     // A press nobody on the page answered. See the header for why each of these is the honest one.

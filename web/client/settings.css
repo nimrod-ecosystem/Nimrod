@@ -84,6 +84,7 @@
   justify-content: stretch;
 }
 .st-scrim.st-aspanel .st-panel {
+  background: var(--see-box, var(--surface, #fff));
   width: 100%;
   max-height: 100%;
   box-shadow: none;
@@ -213,9 +214,11 @@
    * 32px row is a row that gets missed. */
   font-size: clamp(1rem, 2.2vmin, 1.35rem);
   padding: clamp(10px, 1.8vmin, 18px) clamp(10px, 1.6vmin, 16px);
-  border: 1px solid transparent;
+  border: 1px solid var(--see-line, transparent);
   border-radius: clamp(8px, 1.4vmin, 14px);
-  background: var(--surface-alt, #FBF9E9);
+  background: var(--see-btn, var(--surface-alt, #FBF9E9));
+  text-shadow: var(--see-words, none);
+  box-shadow: var(--see-drop, none);
   color: inherit;
   cursor: pointer;
 }
@@ -233,6 +236,7 @@
  * accent by construction, and the pair holds in all four themes. */
 .st-item.on {
   background: var(--link, #105666);
+  text-shadow: none;
   color: var(--bg, #F7F4D5);
   /* Bold is the cursor's third signal, after color and the bar — and at kiosk sizes it
    * also lifts the row into WCAG's large-text threshold, which matters for the themes
@@ -331,13 +335,16 @@
   font-size: clamp(0.85rem, 1.8vmin, 1.1rem);
   min-height: 44px;
   padding: clamp(6px, 1vmin, 10px) clamp(10px, 1.6vmin, 16px);
-  border: 1px solid var(--border, currentColor);
+  border: 1px solid var(--see-line, var(--border, currentColor));
   border-radius: 999px;
-  background: var(--surface-alt, Canvas);
+  background: var(--see-btn, var(--surface-alt, Canvas));
+  text-shadow: var(--see-words, none);
+  box-shadow: var(--see-drop, none);
   color: var(--text, CanvasText);
   cursor: pointer;
 }
 .st-tab.on {
+  text-shadow: none;
   background: var(--link, CanvasText);
   border-color: var(--link, CanvasText);
   color: var(--bg, Canvas);
@@ -389,8 +396,8 @@
   cursor: pointer;
 }
 .st-crumb:hover, .st-path-more { border-color: var(--border, currentColor); }
-.st-path-more { background: var(--surface-alt, Canvas); margin-left: 8px; }
-.st-crumb.on { background: var(--link, CanvasText); border-color: var(--link, CanvasText); color: var(--bg, Canvas); font-weight: 700; }
+.st-path-more { background: var(--see-btn, var(--surface-alt, Canvas)); margin-left: 8px; }
+.st-crumb.on { text-shadow: none; background: var(--link, CanvasText); border-color: var(--link, CanvasText); color: var(--bg, Canvas); font-weight: 700; }
 .st-crumb:focus-visible, .st-path-more:focus-visible { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
 .st-panel[data-mode="point"] .st-item[data-id="tabs"],
 .st-panel[data-mode="point"] .st-item[data-id="subject-pick"]:has(+ .st-path) { display: none; }
@@ -428,12 +435,13 @@
 .chp-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .chp-tiles { display: grid; grid-template-columns: repeat(var(--chp-cols, 3), minmax(0, 1fr)); gap: 6px; }
 .chp-grid { display: flex; flex-direction: column; gap: 2px; max-height: min(62vh, 560px); overflow: auto; overscroll-behavior: contain; }
-.chp-btn { min-height: 44px; padding: 0 14px; border: 2px solid var(--border, ButtonBorder); border-radius: 12px;
-  background: var(--surface, ButtonFace); color: var(--text, ButtonText); font: inherit; font-weight: 700;
+.chp-btn { min-height: 44px; padding: 0 14px; border: 2px solid var(--see-line, var(--border, ButtonBorder)); border-radius: 12px;
+  background: var(--see-btn, var(--surface, ButtonFace)); text-shadow: var(--see-words, none); box-shadow: var(--see-drop, none); color: var(--text, ButtonText); font: inherit; font-weight: 700;
   font-size: clamp(13px, 3cqi, 18px); cursor: pointer; }
 .chp-tile { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 44px;
-  padding: 6px; border: 2px solid var(--border, ButtonBorder); border-radius: 12px;
-  background: var(--surface, ButtonFace); color: var(--text, ButtonText); font: inherit; cursor: pointer; text-align: center; }
+  padding: 6px; border: 2px solid var(--see-line, var(--border, ButtonBorder)); border-radius: 12px;
+  background: var(--see-btn, var(--surface, ButtonFace)); text-shadow: var(--see-words, none); box-shadow: var(--see-drop, none);
+  color: var(--text, ButtonText); font: inherit; cursor: pointer; text-align: center; }
 .chp-tile.chp-plain { justify-content: center; }
 .chp-tile[aria-pressed="true"] { border-color: var(--accent, Highlight); border-width: 3px; }
 .chp-tile[aria-pressed="true"] .chp-name::after { content: "\00a0\2713"; }
@@ -445,6 +453,8 @@
 .chp-font { display: block; font-size: clamp(20px, 6cqi, 34px); line-height: 1.1; }
 .chp-thumb { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: var(--surface-alt, Canvas); }
 .chp-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The groups above a long list (choice_picker.js): on as many lines as they need, up to about three, so none is off the side where a mouse cannot see it. */
+.chp-groups { flex-wrap: wrap; max-height: 9.2rem; overflow: hidden auto; }
 .chp-search { display: flex; flex-direction: column; gap: 3px; font-size: clamp(12px, 2.8cqi, 16px); font-weight: 700; }
 .chp-search input { min-height: 40px; padding: 6px 10px; border: 2px solid var(--border, ButtonBorder); border-radius: 10px;
   background: var(--surface, Field); color: var(--text, FieldText); font: inherit; }
@@ -492,9 +502,11 @@
   min-height: 44px;
   min-width: 44px;
   padding: clamp(6px, 1vmin, 10px) clamp(10px, 1.6vmin, 16px);
-  border: 1px solid var(--border, currentColor);
+  border: 1px solid var(--see-line, var(--border, currentColor));
   border-radius: clamp(8px, 1.4vmin, 14px);
-  background: var(--surface-alt, Canvas);
+  background: var(--see-btn, var(--surface-alt, Canvas));
+  text-shadow: var(--see-words, none);
+  box-shadow: var(--see-drop, none);
   color: var(--text, CanvasText);
   cursor: pointer;
 }
@@ -508,6 +520,7 @@
 .st-seg { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 100%; min-width: 0; }
 .st-seg-btn { flex: 1 1 auto; overflow-wrap: anywhere; }
 .st-seg-btn[aria-pressed="true"] {
+  text-shadow: none;
   background: var(--link, CanvasText);
   border-color: var(--link, CanvasText);
   color: var(--bg, Canvas);

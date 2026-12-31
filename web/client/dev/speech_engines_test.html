@@ -390,6 +390,18 @@ try {
     r.result('room', { slot: 'local', utteranceId: 'u5', kind: 'final', text: 'go back', confidence: 0.6 });
     r.lost('remote1');
     check('*** the better engine dropped: nobody left to ask, so it acts now ***', cmds.length === 1 && cmds[0].t === 'go back');
+    // 5b. The better pass is behind and let this one go (service.py MAX_WAIT_S): no answer, not an empty one.
+    ({ c, r, cmds, caps, revs } = mk());
+    r.begin('room', 'u5b', 0); r.end('room', 'u5b', 900);
+    r.result('room', { slot: 'local', utteranceId: 'u5b', kind: 'final', text: 'go back', confidence: 0.6 });
+    r.result('room', { slot: 'remote1', utteranceId: 'u5b', kind: 'final', text: '', confidence: null, skipped: 'queue' });
+    check('*** the better engine was too far behind to check it: the first guess acts, it is not thrown away ***',
+      cmds.length === 1 && cmds[0].t === 'go back', JSON.stringify(cmds));
+    ({ c, r, cmds, caps, revs } = mk());
+    r.begin('room', 'u5c', 0, ['local']); r.end('room', 'u5c', 900);
+    r.result('room', { slot: 'local', utteranceId: 'u5c', kind: 'final', text: '', confidence: null, skipped: 'late' });
+    check('...and when the only engine let it go: no command, no line, and nothing left open',
+      cmds.length === 0 && !caps.some((x) => x.text) && r.groups().every((g) => g.done));
     // 6. Only one pass asked (the other was down at the start): unsure still acts - it is the last word.
     ({ c, r, cmds, caps, revs } = mk());
     r.begin('room', 'u6', 0, ['local']); r.end('room', 'u6', 900);
@@ -831,6 +843,28 @@ try {
     console.error = origErr;
     check('*** the service said hello: NOW the microphone is opened ***', gum2 === 1, gum2);
     gated.stop();
+    // 2026-12-27: a microphone that would not open at first was never tried again until the page was reloaded.
+    {
+      const err2 = console.error; console.error = () => {};
+      let n = 0, fail = 'NotReadableError';
+      const again = rankedRecognizer({ plan: enginePlanFrom({}), WebSocketImpl: FakeWS, setTimer: c.setTimer, clearTimer: c.clearTimer, now: c.now, makeContext: () => fakeCtx,
+        getUserMedia: () => { n += 1; return fail ? Promise.reject(Object.assign(new Error('x'), { name: fail })) : Promise.resolve({ getTracks: () => [] }); } });
+      again.start(() => {});
+      await settle(); await settle(); await sleep(10);
+      check('*** another program has the microphone: said, with why ***', n === 1 && again.status().state === 'no-mic' && again.status().micError === 'NotReadableError', JSON.stringify(again.status()));
+      fail = 'NotAllowedError';
+      c.advance(30000); await settle(); await sleep(10);
+      check('...and tried again by itself after 30 s', n === 2 && again.status().micError === 'NotAllowedError', n);
+      c.advance(120000); await settle(); await sleep(10);
+      check('*** blocked: not asked again and again ***', n === 2, n);
+      fail = null;
+      check('...allowed since: reopenMic opens it', again.reopenMic() === true);
+      await settle(); await sleep(10);
+      check('......and it listens', n === 3 && again.status().state !== 'no-mic', JSON.stringify(again.status()));
+      again.stop();
+      check('stopped: nothing left scheduled (the retry too)', c.pending() === 0, c.pending());
+      console.error = err2;
+    }
 
     // End to end, frames fed in: two passes, input_speech on top, subtitles underneath.
     srvL.answer = () => ({ text: 'computer please turn it off', confidence: 0.63, words: [{ w: 'computer', conf: 0.8 }, { w: 'please', conf: 0.9 },

@@ -9,6 +9,10 @@
 // Those are the same moves again, so a switch's walk leaves them out.
 // STEPPING THROUGH CHOICES is on only for somebody whose own settings say so (`ctx.chooseMode`). Then a light moves over the buttons by itself,
 // after there has been time to read, and each is said as it lights. Three times round with no press and it stops until the next press.
+// ITS BUTTONS ARE ON THE BAR when the game is all there is to see (Mike, 2026-12-28: "the transport bar ... should be kind of our standard").
+// The hand-over is the word games' (row 2.718; shell_verbs.js SHELL_GAME_BAR_*), so the bar has a row of its own and covers nothing: in full
+// screen it used to lie over "Where to?". What goes there is marked `data-bar`. While the bar shows them they stay here as well, a pixel
+// big, so the switch's walk, a spoken word and a screen reader have the same buttons in the same order as ever.
 // NOTHING IS TIMED and nobody can lose. The game is kept after every move, so it can be put down and gone on with.
 // FIGURES ARE DRAWN IN FRONT OF THE BRICKS, always. Someone behind a tall piece would be hidden otherwise; the boards are built
 // with their tall side at the back, so it seldom shows.
@@ -21,39 +25,46 @@ import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createPlayWatch, ensureStartStyle } from '../game_start.js';
 import { SYSTEM_TOPICS } from '../actions.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { createUnlockGate } from '../unlocks.js';
 import { readingMs } from '../advance.js';
 import { esc } from '../quiz_flow.js';
+import { buildYourOwn } from '../maker_ask.js';
 import { reducedMotionOf } from '../game_kit.js';
 import { buildSvg } from '../brick_builder.js';
 import { LOOKS, lookOf, lookFace, lookBody } from '../player_looks.js';
 import { renderFigure, COURT_ROLES } from '../avatar_figure.js';
 import { createAvatarCache, avatarHtml } from '../avatar_display.js';
 import { poolSvg } from '../character_pool.js';
-import { ADVENTURES, adventureById, boardsIn, metIn } from '../brick_adventures.js';
+import { ADVENTURES, adventureById, lendAdventure, boardsIn, metIn } from '../brick_adventures.js';
 import { THINGS, WATCH_BOX, watchSvg } from '../brick_adventure_art.js';
 import {
   TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
-  go, stroll, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords,
+  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, pointOf, cellNear, bagWords, bagThings,
 } from '../brick_adventure.js';
+import { heartsHtml } from '../hearts.js';
+import { createBag } from '../inventory.js';
+import { turnWords } from '../turns.js';
 
 export const GAME = 'brick_adventure';
 export const STEP_MS = 170;           // one space of walking: quick, and the steps can still be seen
 const LAPS = 3;                       // times round with no press before the light stops: as modules/adventure.js
-export const DEFAULTS = Object.freeze({ adventure: ADVENTURES[0].id, players: '', mode: 'calm', luck: 'usual', speak: true, light: 'auto', lightMs: 4000, sounds: true });
+export const DEFAULTS = Object.freeze({ adventure: ADVENTURES[0].id, players: '', mode: 'calm', luck: 'usual', speak: true, light: 'auto', lightMs: 4000, sounds: true, onBar: true });
 const SETTINGS = [
   { key: 'adventure', label: 'The adventure', kind: 'choice', default: DEFAULTS.adventure, level: 'essential', options: ADVENTURES.map((a) => ({ value: a.id, label: a.title })), note: 'One that is part way through is kept.' },
   { key: 'mode', label: 'How to play', kind: 'choice', default: DEFAULTS.mode, level: 'essential',
-    options: MODES.map((m) => ({ value: m, label: `${MODE_WORDS[m]}. ${MODE_NOTES[m]}` })), note: 'Used by the next new adventure.' },
+    options: MODES.map((m) => ({ value: m, label: `${MODE_WORDS[m]}. ${MODE_NOTES[m]}` })), note: 'Used when an adventure is started or gone on with.' },
   { key: 'players', label: 'Players', kind: 'players', default: '', level: 'essential', max: PLAYERS_MAX, note: 'One to four, taking turns. Used by the next new adventure.' },
   { key: 'luck', label: 'The die', kind: 'choice', default: DEFAULTS.luck, level: 'standard',
     options: [{ value: 'easy', label: 'Kind: 2 or more works' }, { value: 'usual', label: '3 or more works' }, { value: 'hard', label: 'Tough: 4 or more works' }],
     note: 'Each miss makes the next try easier, whichever this is. Used by the next new adventure.' },
-  { key: 'speak', label: 'Read the story aloud', default: DEFAULTS.speak, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'speak', label: 'Read the story aloud', gameVoice: true, default: DEFAULTS.speak, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'light', label: 'The light, when you step through things', kind: 'choice', default: DEFAULTS.light, level: 'standard',
     options: [{ value: 'auto', label: 'Moves by itself. A press takes the lit one' }, { value: 'hand', label: 'Moves with next and previous, for two buttons' }] },
   { key: 'lightMs', label: 'The light stays on each one for', kind: 'number', default: DEFAULTS.lightMs, min: 1000, max: 15000, step: 500,
     displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'standard', note: 'Longer is easier. Nothing is lost by waiting.' },
+  { key: 'onBar', label: 'The game’s buttons', default: DEFAULTS.onBar, level: 'standard',
+    onLabel: 'On the bar at the bottom, when the game fills the screen', offLabel: 'In the game', note: 'They come back into the game whenever the bar is put away.' },
   { key: 'sounds', label: 'Sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
 const TONES = { step: [392, 50, 'sine'], yes: [587, 240, 'triangle'], talk: [440, 90, 'sine'], miss: [220, 200, 'sine'], hit: [523, 160, 'square'],
@@ -64,10 +75,10 @@ const HEADROOM = 56;                  // room above the back row for somebody st
 const pictures = new Map();
 /** A board drawn once: { svg, x, y, w, h }, the box its points are in. */
 function pictureOf(adventure, id) {
-  const k = `${adventure.id}/${id}`;
+  const k = `${adventure.like || adventure.id}/${id}`;
   if (!pictures.has(k)) {
     const { build } = boardOf(adventure, id);
-    const drawn = buildSvg(build.parts, { floor: build.floor, sockets: false, title: adventure.boards[id].name });
+    const drawn = buildSvg(build.parts, { floor: build.floor, sockets: false, title: adventureById(adventure.like || adventure.id).boards[id].name });      // ours: the picture is kept, and a copy's own words are not for the next one
     const [x, y, w, h] = /viewBox="([^"]+)"/.exec(drawn)[1].split(/\s+/).map(Number);
     const box = { x, y: y - HEADROOM, w, h: h + HEADROOM };
     pictures.set(k, { ...box, svg: drawn.replace(/viewBox="[^"]+"/, `viewBox="${box.x} ${box.y} ${box.w} ${box.h}"`) });
@@ -77,8 +88,8 @@ function pictureOf(adventure, id) {
 const PERSON = Object.freeze({ w: 50, h: 86 });       // mm, on a 40 mm space: about two bricks tall
 const TOKEN = 34;                                     // a face with no body, on a round piece
 
-const button = (act, label, { arg = '', cls = 'n-btn is-game ba-btn', main = false, name = '', pressed = null } = {}) =>
-  `<button type="button" class="${cls}" data-act="${act}"${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${name ? ` aria-label="${esc(name)}"` : ''}${pressed == null ? '' : ` aria-pressed="${pressed}"`}${main ? ' data-main' : ''}>${label}</button>`;
+const button = (act, label, { arg = '', cls = 'n-btn is-game ba-btn', main = false, name = '', pressed = null, say = '', bar = false } = {}) =>
+  `<button type="button" class="${cls}" data-act="${act}"${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${name ? ` aria-label="${esc(name)}"` : ''}${pressed == null ? '' : ` aria-pressed="${pressed}"`}${say ? ` data-say="${esc(say)}"` : ''}${bar ? ' data-bar' : ''}${main ? ' data-main' : ''}>${label}</button>`;
 
 const STYLE_ID = 'brick-adventure-style';
 const CSS = `
@@ -113,7 +124,7 @@ button.ba-fig{pointer-events:auto;cursor:pointer}
 .ba-peg{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:1;border:3px solid var(--text-strong,currentColor)}
 .ba-tag{position:absolute;left:50%;bottom:100%;translate:-50% 0;white-space:nowrap;padding:.1em .45em;border-radius:.4em;background:var(--surface);color:var(--text-strong,var(--text));
   border:1px solid var(--border);font-weight:700;font-size:clamp(11px,calc(var(--mm)*11),20px);line-height:1.25}
-.ba-fig:is(:hover,:focus-visible,[data-lit]) .ba-tag{background:var(--text-strong,#000);color:var(--surface,#fff)}
+.ba-fig:is(:hover,:focus-visible,[data-lit]) .ba-tag{background:var(--text-strong,#000);text-shadow:none;color:var(--surface,#fff)}
 .ba-fig:is(:hover,[data-lit]){z-index:3}
 .ba-side{flex:1;min-height:0;width:100%;overflow:hidden auto;display:flex;flex-direction:column;gap:.5rem;padding:.2rem .4rem}
 .ba-where{margin:0;font-size:clamp(13px,2.1cqmin,18px);padding-right:3.4rem}
@@ -122,6 +133,7 @@ button.ba-fig{pointer-events:auto;cursor:pointer}
 .ba-turn .ba-face{width:36px;height:36px}
 .ba-do{display:flex;flex-wrap:wrap;gap:.45rem}
 .ba-bag{margin:0;font-size:clamp(14px,2.2cqmin,19px)}
+.ba[data-carried] [data-bar],.ba[data-carried] > .ba-gear{position:absolute;top:0;left:0;width:1px;height:1px;min-width:0 !important;min-height:0 !important;padding:0;border:0;overflow:hidden;clip-path:inset(50%);pointer-events:none;box-shadow:none}
 .ba-end{margin:0;font-size:clamp(20px,4cqmin,36px);color:var(--text-strong)}
 @container (min-aspect-ratio: 5/4){
   .ba-game{flex-direction:row;align-items:center;gap:.8rem;padding:.5rem}
@@ -149,16 +161,23 @@ registerModule(
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const still = reducedMotionOf(ctx);
     let cfg = { ...DEFAULTS }, looks = {}, games = {}, kept = null, g = null, looking = null, note = '';
-    let root = null, body = null, walk = null, tones = null, avatars = null, unSpeaker = null, dead = false, hidden = false;
+    let root = null, body = null, walk = null, tones = null, avatars = null, unSpeaker = null, dead = false, hidden = false, carried = false, told = '';
     let stage = '', walking = null, walkTimer = null, lightTimer = null, laps = 0, lastSaid = null, earned = '';
     const offs = [];
+    /** A changed copy to play, from the Module Maker (../maker_lists.js), and no other. Nothing of it is kept and nothing is earned: it is being made. */
+    const given = ctx.givenAdventure ? { ...ctx.givenAdventure, id: `given-${ctx.instanceId || 'x'}` } : null;
+    if (given) offs.push(lendAdventure(given));
     const plays = createPlayWatch(bus, ctx);
+    // What is carried, for the Inventory panel here or on a phone. It is only carried: a story uses a thing where it is needed, by the choice there.
+    const bag = given ? null : createBag(ctx, { id: `${GAME}-${ctx.instanceId || 'x'}`, title: TITLE });
+    /** The story being played, or the one that would be gone on with. Over, or none begun, there is no bag. */
+    const handOver = () => { const of = g || kept; if (of && !of.end) bag?.set(bagThings(of)); else bag?.putAway(); };
 
     const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null }).slice(0, PLAYERS_MAX); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
     /** One game kept for each adventure, so starting another loses nothing. */
-    const keep = () => { kept = gameFrom(g); games = { ...games, [g.adventure]: kept }; save({ games }); };
-    const chosen = () => adventureById(cfg.adventure);
+    const keep = () => { if (given) return; kept = gameFrom(g); games = { ...games, [g.adventure]: kept }; save({ games }); };
+    const chosen = () => given || adventureById(cfg.adventure);
     /** Does this person step through choices? Their own setting, read each time: it can change. */
     const steps = () => { try { return chooseModeOf(typeof ctx.chooseMode === 'function' ? ctx.chooseMode() : ctx.chooseMode) === 'step'; } catch { return false; } };
     function sound(id) { if (cfg.sounds && !hidden && TONES[id]) tones?.tone(TONES[id][0], TONES[id][1], { type: TONES[id][2], level: 0.6 }); }
@@ -211,13 +230,14 @@ registerModule(
       if (dead) return;
       laps = 0; note = '';
       if (a === 'start') start(newGame({ players: players(), adventure: chosen().id, mode: cfg.mode, luck: cfg.luck }));
-      else if (a === 'goon' && kept) start(gameFrom(kept));
+      else if (a === 'goon' && kept) start({ ...gameFrom(kept), mode: cfg.mode });      // the way that is picked on this page, whatever it was started as
       else if (a === 'mode') { cfg.mode = arg; save({ mode: arg }); render(); }
       else if (a === 'story') { cfg.adventure = arg; kept = gameFrom(games[arg]); save({ adventure: arg }); render(); }
       else if (a === 'look') { looking = arg; render(); }
       else if (a === 'be') { looks = { ...looks, [looking]: arg === 'own' ? '' : arg }; looking = null; save({ looks }); render(); }
       else if (a === 'looked') { looking = null; render(); }
       else if (a === 'settings') openSettings();
+      else if (a === 'own') buildYourOwn('adventure', { bus, source: GAME, backTo: TITLE, goTo: ctx.navigate || ((url) => { mount.ownerDocument.defaultView.location.href = url; }) });
       else if (a === 'setup') { stopWalk(); g = null; render(); }
       else if (g && a === 'go') {
         const p = playerNow(g), from = { x: p.x, z: p.z }, way = go(g, arg);
@@ -238,6 +258,7 @@ registerModule(
     /** An ending, on each player's own row (unlocks.js; what it earns is in unlockables.js). A guest has no row and keeps nothing. */
     function countGame() {
       const of = g; earned = '';
+      if (given) return;
       if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
       for (const p of g.players) {
         const id = p.personId || (p.id === 'player' ? ctx.personId : null);
@@ -267,11 +288,32 @@ registerModule(
       if (was >= 0 && to <= was) laps += 1;
       sayLit(); lightLater();
     }
-    const sayLit = () => { markLit(); if (steps()) say(walk.current()?.getAttribute('aria-label') || walk.current()?.textContent || ''); };
+    /** The words on a button, each part on its own ("Swing at it", "roll 3 or more"). */
+    const partsOf = (b) => { const l = []; const walkIn = (n) => { if (n.nodeType === 3) { if (n.data.trim()) l.push(n.data.trim()); } else n.childNodes.forEach(walkIn); }; if (b) walkIn(b); return l; };
+    const sayLit = () => { markLit(); if (steps()) say(walk.current()?.getAttribute('aria-label') || partsOf(walk.current()).join('. ')); };
+    // ---- the bar's side (kiosk.js gameBarState): what it may show, a press there, and whether it is showing them ----
+    const keyOf = (b) => `${b.dataset.act}:${b.dataset.arg || ''}`;
+    const barList = () => (dead || !body || cfg.onBar === false ? [] : [...body.querySelectorAll('[data-bar]')]);
+    function barButtons() {
+      const lit = root?.dataset.by === 'switch' || steps() ? walk?.current() : null;
+      const l = barList().map((b) => ({ key: keyOf(b), label: partsOf(b).join(' · '), on: b === lit }));
+      return l.length ? l : null;
+    }
+    function tellBar() {
+      const now = JSON.stringify(barButtons());
+      if (now === told) return;
+      told = now;
+      try { bus.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error(`${GAME}: bar`, err); }
+    }
+    function carry() {
+      root?.toggleAttribute('data-carried', carried);
+      for (const b of root?.querySelectorAll('[data-bar],.ba-gear') || []) { if (carried) b.tabIndex = -1; else b.removeAttribute('tabindex'); }      // the keyboard has them on the bar
+    }
     /** The one on the board that the lit button is about. */
     function markLit(id = walk?.current()?.dataset.act === 'go' && (root.dataset.by === 'switch' || steps()) ? walk.current().dataset.arg : null) {
       for (const el of body.querySelectorAll('.ba-fig[data-lit]')) delete el.dataset.lit;
       if (id) { const el = body.querySelector(`.ba-fig[data-arg="${CSS_escape(id)}"]`); if (el) el.dataset.lit = ''; }
+      tellBar();
     }
 
     // ---- drawing -------------------------------------------------------------------------------------------------
@@ -290,7 +332,7 @@ registerModule(
       const style = `left:${(((q.x + dx - b.x) / b.w) * 100).toFixed(2)}%;top:${(((q.y - b.y) / b.h) * 100).toFixed(2)}%;width:${((d.w / b.w) * 100).toFixed(2)}%;height:${((d.h / b.h) * 100).toFixed(2)}%`;
       const inner = `<span class="ba-foot"></span><span class="ba-in">${d.html}</span>`;
       const press = can.has(f.id) && !f.asleep;
-      const words = f.kind === 'player' ? (g.players.length > 1 ? esc(f.player.name) : '') : f.asleep ? '' : `${esc(f.spot.label.replace(/^The (.)/, (_, c) => c.toUpperCase()))}${f.hearts ? ` ${'♥'.repeat(f.hearts)}` : ''}`;
+      const words = f.kind === 'player' ? (g.players.length > 1 ? esc(f.player.name) : '') : f.asleep ? '' : `${esc(f.spot.label.replace(/^The (.)/, (_, c) => c.toUpperCase()))}${f.hearts ? ` ${heartsHtml({ left: f.hearts, most: f.spot.foe.hearts })}` : ''}`;
       const under = f.kind === 'art' && g.players.some((p) => p.x === f.x && p.z === f.z);      // its name would be written across whoever stands on it
       const tag = words && !under && (press || f.kind !== 'art') ? `<span class="ba-tag">${words}</span>` : '';
       // The same moves as the buttons beside the board, so they are out of the walk, the tab order and what is read out.
@@ -312,35 +354,37 @@ registerModule(
     }
     function sideHtml() {
       const many = g.players.length > 1, spot = spotNow(g), bag = bagWords(g), fight = g.mode === 'fight';
-      const hearts = (p) => (fight ? ` <span role="img" aria-label="${p.hearts} of ${HEARTS} hearts">${'♥'.repeat(p.hearts)}${'♡'.repeat(HEARTS - p.hearts)}</span>` : '');
+      const hearts = (p) => (fight ? ` ${heartsHtml({ left: p.hearts, most: HEARTS })}` : '');
       const p = playerNow(g);
       const top = `<p class="ba-where">${esc(sceneNow(g).name)} · ${MODE_WORDS[g.mode]}</p>`;
       const line = `<p class="ba-say" role="status" aria-live="polite">${esc(g.line)}</p>`;
       if (g.end) {
         return `${top}<h2 class="ba-end">${esc(adventureNow(g).endings[g.end].title)}</h2>${line}<p class="ba-say">${esc(earned || 'There are other ways it can end.')}</p>`
-          + `<div class="ba-do">${button('setup', 'Play again', { main: true })}</div>`;
+          + `<div class="ba-do">${button('setup', 'Play again', { main: true, bar: true })}</div>`;
       }
-      const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(p.name)}, your turn` : 'Your hearts'}${hearts(p)}</p>` : '';
-      const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}</small>` : ''}`, { arg: c.id, main: !i }))
-        : placesNow(g).map((x, i) => button('go', `${x.spot.who ? 'Talk to ' : ''}${esc(x.spot.label)}`, { arg: x.spot.id, main: !i }));
+      const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(turnWords(p))}` : 'Your hearts'}${hearts(p)}</p>` : '';
+      const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
+        : placesNow(g).map((x, i) => { const label = `${x.spot.who ? 'Talk to ' : ''}${x.spot.label}`; return button('go', `${esc(label)}${foeHearts(g, x.spot) ? '<small>you can fight it</small>' : ''}`, { arg: x.spot.id, main: !i, say: label, bar: true }); });
       return `${top}${line}${turn}${spot ? '' : '<p class="ba-bag">Where to?</p>'}<div class="ba-do${spot ? '' : ' ba-go'}">${list.join('')}</div>${bag ? `<p class="ba-bag">You have: ${esc(bag)}.</p>` : ''}`
-        + `<div class="ba-do">${button('setup', 'Stop for now')}</div>${note ? `<p class="ba-bag" role="status">${esc(note)}</p>` : ''}`;
+        + `<div class="ba-do">${button('setup', 'Stop for now', { bar: true })}</div>${note ? `<p class="ba-bag" role="status">${esc(note)}</p>` : ''}`;
     }
     function setupHtml() {
-      const ps = players(), a = chosen(), many = ps.length > 1;
-      return `<div class="ba-page">${ADVENTURES.length > 1 ? `<div class="ba-row" role="group" aria-label="Which adventure">${ADVENTURES.map((x) => button('story', `${esc(x.title)}<small>${boardsIn(x)} boards${games[x.id] ? ', part way' : ''}</small>`, { arg: x.id, pressed: x === a })).join('')}</div>` : ''}<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p>`
+      const ps = players(), a = chosen(), many = ps.length > 1, foes = foesIn(a).length;
+      const fights = cfg.mode !== 'fight' ? '' : !foes ? ' Nobody in this one will fight, so it plays the same as No fights.' : foes === 1 ? ' There is 1 to fight in this one.' : ` There are ${foes} to fight in this one.`;
+      return `<div class="ba-page">${!given && ADVENTURES.length > 1 ? `<div class="ba-row" role="group" aria-label="Which adventure">${ADVENTURES.map((x) => button('story', `${esc(x.title)}<small>${boardsIn(x)} boards${games[x.id] ? ', part way' : ''}</small>`, { arg: x.id, pressed: x === a })).join('')}</div>` : ''}<h2>${esc(a.title)}</h2><p>${esc(a.about)}</p>`
         + `<div class="ba-row">${ps.map((p) => button('look', `<span class="ba-who">${faceOf(p)}<span>${many ? `${esc(p.name)}: ` : 'You are '}${esc(lookNow(p) === 'own' ? (many ? 'own avatar' : 'yourself') : LOOKS.find((l) => l.id === lookNow(p)).name)}<small>Change</small></span></span>`, { arg: p.id })).join('')}</div>`
-        + `<div class="ba-row" role="group" aria-label="How to play">${MODES.map((m) => button('mode', MODE_WORDS[m], { arg: m, pressed: m === cfg.mode })).join('')}</div><p>${MODE_NOTES[cfg.mode]}</p>`
-        + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept })}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
+        + `<div class="ba-row" role="group" aria-label="How to play">${MODES.map((m) => button('mode', MODE_WORDS[m], { arg: m, pressed: m === cfg.mode })).join('')}</div><p data-mode-note>${MODE_NOTES[cfg.mode]}${fights}</p>`
+        + `<div class="ba-row">${kept ? button('goon', 'Go on', { cls: 'gs-btn', main: true, bar: true }) : ''}${button('start', kept ? 'Start again' : 'Start', { cls: 'gs-btn', main: !kept, bar: true })}${given ? '' : button('own', 'Build your own', { bar: true })}</div>${note ? `<p role="status">${esc(note)}</p>` : ''}</div>`;
     }
     function looksHtml() {
       const ps = players(), p = ps.find((x) => x.id === looking), mine = lookNow(p), taken = new Set(ps.filter((x) => x !== p).map((x) => lookNow(x)));
       const one = (id, name, face) => button('be', `${face}<span>${esc(name)}</span>`, { arg: id, pressed: id === mine, main: id === mine });
       return `<div class="ba-page"><h2>${p.name && ps.length > 1 ? `Who will ${esc(p.name)} be?` : 'Who will you be?'}</h2><div class="ba-looks">${hasOwn(p) ? one('own', 'Own avatar', faceOf(p, 'own')) : ''}`
-        + `${LOOKS.filter((l) => !isMet(l.id) && !(taken.has(l.id))).map((l) => one(l.id, l.name, faceOf(p, l.id))).join('')}</div>${button('looked', 'Back')}</div>`;
+        + `${LOOKS.filter((l) => !isMet(l.id) && !(taken.has(l.id))).map((l) => one(l.id, l.name, faceOf(p, l.id))).join('')}</div>${button('looked', 'Back', { bar: true })}</div>`;
     }
     function render() {
       if (dead || !root) return;
+      handOver();
       if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
       root.toggleAttribute('data-steps', steps());
       const at = g ? 'game' : looking ? 'looks' : 'setup';
@@ -353,6 +397,7 @@ registerModule(
         if (side.dataset.html !== html) { side.innerHTML = html; side.dataset.html = html; side.scrollTop = 0; }
       } else body.innerHTML = at === 'looks' ? looksHtml() : setupHtml();
       stage = at;
+      carry();
       const same = was && [...body.querySelectorAll('[data-act]:not([data-walk-skip])')].find((b) => b.dataset.act === was[0] && b.dataset.arg === was[1] && was[0] !== 'do');
       const to = same || body.querySelector('[data-main]');
       walk.light(to);
@@ -375,6 +420,9 @@ registerModule(
     return {
       __probe: () => ({ g, cfg: { ...cfg }, looks: { ...looks }, kept, stage, walking, laps, timed: lightTimer != null, lit: walk?.current() || null }),
       __act: act,
+      barButtons,
+      barPress(key) { const b = barList().find((x) => keyOf(x) === key); if (b) act(b.dataset.act, b.dataset.arg); },
+      barCarries(on) { if (carried === !!on) return; carried = !!on; carry(); lightLater(); },
       init() {
         const doc = mount.ownerDocument;
         ensureStyle(doc); ensureStartStyle(doc);
@@ -420,7 +468,7 @@ registerModule(
         root?.removeEventListener('click', onClick);
         try { if (lastSaid) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { unSpeaker?.(); } catch { /* gone */ }
-        for (const h of [walk, plays, tones, avatars]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [walk, plays, tones, avatars, bag]) { try { h?.destroy?.(); } catch { /* gone */ } }
       },
     };
   },

@@ -37,12 +37,12 @@
 //     forever. The SYNTHESISED tones stay — they are Web Audio, they need no files.
 //     *** AND THE MUSIC IS BACK, THE SHARED WAY (row 2.107, 2026-10-31). *** Mike: "What happened to
 //     adding music to the games?" The same rows as every game with music (game_music_host.js): your
-//     Music folder, a folder you choose, a Music favourite, a quiet hum, or none, on the speaker
+//     Music folder, a folder you choose, a Music favorite, Nimrod's songs, or none, on the speaker
 //     arbiter (ducked under speech, quiet under a video), playing only while the comet is being played
-//     (game_start.js's play watch: from a press or an aim on the sky, until a rest). DEFAULT 'mine',
+//     (game_start.js's play watch: from a press or an aim on the sky, until a rest). DEFAULT 'same' (as other games),
 //     argued (Rule 1): FOR 'off', this panel is also the calm "did I do that?" sky, and its chimes are
-//     the reward. AGAINST, and it wins: nothing in it is spoken or listened for, a bed is quiet by
-//     design (game_music.js), and with no music in the folder it is the hum - the same default as
+//     the reward. AGAINST, and it wins: nothing in it is spoken or listened for, it starts
+//     quiet ("How loud the music is") - the same default as
 //     the other action games, so nobody has to learn which games have music. The chimes stay its own.
 //   * COLORS COME FROM THE THEME where the sky allows it. The night sky itself stays dark by
 //     construction (a comet needs somewhere dark to be bright), but the warm palette reads
@@ -58,9 +58,9 @@ import { AIM_TOPIC, aimIn } from '../aim.js';
 import { hitCircle, nearest } from '../pressable.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPlayWatch } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
+import { shortSoundLevel } from '../audio_bus.js';
 
 // *** CHALLENGE (row 2.165, 2026-10-31). *** Mike: "Motion for the comet game should have a challenge mode where they
 // keep getting faster." What gets faster is the HEARTS, rising: the comet itself never moves on its own - it sits
@@ -121,7 +121,7 @@ const DEFAULTS = {
   // Open to a start screen rather than mid-flight. See pressgame.js for the same setting and
   // the same argument; a bedside panel that is meant to be already running turns it off.
   openToMenu: true,
-  music: 'mine',   // row 2.107 (2026-10-31): your Music folder, else the quiet hum (the header argues it)
+  music: 'same',   // row 2.107 (2026-10-31): the screen's "Music in games" (the header argues it)
   musicSourceId: '',
   musicAlbum: '',
   musicFavourite: '',
@@ -173,7 +173,7 @@ const SETTINGS = [
     appliesWhen: (v) => !!v && v.challenge === true && v.calm !== true },
   { key: 'sound', label: 'Sound', default: true, level: 'essential',
     onLabel: 'Chimes on', offLabel: 'Silent' },
-  // Row 2.107 (2026-10-31): the same music rows every game has (game_music_host.js), your Music folder by default.
+  // Row 2.107 (2026-10-31): the same music rows every game has (game_music_host.js), the same as other games by default.
   ...gameMusicFields(),
   { key: 'pointer', label: 'A pointer moves the comet', default: true, level: 'standard' },
   // FIVE STOPS, NOT A SLIDER — same argument as the pond's ripple interval. A range is right
@@ -271,12 +271,14 @@ registerModule(
     }
     function tone(freq, dur, peak) {
       if (!ac || !cfg.sound) return;
+      const lv = shortSoundLevel(ctx.audio);
+      if (!(peak * lv > 0.0002)) return;
       try {
         const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
         o.type = 'sine';
         o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(peak * lv, t + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(g); g.connect(sfx); o.start(t); o.stop(t + dur + 0.02);
       } catch { /* a dead audio context must never stop the picture */ }
@@ -802,8 +804,7 @@ registerModule(
         // Row 2.97: "Its sound comes out of" sends the sound to that speaker.
         // Row 2.107: the music, on the speaker arbiter like every game's (`ctx.makeAudioContext`: the suite's seam).
         musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `comet-music:${ctx.instanceId || 'cm'}`,
-          cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          cfg: () => cfg });
         offs.push(() => { try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null; });
         offs.push(followPanelSpeaker(state, () => [{ setSink: (id) => { toneSink = id; if (ac) routeContext(ac, id); } }, musicHost?.music]));
         offs.push(state?.subscribe?.(() => {

@@ -30,6 +30,15 @@
   border: .14em solid currentColor; box-sizing: border-box;
 }
 
+/* On a call (call_sign.js): filled, because the room is being sent. The call's own view is a full layer at --z-floating,
+   drawn after this column, so while the sign shows the whole column is lifted above it: what says somebody is listening
+   must not be under the call. The width stops short of the middle, where the call's Hang up is; on a narrow screen the
+   sign goes under that button instead (its 2.5vmin and 56px, kiosk.js openCallView). */
+.live-notices .call-sign { max-width: min(38vw, 26em); border-radius: 1.2em; }
+.live-notices .call-sign .ml-dot { background: currentColor; }
+.live-notices:has(> .call-sign:not([hidden])) { z-index: calc(var(--z-floating, 900) + 1); }
+@media (max-width: 700px) { .live-notices .call-sign { max-width: none; margin-top: calc(2.5vmin + 56px); } }
+
 /* Recording: a SQUARE, filled, so "recording" and "microphone on" differ in shape, not colour. */
 .live-notices .rec-live .ml-dot { border-radius: .12em; background: currentColor; }
 .live-notices .rec-live[data-phase="paused"] .ml-dot { background: transparent; }
@@ -215,15 +224,17 @@
   text-shadow: var(--panel-halo, var(--board-halo, 0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6)));
 }
 :is(.k-cell, .k-pcell):has(> .k-mod[data-panel-surface="solid"]) > .dnd-ask-in-space, :is(.k-cell, .k-pcell):has(> .k-mod[data-panel-surface="solid"]) > .dnd-on-in-space { text-shadow: none; }
-/* AS A POP-UP, SEE-THROUGH WHEN THE SCREEN'S PANELS ARE: the theme's veil (the one Design calibrated for see-through panels)
-   and the theme's words, on a screen whose panels are see-through or clear. Clear panels get the veil, not nothing, argued:
+/* AS A POP-UP, SEE-THROUGH WHEN THE SCREEN'S PANELS ARE: `--notice-veil` (theme.js noticeVeil: a tint the theme's words read
+   on, 4.5 to 1 over anything) and the theme's words, on a screen whose panels are see-through or clear. Clear panels get the veil, not nothing, argued:
    FOR nothing, it is what clear means. AGAINST, and it decides it: a pop-up sits over another panel's words, and two sets
    of words on top of each other cannot be read; the veil still shows the dashboard through it. Solid screens keep the
    solid look. An emergency keeps its own red (notify_art.js argues it). */
 .kiosk[data-panel-surface="veil"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space),
 .kiosk[data-panel-surface="clear"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space) {
-  background: var(--board-veil, rgba(27,36,41,.72)); color: var(--text); box-shadow: 0 0 0 .5vmin currentColor;
+  background: var(--notice-veil, var(--surface)); color: var(--text); box-shadow: 0 0 0 .5vmin currentColor;
 }
-.kiosk[data-panel-surface="veil"] .notify-pop, .kiosk[data-panel-surface="clear"] .notify-pop { background: var(--board-veil, rgba(27,36,41,.72)); }
+.kiosk[data-panel-surface="veil"] .notify-pop, .kiosk[data-panel-surface="clear"] .notify-pop { background: var(--notice-veil, var(--surface)); }
 .kiosk[data-panel-surface="veil"] .live-notices .live-note:not([data-urgent]),
-.kiosk[data-panel-surface="clear"] .live-notices .live-note:not([data-urgent]) { background: var(--board-veil, rgba(27,36,41,.72)); color: var(--text); }
+.kiosk[data-panel-surface="clear"] .live-notices .live-note:not([data-urgent]) { background: var(--notice-veil, var(--surface)); color: var(--text); }
+/* The ring round a chosen button is drawn on that same tint, so it is the words' color, not the caption pair's. */
+.kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) :is(.live-notices .live-note:not([data-urgent]), .dnd-live.dnd-ask-big) :is(.dnd-btn, .notify-btn):focus-visible { outline-color: currentColor; }

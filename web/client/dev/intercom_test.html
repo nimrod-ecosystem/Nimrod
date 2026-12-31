@@ -38,6 +38,8 @@ import { connectDrive } from '../drive.js';
 import { createProfilesClient } from '../profile.js';
 import { mountIntercomApprovals, approvalCandidates } from '../intercom_approvals.js';
 import { mountIntercomPage } from '../intercom_page.js';
+import { mountPageSwitch } from '../page_switch.js';
+import { twoKeys } from './two_keys.js';
 import { createPhoneMicReceiver } from '../phone_mic.js';
 import { createCallTransport } from '../call_transport.js';
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
@@ -287,6 +289,10 @@ try {
       admitFor(opts, { by: 'mike@x' })?.name === 'Mike' && admitFor(opts, { by: 'g@x' })?.name === 'Gran'
       && admitFor(opts, { by: 'own@x', byOwner: true, byName: 'Pat' })?.name === 'Pat'
       && admitFor(opts, { by: 'eve@x', byName: 'Pat' }) === null && admitFor(opts, { byOwner: true }) === null);
+    check('*** Auto answer ticked: admitted; set to no: refused, over the older list and for the owner ***',
+      admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', name: 'Mike', autoAnswer: true }] }), { by: 'mike@x' })?.name === 'Mike'
+      && admitFor(intercomOptionsFrom({ ...row, screenPeople: [{ account: 'mike@x', autoAnswer: false }] }), { by: 'mike@x' }) === null
+      && admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'own@x', autoAnswer: false }] }), { by: 'own@x', byOwner: true }) === null);
     check('calling gives no intercom: a call-only person is not admitted', admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'c@x', call: true }] }), { by: 'c@x' }) === null);
   }
   for (const [video, shown] of [['off', false], ['theirs', true]]) {
@@ -800,35 +806,15 @@ try {
     const panel = mountIntercomApprovals(root, { personName: 'Alex', state, loadGrants: async () => grants, whoami: async () => 'owner@x',
                                                  now: () => '2026-09-30T00:00:00Z' });
     await panel.ready;
-    check('*** to begin with only YOU are ticked (2026-10-14: the owner\'s own devices may announce); nobody else, and the list is empty ***',
-      root.querySelector('[data-account="owner@x"] [data-allow]').checked
-      && [...root.querySelectorAll('[data-allow]')].filter((b) => b.checked).length === 1 && panel.allowed().length === 0);
-    const ob = root.querySelector('[data-account="owner@x"] [data-allow]');
-    ob.checked = false; ob.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('*** unticking yourself writes "intercom: off" on your line, which wins ***',
-      (row.screenPeople || []).some((e) => e.account === 'owner@x' && e.intercom === false)
-      && !root.querySelector('[data-account="owner@x"] [data-allow]').checked, JSON.stringify(row));
-    const ob2 = root.querySelector('[data-account="owner@x"] [data-allow]');
-    ob2.checked = true; ob2.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('...and ticking again turns it back on', root.querySelector('[data-account="owner@x"] [data-allow]').checked
-      && (row.screenPeople || []).some((e) => e.account === 'owner@x' && e.intercom === true), JSON.stringify(row));
-    row = { ...row, intercomAllowed: [] };
-    check('an expired grant cannot be ticked', root.querySelector('[data-account="ot@x"] [data-allow]').disabled === true);
-    const box = root.querySelector('[data-account="bea@x"] [data-allow]');
-    box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('*** ticking adds them, named from the grant\'s note ***', JSON.stringify(row.intercomAllowed) === JSON.stringify([{ account: 'bea@x', name: 'Bea (daughter)' }]));
-    const name = root.querySelector('[data-account="bea@x"] [data-name]');
-    name.value = 'Bea'; name.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('the name the room shows can be set here', row.intercomAllowed[0].name === 'Bea');
-    const box2 = root.querySelector('[data-account="bea@x"] [data-allow]');
-    box2.checked = false; box2.dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-    check('*** unticking removes them ***', row.intercomAllowed.length === 0
-      && !root.querySelector('[data-account="bea@x"] [data-allow]').checked);
+    const shown = () => [...root.querySelectorAll('[data-account]')].map((x) => x.dataset.account).join();
+    check('*** it lists who may and has no ticks of its own: one permission, one place to tick it (Mike, 2026-12-29) ***',
+      !root.querySelector('input') && /Auto answer/.test(root.textContent) && panel.allowed().length === 0);
+    await state.set({ screenPeople: [{ account: 'owner@x', autoAnswer: false }] });
+    check('*** nobody has Auto answer: it says "Nobody" ***', shown() === '' && !!root.querySelector('[data-nobody]'), root.textContent);
+    await state.set({ screenPeople: [{ account: 'owner@x', autoAnswer: false }, { account: 'bea@x', name: 'Bea', autoAnswer: true }, { account: 'ot@x', autoAnswer: true }] });
+    check('*** Auto answer ticked for somebody: they are listed; somebody whose grant ended is not ***', shown() === 'bea@x', shown());
+    await state.set({ screenPeople: [{ account: 'owner@x', autoAnswer: false }], intercomAllowed: [{ account: 'bea@x', name: 'Bea' }] });
+    check('somebody on the older list still counts until Auto answer is set for them', shown() === 'bea@x', shown());
     check('site copy never says "her screen"', !/her screen|Cici/i.test(root.textContent));
     panel.destroy();
   }
@@ -888,6 +874,25 @@ try {
     root.querySelector('[data-stop]').click();
     await flush();
     check('*** Stop ends it at BOTH ends ***', page.state() === 'idle' && ic.sessions().length === 0 && els[0].srcObject === null);
+
+    // The same with the two keys a switch box sends (page_switch.js, row 2.852).
+    const sw = mountPageSwitch({ root, makeGamepads: null, view: () => root.dataset.view || '' });
+    const { key, lit, reach, settled } = twoKeys();
+    check('*** by switch: the video box is ticked by a press ***', await reach('[data-video]'));
+    await key('Enter');
+    check('...and the light stays on it', root.querySelector('[data-video]').checked && lit()?.matches('[data-video]'));
+    await key('Enter');
+    check('...and a press again clears it', !root.querySelector('[data-video]').checked);
+    check('*** by switch: "Open the intercom" can be reached ***', await reach('[data-start]'));
+    await key('Enter');
+    check('*** ...and opens it, with nothing lit in the new view ***', await settled(() => root.dataset.view === 'live' && page.state() === 'asking') && !lit(), page.state());
+    await key('Enter');
+    check('*** a press too many closes nothing: it lights Stop ***', page.state() === 'asking' && lit()?.matches('[data-stop]'), page.state());
+    await key('Enter');
+    check('*** Stop closes it ***', await settled(() => page.state() === 'idle') && !lit(), page.state());
+    await key('Enter'); await flush();
+    check('...and a press too many does not open it again', page.state() === 'idle' && !!lit());
+    sw.destroy();
     page.destroy(); ic.destroy();
   }
 
@@ -983,6 +988,21 @@ try {
     A.recv.destroy(); B.recv.destroy(); lA.close(); lB.close(); phoneLink.close();
   } catch (e) {
     check('live section ran', false, String((e && e.stack) || e));
+  }
+
+  section('the phone page: the video box is beside its words');
+  {
+    const html = await (await fetch('../intercom.html')).text();
+    const css = document.createElement('style');
+    css.textContent = html.match(/<style>([\s\S]*?)<\/style>/)[1].match(/\.pm-(?:check|field)[^{]*\{[^}]*\}/g).join('\n');
+    const root = document.createElement('div'); document.body.append(css, root);
+    const page = await mountIntercomPage(root, { storage: null, search: '', nav: {},
+      fetchImpl: async (url) => ({ ok: true, status: 200, json: async () => (/\/api\/people$/.test(url) ? { people: [{ id: 'p1', name: 'Alex' }] } : { people: [] }) }) });
+    const box = root.querySelector('[data-video]').getBoundingClientRect();
+    const words = root.querySelector('[data-video] + span').getBoundingClientRect();
+    check('*** the box is to the left of its words, level with them, and big enough to see ***',
+      box.right <= words.left && box.top < words.bottom && box.bottom > words.top && box.width >= 22, JSON.stringify([box, words]));
+    page.destroy(); root.remove(); css.remove();
   }
 
   section('the phone page is not indexed');

@@ -315,7 +315,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   return {
     ready,
     /** A command for a person (the screen's own when none is named): act 'warn' | 'now' | 'yes' | 'no' | 'done' | 'off'. */
-    async command(act, { personId = '', minutes, by } = {}) {
+    async command(act, { personId = '', minutes, by, ask } = {}) {
       await ready;
       let pid = personId || selfId();
       // (row 2.386) A yes, a no or a Done from a switch, a key or the Dial on an ASKED person's screen answers the
@@ -332,7 +332,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
         for (const id of rows.keys()) if (await write(id, 'off', { by })) any = true;
         return any;
       }
-      return write(pid, act, { minutes, by });
+      return write(pid, act, { minutes, by, ask });   // `ask`: whom, this once ("ask <name> about do not disturb")
     },
     /** The phase of each person shown, for the suites and the Dial: [{ id, name, phase }]. */
     status: () => [...rows].map(([id, r]) => ({ id, name: r.name, ...dndNow(rowOf(id), now()) })),

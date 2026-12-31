@@ -26,33 +26,92 @@ export function roomShell({ size = [5, 2.9, 5], walls = 'plaster', floor = 'floo
   if (beams) for (let x = -w / 2 + 0.6; x < w / 2; x += 1.25) parts.push(part(box(0.18, 0.2, d, 0.02), beams, [x, h - 0.1, 0]));
   return node('room', { parts, noRect: true });
 }
-/** A door in its frame. `<name>.leaf` swings on its left edge, `<name>.beyond` is the light behind it. */
+// The shapes are Smudge's (Claude Design's window and door, 2026-12-26), made in 3D (row 2.837).
+export const DOOR_SHAPES = Object.freeze(['panel', 'arch', 'glass', 'round']);
+/** Each window shape: how big it is made, and its panes across and up. */
+export const WINDOW_SHAPES = Object.freeze({ square: { w: 1.2, h: 1.3, panes: [2, 2] }, arch: { w: 1.2, h: 1.5, panes: [2, 2] }, round: { w: 1.2, h: 1.2, panes: [2, 2] }, tall: { w: 0.7, h: 1.6, panes: [2, 3] } });
+/** An outline with a round top, from its right foot over to its left one, `h` high; `out` bigger all round but at the foot, which is at `foot`. */
+const roundTop = (w, h, out = 0, foot = 0, n = 20) => [[w / 2 + out, foot], ...circle(w / 2 + out, n * 2, 0, 0, h - w / 2).slice(0, n + 1), [-w / 2 - out, foot]];
+const slid = (outline, x, y = 0) => outline.map(([a, b]) => [a + x, b + y]);
+/** A door that is not the paneled one: its leaf from the hinge, its frame, and the light behind it, as parts. */
+function shapedDoor(shape, w, h, m, f, inner, beyond) {
+  const mid = w / 2, square = shape === 'glass', rect = (rw, rh) => [[rw / 2, 0], [rw / 2, rh], [-rw / 2, rh], [-rw / 2, 0]], body = square ? rect(w, h) : roundTop(w, h), leaf = [];
+  const add = (outline, deep, mat, z, y = 0, holes = []) => leaf.push(part(slab(slid(outline, mid, y), deep, holes), mat, [0, 0, z]));
+  const raised = (outline, small, y) => { add(outline, 0.03, m, 0.03, y); add(small, 0.03, inner, 0.034, y + 0.05); };
+  if (square) {                                            // glass in the top half, with a bar each way
+    const gw = w * 0.72, gh = h * 0.36, y = h * 0.57;
+    add(body, 0.06, m, 0, 0, [slid(rect(gw, gh), mid, y)]);
+    leaf.push(part(box(gw, gh, 0.012, 0), 'glass', [mid, y + gh / 2, 0]), part(box(0.035, gh, 0.05, 0.006), m, [mid, y + gh / 2, 0]), part(box(gw, 0.035, 0.05, 0.006), m, [mid, y + gh / 2, 0]));
+    raised(rect(gw, h * 0.36), rect(gw - 0.1, h * 0.36 - 0.1), h * 0.12);
+  } else if (shape === 'arch') {
+    add(body, 0.06, m, 0);
+    raised(rect(w * 0.72, h * 0.3), rect(w * 0.72 - 0.1, h * 0.3 - 0.1), h * 0.09);
+    raised(roundTop(w * 0.72, h * 0.47), roundTop(w * 0.72 - 0.1, h * 0.47 - 0.1), h * 0.45);
+  } else {                                                 // planks, a small round window, and the knob in the middle, as on a door in a hill
+    const r = w * 0.14, y = h - w / 2, pane = circle(r, 28, 0, mid, y);
+    add(body, 0.06, m, 0, 0, [pane]);
+    for (const x of [0.25, 0.5, 0.75]) {
+      const top = y + Math.sqrt(0.25 - (x - 0.5) ** 2) * w;
+      for (const [a, b] of x === 0.5 ? [[0, y - r], [y + r, top]] : [[0, top]]) leaf.push(part(box(0.012, b - a - 0.02, 0.004, 0), 'soot', [w * x, (a + b) / 2, 0.031]));
+    }
+    leaf.push(part(slab(pane, 0.012), 'glass', [0, 0, 0]), part(ring(r, 0.016, 32, 8), 'brass', [mid, y, 0.03], [90, 0, 0]));
+  }
+  const [kx, ky] = shape === 'round' ? [mid, h * 0.4] : [w - 0.05, 1.02];
+  leaf.push(part(ball(0.032, 18), 'brass', [kx, ky, 0.09]), part(rod(0.012, 0.07), 'brass', [kx, ky, 0.02], [90, 0, 0]));
+  if (shape !== 'round') leaf.push(part(box(0.055, 0.2, 0.012, 0.004), 'brass', [kx, ky - 0.02, 0.034]));
+  for (const y of [0.35, square ? h - 0.3 : h - w / 2 - 0.05]) leaf.push(part(box(0.16, 0.05, 0.01, 0.003), 'iron', [0.08, y, 0.036]));
+  const over = square ? rect(w + 0.24, h + 0.12) : roundTop(w, h, 0.12);
+  return { leaf, frame: [part(slab([...over, ...[...body].reverse()], 0.16), f, [0, 0, 0.06])], light: part(slab(body, 0.002), beyond, [0, 0, 0.011]) };
+}
+/**
+ * A door in its frame. `<name>.leaf` swings on its left edge, `<name>.beyond` is the light behind it. `shape`: DOOR_SHAPES; the round one is
+ * lower than the rest. `panels`: what its panels are made of, when that is not what its frame is.
+ */
 export function door(o = {}) {
-  const w = o.w || 0.95, h = o.h || 2.1, m = o.material || 'oak', f = o.frame || 'walnut', leaf = [];
+  const w = o.w || 0.95, h = o.h || 2.1, m = o.material || 'oak', f = o.frame || 'walnut', inner = o.panels || f, leaf = [];
+  if (o.shape && o.shape !== 'panel' && DOOR_SHAPES.includes(o.shape)) {
+    const d = shapedDoor(o.shape, w, o.shape === 'round' ? h * 0.78 : h, m, f, inner, o.beyond || 'lamplight');
+    return node(o.name, { ...place(o), parts: d.frame, kids: [node(`${o.name}.beyond`, { show: false, parts: [d.light] }), node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: d.leaf })] });
+  }
   leaf.push(part(box(w, h, 0.06, 0.006), m, [w / 2, h / 2, 0]));
   for (const [y, tall] of [[0.52, 0.72], [1.48, 0.86]]) for (const x of [0.27, 0.73]) {
-    leaf.push(part(box(w * 0.34, tall, 0.03, 0.014), m, [w * x, y, 0.03]), part(box(w * 0.26, tall - 0.1, 0.03, 0.014), f, [w * x, y, 0.034]));
+    leaf.push(part(box(w * 0.34, tall, 0.03, 0.014), m, [w * x, y, 0.03]), part(box(w * 0.26, tall - 0.1, 0.03, 0.014), inner, [w * x, y, 0.034]));
   }
-  leaf.push(part(ball(0.032, 18), 'brass', [w - 0.05, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.05, 1.02, 0.02], [90, 0, 0]), part(box(0.055, 0.2, 0.012, 0.004), 'brass', [w - 0.05, 1.0, 0.034]));
+  // `handle`: the parts of one that is missing to begin with. Then there is a square hole, and `<name>.handle` puts it on.
+  if (o.handle) leaf.push(part(box(0.022, 0.022, 0.004, 0), 'black', [w - 0.05, 1.02, 0.0395]));
+  else leaf.push(part(ball(0.032, 18), 'brass', [w - 0.05, 1.02, 0.09]), part(rod(0.012, 0.07), 'brass', [w - 0.05, 1.02, 0.02], [90, 0, 0]));
+  leaf.push(part(box(0.055, 0.2, 0.012, 0.004), 'brass', [w - 0.05, 1.0, 0.034]));
   for (const y of [0.35, 1.75]) leaf.push(part(box(0.16, 0.05, 0.01, 0.003), 'iron', [0.08, y, 0.036]));
   const parts = [part(box(0.12, h + 0.12, 0.16, 0.015), f, [-w / 2 - 0.06, (h + 0.12) / 2, 0.06]), part(box(0.12, h + 0.12, 0.16, 0.015), f, [w / 2 + 0.06, (h + 0.12) / 2, 0.06]),
     part(box(w + 0.3, 0.14, 0.18, 0.02), f, [0, h + 0.07, 0.07])];
   return node(o.name, { ...place(o), parts, kids: [
     node(`${o.name}.beyond`, { show: false, parts: [part(sheet(w, h), o.beyond || 'lamplight', [0, h / 2, 0.012])] }),
-    node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: leaf }),
+    node(`${o.name}.leaf`, { at: [-w / 2, 0, 0.05], parts: leaf, kids: o.handle ? [node(`${o.name}.handle`, { show: false, at: [w - 0.05, 1.02, 0.04], turn: [0, 0, 180], parts: o.handle })] : [] }),
   ] });
 }
-/** A window. `draw(ctx, w, h)` paints what is outside. Curtains when `curtains` names a cloth. */
+/** A window. `draw(ctx, w, h)` paints what is outside. Curtains when `curtains` names a cloth. `shape`: one of WINDOW_SHAPES. */
 export function windowed(o = {}) {
-  const w = o.w || 1.2, h = o.h || 1.3, f = o.frame || 'cream', drop = o.drop ?? 0.3, parts = [];      // drop: how far the curtains hang below it
-  for (const x of [-w / 2, 0, w / 2]) parts.push(part(box(x ? 0.08 : 0.035, h, 0.08, 0.01), f, [x, 0, 0.04]));
-  for (const y of [-h / 2, 0, h / 2]) parts.push(part(box(w + 0.08, y ? 0.08 : 0.035, 0.08, 0.01), f, [0, y, 0.04]));
-  parts.push(part(box(w + (o.curtains ? 0.12 : 0.3), 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
+  const shape = Object.hasOwn(WINDOW_SHAPES, o.shape || '') ? o.shape : 'square', as = WINDOW_SHAPES[shape], [across, up] = as.panes;
+  const w = o.w || as.w, h = o.h || as.h, f = o.frame || 'cream', drop = o.drop ?? 0.3, parts = [];      // drop: how far the curtains hang below it
+  const curve = { arch: (out) => slid(roundTop(w, h, out, -out), 0, -h / 2), round: (out) => circle(w / 2 + out, 40) }[shape];
+  // A bar reaches to the frame, which on a curve is nearer: how high and how low at `x`, and how wide at `y`.
+  const half = (v) => Math.sqrt(Math.max(0, (w / 2) ** 2 - v * v)), spring = h / 2 - w / 2;
+  const top = (x) => (curve ? (shape === 'arch' ? spring : 0) + half(x) : h / 2), low = (x) => (shape === 'round' ? -half(x) : -h / 2);
+  const wide = (y) => 2 * half(shape === 'round' ? y : shape === 'arch' ? Math.max(0, y - spring) : 0);
+  if (curve) parts.push(part(slab(curve(0.04), 0.08, [curve(-0.04)]), f, [0, 0, 0.04]));
+  const bars = (n) => Array.from({ length: curve ? n - 1 : n + 1 }, (_, i) => (curve ? i + 1 : i)).map((i) => [i / n - 0.5, !curve && (i === 0 || i === n)]);      // the outside ones are the frame of a square one
+  for (const [k, edge] of bars(across)) parts.push(part(box(edge ? 0.08 : 0.035, top(k * w) - low(k * w), 0.08, 0.01), f, [k * w, (top(k * w) + low(k * w)) / 2, 0.04]));
+  for (const [k, edge] of bars(up)) parts.push(part(box(wide(k * h) + (curve ? 0 : 0.08), edge ? 0.08 : 0.035, 0.08, 0.01), f, [0, k * h, 0.04]));
+  if (shape !== 'round') parts.push(part(box(w + (o.curtains ? 0.12 : 0.3), 0.05, 0.2, 0.012), f, [0, -h / 2 - 0.05, 0.1]));
   if (o.curtains) {
     parts.push(part(rod(0.015, w + 0.94), 'brass', [-(w + 0.94) / 2, h / 2 + 0.14, 0.08], [0, 0, -90]));
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) parts.push(part(rod(0.05, h + 0.15 + drop, 10, 0.035), o.curtains, [s * (w / 2 + 0.12 + i * 0.068), -h / 2 - drop, 0.07 + (i % 2) * 0.02]));
   }
-  return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], draw: o.draw || (() => {}), glow: o.glow ?? 1.6, px: 512 }] });
+  // What is outside is painted inside the frame's curve only: a dot that is not painted is not there.
+  const seen = o.draw || (() => {}), view = !curve ? seen : (g, W, H) => {
+    g.save(); g.beginPath(); for (const [x, y] of curve(0)) g.lineTo((x / w + 0.5) * W, (0.5 - y / h) * H); g.closePath(); g.clip(); seen(g, W, H); g.restore();
+  };
+  return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], draw: view, glow: o.glow ?? 1.6, px: 512 }] });
 }
 /** A rug, flat on the floor, drawn: rings of colour with a border. */
 export function rug(o = {}) {
@@ -96,6 +155,51 @@ export function armchair(o = {}) {
     for (const z of [-0.28, 0.3]) parts.push(part(rod(0.022, 0.24, 12, 0.032), 'walnut', [x * 0.31, 0, z]));
   }
   return node(o.name, { ...place(o), parts });
+}
+/** A sofa for two or three. `w` metres wide. */
+export function sofa(o = {}) {
+  const w = o.w || 1.8, c = o.cloth || 'bluecloth', seats = Math.max(2, Math.round((w - 0.3) / 0.7)), each = (w - 0.34) / seats;
+  const parts = [part(box(w, 0.22, 0.82, 0.05), c, [0, 0.29, 0]), part(box(w - 0.1, 0.56, 0.2, 0.07), c, [0, 0.6, -0.32], [-8, 0, 0])];
+  for (let i = 0; i < seats; i++) {
+    const x = (i - (seats - 1) / 2) * each;
+    parts.push(part(box(each - 0.02, 0.15, 0.6, 0.05), c, [x, 0.46, 0.08]), part(box(each - 0.04, 0.38, 0.14, 0.06), c, [x, 0.7, -0.19], [-10, 0, 0]));
+  }
+  for (const x of [-1, 1]) {
+    parts.push(part(box(0.17, 0.4, 0.82, 0.06), c, [x * (w / 2 - 0.085), 0.46, 0]));
+    for (const z of [-0.33, 0.33]) parts.push(part(rod(0.022, 0.19, 12, 0.03), 'walnut', [x * (w / 2 - 0.1), 0, z]));
+  }
+  return node(o.name, { ...place(o), parts });
+}
+/** A fridge, the freezer on top. `<name>.door` and `<name>.freezer` swing on their left edges. */
+export function fridge(o = {}) {
+  const w = o.w || 0.7, h = o.h || 1.7, d = o.d || 0.65, m = o.material || 'white', split = h * 0.7, t = 0.05;
+  const leaf = (name, y, tall) => node(`${o.name}.${name}`, { at: [-w / 2, y, d - t], parts: [part(box(w - 0.01, tall - 0.012, t, 0.015), m, [w / 2, tall / 2, t / 2]),
+    part(rod(0.011, Math.min(0.42, tall * 0.6), 12), 'steel', [w - 0.07, tall * 0.2, t + 0.03])] });
+  return node(o.name, { ...place(o), parts: [part(box(w, h - 0.05, d - t - 0.005, 0.015), m, [0, h / 2 + 0.025, (d - t) / 2]), part(box(w - 0.04, 0.06, d - 0.12, 0.004), 'black', [0, 0.03, d / 2 - 0.04])],
+    kids: [leaf('door', 0.06, split - 0.06), leaf('freezer', split, h - split)] });
+}
+/** A kitchen sink in its cupboard, with a tap. */
+export function sink(o = {}) {
+  const w = o.w || 1, h = o.h || 0.9, d = o.d || 0.6, m = o.material || 'pine', top = o.top || 'marble', bw = w * 0.5, bd = d * 0.56, side = (w - bw) / 2, edge = (d - bd) / 2, t = 0.04;
+  const parts = [part(box(w, h - t - 0.2, d - 0.06, 0.008), m, [0, (h - t - 0.2) / 2, d / 2 - 0.03]), part(box(w, 0.2, 0.03, 0.004), m, [0, h - t - 0.1, d - 0.075]),
+    part(box(0.03, 0.2, d - 0.06, 0.004), m, [-w / 2 + 0.015, h - t - 0.1, d / 2 - 0.03]), part(box(0.03, 0.2, d - 0.06, 0.004), m, [w / 2 - 0.015, h - t - 0.1, d / 2 - 0.03])];
+  // The top is four pieces round a hole, and the bowl hangs in it.
+  for (const x of [-1, 1]) parts.push(part(box(side, t, d, 0.006), top, [x * (bw + side) / 2, h - t / 2, d / 2]));
+  for (const z of [0, 1]) parts.push(part(box(bw, t, edge, 0.004), top, [0, h - t / 2, z ? d - edge / 2 : edge / 2]));
+  parts.push(part(box(bw, 0.012, bd, 0), 'steel', [0, h - 0.18, d / 2]));
+  for (const x of [-1, 1]) parts.push(part(box(0.012, 0.17, bd, 0), 'steel', [x * bw / 2, h - 0.1, d / 2]));
+  for (const z of [-1, 1]) parts.push(part(box(bw, 0.17, 0.012, 0), 'steel', [0, h - 0.1, d / 2 + z * bd / 2]));
+  for (const x of [-1, 1]) parts.push(part(box(w / 2 - 0.05, h - 0.36, 0.02, 0.006), m, [x * w / 4, (h - 0.24) / 2, d - 0.052]), part(ball(0.016, 12), 'steel', [x * 0.06, h - 0.38, d - 0.032]),
+    part(ball(0.022, 12), 'steel', [x * 0.12, h + 0.025, edge / 2]));
+  parts.push(part(rod(0.014, 0.24, 12), 'steel', [0, h, edge / 2]), part(rod(0.012, 0.17, 12), 'steel', [0, h + 0.235, edge / 2 - 0.008], [90, 0, 0]), part(rod(0.012, 0.05, 12), 'steel', [0, h + 0.19, edge / 2 + 0.155]));
+  return node(o.name, { ...place(o), parts });
+}
+/** A lamp that stands on the floor. `<name>.light` is the part that glows: hide it and the lamp is off. */
+export function floorLamp(o = {}) {
+  const m = o.material || 'brass', h = o.h || 1.55;
+  return node(o.name, { ...place(o), parts: [part(lathe([[0, 0], [0.15, 0], [0.15, 0.015], [0.03, 0.035], [0, 0.036]], 28), m), part(rod(0.012, h - 0.2, 12), m, [0, 0.03, 0]),
+    part(lathe([[0.2, h - 0.27], [0.12, h], [0.115, h], [0.195, h - 0.27]], 32), o.cloth || 'linen')],
+  kids: [node(`${o.name}.light`, { show: o.lit !== false, noShadow: true, parts: [part(ball(0.045, 16), 'lamplight', [0, h - 0.14, 0])] })] });
 }
 export function stool(o = {}) {
   const parts = [part(lathe([[0, 0.5], [0.16, 0.5], [0.18, 0.52], [0.17, 0.55], [0, 0.56]], 24), o.material || 'oak')];
@@ -189,6 +293,12 @@ export const clockHands = (name, r, z = 0.01, material = 'black', [h, m] = [0, 0
   node(`${name}.hour`, { at: [0, 0, z], turn: handTurns(h, m).hour, noShadow: true, parts: [part(hand(r * 0.52, r * 0.035), material)] }),
   node(`${name}.minute`, { at: [0, 0, z + 0.006], turn: handTurns(h, m).minute, noShadow: true, parts: [part(hand(r * 0.78, r * 0.024), material), part(rod(r * 0.05, 0.01), 'brass', [0, 0, 0], [90, 0, 0])] }),
 ];
+/** A push button for a wall. `<name>.cap` is what is pressed: move it 0.02 toward the wall and it is in. */
+export function pushButton(o = {}) {
+  const r = o.r || 0.09, flat = [90, 0, 0];
+  return node(o.name, { ...place(o), parts: [part(lathe([[0, 0], [r * 1.35, 0], [r * 1.4, 0.008], [r * 1.3, 0.02], [0, 0.02]], 32), o.plate || 'steel', [0, 0, 0], flat)],
+    kids: [node(`${o.name}.cap`, { at: [0, 0, 0.02], parts: [part(lathe([[0, 0], [r, 0], [r, 0.024], [r * 0.86, 0.038], [r * 0.5, 0.044], [0, 0.046]], 32), o.material || 'red', [0, 0, 0], flat)] })] });
+}
 /** A small clock for a wall. `time` [hour, minute]; `picture(g, w)` is painted on its face. */
 export function wallClock(o = {}) {
   const r = o.r || 0.15, m = o.material || 'walnut';
@@ -243,6 +353,43 @@ export function framed(o = {}) {
   for (const y of [-1, 1]) parts.push(part(box(w, t, 0.035, 0.01), m, [0, y * (h / 2 + t / 2), 0.018]));
   parts.push(part(box(w, h, 0.01, 0), 'walnut', [0, 0, 0.005]));
   return node(o.name, { ...place(o), parts, pictures: [{ w, h, at: [0, 0, 0.012], px: o.px || 640, draw: o.draw || (() => {}) }], kids: o.kids || [] });
+}
+/** The middle of a safe's dial, from the door's hinge. */
+const SAFE_DIAL = [0.19, -0.012, 0.02];
+const safeMarks = (g, w) => {
+  g.fillStyle = '#17181a'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.495, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#f4f2ec'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${w * 0.115}px Georgia, serif`;
+  for (let k = 0; k < 50; k++) { const a = k * Math.PI / 25, big = k % 5 === 0, x = Math.sin(a), y = -Math.cos(a); g.lineWidth = w * (big ? 0.012 : 0.005); g.beginPath(); g.moveTo(w * (0.5 + x * 0.48), w * (0.5 + y * 0.48)); g.lineTo(w * (0.5 + x * (big ? 0.425 : 0.45)), w * (0.5 + y * (big ? 0.425 : 0.45))); g.stroke(); }
+  for (let k = 0; k < 10; k++) { g.save(); g.translate(w / 2, w / 2); g.rotate(k * Math.PI / 5); g.fillText(String(k), 0, -w * 0.345); g.restore(); }
+};
+const safeMeter = (g, w, h) => {
+  g.fillStyle = '#efe3c4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2018'; g.lineWidth = w * 0.014; g.beginPath(); g.arc(w / 2, h * 0.86, h * 0.7, Math.PI * 1.24, Math.PI * 1.76); g.stroke();
+  g.strokeStyle = '#a8342b'; g.lineWidth = w * 0.04; g.beginPath(); g.arc(w / 2, h * 0.86, h * 0.7, Math.PI * 1.66, Math.PI * 1.76); g.stroke();
+};
+/**
+ * A safe with a wheel on its door, its foot at 0. `<name>.door` turns to open it. `dial`: how many numbers open it (or true, for a dial and no lamps), and then it has a dial to turn
+ * (`<name>.dial`), a handle (`<name>.handle`), a needle (`<name>.needle`) and a lamp for each number (`<name>.lamp0` and on). How they stand: safe_dial.js.
+ */
+export function safe(o = {}) {
+  const m = o.material || 'iron', n = o.name, flat = [90, 0, 0], lamps = Number.isInteger(o.dial) ? o.dial : 0;
+  const front = !o.dial ? [] : [
+    node(`${n}.dial`, { at: SAFE_DIAL, parts: [part(lathe([[0, 0], [0.128, 0], [0.13, 0.008], [0.124, 0.016], [0, 0.016]], 48), 'black', [0, 0, 0], flat), part(lathe([[0, 0], [0.05, 0], [0.047, 0.03], [0.04, 0.036], [0, 0.036]], 32), 'steel', [0, 0, 0.012], flat)],
+      pictures: [{ w: 0.248, h: 0.248, at: [0, 0, 0.0168], px: 512, draw: safeMarks }] }),
+    node(`${n}.handle`, { at: [0.445, -0.085, 0.02], parts: [part(rod(0.014, 0.05, 12), 'brass', [0, 0, 0], flat), part(ball(0.024, 16), 'brass', [0, 0, 0.05]),
+      ...[0, 120, 240].flatMap((a) => { const x = Math.sin(a * Math.PI / 180), y = Math.cos(a * Math.PI / 180); return [part(rod(0.009, 0.07, 10), 'brass', [0, 0, 0.05], [0, 0, -a]), part(ball(0.015, 12), 'brass', [x * 0.072, y * 0.072, 0.05])]; })] }),
+    node(`${n}.meter`, { at: [0.445, 0.115, 0.02], parts: [part(box(0.13, 0.085, 0.012, 0.004), 'brass', [0, 0, 0.004])], pictures: [{ w: 0.114, h: 0.069, at: [0, 0, 0.0115], px: 256, draw: safeMeter }] }),
+    node(`${n}.needle`, { at: [0.445, 0.088, 0.033], turn: [0, 0, 42], parts: [part(box(0.004, 0.05, 0.002, 0), 'red', [0, 0.024, 0])] }),
+    ...Array.from({ length: lamps }, (_, i) => { const at = [0.445 + (i - (lamps - 1) / 2) * 0.034, 0.037, 0.02];
+      return node('', { at, parts: [part(ball(0.011, 14), 'cream')], kids: [node(`${n}.lamp${i}`, { show: false, parts: [part(ball(0.0135, 14), 'flame')] })] }); })];
+  return node(o.name, { ...place(o), parts: [part(box(0.66, 0.05, 0.3, 0.008), m, [0, 0.475, 0.15]), part(box(0.66, 0.05, 0.3, 0.008), m, [0, 0.025, 0.15]),
+    ...[-1, 1].map((s) => part(box(0.05, 0.5, 0.3, 0.008), m, [s * 0.305, 0.25, 0.15])), part(box(0.6, 0.45, 0.01, 0), 'soot', [0, 0.25, 0.01])],
+  kids: [node(`${o.name}.door`, { at: [-0.28, 0.25, 0.3], parts: [part(box(0.55, 0.39, 0.04, 0.008), m, [0.28, 0, 0]), ...(o.dial ? [part(slab([[0, 0], [0.012, 0.022], [-0.012, 0.022]], 0.008), 'brass', [SAFE_DIAL[0], SAFE_DIAL[1] + 0.133, 0.024])]
+    : [part(cog(0.075, 0.02, 10), 'brass', [0.38, 0, 0.035]), part(rod(0.014, 0.05, 12), 'brass', [0.38, 0, 0.02], [90, 0, 0])])], kids: [...front, ...(o.onDoor || [])] }), ...(o.kids || [])] });
+}
+/** A blackboard for a wall, with a ledge and a piece of chalk. `draw` is what is written on it; without it, it has been wiped. */
+export function blackboard(o = {}) {
+  const m = o.material || 'oak';
+  return framed({ ...o, w: 1.16, h: 0.76, px: 900, material: m, draw: o.draw || ((g, w, h) => { g.fillStyle = '#22302a'; g.fillRect(0, 0, w, h); g.fillStyle = '#eef0e6'; g.globalAlpha = 0.05; g.fillRect(w * 0.1, h * 0.2, w * 0.6, h * 0.3); g.fillRect(w * 0.3, h * 0.5, w * 0.6, h * 0.25); g.globalAlpha = 1; }),
+    kids: [node('', { parts: [part(box(1.1, 0.03, 0.08, 0.006), m, [0, -0.44, 0.05]), part(rod(0.007, 0.07, 8), 'white', [0.2, -0.417, 0.06], [0, 20, -90])] }), ...(o.kids || [])] });
 }
 /** A sheet of paper lying down, or up against something when it is turned. */
 export const page = (o = {}) => node(o.name, { ...place(o), noShadow: true, pictures: [{ w: o.w || 0.21, h: o.h || 0.29, at: [0, 0.003, 0], turn: [-90, 0, 0], px: o.px || 512, draw: o.draw || (() => {}) }] });

@@ -14,6 +14,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { ensureBrickFaceStyle, paletteVar } from '../brick_face.js';
+import { jarSvg as jarDrawing } from '../jam_objects.js';
 import { KINDS, NOTE_MAX, newNote, notesIn, noteOfDay, agoWords, dateWords } from '../good_jar.js';
 import { esc } from '../quiz_flow.js';
 import { createShown } from '../shown.js';
@@ -22,7 +23,7 @@ export const TYPE = 'good_jar';
 export const TITLE = 'Good things jar';
 export const VOICE = Object.freeze({ 'take one out': 'play', 'another one': 'play' });
 // How many folded notes are drawn: past this the jar looks full, and the number on its label goes on counting.
-export const DRAWN_MAX = 60;
+export const DRAWN_MAX = 50;   // Smudge's jar is full at 50
 const LONG_NOTE = 80;   // letters: about where a note at the large size stops fitting a phone's panel with its buttons
 
 // EACH DEFAULT, ARGUED: `daily` on, because a jar with its lid on is only a picture, and an old good moment is the point of it.
@@ -37,21 +38,21 @@ const SETTINGS = [
 
 const things = (n) => `${n} good thing${n === 1 ? '' : 's'}`;
 
-/** The jar with its notes in it. The heap is the same every time for the same number of notes, so nothing jumps about. */
+let drawnNo = 0;
+/** Smudge's jar with a folded slip for each note. The heap is the same every time for the same number of notes, so nothing jumps
+    about. The count on its label, and the newest slip dropping in (`gj-new`), are added here. */
 export function jarSvg(count, { dropped = false } = {}) {
   const n = Math.min(count, DRAWN_MAX);
-  let slips = '';
-  for (let i = 0; i < n; i++) {
-    // Ten to a layer and six layers fill it. The offsets are a fixed scramble of the note's number: a heap, not a grid.
-    const row = Math.floor(i / 10), k = (i * 7) % 10;
-    const x = 36 + k * 14.2 + ((i * 37) % 9) - 4, y = 194 - row * 19 - ((i * 53) % 13), turn = ((i * 71) % 80) - 40;
-    slips += `<g${dropped && i === n - 1 ? ' class="gj-new"' : ''}><g transform="translate(${x.toFixed(1)} ${y}) rotate(${turn})">`
-      + `<path class="gj-slip" fill="${paletteVar(i)}" d="M-12 -7h24v14h-24z"/><path class="gj-fold" d="M-12 -7l12 8 12-8"/></g></g>`;
+  let svg = jarDrawing({ fill: n / DRAWN_MAX, slipColours: [0, 1, 2, 3, 4].map(paletteVar) })
+    .replace(/aria-label="[^"]*"/, `aria-label="A jar with ${things(count)} in it"`)
+    .replaceAll('gjIn', `gjIn${drawnNo += 1}`)               // two jars on a page do not share a clip
+    .replaceAll('gj-slip-wrap', 'gj-heap');
+  if (dropped && n) {
+    const at = svg.lastIndexOf('<g class="gj-heap"'), end = svg.indexOf('</g>', at) + 4;
+    svg = `${svg.slice(0, at)}<g class="gj-new">${svg.slice(at, end)}</g>${svg.slice(end)}`;
   }
   const w = 28 + String(count).length * 8;
-  return `<svg viewBox="0 0 200 224" role="img" aria-label="A jar with ${things(count)} in it"><path class="gj-glass" d="M42 34h116v10q26 8 26 34v114q0 24-24 24h-120q-24 0-24-24v-114q0-26 26-34z"/>`
-    + `${slips}<path class="gj-shine" d="M28 84v70M28 166v8"/><rect class="gj-lid" x="36" y="10" width="128" height="26" rx="6"/>`
-    + `${count ? `<rect class="gj-label" x="${100 - w / 2}" y="50" width="${w}" height="22" rx="4"/><text class="gj-count" x="100" y="66">${count}</text>` : ''}</svg>`;
+  return count ? svg.replace(/<\/svg>$/, `<rect class="gj-label" x="${100 - w / 2}" y="50" width="${w}" height="22" rx="4"/><text class="gj-count" x="100" y="66">${count}</text></svg>`) : svg;
 }
 
 registerModule(

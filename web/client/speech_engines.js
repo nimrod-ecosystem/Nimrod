@@ -1074,6 +1074,10 @@ export function createRanker({
     const final = r.kind === 'final';
     const prev = e.results.get(r.slot);
     if (prev?.final) return;                       // one final per engine per utterance
+    // LET GO, NOT HEARD AS SILENCE (2026-12-27): a speech program that is behind answers `skipped` for what it never
+    // worked out (service.py MAX_WAIT_S). It counts as an engine that did not answer - taken as an empty answer, a later
+    // pass's would throw away the first guess it was asked to check.
+    if (final && r.skipped) { e.asked.delete(r.slot); settle(g); return; }
     const c = Number(r.confidence);
     e.results.set(r.slot, { slot: r.slot, final, text: String(r.text || ''), engine: r.engine || null,
                             confidence: r.confidence != null && Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : null,
@@ -1210,6 +1214,8 @@ export function rankedRecognizer({
   let skipTried = false;           // a silent virtual usual microphone was passed over once already (`skipSilentVirtual`)
   let lastHearing = null;          // the microphone check as status() last worked it out
   let micState = 'closed';         // closed | opening | open | failed
+  let micError = null;             // why it failed, by the browser's name for it (mic_choice.js micProblem has the words)
+  let micRetry = null;             // a failed microphone is tried again by itself (`openMic`)
   const ears = new Map();          // ear -> { seg, node, src, keep, stream, open: {uid, asked}|null }
   let mode = null;
   let hintWords = [];              // subtitle learning: the learned words, handed to every engine connection
@@ -1264,7 +1270,8 @@ export function rankedRecognizer({
              ears: [...ears.keys()], wake: plan.wake ? { state: w ? w.state() : 'closed' } : null,
              mics: micInfo ? { ...micInfo } : null, fallback,
              // (chat note HO) which microphone speech opened, by name, so "sends only silence" can say which.
-             opened: micState === 'open' && micLabel ? micName(micLabel) : null };
+             opened: micState === 'open' && micLabel ? micName(micLabel) : null,
+             ...(micState === 'failed' ? { micError } : {}) };
   }
   let lastSig = '';
   function tellStatus() {
@@ -1469,6 +1476,7 @@ export function rankedRecognizer({
         if (!running) { releaseMic(); return; }
         micLabel = trackLabel(micStream);
         attachStream('room', micStream);
+        watchEnded(micStream);
         micInfo = want ? { use: want.use, name: want.name, found: !!named, label: named?.label || null, second: false, same: false } : null;
         if (want?.use === 'both' && named) {
           // The same device twice would be one microphone heard as two ears: every utterance twice, nothing gained.
@@ -1491,8 +1499,24 @@ export function rankedRecognizer({
     } catch (err) {
       console.error('speech: microphone', err);
       micState = 'failed';
+      micError = err?.name || 'Error';
+      // A FAILED MICROPHONE USED TO STAY FAILED UNTIL THE PAGE WAS RELOADED (2026-12-27): another program had it as the
+      // screen started, or it was plugged in a minute later. Tried again every 30 s, the slowest rate a speech program is
+      // tried at. Not when it is blocked: only a person can change that, and asking again would put the question back up.
+      if (running && micError !== 'NotAllowedError' && micError !== 'SecurityError' && micRetry === null) {
+        micRetry = setTimer(() => { micRetry = null; reopenMic(); }, RETRY_MS[RETRY_MS.length - 1]);
+      }
     }
     tellStatus();
+  }
+  // UNPLUGGED WHILE LISTENING: the track ends, and nothing arrives again on it. Half a second later (time for the arbiter to
+  // choose from what is left) another is opened. A track we stop ourselves never says 'ended'.
+  function watchEnded(stream) {
+    try {
+      stream?.getAudioTracks?.()?.[0]?.addEventListener?.('ended', () => {
+        if (running && micStream === stream) setTimer(() => { if (micStream === stream) reopenMic(); }, 500);
+      });
+    } catch { /* a fake */ }
   }
   const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   // One microphone, raw: through the arbiter when there is one (a named device is its own entry there), else the
@@ -1564,6 +1588,12 @@ export function rankedRecognizer({
   let reopenTimer = null;
   function reopenMic(tries = 0) {
     if (reopenTimer !== null) { clearTimer(reopenTimer); reopenTimer = null; }
+    if (running && micState === 'failed') {          // it would not open before: try again, whichever one was wanted
+      if (micRetry !== null) { clearTimer(micRetry); micRetry = null; }
+      micState = 'closed';
+      openMic().catch((err) => console.error('speech: reopen the microphone', err));
+      return true;
+    }
     if (!running || micState !== 'open' || !capture || !micStream) return false;
     if (plan.ears === 'phone' || (plan.mic && plan.mic.use !== 'default')) return false;
     const room = ears.get('room');
@@ -1641,6 +1671,7 @@ export function rankedRecognizer({
       offResume = null;
       if (hearTimer !== null) { try { clearTimer(hearTimer); } catch { /* gone */ } hearTimer = null; }
       if (reopenTimer !== null) { try { clearTimer(reopenTimer); } catch { /* gone */ } reopenTimer = null; }
+      if (micRetry !== null) { try { clearTimer(micRetry); } catch { /* gone */ } micRetry = null; }
       micOpenedAt = null;
       onText = null;
       tellStatus();

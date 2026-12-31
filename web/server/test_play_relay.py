@@ -413,6 +413,7 @@ with drive_ws("pat", robin, "screen") as P, drive_ws("pat", robin, "screen") as 
     check("*** ...and the database holds exactly what it held before: nothing was stored ***", snapshot() == db_before)
 
     M.send_text(J({"type": "follow", "on": False}))
+    drain(M)                      # M's own message is read before P is asked (2026-12-27: without this, P was sometimes asked first)
     got, _ = drain(P)
     check("unfollowing is announced too", presence(got) and presence(got)["followers"] == 0, str(got))
     drain(M)
@@ -436,10 +437,10 @@ with drive_ws("pat", robin, "screen") as P3:
               ps and all(m["drivers"] == m["followers"] == 1 for m in ps), str(ps))
     t = c.post(f"/api/drive/ticket/{robin}", headers=H_("pat")).json()["ticket"]
     with c.websocket_connect(f"/api/drive/{robin}?t={t}&role=screen&follow=1") as S3:
+        drain(S3)   # as F's above: S3's pong comes after its connect was handled
         got, _ = drain(P3)
         ps = [m for m in got if m.get("type") == "presence"]
         check("a SCREEN asking ?follow=1 is not a follower", ps and ps[-1]["followers"] == 0 and ps[-1]["screens"] == 2, str(ps))
-        drain(S3)
 check("...and those sockets are forgotten too", len(appmod._plays) == 0, str(len(appmod._plays)))
 
 print(f"\n{passed} passed, {failed} failed")

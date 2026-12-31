@@ -26,6 +26,8 @@
 //
 // A SWITCH WALKS IT with the gallery's own moves (actions.js MODULE_VERBS `themes`): next / prev a row (the "Show"
 // chips, then the rows of tiles), select goes into a row and takes a tile, back comes out of a row.
+// The bar's buttons ("Make your own theme") come first, one at a time, then the list's rows, and round again; the open editor
+// has the moves while it is open (row 2.851, 2026-12-27: a switch reached neither).
 //
 // `core: 'new'`: it needs `ctx.instanceId` (it never starts on itself).
 //
@@ -40,6 +42,7 @@ import { mountChoicePicker } from '../choice_picker.js';
 import { listThemes, applyTheme, DEFAULT_THEME } from '../theme.js';
 import { watchMyThemes } from '../custom_themes.js';
 import { mountThemeEditor } from '../theme_editor.js';
+import { followPerson } from '../person_known.js';
 
 export const THEMES_TYPE = 'themes';
 export const THEMES_TITLE = 'Themes';
@@ -55,7 +58,8 @@ function ensureClearCss(doc) {
   const s = doc.createElement('style');
   s.id = CLEAR_CSS_ID;
   s.textContent = '[data-themes-root] .st-scrim.st-aspanel .st-panel{background:transparent}'
-    + '[data-themes-root] [data-themes-preview]{background:transparent!important}';
+    + '[data-themes-root] [data-themes-preview]{background:transparent!important}'
+    + '[data-themes-root] .is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}';
   doc.head.append(s);
 }
 
@@ -69,7 +73,36 @@ registerModule(
     let torn = false;
     const offs = [];
     // The four moves, to whichever is showing: the menu (its open list) or the preview's gallery.
+    let barAt = -1;           // the switch's light among the bar's buttons; -1: not there
+    const barButtons = () => (editor ? [] : [...(rootEl?.querySelectorAll('[data-themes-bar] button') || [])]);
+    function lightBar(at) {
+      barAt = at;
+      barButtons().forEach((b, i) => b.classList.toggle('is-scan', i === at));
+    }
+    /** The bar's share of a move. True: it took it. */
+    function barMove(verb) {
+      const all = barButtons();
+      if (!all.length) return false;
+      if (barAt >= 0) {
+        if (verb === 'select') { all[barAt]?.click(); return true; }
+        if (verb === 'back') return true;
+        const to = barAt + (verb === 'next' ? 1 : -1);
+        if (to >= 0 && to < all.length) { lightBar(to); return true; }
+        lightBar(-1);                                          // past its end: the list's first row, or its last
+        return false;
+      }
+      const p = view ? view.pickerProbe?.() : preview?.__probe?.();
+      if (!p?.lit || p.lit.i >= 0) return false;               // inside a row, or the menu is on another page
+      const none = p.lit.g < 0;
+      const here = verb === 'next' ? none || p.lit.g === p.rows.length - 1 : verb === 'select' ? none : verb === 'prev' && p.lit.g === 0;
+      if (!here) return false;
+      if (view) view.pickerUnlight?.(); else preview?.unlight?.();
+      lightBar(verb === 'prev' ? all.length - 1 : 0);
+      return true;
+    }
     const move = (verb) => () => {
+      if (editor) { try { editor[verb](); } catch (err) { console.error('themes: a move', err); } return; }
+      if (barMove(verb)) return;
       if (view) { try { view[verb]?.(); } catch (err) { console.error('themes: a move', err); } return; }
       try { preview?.[verb]?.(); } catch (err) { console.error('themes: a move', err); }
     };
@@ -92,6 +125,29 @@ registerModule(
     let host = null;          // where the list (or the editor) is drawn
     let mine = null;          // the person's own themes (watchMyThemes), with a person
     let editor = null;        // the open editor (theme_editor.js)
+    let mineFor = null;       // whose they are
+    /** Opens a person's own themes in place of whoever's were open. */
+    async function openMine(pid) {
+      try { mine?.destroy(); } catch { /* gone */ }
+      mine = null; mineFor = pid || null;
+      if (!mineFor || typeof ctx.makePersonState !== 'function') return;
+      try {
+        const w = watchMyThemes({ makePersonState: ctx.makePersonState, personId: mineFor,
+          onChange: () => { if (torn || mine !== w) return; drawBar(); try { editor?.repaint(); } catch { /* closing */ } } });
+        mine = w;
+        await w?.ready;
+      } catch (err) { console.error('themes: your own', err); }      // offline: none yet
+    }
+    /** The screen is somebody else's now: the first person's themes, and one they were making, are not the second's to change. */
+    function handOver(pid) {
+      if (torn || (pid || null) === mineFor) return;
+      try { editor?.destroy(); } catch { /* gone */ }
+      editor = null;
+      closeList(); lightBar(-1);
+      const theirs = openMine(pid);
+      drawBar();
+      theirs.then(() => { if (torn || mineFor !== (pid || null)) return null; drawBar(); return showList(); }).catch((err) => console.error('themes: the list', err));
+    }
 
     function drawBar() {
       const bar = rootEl?.querySelector('[data-themes-bar]');
@@ -103,7 +159,7 @@ registerModule(
       const doc = bar.ownerDocument || document;
       const button = (text, attr, value = '') => {
         const b = doc.createElement('button');
-        b.type = 'button'; b.textContent = text; b.setAttribute(attr, value);
+        b.type = 'button'; b.className = 'n-btn'; b.textContent = text; b.setAttribute(attr, value);
         return b;
       };
       bar.replaceChildren(button('Make your own theme', 'data-themes-make'),
@@ -111,6 +167,7 @@ registerModule(
         // Undo and Redo for a screen with no keyboard (Ctrl+Z and Ctrl+Shift+Z on one with: kiosk.js).
         ...(mine.canUndo() ? [button('Undo the last change', 'data-themes-undo')] : []),
         ...(mine.canRedo() ? [button('Redo', 'data-themes-redo')] : []));
+      if (barAt >= 0) lightBar(Math.min(barAt, bar.children.length - 1));     // drawn again: the light stays in its place
     }
     function closeList() {
       try { view?.destroy?.(); } catch { /* gone */ }
@@ -121,6 +178,7 @@ registerModule(
     function openEditor(editId = null) {
       if (!mine || torn) return;
       closeList();
+      lightBar(-1);
       editor = mountThemeEditor(host, {
         mine: () => mine?.list() || [], save: (defs) => mine?.save(defs), editId,
         undo: () => !!mine?.undo(), redo: () => !!mine?.redo(), canUndo: () => !!mine?.canUndo(),
@@ -176,14 +234,8 @@ registerModule(
         // own, so the theme a tile sets is what shows behind the tiles (each tile keeps its own card, for reading).
         ensureClearCss(mount.ownerDocument || document);
         // The person's own themes: registered here too (the gallery lists them), and the bar to make and change them.
-        if (ctx.personId && typeof ctx.makePersonState === 'function') {
-          try {
-            mine = watchMyThemes({ makePersonState: ctx.makePersonState, personId: ctx.personId,
-              onChange: () => { if (torn) return; drawBar(); try { editor?.repaint(); } catch { /* closing */ } } });
-          } catch (err) { console.error('themes: your own', err); mine = null; }
-          if (mine) { try { await mine.ready; } catch { /* offline: none yet */ } }
-          if (torn) return;
-        }
+        await openMine(ctx.personId);
+        if (torn) return;
         rootEl.addEventListener('click', (ev) => {
           const b = ev.target.closest?.('[data-themes-make],[data-themes-edit],[data-themes-undo],[data-themes-redo]');
           if (!b) return;
@@ -193,6 +245,7 @@ registerModule(
         });
         drawBar();
         await showList();
+        if (!torn) offs.push(followPerson(ctx, handOver));
       },
       onResize() {},
       onHide() {},

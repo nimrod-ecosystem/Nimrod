@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How smooth is the concert stage here?</title>
+<!-- Row 2.841 (2026-12-27): for a screen nobody can measure from another computer (web/tools/pi_scene_bench.py does the ones that
+     can be reached). It shows the concert stage and then the cyberpunk street, whole screen, counts the pictures each gets, and
+     leaves the two numbers up. Nothing is saved or sent. TWENTY SECONDS each, argued: the slowest light takes 22 s one way, so most
+     of its swing is in it; the first three are left out, while the picture is still being drawn for the first time. -->
+<style>
+  html,body{margin:0;height:100%;background:#0b0e18;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+  #scene{position:fixed;inset:0}
+  #say{position:fixed;left:50%;top:50%;translate:-50% -50%;width:min(86vw,1100px);box-sizing:border-box;padding:4vh 4vw;border-radius:24px;background:#10131f;text-align:center;font-size:clamp(20px,3.4vh,40px);line-height:1.4}
+  #say h1{font-size:1.3em;margin:0 0 .5em}
+  #say .row{display:flex;justify-content:space-around;gap:4vw;flex-wrap:wrap}
+  #say b{display:block;font-size:clamp(72px,20vh,220px);line-height:1.05;font-variant-numeric:tabular-nums}
+  #left{position:fixed;left:50%;bottom:3vh;translate:-50% 0;padding:.3em 1em;border-radius:999px;background:#10131f;font-size:clamp(18px,2.6vh,32px)}
+  button{font:inherit;min-height:56px;padding:.4em 1.4em;border-radius:14px;border:2px solid #8d7be0;background:#2a2550;color:#fff;cursor:pointer;margin-top:1em}
+  button:focus-visible{outline:4px solid #e8a34c;outline-offset:3px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="left" role="status" hidden></div>
+<main id="say" aria-live="polite"></main>
+<script type="module">
+import { mountScene } from '../livescene.js';
+const WARM_S = 3, COUNT_S = 20;
+const RUNS = [['concert', 'Concert stage'], ['cyberpunk', 'Cyberpunk street']];
+const $ = (id) => document.getElementById(id);
+const say = $('say'), left = $('left');
+const button = (words) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = words; b.onclick = run; say.append(b); b.focus(); };
+const frames = (seconds, tell) => new Promise((done) => requestAnimationFrame((t0) => {
+  let n = 0, last = 0;
+  const step = (t) => {
+    n++;
+    const s = Math.ceil(seconds - (t - t0) / 1000);
+    if (s !== last) { last = s; tell?.(Math.max(0, s)); }
+    if (t - t0 < seconds * 1000) requestAnimationFrame(step); else done(Math.round((1000 * n) / (t - t0)));
+  };
+  requestAnimationFrame(step);
+}));
+async function run() {
+  say.hidden = true; left.hidden = false;
+  const got = [];
+  for (const [scene, name] of RUNS) {
+    left.textContent = name;
+    const s = mountScene($('scene'), { scene });
+    await frames(WARM_S);
+    got.push([name, await frames(COUNT_S, (n) => { left.textContent = `${name}: ${n}`; })]);
+    s.destroy();
+  }
+  left.hidden = true; say.hidden = false;
+  say.innerHTML = `<h1>Pictures a second on this screen</h1><div class="row">${got.map(([name, n]) => `<div><b>${n}</b>${name}</div>`).join('')}</div>`
+    + '<p>Higher is smoother. 60 is as smooth as most screens go, and under about 25 looks jerky.</p>'
+    + (matchMedia('(prefers-reduced-motion: reduce)').matches ? '<p>This device asks for less motion, so the pictures stood still, and the numbers do not say much.</p>' : '');
+  button('Try again');
+}
+say.innerHTML = '<h1>How smooth is the concert stage here?</h1><p>Two moving pictures, about 25 seconds each. Then two numbers. Please leave the screen alone while it runs.</p>';
+button('Start');
+</script>
+</body>
+</html>

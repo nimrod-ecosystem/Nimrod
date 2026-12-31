@@ -29,7 +29,7 @@
 //
 // *** THE NEW FLOW (Mike, 2026-10-02: "The profiles are wrong ... I'm expecting the home page to be your
 // profile, and you add whatever modules you want to make it your own"). *** The walk no longer dresses a
-// picture frame and a name sign. It starts at the starting points (pick one: Make this my Home), then the
+// picture frame and a name sign. It starts at making your Home (Save), then the
 // bar, Modules, Panel ▸, ⚙ Settings, what the menu changes, and Design's edit bar: Scene, Add, and Switch
 // module (the hot swap). The step ids that stayed keep their ids, so a walk saved half-way resumes.
 //
@@ -41,8 +41,8 @@
 // profile (2026-09-29: "That first slide is kind of unnecessary. Start with the make my profile");
 // a Back button (`cat_guide.js` `backButton`); and the bar showing whenever he points at it (the host's
 // `holdBar`: the kiosk's seam, which also holds the PLACED bar, which tucks itself away in full screen).
-// The walk is started from Home's ⚙ menu (This page -> Show me how) and the welcome card, both reachable
-// by a switch; Next alone always ends it, and nobody touching the page closes him after his rest time.
+// The walk is started from Home's ⚙ menu (This page -> Show me how), which a switch
+// reaches; Next alone always ends it, and nobody touching the page closes him after his rest time.
 
 export const GAME_PAGE = '/game/';
 // HOME, looking at your profile. The page passes this as the cat's path only while the profile is what
@@ -72,19 +72,18 @@ const MENU_OPEN = MENU_ROOTS.join(', ');
 const MENU_PANEL = MENU_ROOTS.map((m) => `${m} [data-panel]`).join(', ');
 // The page says whether your Home exists yet (modules.html paints it on <body>).
 export const PROFILE_MADE = '[data-home-profile="made"]';
-// Home's starting points (up front on the page) and Design's edit bar (above the stage, in edit view).
-const EXAMPLE_MAKE = '#examples:not([hidden]) [data-ex-make]';
+// Design's edit bar (above the stage, in edit view).
 const EDIT = (act) => `#home-edit:not([hidden]) [data-edit="${act}"]`;
 
 export const CAT_STEPS = [
-  { id: 'cat-profile', page: HOME_PAGE, target: [EXAMPLE_MAKE, HOST('save')], action: 'click', doneWhen: PROFILE_MADE,
-    brief: 'Pick an example: Make this my Home.',
-    say: 'First, your Home. It is your profile, and you make it your own. Pick one of the examples '
-       + 'and press Make this my Home. Try it here shows you one first.',
-    more: 'Picking one again never makes a second copy. If the examples are closed, Save on the bar makes '
-        + 'the one that is showing. You can close me any time with Close or the Escape key.',
+  { id: 'cat-profile', page: HOME_PAGE, target: HOST('save'), action: 'click', doneWhen: PROFILE_MADE,
+    brief: 'Make this one yours: Save.',
+    say: 'First, your Home. It is your profile, and you make it your own. Press Save on the bar, and the '
+       + 'one you see here is yours to change.',
+    more: 'There are more ready-made ones on the Dashboards page. Make this my Home, there, picks a different '
+        + 'one. You can close me any time with Close or the Escape key.',
     note: 'The first step (no hello slide). Done as soon as a Home exists, so it is skipped for somebody '
-        + 'who has one already. Points at the first "Make this my Home", or at Save when the examples are shut.' },
+        + 'who has one already. (2026-12-27: the ready-made cards left Home, so it points at Save.)' },
 
   { id: 'cat-bar', page: HOME_PAGE, target: BAR, action: 'none',
     brief: 'This is the bar.',

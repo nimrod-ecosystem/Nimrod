@@ -72,17 +72,36 @@ export function mountComposer(root, {
   };
 
   function modules() { return (current && current.modules) || []; }
+  const idsOn = (l) => [...(l?.slots || []), ...(l?.placed || []).map((e) => e && e.id), ...(l?.tabs || []).flat()].filter(Boolean);
+  // The list of panels here is as old as this page, so an id on the layout that is not in it may be a panel another device has added:
+  // it keeps its place. (Or one that was removed: the page and the dashboard both show that place without it.)
+  const shaped = (l) => normalizeLayout(l, [...modules().map((m) => m.id), ...idsOn(l)]);
+
+  // THE LIST OF PANELS, READ AGAIN when the layout holds one that is not in it. After that, one still not in the list was removed, and its
+  // place is empty; when the list could not be read, the place is not called empty (2026-12-30).
+  let unread = false;
+  const strangers = (l) => idsOn(l).some((id) => !modules().some((m) => m.id === id));
+  async function learn(l) {
+    const p = current;
+    if (!strangers(l)) { unread = false; return; }
+    const now = await profiles.get(p.id).catch(() => null);
+    if (current !== p) return;                         // another dashboard was picked meanwhile
+    unread = !now;
+    if (now) { current = now; list = list.map((x) => (x.id === p.id ? now : x)); }
+  }
+  const UNREAD = 'Added on another device';
 
   function slotCell(id, i) {
     const mod = modules().find((m) => m.id === id);
-    const options = [`<option value="">— empty —</option>`].concat(
+    const other = !mod && id && unread;
+    const options = [`<option value="">— empty —</option>`, ...(other ? [`<option value="${esc(id)}" selected>${UNREAD}</option>`] : [])].concat(
       modules().map((m) =>
         `<option value="${esc(m.id)}" ${m.id === id ? 'selected' : ''}>${esc(titleOf(m.type))}</option>`),
     ).join('');
     return `
       <div class="c-slot" style="${slotStyle(layout.preset, i)}" data-slot="${i}">
         <div class="c-slot-n">${i + 1}</div>
-        <div class="c-slot-name">${mod ? esc(titleOf(mod.type)) : '<span class="c-empty">empty</span>'}</div>
+        <div class="c-slot-name">${mod ? esc(titleOf(mod.type)) : `<span class="c-empty">${other ? UNREAD : 'empty'}</span>`}</div>
         <select class="c-pick" data-assign="${i}" aria-label="module for place ${i + 1}">${options}</select>
       </div>`;
   }
@@ -116,7 +135,7 @@ export function mountComposer(root, {
         ${PRESETS.map((p) =>
           `<button class="c-chip${p.id === layout.preset ? ' on' : ''}" data-preset="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
       </div>
-      <div class="c-grid" style="${gridStyle(layout.preset)}">
+      <div class="c-grid" style="${gridStyle(layout.preset, layout.sizes)}">
         ${layout.slots.map((id, i) => slotCell(id, i)).join('')}
       </div>
       <p class="c-note">${unplaced.length
@@ -137,7 +156,7 @@ export function mountComposer(root, {
         // rather than silently reshuffling everything the person just arranged.
         // `...layout`: the placed list and the scene ride along (Stage R) -- this line used to rebuild
         // the layout from preset + slots alone, which dropped them on the next autosave.
-        layout = normalizeLayout({ ...layout, preset: b.dataset.preset, slots: layout.slots }, modules().map((m) => m.id));
+        layout = shaped({ ...layout, preset: b.dataset.preset, slots: layout.slots });
         dirty = true; render(); queueSave();
       });
     }
@@ -151,7 +170,7 @@ export function mountComposer(root, {
         slots[i] = id;
         // A module put in a slot leaves the free placement (one place per instance: normalizeLayout's
         // rule, the slot wins); everything else placed freely rides along.
-        layout = normalizeLayout({ ...layout, slots }, modules().map((m) => m.id));
+        layout = shaped({ ...layout, slots });
         dirty = true; render(); queueSave();
       });
     }
@@ -180,8 +199,8 @@ export function mountComposer(root, {
     el('[data-clear]').addEventListener('click', () => {
       // Clear empties the GRID. What is placed freely stays: this composer does not show it as
       // something Clear would remove, and removing what a button does not show is a surprise. (Stage R;
-      // on Mike's list with the other side argued.) The ids are re-checked against the modules.
-      layout = normalizeLayout({ ...layout, slots: [] }, modules().map((m) => m.id));
+      // on Mike's list with the other side argued.)
+      layout = shaped({ ...layout, slots: [] });
       dirty = true; render(); queueSave();
     });
   }
@@ -203,19 +222,21 @@ export function mountComposer(root, {
       base = m.layout ?? null;
       // The copy becomes what was saved -- with anything changed HERE while the save was out laid back on top
       // (merged as this page's own, onto the save it was made against).
-      const ids = modules().map((x) => x.id);
       if (layout === mine) {
         // (Nothing merged in: the copy stays as it is -- a cleared grid keeps its shape although `null` was stored.)
-        if (m.merged) layout = normalizeLayout(m.layout, ids);
+        if (m.merged) layout = shaped(m.layout);
         dirty = false;
       } else if (!m.merged) {
         dirty = true;
         queueSave();
       } else {
-        layout = normalizeLayout(mergeLayoutSave(mine, layout, m.layout, { prefer: 'mine', byId: true }).layout, ids);
+        layout = shaped(mergeLayoutSave(mine, layout, m.layout, { prefer: 'mine', byId: true }).layout);
         dirty = true;
         queueSave();
       }
+      const at = current.id;
+      await learn(layout);                             // a place filled on another device came in with the save
+      if (current?.id !== at) return;
       const what = isArranged(m.layout) ? 'Layout saved.' : 'Layout cleared. The screen shows one module at a time.';
       if (m.lost.length) say(`${what} ${lostEditWords(m.lost, current.name || null)}`, true);
       else say(m.merged ? `${what} A change made on another device is kept too.` : what);
@@ -234,7 +255,10 @@ export function mountComposer(root, {
     settings = makeSettings(p.id);
     await settings.load().catch(() => {});
     base = ((settings.get() || {}).kiosk || {}).layout ?? null;
-    layout = normalizeLayout(base, modules().map((m) => m.id));
+    // One added since this page read its lists has its name here.
+    await learn(base);
+    if (current?.id !== p.id) return;
+    layout = shaped(base);
     dirty = false;
     say('');
     render();

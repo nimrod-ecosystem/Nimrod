@@ -29,6 +29,11 @@
 import { CURSOR_TOPICS } from './actions.js';
 
 export const CURSOR_DEVICE = 'command';
+// (2026-12-27) The joystick's glide names itself apart from a voice or a switch, so the big cursor can fade the one and
+// leave the others (cursor.js IDLE_BY_DEVICE).
+export const STICK_DEVICE = 'command:joystick';
+// A phone's trackpad (row 2.795): its circle fades as the joystick's does, for the same reason.
+export const PHONE_DEVICE = 'command:phone';
 
 // How far each command goes. PERCENT OF THE SCREEN'S SHORTER SIDE, so "a bit" up is as far as "a bit"
 // left on a wide screen. Each argued, and each a setting (CURSOR_DRIVE_FIELDS):
@@ -49,7 +54,7 @@ export const CURSOR_DEVICE = 'command';
 //   GLIDE_STALE_MS 1000  nothing heard for a second stops the cursor. The Dial repeats a held push every 0.4 s, so this
 //                  is two lost requests and a half; any longer and a dropped Wi-Fi leaves the cursor sailing to the edge.
 //   GLIDE_TICK_MS 16     a step about once a frame. A slower tick looks like stutter; a faster one draws nothing more.
-export const CURSOR_DRIVE_DEFAULTS = Object.freeze({ stepSmall: 4, stepLarge: 20, scrollPercent: 60, glideSpeed: 60 });
+export const CURSOR_DRIVE_DEFAULTS = Object.freeze({ stepSmall: 4, stepLarge: 20, scrollPercent: 60, glideSpeed: 60, padSpeed: 100 });
 export const GLIDE_STALE_MS = 1000;
 export const GLIDE_TICK_MS = 16;
 export const GLIDE_LEVELS = 4;
@@ -62,7 +67,16 @@ export const CURSOR_DRIVE_FIELDS = [
     level: 'advanced', min: 10, max: 100, step: 10, unit: '% of what scrolls' },
   { key: 'glideSpeed', label: 'How fast a joystick pushed all the way moves it', kind: 'number', default: 60,
     level: 'advanced', min: 10, max: 300, step: 10, unit: '% of the screen a second' },
+  { key: 'padSpeed', label: 'How fast a phone used as a trackpad moves it', kind: 'number', default: 100,
+    level: 'advanced', min: 25, max: 400, step: 25, unit: '%' },
 ];
+// THE PHONE'S TRACKPAD (row 2.795). Two numbers, argued:
+//   PAD_SPAN 400  a finger moved 400 of a phone's own pixels, slowly, crosses the screen's shorter side: about the width of
+//                 a phone, so one swipe does it and a small move stays small. `padSpeed` is the person's say.
+//   PAD_HOLD_MS 10000  a held left button lets go by itself after this long with nothing heard, without a click: the
+//                 joystick's rule and its number (unit_host.js JOY_PRESS_MAX_MS), for a phone that dropped off Wi-Fi.
+export const PAD_SPAN = 400;
+export const PAD_HOLD_MS = 10000;
 
 const DIRS = Object.freeze({ left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] });
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -88,6 +102,8 @@ export function attachCursorDrive({
   now = () => Date.now(),
   every = (fn, ms) => setInterval(fn, ms),
   stopEvery = (h) => clearInterval(h),
+  later = (fn, ms) => setTimeout(fn, ms),
+  cancel = (h) => clearTimeout(h),
 } = {}) {
   if (!bus) throw new Error('attachCursorDrive: a bus is required');
   if (!aim || typeof aim.report !== 'function') throw new Error('attachCursorDrive: an aim is required');
@@ -122,8 +138,8 @@ export function attachCursorDrive({
   }
 
   // One pointer or mouse event at the cursor. `buttons` 1 while it is held (a press, a drag).
-  function fire(t, type, pointer, buttons) {
-    const base = { bubbles: true, cancelable: true, composed: true, clientX: t.px, clientY: t.py, button: 0, view };
+  function fire(t, type, pointer, buttons, button = 0) {
+    const base = { bubbles: true, cancelable: true, composed: true, clientX: t.px, clientY: t.py, button, view };
     let ev;
     try {
       ev = pointer && typeof PointerEvent === 'function'
@@ -141,6 +157,9 @@ export function attachCursorDrive({
     const t = underCursor();
     if (!t) return null;
     if (held) up({ click: false });
+    // The joystick's circle may have faded: say the same aim again, so what is being pressed is seen.
+    const a = aim.latest?.();
+    if (a?.device === STICK_DEVICE || a?.device === PHONE_DEVICE) aim.report(a.device, a.x, a.y);
     fire(t, 'pointerdown', true, 1);
     fire(t, 'mousedown', false, 1);
     // Something that takes typing or a key (a text box, a button) gets keyboard focus, as a real click gives it.
@@ -171,6 +190,56 @@ export function attachCursorDrive({
     return el;
   }
 
+  // ---- a phone's trackpad (row 2.795): by the distance a finger moved, not by a direction and a size ----
+  let padHold = null;
+  const padPx = () => { const { w, h } = size(); return (Math.min(w, h) / PAD_SPAN) * clamp(num(cfg().padSpeed, CURSOR_DRIVE_DEFAULTS.padSpeed), 1, 1000) / 100; };
+  function padHeard() {
+    if (padHold != null) { cancel(padHold); padHold = null; }
+    if (held) padHold = later(() => { padHold = null; up({ click: false }); }, PAD_HOLD_MS);
+  }
+  function nudge(dx, dy) {
+    const { w, h } = size();
+    if (!w || !h) return null;
+    const at = here(), k = padPx();
+    const a = aim.report(PHONE_DEVICE, clamp(at.x + (dx * k) / w, 0, 1), clamp(at.y + (dy * k) / h, 0, 1));
+    const u = held ? underCursor() : null;
+    if (u) { fire(u, 'pointermove', true, 1); fire(u, 'mousemove', false, 1); }
+    padHeard();
+    return a;
+  }
+  /** Two fingers: scroll what is under the cursor by this much. A map or a list of its own hears a wheel first, and may take it. */
+  function scrollPx(dx, dy) {
+    const t = underCursor(), k = padPx();
+    if (t && typeof WheelEvent === 'function') {
+      const ev = new WheelEvent('wheel', { bubbles: true, cancelable: true, composed: true, clientX: t.px, clientY: t.py, deltaX: dx * k, deltaY: dy * k, view });
+      ev.nimrodCursor = true;
+      if (!t.el.dispatchEvent(ev)) return t.el;
+    }
+    const s = scrollableFrom(t?.el || null, documentRef, view);
+    if (!s) return null;
+    s.scrollLeft += dx * k; s.scrollTop += dy * k;
+    return s;
+  }
+  /** The right button: a menu where the page has one of its own. The browser's own menu cannot be opened by a page. */
+  function right() {
+    const t = underCursor();
+    if (!t) return null;
+    fire(t, 'pointerdown', true, 2, 2); fire(t, 'mousedown', false, 2, 2);
+    fire(t, 'pointerup', true, 0, 2); fire(t, 'mouseup', false, 0, 2);
+    fire(t, 'contextmenu', false, 0, 2);
+    return t.el;
+  }
+  /** One word of the trackpad's, as the wire has it (server/bar_relay.py parse_pad). */
+  function pad({ op, x = 0, y = 0 } = {}) {
+    if (op === 'move') return nudge(x, y);
+    if (op === 'scroll') return scrollPx(x, y);
+    if (op === 'click') return click();
+    if (op === 'right') return right();
+    if (op === 'down') { const el = down(); padHeard(); return el; }
+    if (op === 'up') { const el = up(); padHeard(); return el; }
+    return null;
+  }
+
   // ---- the glide (the joystick as a mouse; see the header) ----
   let glideV = { x: 0, y: 0 };
   let heardAt = 0;
@@ -192,7 +261,7 @@ export function attachCursorDrive({
     if (!w || !h) return null;
     const px = Math.min(w, h) * (clamp(num(cfg().glideSpeed, CURSOR_DRIVE_DEFAULTS.glideSpeed), 1, 1000) / 100) * dt;
     const at = here();
-    const a = aim.report(CURSOR_DEVICE, clamp(at.x + (speedOf(glideV.x) * px) / w, 0, 1),
+    const a = aim.report(STICK_DEVICE, clamp(at.x + (speedOf(glideV.x) * px) / w, 0, 1),
       clamp(at.y + (speedOf(glideV.y) * px) / h, 0, 1));
     if (held) {   // a drag: what is under the cursor hears it move
       const u = underCursor();
@@ -233,11 +302,12 @@ export function attachCursorDrive({
   ];
 
   return {
-    move, click, scroll, here, down, up, glide, step,
+    move, click, scroll, here, down, up, glide, step, pad: safe(pad),
     get gliding() { return ticker != null; },
     get holding() { return held != null; },
     destroy() {
       stopGlide();
+      if (padHold != null) cancel(padHold);
       for (const off of offs) { try { off(); } catch { /* gone */ } }
       offs.length = 0;
     },

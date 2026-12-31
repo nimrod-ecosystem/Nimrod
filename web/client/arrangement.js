@@ -51,31 +51,38 @@
 // of the room renderer (it is loaded only when a layout names a room), no change to any ring.
 
 import {
+  withSizes,
   normalizeLayout, isArranged, resolveLayout, gridStyle, slotStyle, placedGeometry, layoutChange, normalizePlacedEntry,
-  isPagePreset, pageCellStyle,
+  isPagePreset, pageCellStyle, FULL_OVERLAY_TYPES, normalizeSigns, SIGN_WORDS_MAX, tabsOf, tabInFront, withTab, withoutTab,
 } from './layout.js';
 
 // Re-exported so the shell (kiosk.js already imports this file) can classify a change without a new
 // import line.
 export { layoutChange };
 import { getManifest } from './module.js';
+import { DEFAULT_WORDS, SIGN_COLORS, SIGN_SAYS_MAX, cleanWords, readSign } from './sign_words.js';
 import { MODULE_CATEGORIES } from './library.js';   // which modules are games (`gameAlone`)
 import { EDIT_DEFAULTS as MODEL_EDIT_DEFAULTS } from './edit_model.js';   // a drag stops where the Transform rows stop (note GS 2)
 const MODEL_LIMITS = MODEL_EDIT_DEFAULTS.limits;
+import { SCENE_BEHIND_KEY } from './scene_behind.js';
 import { writePosition } from './restart.js';
 import { createScreenLinks } from './screen_links.js';
 import { SCENE_INSTANCE, SCENE_PARTS, listenSceneParts, setSceneParts } from './livescene.js';
 import { DASHBOARD_GO_TOPIC, OPENS_TYPE, OPENS_PRESS_TOPIC } from './dashboard_nest.js';
 // Row 2.38, the map editor: a change that only moves a room object's door is applied in place too
 // (room_doors.js argues where a door is saved and why that is not a rebuild).
+import { hasSigns } from './room_presets.js';
 import { classifyLayoutChange, sceneDoorChanges, sceneDoors, withDoor, withLook, sceneLooks, tidyScene, sceneRecipe } from './room_doors.js';
 import { LOOK_FIELD, LOOK_DEFAULT, builtActions } from './brick_builds.js';
 export { classifyLayoutChange };
 import { SHELL_PROMOTE, SHELL_DEMOTE } from './shell_verbs.js';
+import { QUICK_SWAP_TOPIC } from './actions.js';
 // 2026-10-02: EDIT ANY MODULE IN PLACE (edit_mode.js argues it). This file owns which panel is being edited
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
 import { moveKeeping } from './dom_move.js';
+import { drawTabs } from './panel_tabs.js';     // panels that share one place (row 2.878)
+import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
 // Row 2.62 step 4: a room's own objects as things an automation can drive (room_drive.js argues the shape).
 import { ROOM_DRIVE_FIELDS, ROOM3D_DRIVE_FIELDS, roomTargetId, emptyHandle } from './room_drive.js';
@@ -155,6 +162,11 @@ function ensurePromoteCss() {
   border:1px solid var(--border);background:var(--surface);color:var(--text);
   font:600 22px/1 system-ui,-apple-system,Segoe UI,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}
 ${cornerShowCss('.k-promote')}
+/* THE SWAP BUTTON (row 2.714; Mike, 2026-12-26: "a little swap button up top"): on a panel with a quick swap, top right, always there, because
+   it is the way to the panel's other half and not a tool for arranging. A module keeps its top line clear of it by [data-has-swap]. */
+.k-swapc{position:absolute;right:6px;top:calc(6px + var(--k-dodge-tr, 0px));z-index:calc(var(--z-panel-contents,300) + 20);
+  width:${PROMOTE_PX}px;height:${PROMOTE_PX}px;margin:0;padding:0;border-radius:10px;cursor:pointer;pointer-events:auto;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 22px/1 system-ui,-apple-system,Segoe UI,sans-serif}
 @media (prefers-reduced-motion: reduce){.k-promote{transition:none}}
 [data-promoted-panel]>.k-stage>.k-cell:not([data-promoted]),
 [data-promoted-panel]>.k-placed:not(.k-placed-overlay)>.k-pcell:not([data-promoted]){visibility:hidden}
@@ -317,6 +329,9 @@ export function createArrangement({
   // ROW 2.110: `notify(text)`, a short spoken and shown notice (the shell's output.notify): "This room is full",
   // "Nothing to undo". Absent: nothing is said, and the press simply does nothing.
   notify = null,
+  // (row 2.858) What this screen's person's signs say (sign_words.js): { get() -> { words, colors }, set(patch) }. The host calls
+  // `syncSigns()` when it changed somewhere else. Absent (a preview): a place's signs keep to what is saved with the place.
+  sign = null,
   // (row 2.754) A room piece still to be earned: `pieceLock(id)` -> the words that say how, or '' (unlocks.js's answer).
   pieceLock = null,
   // B1 (2026-11-26): `background()` -> { title, help?, fields, values(), set(patch) } | null, the host's rows for the
@@ -324,6 +339,10 @@ export function createArrangement({
   // then the settings of what is in it (the theme's scene: how it moves, the village's look). The host writes them all.
   // Absent: the background is not offered in edit mode (a preview, a nested dashboard).
   background = null,
+  // (2026-12-27) `sceneMotion()` -> how a moving scene moves on this screen now ('gentle' | 'calm' | 'still'), the host's answer:
+  // its "Moving theme scene" row, less movement, a slow computer, a panel that asks for stillness. For a place whose backdrop IS a
+  // moving scene (the concert stage), which no other setting reached. Absent: the place moves unless the device asks for less.
+  sceneMotion = null,
 } = {}) {
   // THE ARRANGEMENT'S OWN STATE (see the header). Set by `setProfile` and `resolve`, read by every
   // caller through `arr.profile()` / `arr.layout()`.
@@ -332,11 +351,13 @@ export function createArrangement({
   // Every redraw of the bar is also when a panel's corner may need drawing (a remount, a swap, a switch
   // replaces what is in a cell): one place, so no path that changes a cell can leave one without it.
   function renderMods() {
+    try { syncTabs(); } catch (err) { console.error('arrangement: tabs', err); }
     try { ensureCorners(); } catch (err) { console.error('arrangement: corners', err); }
     // A panel being edited that was remounted, swapped or taken off: edit mode follows it, or ends.
     try { editMode?.refresh(); } catch (err) { console.error('arrangement: edit mode', err); }
     try { syncShowsBehind(); } catch { /* before the promote state exists (boot) */ }
     try { syncGameAlone(); } catch { /* the same */ }
+    try { syncPlaceMotion(); } catch { /* the same */ }
     renderModsHost();
   }
 
@@ -452,6 +473,7 @@ export function createArrangement({
     cameraDef = null; clockDef = null; ambientDef = null;
     for (const mod of profile.modules) {
       if (placedIds.has(mod.id)) continue;                    // it lives in a slot
+      if (layout && tabInFront(layout, mod.id)) continue;     // it is behind a tab: a clock there is not the corner clock too
       if (mod.type === 'camera') cameraDef = mod;
       else if (mod.type === 'clock') clockDef = mod;
       // A HEADLESS MOUNT, not a third hardcoded type -- a module DECLARES `mount: 'ambient'`
@@ -506,7 +528,7 @@ export function createArrangement({
     // screen swap the empty-screen sentence below named the previous screen's failures as well.
     failedSlots.length = 0;
     stageEl.classList.add('k-grid');
-    stageEl.setAttribute('style', gridStyle(layout.preset));
+    stageEl.setAttribute('style', gridStyle(layout.preset, layout.sizes));
     // A PAGE THAT SCROLLS (row 2.127): parts stacked, each as tall as its own "Height on the page" (kiosk.js applies it
     // from the panel's row); an empty slot takes no room.
     const page = isPagePreset(layout.preset);
@@ -594,7 +616,9 @@ export function createArrangement({
     // Stage R: the modules placed freely are mounted HERE, before this check, so a screen whose panels
     // are all placed in the scene is not announced as empty -- and one whose placed modules all failed
     // names them, the same as failed slots.
+    if (canSize()) drawLines(stageEl, { layout: () => layout, show: showSizes, keep: keepSizes });
     await mountPlaced();
+    showSpots();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
     try { ensureRoomCorner(); } catch { /* not load-bearing */ }
     // (Row 2.824) A room that was drawn is not a screen with nothing on it.
@@ -645,6 +669,81 @@ export function createArrangement({
       paintFocus(first.id);
       renderMods();
     }
+  }
+
+  // ---- how wide and how tall (row 2.878; panel_lines.js) ----
+  // Only where a change can be kept: a dashboard inside a dashboard is pressed as one thing, and a preview is nobody's.
+  const canSize = () => corners && !embedded && !!layoutStore && !!layout && !isPagePreset(layout.preset);
+  function showSizes(sizes = null) {
+    const s = sizes ? withSizes(layout, sizes) : layout;
+    const [, cols, rows] = /columns:([^;]+);grid-template-rows:([^;]+);/.exec(gridStyle(s.preset, s.sizes)) || [];
+    if (!cols) return;
+    stageEl.style.gridTemplateColumns = cols;
+    stageEl.style.gridTemplateRows = rows;
+  }
+  /** The panels are this size from now on (null: the layout's own again): drawn in place, and saved where a swap is. */
+  function keepSizes(sizes = null) {
+    if (!canSize()) return false;
+    layout = withSizes(layout, sizes);
+    showSizes();
+    const base = savedBase();
+    if (base) saveLayout(withSizes(base, sizes), base);
+    return true;
+  }
+
+  // ---- panels that share one place, as tabs (row 2.878; panel_tabs.js) ----
+  function syncTabs() {
+    if (!layout || !stageEl) return;
+    for (const cell of stageEl.querySelectorAll(':scope > .k-cell[data-slot]')) {
+      const front = layout.slots[Number(cell.dataset.slot)] || null;
+      const tabs = tabsOf(layout, front).map((id) => profile?.modules?.find((m) => m.id === id)).filter(Boolean).map((d) => ({ id: d.id, title: instanceTitle(d) }));
+      const was = 'tabbed' in cell.dataset;
+      drawTabs(cell, { tabs, front, show: (id) => { showUnplaced(profile.modules.find((m) => m.id === id)).catch((err) => console.error('arrangement: a tab', err)); } });
+      if (was !== 'tabbed' in cell.dataset) { try { recFor(front)?.instance?.onResize?.(); } catch { /* not load-bearing */ } }
+    }
+  }
+  /**
+   * Put panel `id` behind the one in front, `front`, as a tab. It leaves the slot it was in (left empty, as a panel that floats leaves its own).
+   * Saved: this is the arrangement. Which tab is in front is not, as with any panel swapped in from the bar.
+   */
+  async function putBehind(id, front) {
+    await showTurn;
+    const def = profile?.modules?.find((m) => m.id === id);
+    if (!canSize() || !def || id === front || !layout.slots.includes(front) || placedRecs.some((r) => r.id === id) || getManifest(def.type)?.mount === 'ambient') return false;
+    const base = savedBase();
+    const rec = slotRecs.find((r) => r.id === id), cell = rec?.el?.closest?.('.k-cell');
+    if (rec) {
+      if (promoted === id) unmarkPromoted();
+      destroyRec(rec);
+      slotRecs.splice(slotRecs.indexOf(rec), 1);
+      if (cell) { cell.innerHTML = ''; cell.removeAttribute('data-kind'); delete cell.dataset.focused; }
+    }
+    const at = layout.slots.indexOf(front);
+    layout = withTab(layout, front, id);
+    partition();
+    dropHud();                         // the corner clock or camera, now that it has a place
+    if (base) {
+      // One brought in from the bar and not saved there is saved now, or its tabs would belong to nothing.
+      const slots = Array.isArray(base.slots) ? [...base.slots] : [];
+      if (!slots.includes(front) && !tabInFront(base, front)) { while (slots.length <= at) slots.push(null); slots[at] = front; }
+      saveLayout(withTab({ ...base, slots }, front, id), base);
+    }
+    focusPlaced(front);                // and the bar is drawn again
+    return true;
+  }
+  /** Take `id`, which is behind another, out of the tabs. It stays on the dashboard, with its chip on the bar. */
+  async function takeFromTabs(id) {
+    await showTurn;
+    if (!canSize() || !tabInFront(layout, id) || layout.slots.includes(id)) return false;
+    const base = savedBase();
+    layout = withoutTab(layout, id);
+    // Saved in front, and another brought forward since: the one in front now is what is kept there.
+    if (base) { const front = tabInFront(base, id) === id ? tabsOf(base, id).find((x) => layout.slots.includes(x)) : null;
+      saveLayout(withoutTab(front ? { ...base, slots: base.slots.map((s) => (s === id ? front : s)) } : base, id), base); }
+    partition();
+    await raiseHud();
+    renderMods();
+    return true;
   }
 
   // ---- the stage: one module at a time, mounted lazily --------------------
@@ -726,7 +825,8 @@ export function createArrangement({
     return profile.modules.filter((m) => !placed.has(m.id)
       // The HUD pair are not panels. An unplaced camera is the mirror overlay and an unplaced
       // clock is the corner clock — both already on screen, neither belonging in a slot.
-      && m.type !== 'camera' && m.type !== 'clock');
+      // Behind a tab, either one is a panel, and its chip is how a switch reaches it.
+      && ((m.type !== 'camera' && m.type !== 'clock') || !!tabInFront(layout, m.id)));
   }
 
   /**
@@ -738,13 +838,24 @@ export function createArrangement({
    * `quad` into a five-panel grid on a button press would rewrite a decision they made in the
    * composer. Swapping says "show me that one instead", which is what pressing its name means.
    */
-  async function showUnplaced(def) {
-    if (!layout) return;
+  // One at a time, in the order asked: two quick presses would each take the panel out and put their own in.
+  let showTurn = Promise.resolve();
+  function showUnplaced(def) {
+    const run = showTurn.then(() => showUnplacedNow(def));
+    showTurn = run.catch(() => {});
+    return run;
+  }
+  async function showUnplacedNow(def) {
+    if (!layout || !def) return;
+    if (layout.slots.includes(def.id)) { focusPlaced(def.id); return; }      // the press before this one brought it
     // Stage R: a module PLACED freely is already on the screen. Pressing its name focuses it, as a
     // placed slot's chip does -- it must never be swapped into a slot, which would mount it twice.
     if (def && placedRecs.some((r) => r.id === def.id)) { focusPlaced(def.id); return; }
     const focused = focusedRec();
     let i = focused ? layout.slots.indexOf(focused.id) : -1;
+    // One behind a tab comes forward in its own place, whichever panel has the focus.
+    const front = tabInFront(layout, def.id);
+    if (front) i = layout.slots.indexOf(front);
     if (i < 0) i = layout.slots.findIndex(Boolean);
     if (i < 0) i = 0;
     const cell = stageEl.querySelector(`[data-slot="${i}"]`);
@@ -753,6 +864,7 @@ export function createArrangement({
     const outgoingId = layout.slots[i];
     const outgoing = slotRecs.find((r) => r.id === outgoingId);
     if (outgoing) {
+      if (front && promoted === outgoingId) unmarkPromoted();
       destroyRec(outgoing);
       slotRecs.splice(slotRecs.indexOf(outgoing), 1);
     }
@@ -770,7 +882,7 @@ export function createArrangement({
     host.className = 'k-mod';
     cell.append(host);
     layout.slots[i] = def.id;
-    if (outgoingDef && outgoingDef.type === 'clock' && !clockRec) {
+    if (outgoingDef && outgoingDef.type === 'clock' && !clockRec && !tabInFront(layout, outgoingDef.id)) {
       clockDef = outgoingDef;
       clockRec = await mountOverlay(outgoingDef, clockEl);
     }
@@ -1019,8 +1131,11 @@ export function createArrangement({
       layerFor('scene').append(host);
       roomHost = host;
       // Row 2.37: the same objects (library shelf, weather window, close-ups) as the room module turns on.
-      roomScene = mountRoomScene(host, scene.recipe || presetRecipe(scene.preset),
-        { bus, ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+      const recipe = scene.recipe || presetRecipe(scene.preset);
+      placeMotionNow = recipe.backdrop?.kind === 'scene' ? placeMotion() : null;
+      signsWere = '';
+      roomScene = mountRoomScene(host, recipe,
+        { bus, ...(placeMotionNow ? { motion: placeMotionNow } : {}), ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, signs: hasSigns(recipe) ? signsShow(scene.signs) : null, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
       // What is behind the panels here, light or dark, when the place says so: kiosk.css keeps their words readable by it.
       const behind = roomScene.recipe?.().behind;
       if (behind) kioskEl.dataset.placeBehind = behind;
@@ -1078,6 +1193,179 @@ export function createArrangement({
   /** The room's objects as the Automation window lists them: `{ id, title, fields, target: { room, item } }`. */
   const roomDriveTargets = () => roomDrives.map((d) => ({ id: d.id, title: `In the room: ${d.name}`, fields: d.fields,
     target: { room: d.room, item: d.item } }));
+
+  // =================================================================================================
+  // *** SPOTS (2026-12-27; Mike: "you can have the screen in the back be where you put your module"). *** A spot is a place the
+  // picture itself has for a panel: the concert stage's big screen (room_presets.js `spotsOf`: a module slot with a `spot` name).
+  // What is in one is an ordinary placed panel (`place: 'scene'`, `slot: '<spot id>'`, as the study's photos always were), so it is
+  // drawn behind the panels in front, has its settings, and is a stop in the switch lap with nothing added here.
+  // WHAT IS NEW IS CHOOSING: `putInSpot(spot, id)` puts one of this dashboard's panels there. A panel that was somewhere else
+  // changes places with the one that was there, as switching any two panels does; one that was not showing takes the place, and
+  // the other waits in the list. Chosen in edit mode (press the spot, `roomTargets`) or from the menu, a row a switch or a
+  // keyboard reaches (kiosk.js `spotItems`), since edit mode itself takes presses.
+  // =================================================================================================
+  function spots() {
+    if (!roomScene || is3dScene(layout?.scene)) return [];
+    let map = null;
+    try { map = roomScene.slots(); } catch { return []; }
+    return [...map.values()].filter((s) => s.kind === 'module' && s.item?.spot).map((s) => ({
+      id: s.id, label: s.item.spot, el: s.el.parentElement || s.el,
+      holds: placedOf().find((e) => e.place === 'scene' && e.slot === s.id)?.id || null,
+    }));
+  }
+  /** On an upright screen, where a place is wider than the screen, it starts on the spot that holds a panel (room_scene.js). */
+  const showSpots = () => { try { roomScene?.showSpot?.(spots().find((s) => s.holds)?.id || null); } catch { /* where it was */ } };
+  /** What can go in a spot: this dashboard's panels, by name (a second one of a name is numbered). Nothing that only covers or
+   *  only sounds: those are not looked at in a place. */
+  function spotChoices() {
+    const seen = new Map();
+    const list = (profile?.modules || []).filter((m) => spareOk(m) && !FULL_OVERLAY_TYPES.includes(m.type)).map((m) => {
+      const name = instanceTitle(m), n = (seen.get(name) || 0) + 1;
+      seen.set(name, n);
+      return { value: m.id, label: n > 1 ? `${name} ${n}` : name };
+    });
+    return [{ value: '', label: 'Nothing' }, ...list];
+  }
+  const spotField = (s, key = 'spot') => ({ key, label: `On ${s.label.charAt(0).toLowerCase()}${s.label.slice(1)}`, kind: 'choice', acts: true,
+    level: 'essential', default: '', options: spotChoices(), note: 'a panel that is somewhere else changes places with this one' });
+  /** Put panel `id` ('' for nothing) in spot `spotId`. One at a time with every other placement (`placeTurn`). */
+  function putInSpot(spotId, id) {
+    const run = placeTurn.then(() => putInSpotNow(spotId, id || null))
+      .catch((err) => { console.error('arrangement: a spot', err); return { ok: false, reason: 'not applied' }; });
+    placeTurn = run;
+    return run;
+  }
+  async function putInSpotNow(spotId, id) {
+    const spot = spots().find((s) => s.id === spotId);
+    const base = savedBase();
+    if (!spot || !base) return { ok: false, reason: 'no such spot here' };
+    if (id && !spotChoices().some((c) => c.value === id)) return { ok: false, reason: 'not on this dashboard' };
+    const occ = spot.holds;
+    if (id === occ) return { ok: true, place: 'scene' };
+    const from = id ? placedMeta.get(id)?.entry || null : null;
+    const cell = id ? layout.slots.indexOf(id) : -1;
+    // Emptied, with nothing else on the dashboard, there would be no arrangement left to draw the place behind (layout.js `roomAlone`).
+    if (!id && !slotRecs.length && placedOf().length <= 1) {
+      say('This is the only panel showing. Put another one here instead.');
+      return { ok: false, reason: 'the only panel showing' };
+    }
+    if (promoted && (promoted === id || promoted === occ)) unmarkPromoted();
+    const list = Array.isArray(base.placed) ? base.placed.filter(Boolean) : [];
+    const was = (x) => list.find((e) => e.id === x) || placedMeta.get(x)?.entry || { id: x };
+    // Its own choices go with a panel (its door, whether the switch stops on it); where it stood stays behind for the other one.
+    const WHERE = ['place', 'x', 'y', 'w', 'h', 'scale', 'rot', 'layer', 'surface', 'slot', 'shown'];
+    const own = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !WHERE.includes(k)));
+    const where = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => WHERE.includes(k)));
+    const quiet = cell >= 0 && scanOff(id);
+    const inSpot = id ? { ...own(was(id)), ...(quiet ? { scan: false } : {}), place: 'scene', slot: spotId } : null;
+    const other = occ && from ? { ...own(was(occ)), ...where(was(id)) } : null;
+    // Out of the grid, and the one that was in the spot into its cell: the same instances, so what is playing carries on.
+    if (cell >= 0) {
+      const r = floatFromSlot(id, {}, undefined, { place: 'screen', save: false });
+      if (!r.ok) return r;
+      if (occ) await backToGrid(occ, { cell, save: false });
+    }
+    const placed = list.map((e) => (e.id === occ ? inSpot : e.id === id ? other : e)).filter(Boolean);
+    if (inSpot && !placed.includes(inSpot)) placed.push(inSpot);
+    if (other && !placed.includes(other)) placed.push(other);
+    const slots = Array.isArray(base.slots) ? base.slots.map((s) => (id && s === id ? (cell >= 0 && occ) || null : s)) : [];
+    if (cell >= 0 && occ && !slots.includes(occ)) slots[cell] = occ;
+    const next = { ...base, slots, placed };
+    if (!placed.length) delete next.placed;
+    const r = await applyPlaced(next);
+    if (!r?.applied) return { ok: false, reason: r?.reason || 'not applied' };
+    saveLayout(next, base);
+    showSpots();
+    for (const x of [id, occ]) if (x && recFor(x)) afterMove(x);
+    renderMods();
+    const a = editMode?.active?.();
+    if (a && a.id === ROOM_PANEL_ID && a.target === spotId) editMode.select(spotId);      // its card says what is there now
+    return { ok: true, place: 'scene' };
+  }
+  // THE PLACE'S SCROLLING SIGNS (2026-12-27, row 2.864): the time, the weather, or typed words, saved on the scene beside its recipe
+  // (layout.js normalizeSigns). Changed in place: the room is not drawn again. The weather is the dashboard's own Weather panel's.
+  // (2026-12-30, row 2.858) Mostly they show the person's one saved message, which a sign beside the screen can show too (`sign`, above),
+  // and how its colors go. Both are the person's, not the place's, so neither is saved here. The words typed for this place alone are.
+  const SIGN_FIELDS = [
+    { key: 'shows', label: 'On the scrolling signs', kind: 'choice', level: 'essential', default: '', note: 'the weather comes from a Weather panel on this dashboard',
+      options: [{ value: '', label: sign ? 'Your sign’s words' : DEFAULT_WORDS }, { value: 'clock', label: 'The time' }, { value: 'weather', label: 'The weather' }, { value: 'words', label: sign ? 'Other words, only here' : 'Your own words' }] },
+    ...(sign ? [{ key: 'said', label: 'What your sign says', kind: 'text', level: 'essential', default: '', maxLength: SIGN_SAYS_MAX, placeholder: DEFAULT_WORDS, appliesWhen: (v) => !v.shows,
+      note: 'the same on every place with signs' }] : []),
+    { key: 'words', label: 'The signs’ words', kind: 'text', level: 'essential', default: '', maxLength: SIGN_WORDS_MAX, placeholder: DEFAULT_WORDS, appliesWhen: (v) => v.shows === 'words',
+      note: 'when the stage is still, only five letters or fewer fit' },
+    ...(sign ? [{ key: 'colors', label: 'The sign’s colors', kind: 'choice', level: 'essential', default: '', options: SIGN_COLORS.map(({ value, label }) => ({ value, label })), appliesWhen: (v) => v.shows !== 'clock' }] : []),
+  ];
+  const signNow = () => { try { return readSign(sign?.get?.()); } catch { return readSign(null); } };
+  /** What the place's signs are to show: what is saved with the place, or the person's own message, in the person's colors. */
+  function signsShow(saved) {
+    const s = normalizeSigns(saved) || {}, own = signNow(), colors = own.colors ? { colors: own.colors } : {};
+    if (s.shows) return { ...s, ...colors };
+    return own.words ? { shows: 'words', words: own.words, ...colors } : own.colors ? colors : null;
+  }
+  let signsWere = '';
+  /** The person's message changed, here or somewhere else. */
+  function syncSigns() {
+    if (!signs()) return;
+    const next = signsShow(layout.scene.signs), say = JSON.stringify([next, signNow()]);
+    if (say === signsWere) return;
+    signsWere = say;
+    roomScene.setOptions({ signs: next });
+    showSignsCard();
+  }
+  function showSignsCard() {
+    const a = editMode?.active?.();
+    if (a && a.id === ROOM_PANEL_ID && a.target === 'signs') editMode.select('signs');      // its card says what they show now
+  }
+  /** What the signs here show, and its rows; null where the place has none. */
+  function signs() {
+    if (!roomScene || is3dScene(layout?.scene) || !hasSigns(sceneRecipe(layout?.scene))) return null;
+    return { fields: SIGN_FIELDS, values: { shows: '', words: '', ...(sign ? { said: signNow().words || '', colors: signNow().colors } : {}), ...(normalizeSigns(layout.scene.signs) || {}) } };
+  }
+  function setSigns(all) {
+    const { said, colors, ...patch } = all || {};
+    const run = placeTurn.then(async () => {
+      if (sign && (said !== undefined || colors !== undefined)) {
+        if (!signs()) return { ok: false, reason: 'no signs here' };
+        const kept = await sign.set({ ...(said !== undefined ? { words: cleanWords(said) } : {}), ...(colors !== undefined ? { colors } : {}) });
+        if (!kept) { notify?.('The sign could not be changed just now'); return { ok: false, reason: 'not saved' }; }
+        syncSigns();
+        if (!Object.keys(patch).length) return { ok: true };
+      }
+      const base = savedBase();
+      if (!signs() || !isRoomScene(base?.scene)) return { ok: false, reason: 'no signs here' };
+      const next = normalizeSigns({ ...(base.scene.signs || {}), ...patch });
+      const withSigns = (scene) => { const { signs: _was, ...rest } = scene; return next ? { ...rest, signs: next } : rest; };      // eslint-disable-line no-unused-vars
+      layout = { ...layout, scene: withSigns(layout.scene) };
+      roomScene.setOptions({ signs: signsShow(next) });
+      saveLayout({ ...base, scene: withSigns(base.scene) }, base);
+      showSignsCard();
+      return { ok: true };
+    }).catch((err) => { console.error('arrangement: the signs', err); return { ok: false, reason: 'not applied' }; });
+    placeTurn = run;
+    return run;
+  }
+  // HOW A PLACE'S OWN MOVING SCENE MOVES: the host's answer, and still while a video plays in one of its spots. A video is a new
+  // picture many times a second, inside a scene the browser is also moving; scene_behind.js measured what a game that redraws
+  // like that loses on a Pi 400 (62 pictures a second alone, 27 with a scene moving behind). A video itself was not measured.
+  // "Keeps moving", chosen for that panel, still wins.
+  let placeMotionNow = null;
+  function placeMotion() {
+    let m = null;
+    try { m = typeof sceneMotion === 'function' ? sceneMotion() : null; } catch { m = null; }
+    const held = m !== 'still' && placedOf().some((e) => {
+      if (e.place !== 'scene' || !e.slot || e.shown === false) return false;
+      const rec = placedRecs.find((r) => r.id === e.id);
+      return !!rec && !!(rec.instance?.manifest || getManifest(rec.type))?.showsVideo && rec.state?.get?.()?.[SCENE_BEHIND_KEY] !== 'moving';
+    });
+    return held ? 'still' : m || 'gentle';
+  }
+  function syncPlaceMotion() {
+    if (!roomScene || !placeMotionNow) return;
+    const m = placeMotion();
+    if (m === placeMotionNow) return;
+    placeMotionNow = m;
+    roomScene.setOptions({ motion: m });
+  }
 
   // Where one entry goes: `{ el, where }`, where is 'slot' | 'room' | 'flat'.
   function containerFor(entry) {
@@ -1149,6 +1437,11 @@ export function createArrangement({
   // A placed module's box, drawn where its entry says and recorded in `placedMeta`. (Its own function so a
   // panel FLOATED out of its slot -- `floatFromSlot` -- gets exactly the box a mounted one does.)
   const passes = (type) => { try { return !!getManifest(type)?.passesPresses; } catch { return false; } };
+  // (row 2.104) press-through and see-through, whatever Panel backgrounds says: it is laid over other things.
+  function pressThrough(host, type) {
+    if (passes(type)) { host.style.pointerEvents = 'none'; host.style.background = 'transparent'; host.dataset.passesPresses = ''; }
+    else if ('passesPresses' in host.dataset) { host.style.pointerEvents = ''; host.style.background = ''; delete host.dataset.passesPresses; }
+  }
   function placedWrap(def, entry) {
     const wrap = document.createElement('div');
     // `mod-box` so the module sizes itself against this box, as a slot's cell does.
@@ -1169,8 +1462,7 @@ export function createArrangement({
     const wrap = placedWrap(def, entry);
     const host = document.createElement('div'); host.className = 'k-mod';
     host.style.cssText = 'flex:1;min-width:0;min-height:0';
-    // (row 2.104) press-through and see-through, whatever Panel backgrounds says: it is laid over other things.
-    if (passes(def.type)) { host.style.pointerEvents = 'none'; host.style.background = 'transparent'; host.dataset.passesPresses = ''; }
+    pressThrough(host, def.type);
     wrap.append(host);
     syncDoor(def.id);
     // The same rule as a slot: one module that will not start is one broken box, not a broken screen.
@@ -1474,7 +1766,7 @@ export function createArrangement({
     if (promoted === id) unmarkPromoted();
     // Out of the slot: the cell is left empty, with nothing of this panel on it.
     slotRecs.splice(at, 1);
-    cell.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc').forEach((b) => b.remove());
+    cell.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc, :scope > .k-swapc').forEach((b) => b.remove());
     cell.removeAttribute('data-kind');
     delete cell.dataset.focused;
     layout = { ...layout, slots: layout.slots.map((s) => (s === id ? null : s)), placed: [...(layout.placed || []), entry] };
@@ -1511,11 +1803,12 @@ export function createArrangement({
     saveLayout(next, base);                 // (the base too: the screen was waited on -- see `layoutStore`)
     return { ok: true, place: entry.place };
   }
-  async function backToGrid(id) {
+  // `cell`: that empty slot and no other; `save: false`: the caller saves (`putInSpot`).
+  async function backToGrid(id, { cell: want = null, save = true } = {}) {
     const meta = placedMeta.get(id);
     const rec = placedRecs.find((r) => r.id === id);
     if (!meta || !rec) return { ok: false, reason: 'not placed here' };
-    const i = layout.slots.findIndex((s, n) => !s && stageEl.querySelector(`[data-slot="${n}"]`));
+    const i = layout.slots.findIndex((s, n) => !s && (want === null || n === want) && stageEl.querySelector(`[data-slot="${n}"]`));
     if (i < 0) return movePlaced(id, { ...meta.entry, place: 'screen' });
     const cell = stageEl.querySelector(`[data-slot="${i}"]`);
     if (promoted === id) unmarkPromoted();
@@ -1535,7 +1828,7 @@ export function createArrangement({
     const after = slotRecs.findIndex((r) => slotOf(r) > i);
     slotRecs.splice(after < 0 ? slotRecs.length : after, 0, rec);
     dropEmptyLayers();
-    const base = savedBase();
+    const base = save ? savedBase() : null;
     if (base) {
       const slots = Array.isArray(base.slots) ? [...base.slots] : [];
       while (slots.length <= i) slots.push(null);
@@ -1613,17 +1906,20 @@ export function createArrangement({
     const before = to < rest.length ? rest[to] : rest[rest.length - 1].nextSibling;
     moveKeeping(stageEl, cell, before);
     const was = layout.slots.slice();
-    const order = cellsNow();
-    const slots = order.map((c) => was[Number(c.dataset.slot)] ?? null);
+    const order = cellsNow(), places = order.map((c) => Number(c.dataset.slot));
+    const slots = places.map((n) => was[n] ?? null);
     order.forEach((c, i) => c.setAttribute('data-slot', String(i)));
     layout = { ...layout, slots };
     const slotOf = (r) => Number(r.el?.closest?.('.k-cell')?.dataset.slot);
     slotRecs.sort((a, b) => slotOf(a) - slotOf(b));
     const base = savedBase();
     if (base) {
+      // A part this page does not know of (another device added it since) is saved where it is, not what stands in for it here.
+      const kept = Array.isArray(base.slots) ? base.slots : [];
+      const saved = places.map((n, i) => (kept[n] && !profile?.modules?.some((m) => m.id === kept[n]) ? kept[n] : slots[i]));
       // Ids a saved list keeps past the preset's count (withPreset: kept for a switch back to a bigger layout) stay.
-      const extra = (Array.isArray(base.slots) ? base.slots.slice(slots.length) : []).filter((s) => !s || !slots.includes(s));
-      saveLayout({ ...base, slots: [...slots, ...extra] }, base);
+      const extra = kept.slice(slots.length).filter((s) => !s || !saved.includes(s));
+      saveLayout({ ...base, slots: [...saved, ...extra] }, base);
     }
     afterMove(id);
     return true;
@@ -1860,7 +2156,12 @@ export function createArrangement({
   }
 
   // Put a fresh record where the old one was: the stage, a slot, or (Stage R) a placed module.
+  // Its box is named again too (2026-12-27): the name stayed the first module's, so help described a panel that was no longer
+  // there, and a panel switched away from Overlays still could not be pressed.
   function replaceRec(id, fresh) {
+    const meta = placedMeta.get(id);
+    (meta?.wrap || fresh?.el?.closest?.('.k-cell'))?.setAttribute('data-kind', fresh.type);
+    if (meta) { meta.wrap.style.pointerEvents = passes(fresh.type) ? 'none' : 'auto'; pressThrough(fresh.el, fresh.type); }
     if (stageRec?.id === id) { stageRec = fresh; return; }
     for (const list of [slotRecs, placedRecs]) {
       const at = list.findIndex((r) => r.id === id);
@@ -2028,7 +2329,8 @@ export function createArrangement({
     destroyRec(slotRecs[at]);
     host.innerHTML = '';
     profile = { ...profile, modules: [...profile.modules.filter((m) => m.id !== oldId), { ...def }] };
-    if (layout) layout = { ...layout, slots: layout.slots.map((s) => (s === oldId ? def.id : s)) };
+    if (layout) layout = { ...layout, slots: layout.slots.map((s) => (s === oldId ? def.id : s)),
+      ...(layout.tabs ? { tabs: layout.tabs.map((g) => g.map((x) => (x === oldId ? def.id : x))) } : {}) };
     slotRecs[at] = watchRec(await mountInstance(def, host));
     renderMods();
     return true;
@@ -2163,6 +2465,28 @@ export function createArrangement({
       const say = down ? `Make ${t} smaller` : `Make ${t} bigger`;
       b.setAttribute('aria-label', say);
       b.title = say;
+      // The panel's quick swap (kiosk.js QUICK SWAP; the pairs are on the dashboard's own settings).
+      const partner = settings?.get?.()?.quickSwaps?.[r.id];
+      let w = pb.box.querySelector(':scope > .k-swapc');
+      if (typeof partner !== 'string' || !partner) { w?.remove(); delete pb.box.dataset.hasSwap; }
+      else {
+        if (!w) {
+          w = document.createElement('button');
+          w.type = 'button';
+          w.className = 'k-swapc';
+          w.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            try { bus?.publish?.(QUICK_SWAP_TOPIC, { id: w.dataset.for, from: 'corner' }); } catch (err) { console.error('arrangement: swap', err); }
+          });
+          pb.box.append(w);
+          pb.box.dataset.hasSwap = '';
+        }
+        const other = r.type === partner ? savedTypeOf(r.id) : partner, m = getManifest(other);
+        w.dataset.for = r.id;
+        w.textContent = m?.swapIcon || '⇄';
+        w.title = `Show ${m?.title || other} here`;
+        w.setAttribute('aria-label', w.title);
+      }
       // THE ✎ CORNER (2026-10-02, edit_mode.js): beside ⤢, shown when it is; pressing it edits this panel
       // (or stops). It SAYS what was pressed on the bus, so the corner, a menu row and a switch are one press.
       let e = pb.box.querySelector(':scope > .k-editc');
@@ -2434,6 +2758,7 @@ export function createArrangement({
       try { oldScene?.destroy(); } catch { /* already gone */ }
       try { if (oldHost && oldHost !== roomHost) oldHost.remove(); } catch { /* already gone */ }
     }
+    showSpots();
     renderMods();
     return true;
   }
@@ -2443,7 +2768,8 @@ export function createArrangement({
     const three = is3dScene(layout.scene);
     const rec = {
       id: ROOM_PANEL_ID, type: three ? 'room3d' : 'room-scene', title: three ? '3D room' : 'Room',
-      el: roomHost, passThrough: '.k-pcell',
+      // (A panel in a spot is not passed: while the room is edited, pressing it chooses the spot. Its own ✎ edits the panel.)
+      el: roomHost, passThrough: '.k-pcell:not(.rs-mount[data-spot] *)',
       instance: { editTargets: () => roomTargets() },
       // No state row of its own: every target reads and writes the layout.
       state: { get: () => ({}), set: () => {} },
@@ -2509,7 +2835,7 @@ export function createArrangement({
           let s = base.scene;
           if ('opens' in patch) s = withDoor(s, o.id, patch.opens || null) || s;
           if (built && 'look' in patch) s = withLook(s, o.id, patch.look) || s;
-          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds'].some((k) => k in patch)) {
+          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds', 'style', 'color'].some((k) => k in patch)) {
             const r = ed.withPieceEdit(sceneRecipe(s), o.id, patch);
             if (r) s = { ...clone(s), recipe: r };
           }
@@ -2517,10 +2843,23 @@ export function createArrangement({
         },
       };
     });
+    // The places in the picture that hold a panel (SPOTS, above).
+    for (const s of spots()) {
+      out.push({ id: s.id, label: s.label, el: s.el, help: `${s.label}: which of this dashboard’s panels shows there.`,
+        fields: [spotField(s)], values: () => ({ spot: spots().find((x) => x.id === s.id)?.holds || '' }),
+        set: (patch) => { if (patch && 'spot' in patch) putInSpot(s.id, patch.spot); } });
+    }
+    const lit = signs() ? [...(roomHost?.querySelectorAll('.cs-sign') || [])] : [];      // (none until the stage has loaded)
+    if (lit.length) {
+      out.push({ id: 'signs', label: 'The scrolling signs', el: lit[0], also: lit.slice(1), help: 'The scrolling signs: the time, the weather, or your own words.',
+        fields: SIGN_FIELDS, values: () => signs()?.values || {}, set: (patch) => { if (patch) setSigns(patch); } });
+    }
     // The walls and the floor: the room itself, last (it holds everything above).
     const root = roomScene.root || roomHost;
+    // Your pictures or a video behind the panels (room_presets.js behindPanels): no walls, floor, or furniture to set.
+    const bare = !three && recipeNow()?.backdrop?.kind === 'clear';
     const rows = () => { try { return roomRowsLib ? roomRowsLib.roomRows(roomBase()) : []; } catch { return []; } };
-    const fieldRows = lib ? (three ? lib.ROOM3D_ROWS : lib.ROOM_ROWS) : [];
+    const fieldRows = bare ? [] : lib ? (three ? lib.ROOM3D_ROWS : lib.ROOM_ROWS) : [];
     // (B3, 2026-11-26) THE ROOM IS WHAT IS IN THE BACKGROUND SLOT: its card starts with the slot's own row (the host's,
     // as the background's card does), so a room can be swapped for a theme's scene, or another room, from here.
     const slot = (() => {
@@ -2528,17 +2867,17 @@ export function createArrangement({
       try { const d = background(); const f = (d?.fields || []).find((x) => x && x.key === BACKGROUND_KEY); return f ? { d, f } : null; } catch { return null; }
     })();
     out.push({
-      id: 'room', label: 'The room', el: root, whole: true,
-      help: three ? 'The room itself: whether the camera drifts, and how deep the room is.'
+      id: 'room', label: bare ? 'The background' : 'The room', el: root, whole: true,
+      help: bare ? 'What is behind the panels. It is in front while you edit it. Press it to choose which panel shows there.' : three ? 'The room itself: whether the camera drifts, and how deep the room is.'
         : `The room itself: its shape, its walls and floor, its light, and what is out of the window${ed ? '; and a piece of furniture to add' : ''}.`,
       fields: [...(slot ? [slot.f] : []), ...fieldRows.map((row) => ({ key: row.key, label: row.label, kind: 'choice', level: 'essential',
         default: row.options()[0]?.[0], options: row.options().map(([value, label]) => ({ value, label })) })),
       // "Add a piece" (row 2.110): choosing one puts it in the middle of its wall or floor, and chooses it.
-      ...(ed ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
+      ...(ed && !bare ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', adds: true, thumbOf: ed.pieceThumb, level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
         note: 'it goes in the middle of the wall or the floor, chosen, to move from there' }] : [])],
-      values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed ? { addPiece: '' } : {}),
+      values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed && !bare ? { addPiece: '' } : {}),
         ...(slot ? { [BACKGROUND_KEY]: (() => { try { return slot.d.values?.()?.[BACKGROUND_KEY]; } catch { return undefined; } })() } : {}) }),
-      ...(ed ? { actions: [{ id: 'undo', label: 'Undo', run: () => { undoRoom(); } },
+      ...(ed && !bare ? { actions: [{ id: 'undo', label: 'Undo', run: () => { undoRoom(); } },
         // Step 2 (room_edits.js presetText): the room as a starting room, copied, to go into the site's own rooms.
         { id: 'default', label: 'Copy as the default', note: 'this room, ready to become a starting room', run: () => { copyRoomDefault(); } }],
         // (row 2.145 step 5c) The room as a site default, for an owner's "Save as the site default" in the one editor.
@@ -2644,7 +2983,7 @@ export function createArrangement({
       if (editMode?.active?.()?.target !== a.target || !h.el.isConnected) return;
       roomHandles = lib.attachHandles({ el: h.el, host, piece: h.piece || {}, floor: h.floor !== false, movable: h.movable !== false,
         turnable: h.turnable ?? h.movable !== false,
-        geometry: h.geometry === 'svg' ? lib.svgGeometry : lib.htmlGeometry,
+        geometry: typeof h.geometry === 'function' ? h.geometry : h.geometry === 'svg' ? lib.svgGeometry : lib.htmlGeometry,
         onCommit: (patch) => {
           if (!patch) return;
           try { h.onCommit(patch); } catch (err) { console.error('arrangement: handles', err); }
@@ -2804,7 +3143,7 @@ export function createArrangement({
     const otherId = layout.slots[to] || null;
     const recB = otherId ? slotRecs.find((r) => r.id === otherId) : null;
     if (promoted === id || (otherId && promoted === otherId)) unmarkPromoted();
-    for (const c of [cellA, cellB]) c.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc').forEach((b) => b.remove());
+    for (const c of [cellA, cellB]) c.querySelectorAll(':scope > .k-promote, :scope > .k-editc, :scope > .k-barc, :scope > .k-swapc').forEach((b) => b.remove());
     moveKeeping(cellB, recA.el);
     if (recB) moveKeeping(cellA, recB.el);
     cellB.setAttribute('data-kind', recA.type);
@@ -2950,7 +3289,7 @@ export function createArrangement({
     const a = editMode?.active?.();
     if (!a) return;
     const node = e.target instanceof Element ? e.target : null;
-    if (!node || node.closest('.em-card, .em-bar, .em-handles, .k-editc, .k-promote, .k-barc')) return;
+    if (!node || node.closest('.em-card, .em-bar, .em-handles, .k-editc, .k-promote, .k-barc, .k-swapc')) return;
     if (a.id === BACKGROUND_PANEL_ID) {
       const id = panelAt(node);
       if (!id || id === BACKGROUND_PANEL_ID) return;
@@ -2975,7 +3314,7 @@ export function createArrangement({
     if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
     const tgt = e.target instanceof Element ? e.target : null;
     // (`.se`: the one editor's own box, whose keys walk its rows.)
-    if (tgt && tgt.closest('input, select, textarea, [contenteditable=""], [contenteditable="true"], .em-card, .se')) return;
+    if (tgt && tgt.closest('input, select, textarea, [contenteditable=""], [contenteditable="true"], .em-card, .se, .chp-dialog, .pp-dialog')) return;
     const dir = NUDGE_DIRS[e.key] || null;
     // The screen's own steps (edit_mode.js EDIT_STEP_FIELDS).
     let es = null;
@@ -3133,8 +3472,18 @@ export function createArrangement({
     editRecs: () => editPanels(),
     // (row 2.145 step 4) A part of a page moved among the others, in place and saved (above). False on any other layout.
     movePagePart,
+    canSize,
+    keepSizes,
+    putBehind,
+    takeFromTabs,
     // The room's slots (room_scene.js `slots()`), while the scene is a mounted room; an empty Map otherwise.
     roomSlots: () => { try { return roomScene?.slots?.() || new Map(); } catch { return new Map(); } },
+    // The spots of the place behind this dashboard, each with its row, and putting a panel in one (SPOTS).
+    spots: () => spots().map((s) => ({ id: s.id, label: s.label, holds: s.holds, field: spotField(s, s.id) })),
+    putInSpot,
+    /** The place's scrolling signs: { fields, values }, or null; and choosing what they show. */
+    signs, setSigns, syncSigns,
+    syncPlaceMotion,
     // ---- the mirror/clock corners ----
     applyLayout,
     patchMirror,

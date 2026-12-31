@@ -22,10 +22,12 @@
 
 <script type="module">
 import { mountModule, getManifest } from '../module.js';
+import { takeAsk } from '../maker_ask.js';
 import { auditFields } from '../settings_audit.js';
 import { fieldsFor } from '../settings_fields.js';
 import { createBus } from '../bus.js';
 import { MODULE_VERBS, SYSTEM_TOPICS } from '../actions.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { createFakeAudioContext } from '../game_tones.js';
@@ -34,7 +36,7 @@ import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
 import { STEP_MM } from '../brick_dungeon.js';
 import { mapRows } from '../brick_board.js';
 import { levelBuild, readLevels } from '../brick_levels.js';
-import { ADVENTURES, metIn } from '../brick_adventures.js';
+import { ADVENTURES, lendAdventure, metIn } from '../brick_adventures.js';
 import { THINGS } from '../brick_adventure_art.js';
 import { CHARACTER_POOL, poolCharacter } from '../character_pool.js';
 import { LOOKS, lookBody } from '../player_looks.js';
@@ -42,6 +44,8 @@ import { withPlayed } from '../unlockables.js';
 import { FURNITURE } from '../room_parts.js';
 import { choicesIn, pressSpoken } from '../spoken_choices.js';
 import { applyTheme } from '../theme.js';
+import { mulberry32 } from '../rng.js';
+import { bagsIn } from '../inventory.js';
 import * as R from '../brick_adventure.js';
 import { GAME, DEFAULTS, STEP_MS } from '../modules/brick_adventure.js';
 
@@ -142,6 +146,50 @@ try {
   check('every board has a way in and a way on', Object.values(A.boards).every((b) => /[>]/.test(b.map) && b.spots.some((s) => s.choices.some((c) => c.go || c.end))));
 
   if (!QUEST) {
+  section('*** what has to be so, and what is said then, are the shared conversation system\'s ***');
+  {
+    // The reader this game had of its own, as it was: every line and choice of every story has to come out the same.
+    const was = (g, when = '') => when.split(/\s+/).filter(Boolean).every((w) => { const not = w[0] === '!', t = not ? w.slice(1) : w; return (t.startsWith('has:') ? g.bag.includes(t.slice(4)) : g.flags.includes(t)) !== not; });
+    const rnd = mulberry32(2899), off = []; let tried = 0;
+    for (const a of ADVENTURES) {
+      const spots = Object.values(a.boards).flatMap((b) => b.spots), whens = spots.flatMap((s) => [s.when, ...(Array.isArray(s.say) ? s.say.map(([w]) => w) : []), ...s.choices.map((c) => c.when)]);
+      const flags = [...new Set(whens.flatMap((w) => (w || '').split(/\s+/)).map((w) => w.replace('!', '')).filter((w) => w && !w.startsWith('has:')))], items = Object.keys(a.items);
+      for (let k = 0; k < 40; k++) {
+        const g = { flags: flags.filter(() => rnd() < k / 40), bag: items.filter(() => rnd() < 0.5) };
+        for (const w of whens) { tried += 1; if (was(g, w) !== R.holds(g, w)) off.push([a.id, w]); }
+      }
+    }
+    check(`every one reads as it did (${tried} tried)`, tried > 1000 && !off.length, J(off.slice(0, 4)));
+    const g = R.newGame(); g.flags = []; const line = (flags, bag) => { Object.assign(g, { flags, bag }); R.go(g, 'tendril'); return g.line; };
+    check('*** somebody met says what fits what you carry ***', line([], []).startsWith('Tendril puts down') && line([], ['bluebells', 'daisies', 'lavender']).startsWith('“You found all three!”'), g.line);
+    const spots = A.boards[A.start].spots, odd = { ...A, like: A.id, boards: { ...A.boards, [A.start]: { ...A.boards[A.start], spots: spots.map((s, i) => (i ? s : { ...s, when: '!seen:well' })) } } };
+    check('a word only a conversation with pages knows is found by the checker', R.problemsIn(odd).some((p) => p.includes('seen:')) && !R.problemsIn(A).length, J(R.problemsIn(odd)));
+    // What a choice did when this game carried it out itself: every choice of every story, from many bags and memories, has to leave the same behind.
+    const old = (g, c) => ({ flags: [...new Set([...g.flags, ...(c.set || [])])], bag: [...g.bag.filter((i) => !(c.take || []).includes(i)), ...(c.give || []).filter((i) => !g.bag.includes(i))] });
+    const wrong = [], came = new Set(); let done = 0, all = 0;
+    for (const a of ADVENTURES) for (const [board, b] of Object.entries(a.boards)) for (const s of b.spots) for (const c of s.choices) {
+      all += 1;
+      const words = [s.when, c.when].join(' ').split(/\s+/).filter(Boolean), need = words.filter((w) => w[0] !== '!'), not = words.filter((w) => w[0] === '!').map((w) => w.slice(1)), items = Object.keys(a.items);
+      for (let k = 0; k < 6; k++) {
+        const h = R.newGame({ adventure: a.id, mode: 'story' });
+        h.board = board; R.playerNow(h).at = s.id;
+        h.flags = [...new Set([...need.filter((w) => !w.startsWith('has:')), ...(c.set || []).filter(() => rnd() < 0.5), 'other'])].filter((f) => !not.includes(f) && f !== s.id);
+        h.bag = [...new Set([...need.filter((w) => w.startsWith('has:')).map((w) => w.slice(4)), ...items.filter(() => rnd() < 0.4)])].filter((i) => !not.includes(`has:${i}`));
+        if (!R.choicesNow(h).some((x) => x.id === c.id)) continue;
+        const want = old(h, c); if (c.sleep && !want.flags.includes(s.id)) want.flags.push(s.id);
+        R.choose(h, c.id); done += 1; came.add(c);
+        if (J([h.flags, h.bag]) !== J([want.flags, want.bag])) wrong.push([a.id, s.id, c.id, h.flags, want.flags, h.bag, want.bag]);
+      }
+    }
+    check(`*** every choice leaves the same behind as it did (${came.size} of ${all} choices, ${done} tried) ***`, came.size > all * 0.9 && !wrong.length, J(wrong.slice(0, 3)));
+    const wipe = { id: 'wipe', label: 'Wipe', clear: ['wet'], say: 'Dry.' }, back = lendAdventure({ ...A, like: A.id, id: 'wiping', boards: { ...A.boards, [A.start]: { ...A.boards[A.start], spots: [{ id: 'cloth', label: 'A cloth', on: spots[0].on, choices: [wipe] }] } } });
+    const w = R.newGame({ adventure: 'wiping' }); w.flags = ['wet', 'met']; R.playerNow(w).at = 'cloth';
+    check('a choice can clear something remembered, as in any conversation', R.choose(w, 'wipe') === 'yes' && w.flags.join() === 'met', J(w.flags)); back();
+    // A story put down before the change: opened, and gone on with where it was.
+    const kept = { ...JSON.parse(J(R.newGame({ mode: 'story' }))), flags: ['met'], bag: ['bluebells', 'daisies', 'lavender'] }, on = R.gameFrom(kept);
+    R.playerNow(on).at = 'tendril'; R.choose(on, 'tie');
+    check('*** a story kept before goes on where it was ***', J(Object.keys(on)) === J(Object.keys(kept)) && on.bag.join() === 'posy' && on.flags.join() === 'met,posy' && !!R.gameFrom(on), J([on.flags, on.bag]));
+  }
   section('*** played without fights ***');
   {
     const g = R.newGame();
@@ -179,9 +227,12 @@ try {
   {
     const g = R.newGame({ mode: 'fight' });
     R.go(g, 'watch1');
-    check('the kind ways are still there beside the fight', acts(g).join() === 'talk,swing,shield,on', J(acts(g)));
+    check('*** the fight is first where fights were asked for, and the kind ways are still there ***', acts(g).join() === 'swing,shield,talk,on' && g.line.endsWith('is ready to fight, with 2 hearts.'), J([acts(g), g.line]));
+    check('every foe in every story can be got past without a fight', ADVENTURES.every((a) => R.foesIn(a).every((s) => s.choices.length > 0)) && R.foesIn(A).length === 3);
     check('a shield up: the next swing is easier, and the swing back does nothing', R.choose(g, 'shield') === 'yes' && R.choicesNow(g).find((c) => c.id === 'swing').need === 1 && R.choose(g, 'swing', roll(5)) === 'hit' && R.playerNow(g).hearts === 3, g.line);
     check('it has one heart left, and a 6 is more than enough', R.foeHearts(g, R.spotNow(g)) === 1 && R.choose(g, 'swing', roll(6)) === 'sleep' && g.flags.includes('watch1'));
+    const part = R.gameFrom({ ...JSON.parse(J(R.newGame({ mode: 'fight' }))), foes: { watch1: 1 } }); R.go(part, 'watch1');      // as a game kept before the shared hearts has it
+    check('*** a fight kept part way through goes on with the hearts it had ***', R.foeHearts(part, R.spotNow(part)) === 1 && R.choose(part, 'swing', roll(5)) === 'sleep' && part.foes.watch1 === 0);
     const h = R.newGame({ mode: 'fight', luck: 'hard' }); R.go(h, 'watch1');
     const seq = (l) => { let i = 0; return () => (l[Math.min(i++, l.length - 1)] - 0.5) / 6; };
     R.choose(h, 'swing', seq([4, 6])); const left = R.foeHearts(h, R.spotNow(h));
@@ -254,17 +305,27 @@ try {
   }
   if (!QUEST) {
   {
+    const o = rig(), asked = []; o.bus.subscribe('speech/open', (m) => { asked.push(m.module); m.claim(); }); o.press('[data-act="own"]');
+    check('*** Build your own opens the Module Maker with an adventure, and starts no game here ***', asked[0] === 'module_maker' && takeAsk() === 'adventure' && !o.p().g);
+    { const mine = { ...ADVENTURES[1], like: ADVENTURES[1].id, title: 'My castle <b>' }, x = rig({ extra: { givenAdventure: mine } });
+      check('*** handed a changed copy, it has that one and no other ***', x.q('h2').textContent === 'My castle <b>' && !x.q('[data-act="story"]') && !x.q('[data-act="own"]'), x.el.textContent.slice(0, 200));
+      x.press('[data-act="start"]'); x.press('.ba-side [data-act="go"]'); check('... it plays, on its own boards', x.p().g.board === mine.start && x.all('.ba-fig').length === R.figuresNow(x.p().g).length);
+      check('*** and no game of it is kept with theirs ***', !x.row()?.games, J(x.row())); const as = x.p().g.adventure; x.inst.destroy(); check('... and it is gone when the panel is', /^given-/.test(as) && R.newGame({ adventure: as }).adventure !== as); }
     const r = rig();
     check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
     r.press('[data-act="look"]');
     check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="be"][data-arg="${id}"]`)));
-    r.press('[data-act="be"][data-arg="gloss"]'); r.press('[data-act="mode"][data-arg="fight"]'); r.press('[data-act="start"]');
+    r.press('[data-act="be"][data-arg="gloss"]'); check('no fights: nothing is said of who will fight', !/to fight|will fight/.test(r.q('[data-mode-note]').textContent));
+    r.press('[data-act="mode"][data-arg="fight"]'); check('*** with fights: it says how many there are ***', r.q('[data-mode-note]').textContent.includes('There are 3 to fight'), r.q('[data-mode-note]').textContent);
+    r.press('[data-act="start"]');
+    check('who can be fought is said on the way to them', r.q('.ba-side [data-arg="watch1"] small')?.textContent === 'you can fight it' && r.all('.ba-side [data-act="go"] small').length === 1);
     check('the board has the figure that was picked, everybody and everything there', r.q('[data-player]').innerHTML.includes('svg') && r.all('.ba-fig').length === R.figuresNow(r.p().g).length, String(r.all('.ba-fig').length));
     check('*** every place to go is a button with words, and the same on the board ***', r.all('.ba-side [data-act="go"]').map((b) => b.dataset.arg).join() === r.all('.ba-map [data-act="go"]').map((b) => b.dataset.arg).sort((a, b) => r.side().indexOf(a) - r.side().indexOf(b)).join(), J(r.side()));
     check('the story is read aloud, the choices are not', r.said.length === 1 && !r.said[0].includes('Bluebells'));
     check('nothing is timed and nothing lights by itself with a mouse', r.pending() === 0 && !r.el.querySelector('.ba').hasAttribute('data-steps'));
     r.press('.ba-map [data-arg="watch1"]');
-    check('pressing the watchman on the board goes to it: hearts, and what can be done', r.side().join() === 'talk,swing,shield,on,setup' && r.q('.ba-turn').textContent.includes('♥♥♥') && r.q('.ba-side').textContent.includes('roll 3 or more'), J(r.side()));
+    check('pressing the watchman on the board goes to it: hearts, and what can be done', r.side().join() === 'swing,shield,talk,on,setup' && r.q('.ba-turn').textContent.includes('♥♥♥') && r.q('.ba-side').textContent.includes('roll 3 or more'), J(r.side()));
+    check('the hearts are the shared ones, said as a number: yours, and the watchman\'s over its head', r.q('.ba-turn .nh')?.getAttribute('aria-label') === '3 of 3 hearts' && r.q('.ba-fig .nh')?.getAttribute('aria-label') === '2 of 2 hearts');
     r.press('[data-arg="swing"]');
     check('a 6 finishes it, and the door is now a place to go', r.side().includes('halldoor') && !r.side().includes('watch1'), J(r.side()));
     check('it is kept after every move', r.row().games.bell.flags.includes('watch1'));
@@ -276,6 +337,59 @@ try {
     check('*** a spoken choice presses one: each has its own words, said once ***', new Set(words).size === words.length && pressSpoken('talk to tendril', again.el) && again.p().g.players[0].at === 'tendril', J(words));
     again.verb('back'); check('back walks on, and back again stops for now', again.p().g.players[0].at === null && (again.verb('back'), again.p().stage === 'setup'));
     r.inst.destroy(); again.inst.destroy();
+  }
+  {
+    const none = { ...A, like: A.id, boards: Object.fromEntries(Object.entries(A.boards).map(([k, b]) => [k, { ...b, spots: b.spots.map(({ foe, ...s }) => s) }])) };
+    const x = rig({ saved: { mode: 'fight' }, extra: { givenAdventure: none } });
+    check('*** a story with nobody to fight says so when fights are picked ***', x.q('[data-mode-note]').textContent.includes('Nobody in this one will fight'), x.q('[data-mode-note]').textContent);
+    x.inst.destroy();
+    const old = R.newGame(), y = rig({ saved: { games: { bell: old } } });
+    y.press('[data-act="mode"][data-arg="fight"]'); y.press('[data-act="goon"]'); y.press('.ba-side [data-arg="watch1"]');
+    check('*** going on with one begun without fights, now with fights picked, has fights ***', old.mode === 'calm' && y.p().g.mode === 'fight' && y.side()[0] === 'swing', J([y.p().g.mode, y.side()]));
+    y.inst.destroy();
+  }
+  section('*** what is carried is in the shared inventory ***');
+  {
+    const login = () => { let row = {}; const h = () => ({ load: async () => {}, get: () => structuredClone(row), set(p) { row = { ...row, ...structuredClone(p) }; }, subscribe: () => () => {}, flush: async () => {}, startPolling() {}, destroy() {} });
+      return { extra: { makeState: h }, bags: () => bagsIn(row) }; };
+    const settle = () => new Promise((f) => setTimeout(f, 30)), labels = (a) => a.bags().map((b) => b.things.map((t) => t.label).join());
+    const none = login(), n0 = rig({ extra: none.extra }); await settle();
+    check('no story begun: no bag', none.bags().length === 0, J(none.bags()));
+    n0.press('[data-act="start"]'); await settle(); check('one begun: a bag with nothing in it', none.bags().length === 1 && none.bags()[0].title === 'Brick Adventure' && !none.bags()[0].things.length, J(none.bags()));
+    n0.inst.destroy();
+    const old = R.newGame(); old.bag = ['cocoa', 'daisies'];      // a story as it was saved before there was a shared inventory
+    const a = login(), r = rig({ saved: { games: { bell: structuredClone(old) } }, extra: a.extra }); await settle();
+    check('*** a story saved before this has its things in the bag ***', labels(a).join() === 'A flask of cocoa,Daisies' && !a.bags()[0].use, J(a.bags()));
+    r.press('[data-act="goon"]'); await settle();
+    check('... and in the story still, gone on with', r.p().g.bag.join() === 'cocoa,daisies' && r.q('.ba-side').textContent.includes('a flask of cocoa, daisies') && r.row().games.bell.bag.join() === 'cocoa,daisies', J(r.row()));
+    r.press('.ba-side [data-arg="lavender"]'); const take = r.all('.ba-side [data-act="do"]').map((b) => b.dataset.arg).find((x) => x !== 'on'); if (take) r.press(`[data-arg="${take}"]`); await settle();
+    check('*** what is picked up goes in ***', r.p().g.bag.includes('lavender') && labels(a)[0].includes('Lavender'), J([take, r.p().g.bag, a.bags()]));
+    r.press('[data-act="setup"]'); await settle(); check('stopped for now: it is still carried', labels(a)[0].includes('Lavender'), J(a.bags()));
+    r.inst.destroy(); await settle(); check('... and when the panel is gone', labels(a)[0].includes('Lavender'), J(a.bags()));
+    const over = login(), o = rig({ saved: { games: { bell: { ...structuredClone(old), end: Object.keys(A.endings)[0] } } }, extra: over.extra }); await settle();
+    check('a story that is over leaves no bag', over.bags().length === 0, J(over.bags())); o.inst.destroy();
+    const made = login(), m = rig({ extra: { ...made.extra, givenAdventure: { ...ADVENTURES[1], like: ADVENTURES[1].id } } }); m.press('[data-act="start"]'); await settle();
+    check('one being made in the Module Maker is not in it', made.bags().length === 0, J(made.bags())); m.inst.destroy();
+  }
+  section('*** its buttons on the bar ***');
+  {
+    const r = rig(), im = r.inst.impl, keys = () => (im.barButtons() || []).map((b) => b.key), told = []; r.bus.subscribe(SHELL_GAME_BAR_CHANGED, (m) => told.push(m));
+    const drawn = () => r.all('.ba-side [data-bar], .ba-page [data-bar]').filter((b) => b.getBoundingClientRect().width > 2).length;
+    check('the start page lends Start and Build your own, not every story and look', keys().join() === 'start:,own:', J(keys()));
+    im.barPress('start:'); check('*** a press on the bar starts it ***', r.p().stage === 'game' && told.length > 0);
+    check('*** where to go is on the bar, in the same order as in the game, with Stop for now ***', keys().join() === r.all('.ba-side [data-act="go"]').map((b) => `go:${b.dataset.arg}`).concat('setup:').join(), J(keys()));
+    const before = drawn(), walk1 = r.side().join(); im.barCarries(true);
+    check('*** while the bar shows them the game does not ***', before > 3 && drawn() === 0, J([before, drawn()]));
+    check('... the question is still there to read', r.q('.ba-side').textContent.includes('Where to?') && r.q('.ba-say').textContent.length > 10);
+    check('... a spoken choice still works', r.side().join() === walk1 && pressSpoken('talk to tendril', r.el) && r.p().g.players[0].at === 'tendril');
+    im.barPress('do:on'); r.verb('next'); r.verb('next');
+    const lit = (im.barButtons() || []).filter((b) => b.on);
+    check('*** a switch still walks them, lit on the bar and on the board ***', lit.length === 1 && lit[0].key === `go:${r.p().lit.dataset.arg}` && r.q('.ba-fig[data-lit]')?.dataset.arg === r.p().lit.dataset.arg, J(lit));
+    im.barPress('go:nowhere'); check('a press for something no longer there does nothing', r.p().g.players[0].at === null);
+    im.barCarries(false); check('*** the bar put away: they are in the game again ***', drawn() === im.barButtons().length, J([drawn(), im.barButtons().length]));
+    im.barPress('setup:'); check('Stop for now, from the bar', r.p().stage === 'setup' && keys()[0] === 'goon:');
+    r.inst.destroy(); check('and none lent once it is gone', im.barButtons() === null);
+    const off = rig({ saved: { onBar: false } }); check('its setting keeps them in the game', off.inst.impl.barButtons() === null); off.inst.destroy();
   }
   {
     const r = rig({ mode: 'step' });

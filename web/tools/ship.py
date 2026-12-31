@@ -13,13 +13,16 @@ THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
      OpenAI, AWS, Slack and Google API keys), and no file may be named like a secret (.env, *.pem, team_key.txt,
      credentials.json). A key in the repo is never fixed by a later commit: it stays in the history.
   3. SIZES: GitHub refuses a file over 100 MiB. Anything over 95 MiB fails; over 50 MiB is said.
+     Then THE LIST OF EVERY MODULE'S SETTINGS, when client code changed: make_module_settings.py makes it again. When it was out of
+     date this stops, and says to commit it: that takes seconds, and finding out from the full run takes the full run. When it
+     cannot be made here (no Chrome), that is said and the push goes on; the suite ai_settings_list still checks it.
   4. TESTS: the client suites that touch what changed (each changed suite; each suite that imports a changed client file;
      the core set: kiosk, speech, modules_catalog, screen_controls), run headless against a FRESH throwaway server with
      its own scratch database; and the Python tests beside any changed Python (web/team's unittest modules, web/tools'
      test_*.py). The full sweep (all suites, about an hour) is the nightly job, not this: argued, a push should take
      minutes, and the sweep's own sweep-only timing reds are read by a person, not by a gate.
      Then, SAID AND NEVER A REASON TO STOP (Mike, 2026-12-24: is something being built twice?): a module's own version of a
-     shared part (web/server/test_one_version.py) and code newly copied from another file (find_copies.py --new).
+     shared part (web/server/test_one_version.py) and code newly copied from another file (find_copies.py --new), and what is locked inside one module (locked_pieces.py --new).
   5. PUSH: `git push origin <the checked commit>:main`, with every sign-in window forbidden (GCM_INTERACTIVE=never), so it can never put a
      pop-up on the screen. With no stored sign-in it fails and says so; Mike signs in once (see `--help`).
 
@@ -159,6 +162,22 @@ def suites_for(files: list[str]) -> list[str]:
     return sorted(n for n in names if (DEV / f'{n}_test.html').exists())
 
 
+SETTINGS_LIST = 'web/client/module_settings.json'
+
+
+def settings_list_stale(files: list[str], sha: str) -> tuple[bool, str]:
+    """(stop, what to say). Any client script can hold a setting's words, so any of them asks; a suite alone does not."""
+    if not any(f.startswith('web/client/') and '/dev/' not in f and f.endswith(('.js', 'home.html', 'module_settings.json')) for f in files):
+        return False, ''
+    r = subprocess.run([sys.executable, str(ROOT / 'web' / 'tools' / 'make_module_settings.py')], cwd=str(ROOT),
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        return False, 'not checked here: ' + ((r.stdout + r.stderr).strip()[-300:] or 'no answer')
+    # Against the commit, not the disk: made again and never committed is still out of date.
+    differs = subprocess.run(['git', '-C', str(ROOT), 'diff', '--quiet', sha, '--', SETTINGS_LIST], capture_output=True).returncode
+    return (True, f'{SETTINGS_LIST} was out of date. It is made again; commit it, and run this again.') if differs else (False, 'up to date')
+
+
 SAID: list[str] = []     # what the report page said in this run
 
 
@@ -186,9 +205,11 @@ def run_client_suites(names: list[str]) -> list[str]:
                 break
             except OSError:
                 time.sleep(0.5)
+        # 1200 seconds for one suite, as on GitHub (web.yml): idle_cost and talk_on_open open every module in turn, and with 148 of
+        # them that is over the 400 it had (3 seconds each to listen is 450 by itself). Only a page that is stuck ever waits this long.
         r = subprocess.run([sys.executable, str(ROOT / 'web' / 'tools' / 'run_suite.py'), *names], capture_output=True, text=True,
                            encoding='utf-8', errors='replace',
-                           env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '400', 'NIMROD_SHIP': '1'})
+                           env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '1200', 'NIMROD_SHIP': '1'})
         SAID[:] = [l[len('note    '):] for l in r.stdout.splitlines() if l.startswith('note    ')]
         if r.returncode == 0:
             return []
@@ -220,9 +241,10 @@ def run_python_tests(files: list[str]) -> list[str]:
     return out
 
 
-# Asking without signing in allows 60 questions an hour from this address. One every 90 seconds leaves some for the other
-# threads here, and two hours is far past what eight machines need: longer than that and something is stuck.
-ASK_EVERY = 90
+# Asking without signing in allows 60 questions an hour from this address, and every thread on this computer shares them. One
+# every 90 seconds used 40 of them and shut the others out (2026-12-27); every ten minutes uses 6, and a run takes about 25
+# minutes, so its answer is at most ten minutes late. Two hours is far past what eight machines need: longer and something is stuck.
+ASK_EVERY = 600
 ASK_FOR = 2 * 60 * 60
 
 
@@ -268,9 +290,22 @@ def push_to(sha: str, ref: str):
                           encoding='utf-8', errors='replace', env=env)
 
 
+# How far this computer's clock may be ahead of GitHub's before a run just started looks like an older one.
+CLOCK_SLACK = datetime.timedelta(minutes=2)
+
+
+def our_run(runs: list, sha: str, ref: str, pushed: datetime.datetime):
+    """This commit, on this branch, by this workflow, and started by this push: the same commit may have run somewhere else, or
+    here before, and an earlier run's answer is not this one's."""
+    return next((r for r in runs if r.get('path', '').startswith('.github/workflows/web.yml') and r.get('head_branch') == ref
+                 and r.get('head_sha') == sha
+                 and datetime.datetime.fromisoformat(r.get('created_at', '1970-01-01T00:00:00Z').replace('Z', '+00:00')) >= pushed - CLOCK_SLACK), None)
+
+
 def run_suites_on_github(sha: str) -> list[str]:
     """Every client suite, on GitHub, for exactly this commit. [] only when GitHub says the run succeeded."""
     ref = f'check/{sha[:12]}'
+    pushed = datetime.datetime.now(datetime.timezone.utc)
     p = push_to(sha, ref)
     if p.returncode != 0:
         return [f'the side branch {ref} could not be pushed: ' + (p.stderr or p.stdout).strip()[-400:]]
@@ -280,9 +315,7 @@ def run_suites_on_github(sha: str) -> list[str]:
         for _ in range(ASK_FOR // ASK_EVERY):
             time.sleep(ASK_EVERY)
             runs = (ask_github(f'actions/runs?head_sha={sha}&event=push&per_page=50') or {}).get('workflow_runs', [])
-            # This commit, on this branch, by this workflow: the same commit may also have run somewhere else.
-            run = next((r for r in runs if r.get('path', '').startswith('.github/workflows/web.yml') and r.get('head_branch') == ref
-                        and r.get('head_sha') == sha), None) or run
+            run = our_run(runs, sha, ref, pushed) or run
             if run and run.get('status') == 'completed':
                 break
         if not run:
@@ -305,10 +338,10 @@ def built_twice(files: list[str]) -> list[str]:
     if not any(f.startswith(('web/client/', 'web/server/', 'web/tools/')) and f.endswith(('.js', '.html', '.py')) for f in files):
         return []
     out = []
-    for args in (['web/server/test_one_version.py'], ['web/tools/find_copies.py', '--new']):
+    for args in (['web/server/test_one_version.py'], ['web/tools/find_copies.py', '--new'], ['web/tools/locked_pieces.py', '--new']):
         r = subprocess.run([sys.executable, *args], cwd=str(ROOT), capture_output=True, text=True, encoding='utf-8', errors='replace')
         if r.returncode != 0:
-            said = [l.strip() for l in (r.stdout + '\n' + r.stderr).splitlines() if re.match(r'\s*(?:[\w/.-]+\.(?:js|html|mjs)(?::\d+)?: |\d+ tokens )', l)]
+            said = [l.strip() for l in (r.stdout + '\n' + r.stderr).splitlines() if re.match(r'\s*(?:[\w/.-]+\.(?:js|html|mjs|css)(?::\d+)?: |\d+ tokens )', l)]
             out += said or [f'{args[0]} did not finish: ' + ((r.stderr or r.stdout).strip().splitlines() or ['no words'])[-1]]
         out += [l.strip() for l in r.stdout.splitlines() if 'ANOTHER IS DUE' in l]
     return out
@@ -373,6 +406,12 @@ def main(argv=None):
         note(a.note, ['3. A file too big for GitHub:', '; '.join(bad)])
         return 1
     print('3. sizes: fine' + (f' (large: {"; ".join(said)})' if said else ''))
+    stale, said = settings_list_stale(files, sha)
+    if stale:
+        note(a.note, ["3. The list of every module's settings:", said])
+        return 1
+    if said:
+        print(f"   the list of every module's settings: {said}")
     if not a.skip_suites:
         suites = suites_for(files) if any(f.startswith('web/client/') for f in files) else []
         away = a.on_github and any(f.startswith('web/') or f == '.github/workflows/web.yml' for f in files)   # what web.yml runs for

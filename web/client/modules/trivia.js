@@ -67,6 +67,7 @@
 //
 // Lines beginning `#` are comments, so a bank can be organized and annotated by whoever owns it.
 
+import { datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
@@ -94,11 +95,12 @@ import { linksOpenHere } from '../page_links.js';
 import { spellPaceField, spellPace, spellsAloud, spellAloud, spelledOptions, SPELL_PACE_DEFAULT } from '../spell_aloud.js';
 import { createAfterWait, ADVANCE_DEFAULTS } from '../advance.js';   // after a right answer (row 2.207)
 import { createPlayWatch } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createAskedMemory, ASKED_CAP_DEFAULT } from '../asked_memory.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
+import { shuffle } from '../rng.js';
+export { shuffle };
 
 export const GAME = 'trivia';
 
@@ -284,6 +286,9 @@ export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
 // (`pictureHtml`, and deals a picture question only once its picture has loaded: PICTURES, in the panel below). Anything
 // else that deals pack rows and does not draw pictures (Quiz mix's trivia rounds) leaves these out: "Who painted this?"
 // without the painting is a question nobody can answer. A question whose picture is only a help is dealt everywhere.
+/** Letters. Of the 6,527 questions, the 61 too tall for a 420x300 panel all have 157 or more; a little under that, for a turn's name in
+ *  front. modules.css `[data-long]` draws them smaller in a short panel. */
+export const LONG_QUESTION = 150;
 export const PICTURES_DRAWN = true;
 export const playableWithoutPictures = (rows) => rows.filter((r) => !r.needsPicture);
 
@@ -458,15 +463,6 @@ export function pickNear(cands = [], { lo = 1, hi = 1, avoid = new Set(), never 
 
 // Turn a bank into a round. Deterministic under an injected `rand`, the same way `wordforge`
 // and `director` are, so a test can assert an exact deck rather than a statistical one.
-export function shuffle(items, rand = Math.random) {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 export function buildDeck(bank, { roundLength = DEFAULTS.roundLength, rand = Math.random } = {}) {
   return shuffle(bank.filter((b) => b && b.question && b.answer), rand).slice(0, roundLength);
 }
@@ -714,7 +710,7 @@ const SETTINGS = [
   answerSourceField(),
   // *** READING ALOUD (2026-10-04). *** The first row is quiz_flow.js's, word for word (key, label, default,
   // level), so a caregiver who learned it in Brain games finds it here.
-  { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
+  { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
     onLabel: 'On', offLabel: 'Off',
     note: 'The question and its answers, then "Correct." and why. Nothing is said until somebody first presses '
       + 'or taps the game.' },
@@ -1104,12 +1100,12 @@ registerModule(
     // *** A SPELLING QUESTION (q.spell; Mike, 2026-10-07): EACH ANSWER IS SPELLED, NOT SAID. *** "Saying the word
     // makes it obvious bc the answer is the one it pronounces right." Letter by letter at the row's pace, "Or"
     // between them, while the question is open: here and where the scan lands. ../spell_aloud.js argues it.
-    const spoken = (o) => (q && q.spell ? spellAloud(o, { pace: spellPace(cfg) }) : o);
+    const spoken = (o) => (q && q.spell ? spellAloud(o, { pace: spellPace(cfg) }) : datesInText(o));
     const questionLines = () => {
       if (!q) return [];
       const open = q.options.filter((_, i) => !misses.includes(i));
-      return [levelled && ladder ? ladder.askPrefix() : '', q.question,
-        ...(q.spell ? spelledOptions(open, { pace: spellPace(cfg) }) : open)];
+      return [levelled && ladder ? ladder.askPrefix() : '', datesInText(q.question),
+        ...(q.spell ? spelledOptions(open, { pace: spellPace(cfg) }) : open.map(spoken))];
     };
     const litLine = () => (q && cfg.sayChoice !== false ? spoken(q.options[highlight]) : '');
     const AFTER_LINES = ['Next question', 'I think this question is wrong', 'Levels'];
@@ -1292,7 +1288,7 @@ registerModule(
             ? `<button type="button" class="tv-levelbtn" data-levels${done && after === 2 ? ' data-on="1"' : ''}>${levelUnset() ? 'Set your level' : 'Levels'}</button>` : ''}</p>
           ${held.length ? `<p class="tv-held" data-held>${heldNote()}</p>` : ''}
           ${pictureHtml(q, done)}
-          <h3 class="tv-q">${turnChip(done)}${esc(q.question)}</h3>
+          <h3 class="tv-q"${q.question.length > LONG_QUESTION ? ' data-long' : ''}>${turnChip(done)}${esc(datesInText(q.question))}</h3>
           <ol class="tv-opts" data-opts>
             ${q.options.map((o, i) => {
               const right = done && i === q.correctIndex;
@@ -1304,7 +1300,7 @@ registerModule(
                 <button type="button" class="tv-opt" data-opt="${i}"
                   ${i === highlight ? 'data-on="1"' : ''}
                   ${right ? 'data-right="1"' : ''}${wrong ? 'data-wrong="1"' : ''}
-                  ${done || wrong ? 'disabled' : ''}>${esc(o)}${answerMarkHtml(right ? 'right' : (wrong ? 'wrong' : ''))}</button></li>`;
+                  ${done || wrong ? 'disabled' : ''}>${esc(datesInText(o))}${answerMarkHtml(right ? 'right' : (wrong ? 'wrong' : ''))}</button></li>`;
             }).join('')}
           </ol>
           ${done
@@ -2111,8 +2107,7 @@ registerModule(
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         try {
           musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `trivia-music:${ctx.instanceId || 'tv'}`,
-            cfg: () => cfg, defaultMode: 'off',
-            make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+            cfg: () => cfg, defaultMode: 'off' });
           unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
         } catch (err) { musicHost = null; console.error('trivia: music', err); }
         plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !dead); } });

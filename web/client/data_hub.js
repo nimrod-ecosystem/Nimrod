@@ -15,6 +15,7 @@
 // its own, or Data/Health in the Nimrod folder) and a data folder chosen here, each read for CSV files a few folders
 // deep. Reading only: nothing here writes a file. The handles stay in this browser (user_folders.js handleStore).
 
+import { isoWords } from './date_words.js';
 import { handleStore, ROOT_KEY } from './user_folders.js';
 import { HEALTH_FOLDER_KEY } from './health_folder.js';
 import { readTable, seriesOf, chooseRows } from './data_table.js';
@@ -305,7 +306,7 @@ const CHECK_WORDS = { none: 'not checked yet', changed: 'changed since its check
 /** A table's check in words, for where it is listed. '' for a table that needs none. PURE. */
 export function checkWords(check) {
   if (!check) return '';
-  if (check.state === 'ok') return check.on ? `checked against the download on ${check.on}` : 'checked against the download';
+  if (check.state === 'ok') return check.on ? `checked against the download on ${isoWords(check.on)}` : 'checked against the download';
   return CHECK_WORDS[check.state] || CHECK_WORDS.none;
 }
 /** What a showing panel says under what it shows, when a table it draws from is not checked: '' when all are. PURE. */
@@ -319,6 +320,6 @@ export function uncheckedWords(v) {
 export function emptyWords(v) {
   if (v.status === 'none') return 'Add a Data manager panel to this dashboard and choose what to show in it.';
   if (v.status === 'reading') return v.words || 'Reading the tables…';
-  if (!v.rows.length) return 'Nothing chosen in the Data manager matches. Tick a table or a series there.';
+  if (!v.rows.length) return 'Nothing chosen in the Data manager matches. Pick a group there, or clear the picks.';
   return '';
 }

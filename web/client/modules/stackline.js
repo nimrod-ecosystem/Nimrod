@@ -33,7 +33,6 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
@@ -82,7 +81,7 @@ export const DEFAULTS = Object.freeze({
   colours: 'rows',
   button: true,
   sounds: true,
-  music: 'mine',   // row 2.107 (2026-10-18): your Music folder, else the quiet hum (game_music_host.js)
+  music: 'same',   // row 2.107 (2026-10-18): the screen's "Music in games" (game_music_host.js)
   musicSourceId: '',
   musicAlbum: '',
   musicFavourite: '',   // row 2.107 step 2: a favourite of the screen's Music panel
@@ -548,8 +547,7 @@ registerModule(
         const id = ctx.instanceId || 'sl';
         tones = createGameTones({ audio, audioId: `${GAME}:${id}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
-        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+        musicHost = createGameMusicHost(ctx, { audio, audioId: `${GAME}-music:${id}`, cfg: () => cfg });
         music = musicHost.music;
 
         const applyCfg = (snap) => {

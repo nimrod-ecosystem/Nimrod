@@ -25,6 +25,8 @@
 // people to click the button to clear the nag, which is how attestation stops meaning
 // anything.
 
+import { dateLocale } from './date_words.js';
+import { hourOptions } from './clock_hours.js';
 import { createEvents } from './events.js';
 
 const KINDS_WORTH_SHOWING = new Set(['trial', 'session_evidence_record']);
@@ -38,7 +40,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
 
 const clock = (iso) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? String(iso ?? '') : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? String(iso ?? '') : d.toLocaleString(dateLocale(), hourOptions());
 };
 
 // One line describing a trial, in words rather than a field dump.

@@ -18,14 +18,17 @@ export const PRIVATE_NETWORK_TITLE = 'When a call can’t connect';
 
 // The sentence a failed call shows, before its link (call_page.js) - one place for the words.
 export const CALL_BLOCKED_TEXT = 'This call could not connect directly. Some networks block it (phones on mobile data, '
-  + 'many care-facility and guest Wi-Fi networks). If this keeps happening, set up a private network between your devices.';
+  + 'many care-facility and guest Wi-Fi networks). If this keeps happening, set up a private network, such as Tailscale, between your devices.';
 // ...and the short form on a screen, where a person may not be able to follow a link (call_notice.js, modules/call.js).
 export const CALL_BLOCKED_SHORT = 'The call could not connect. Some networks block calls; a private network between '
-  + 'the devices fixes it.';
+  + 'the devices, such as Tailscale, usually fixes it.';
 // Said up front where calls are described (call.html), so nobody learns it from a failure.
 export const CALL_UP_FRONT = 'Calls go straight from one device to the other, through no server of ours, so nobody '
-  + 'else can see or hear them. Some networks block that. If yours does, a free private network between your devices '
-  + 'fixes it.';
+  + 'else can see or hear them. On the same Wi-Fi, that is usually enough. If the two of you are on different networks, '
+  + 'you will both probably need a private network such as Tailscale, which is free for personal use. This site is free '
+  + 'and does not pay to carry calls. Words chosen on an AAC board can be heard on the call.';
+// The short form where a call is placed from a screen (modules/call.js). Mike, 2026-12-27: say it where a call starts.
+export const CALL_NETWORKS_SHORT = 'Somebody on a different network? You will both probably need a private network, such as Tailscale.';
 
 export const PRIVATE_NETWORK_STYLE = `
 .pn{max-width:44rem;margin:0 auto}
@@ -39,8 +42,8 @@ export const PRIVATE_NETWORK_STYLE = `
 .pn h3{font-size:1.02rem;margin:1em 0 .3em}
 .pn .pn-more{margin:1em 0;border:1px solid var(--border);border-radius:8px;padding:.5em .9em}
 .pn .pn-more>summary{cursor:pointer;font-weight:600}
-.pn .pn-copy{font:inherit;font-size:.85rem;padding:.1em .6em;margin-left:.3em;border:1px solid var(--border);border-radius:6px;
-  background:var(--surface);color:var(--text);cursor:pointer}`;
+.pn .pn-copy{font:inherit;font-size:.85rem;padding:.1em .6em;margin-left:.3em;border:1px solid var(--see-line,var(--border));border-radius:6px;
+  background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);cursor:pointer}`;
 
 // *** THIS DEVICE'S STEPS FIRST (row 2.167, Mike 2026-11-02: decisions (a) to (d) "yes"). *** The page reads which kind
 // of device it is open on and shows that device's steps; the rest sit behind "Setting up a different device?". "The

@@ -9,11 +9,16 @@
 //   * A PERSON CAN SEE WHAT CAN BE USED: a small dot on each thing, and a thing to take has its name showing. Nobody has to hunt.
 //   * A TUNE (`play` in a rule) is asked of the pack: pack.play(go, name) -> [{ at, hz?, ms?, type?, set? }], `at` in ms from its start, `set`
 //     the parts that move with that note. It is heard and seen together, and the next press ends it: nobody has to wait for one.
+//   * A SMALL THING IN FRONT OF A LARGE ONE STAYS IN FRONT, whatever is pointed at. The pointed one used to come to the front: crossing
+//     the open box on the way to the candle put the box over the candle, and it could not be taken (Mike, 2026-12-28).
+//   * WORDS STAND ON THE PICTURE WITH NO BOX ROUND THEM (Mike, 2026-12-28), light with a dark edge, so they read over anything. `boxed`
+//     puts the box back. What the picture shows is not also told: see ⟦...⟧ in escape_quest.js. `words` tells it anyway.
 //   * NO 3D ON THIS SCREEN (an old browser, or the computer took it away): the same buttons, as a plain list of names. Each clue
 //     is also in words in the notebook, so the room can still be finished.
 import { createLook3d, GLIDE_MS } from './look_around3d.js';
 import { esc } from './quiz_flow.js';
-import { startQuest, resumeQuest, thingsHere, waysHere, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
+import { waitCss } from './scene_wait.js';
+import { startQuest, resumeQuest, thingsHere, waysHere, inWords, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
 
 const SPOT_MIN = 48;               // a finger's width: a small thing far away can still be hit
 
@@ -21,8 +26,7 @@ const STYLE_ID = 'escape-play3d-style';
 const CSS = `
 .ep{text-shadow:none;position:relative;width:100%;height:100%;min-height:0;overflow:hidden}
 .ep-stage{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:var(--surface-alt,var(--surface,Canvas))}
-.ep[data-wait="1"] .ep-stage::before{content:"Opening the room. The first time takes a few seconds.";position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center;z-index:1;color:var(--text,CanvasText);font-size:1.2em}
-.ep[data-wait="1"] canvas{visibility:hidden}
+${waitCss('.ep', '.ep-stage', { more: 'z-index:1;color:var(--text,CanvasText);font-size:1.2em' })}
 .ep-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ep-where{position:absolute;left:.5rem;top:.5rem;z-index:3;margin:0;padding:.25em .7em;border-radius:999px;background:var(--surface,Canvas);color:var(--text);
   font-size:clamp(13px,1.9vmin,20px);opacity:.9;pointer-events:none}
@@ -36,7 +40,7 @@ const CSS = `
 .ep-spot[data-tag="right"] > span{bottom:auto;top:40%;left:calc(100% + 4px);translate:none}
 .ep-spot[data-edge="left"] > span{left:0;translate:0 0}
 .ep-spot[data-edge="right"] > span{left:auto;right:0;translate:0 0}
-.ep-spot:hover,.ep-spot:focus-visible,.ep-spot.is-scan{border-color:var(--accent);z-index:900 !important}
+.ep-spot:hover,.ep-spot:focus-visible,.ep-spot.is-scan{border-color:var(--accent)}
 .ep-spot:hover > span,.ep-spot:focus-visible > span,.ep-spot.is-scan > span,.ep[data-names="always"] .ep-spot > span{opacity:1}
 .ep-spot:focus-visible{outline:3px solid var(--focus,currentColor);outline-offset:2px}
 .er[data-on="1"] .ep button.is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px;box-shadow:0 0 0 2px var(--surface,Canvas)}
@@ -54,7 +58,7 @@ const CSS = `
 .ep[data-names="always"] .ep-spot::after,.ep[data-names="hidden"] .ep-spot::after,.ep[data-plain="1"] .ep-spot::after,.ep-spot[data-take="1"]::after,.ep-spot:hover::after,.ep-spot.is-scan::after{display:none}
 .ep[data-names="hidden"] .ep-spot[data-take="1"]:not(:hover):not(:focus-visible):not(.is-scan){border-color:transparent}
 .ep[data-names="hidden"] .ep-spot[data-take="1"]:not(:hover):not(:focus-visible):not(.is-scan) > span{opacity:0}
-.ep-bag > button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));font-weight:800}
+.ep-bag > button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));text-shadow:none;font-weight:800}
 .ep[data-ask="1"] .ep-bag > button{border-color:var(--accent)}
 .ep-bag > i{font-style:normal;font-size:clamp(13px,1.8vmin,19px);color:var(--text-soft,currentColor)}
 .ep-foot .n-btn{min-width:48px;padding:.2em .8em;font-size:clamp(14px,2.1vmin,22px)}
@@ -68,6 +72,13 @@ const CSS = `
 .ep[data-plain="1"] .ep-spots{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
 .ep[data-plain="1"] .ep-spot{position:static;min-height:48px;padding:.4em .9em;border-color:var(--border);background:var(--surface,Canvas)}
 .ep[data-plain="1"] .ep-spot > span{position:static;translate:none;opacity:1;padding:0}
+.ep:not([data-plain="1"]):not([data-boxed="1"]) :is(.ep-where,.ep-spot > span,.ep-foot .ep-bag > i,.ep-foot > .er-bar){background:none;color:#fff;font-weight:700;
+  text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,0 0 3px #000,0 0 5px #000,0 1px 8px #000,0 0 14px #000}
+.ep:not([data-plain="1"]):not([data-boxed="1"]) .ep-foot > .er-bar{opacity:1;pointer-events:none}
+.ep:not([data-plain="1"]):not([data-boxed="1"]) .ep-foot > .er-bar .er-say{color:inherit;font-weight:inherit}
+/* the open notebook is a page and not the room: the words over it are the page's own color, with no edge (they were white on white) */
+.ep[data-book="1"]:not([data-plain="1"]):not([data-boxed="1"]) :is(.ep-foot .ep-bag > i,.ep-foot > .er-bar){color:var(--text);text-shadow:none}
+.ep-heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ep[data-end="1"] .ep-bag,.ep[data-end="1"] .ep-tools,.ep[data-end="1"] .ep-spots{visibility:hidden}
 `;
 
@@ -75,7 +86,7 @@ const CSS = `
  * mount      an empty element to live in
  * pack       the room
  * saved      a game kept from before, or null
- * options    () => ({ easy, names, still })   read when needed, so a changed setting counts at once
+ * options    () => ({ easy, names, still, boxed, words })   read when needed, so a changed setting counts at once
  * keep(go)   called when there is something new to remember (null: the game is over)
  * heard(ev)  called with what happened, for a sound
  * tone(hz, ms, type)  one note of a tune, when sounds are on
@@ -92,7 +103,8 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
   const back = !!go && go.presses > 0;
   if (!go) go = startQuest(room, rand);
   line = back ? 'Welcome back. The room is just as you left it.' : room.story;
-  let ask = false, tune = [];
+  let ask = false, tune = [], words = '';
+  const told = new Set();                                // the notes whose picture was asked for in words
 
   const eye = createLook3d({ stage, views: room.views, still: () => !!options().still, now, makeScene, onLay: () => lay(), onState(q) {
     if (dead) return;
@@ -117,7 +129,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
       const shown = options().names === 'always' && scene ? t.short || t.label : t.label;
       if (b.firstChild.textContent !== shown) b.firstChild.textContent = shown;
       if (shown !== t.label) b.setAttribute('aria-label', t.label); else b.removeAttribute('aria-label');
-      b.dataset.take = t.taps.some((r) => r.give && !r.with) ? '1' : '0';
+      b.dataset.take = !t.same && t.taps.some((r) => r.give && !r.with) ? '1' : '0';
       b.dataset.tag = t.tag || ''; b.dataset.short = shown !== t.label ? '1' : '0';
       if (scene) {
         const w = Math.max(SPOT_MIN, r.w), h = Math.max(SPOT_MIN, r.h), x = Math.max(0, Math.min(W - w, r.x + r.w / 2 - w / 2)), y = Math.max(0, Math.min(H - h, r.y + r.h / 2 - h / 2));
@@ -149,23 +161,25 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
       done.push({ left: r.left, right: r.right, top: r.top - up, bottom: r.bottom - up });
     }
   }
+  /** Told in words at once: with no picture to look at, or when that is chosen. */
+  const inFull = () => !eye.on() || !!options().words;
   const same = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
   const btn = (q, label, more = '') => `<button type="button" class="n-btn is-game" data-q="${q}"${more}>${esc(label)}</button>`;
   const notebook = () => `Notebook${news ? ` (${news} new)` : go.notes.length ? ` (${go.notes.length})` : ''}`;
   function bars() {
     const o = options();
-    root.dataset.names = o.names || 'pointed'; root.dataset.ask = ask ? '1' : '0'; root.dataset.end = go.out ? '1' : '0';
+    root.dataset.names = o.names || 'pointed'; root.dataset.ask = ask ? '1' : '0'; root.dataset.boxed = o.boxed ? '1' : '0'; root.dataset.end = go.out ? '1' : '0';
     where.textContent = room.views[go.view].label;
     same(bag, go.items.length ? `<i>You carry:</i>${go.items.map((i) => btn(`item:${i}`, room.items[i].label, ` aria-pressed="${go.held === i}"`)).join('')}` : '');
-    const words = { left: '◀ Look left', right: 'Look right ▶', back: '◀ Step back' };
-    same(tools, waysHere(room, go).filter((w) => w.way !== 'right').map((w) => btn(`way:${w.way}`, words[w.way], ` title="${esc(w.label)}"`)).join('')
+    const ways = { left: '◀ Look left', right: 'Look right ▶', back: '◀ Step back' };
+    same(tools, waysHere(room, go).filter((w) => w.way !== 'right').map((w) => btn(`way:${w.way}`, ways[w.way], ` title="${esc(w.label)}"`)).join('')
       + btn('notes', notebook()) + btn('hint', 'Hint')
-      + waysHere(room, go).filter((w) => w.way === 'right').map((w) => btn(`way:${w.way}`, words[w.way], ` title="${esc(w.label)}"`)).join(''));
-    book.hidden = !open;
+      + waysHere(room, go).filter((w) => w.way === 'right').map((w) => btn(`way:${w.way}`, ways[w.way], ` title="${esc(w.label)}"`)).join(''));
+    book.hidden = !open; root.dataset.book = open ? '1' : '0';
     for (const el of [spots, bag, tools]) el.inert = open;
     if (open) {
       const n = notesOf(room, go);
-      same(book, `<h3>What you have noticed</h3>${n.length ? `<dl>${n.map((x) => `<div data-used="${x.used ? 1 : 0}"><dt>${esc(x.title)}${x.used ? ' ✓ Used' : ''}</dt><dd>${esc(x.text)}</dd></div>`).join('')}</dl>` : '<p>Nothing yet. A clue you find is written here by itself, and checked off once you have used it.</p>'}`
+      same(book, `<h3>What you have noticed</h3>${n.length ? `<dl>${n.map((x) => `<div data-used="${x.used ? 1 : 0}"><dt>${esc(x.title)}${x.used ? ' ✓ Used' : ''}</dt><dd>${esc(inFull() || told.has(x.id) ? x.all : x.text)}${x.words && !inFull() && !told.has(x.id) ? `<span class="ep-heard"> ${esc(x.words)}</span> ${btn(`tell:${x.id}`, 'Tell me in words', ` aria-label="Tell me in words: ${esc(x.title)}"`)}` : ''}</dd></div>`).join('')}</dl>` : '<p>Nothing yet. A clue you find is written here by itself, and checked off once you have used it.</p>'}`
         + `<div>${btn('close', 'Close the notebook')}${btn('fresh', sure ? 'Yes, start this room again' : 'Start this room again')}</div>`);
     }
   }
@@ -191,7 +205,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
   }
 
   // ---- a press --------------------------------------------------------------------------------------------------------------------
-  function again() { go = startQuest(room, rand); line = room.story; open = sure = ask = false; news = 0; build(); refresh(); keep(go); }
+  function again() { words = ''; told.clear(); go = startQuest(room, rand); line = room.story; open = sure = ask = false; news = 0; build(); refresh(); keep(go); }
   function pressed(q, d = 1) {
     if (dead || !q) return;
     hush(); settle();
@@ -199,17 +213,18 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     const ear = (e) => { if (e.startsWith('play:')) song ||= e.slice(5); else heard(e); };
     const [kind, id] = String(q).split(/:(.*)/s);
     if (go.out) { again(); return; }
-    ask = false;
+    ask = false; words = '';
     if (kind !== 'fresh') sure = false;
     if (kind === 'thing') {
       const r = press(room, go, id, { d, easy: !!options().easy });
-      line = r.say || line; ask = r.ask; r.events.forEach(ear);
+      line = (inFull() && r.all) || r.say || line; words = inFull() ? '' : r.words || ''; ask = r.ask; r.events.forEach(ear);
       if (r.events.includes('note')) { news += 1; line += ' It is in your notebook.'; }
       if (go.out) line = `${room.ending.say} Press to play again.`;
     } else if (kind === 'item') { const r = hold(room, go, id); line = r.say; r.events.forEach(heard); }
     else if (kind === 'way') { const r = look(room, go, id); line = r.say || line; r.events.forEach(heard); }
     else if (kind === 'hint') { const r = hint(room, go); line = r.of ? `Hint ${r.level} of ${r.of}: ${r.say}` : r.say; heard('look'); }
     else if (kind === 'notes') { open = true; news = 0; heard('look'); } else if (kind === 'close') { open = false; heard('look'); }
+    else if (kind === 'tell') { told.add(id); heard('look'); }
     else if (kind === 'fresh') { if (sure) { again(); return; } sure = true; }
     else return;
     refresh();
@@ -234,7 +249,12 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     el: root, foot: root.querySelector('.ep-foot'), press: pressed, back: stepBack, again, bars, settle, buttons,
     /** The bar at the bottom of the screen shows the buttons now, so they are not drawn here too. */
     carry(on) { carried = !!on; root.dataset.carried = carried ? '1' : '0'; },
-    line: () => line, over: () => go.out, game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
+    /** Where a node is in the picture, as in look_around3d.js. For a test that something is not covered. */
+    rectOf: (q) => eye.rectOf(q),
+    /** `words`: what the picture shows, for a screen reader only. */
+    /** What is carried: [{ id, label, what, held }]. `what` is what holding it says, without what only the picture shows. */
+    carrying: () => (go.out ? [] : go.items.map((id) => ({ id, label: room.items[id].label, what: inWords(room, go, room.items[id].say || '').replace(/⟦.*?⟧/g, '').trim(), held: go.held === id }))),
+    line: () => line, words: () => words, over: () => go.out, game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
     /** Every stop the ring goes to, and the one it starts on: the first thing in the picture. */
     first: () => (open ? book.querySelector('button') : spots.firstElementChild || tools.querySelector('button')),
     destroy() {

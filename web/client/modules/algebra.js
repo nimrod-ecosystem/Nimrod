@@ -24,7 +24,7 @@
 
 import { registerModule, extendCtx } from '../module.js';
 import { beginnerMath, beginnerSettings, DEFAULTS as BEGINNER_DEFAULTS } from '../math_beginner.js';
-import { createPointsLedger } from '../points.js';
+import { createPointsLedger, streakBonus } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
 import { createLessons, gate, lockedTopics, LESSON_TOPIC,
          createQuestMode, ALL_UNLOCKED } from '../lessons.js';
@@ -140,7 +140,7 @@ export function availablePool(pool, unlocked, gens = GENERATORS) {
 
 export function scoreFor({ correct, points = 1, streak = 0, cfg = DEFAULTS }) {
   if (!correct) return { base: cfg.tryPoints, bonus: 0, total: cfg.tryPoints };
-  const bonus = (cfg.streakEvery > 0 && streak > 0 && streak % cfg.streakEvery === 0) ? cfg.streakBonus : 0;
+  const bonus = streakBonus(streak, cfg.streakEvery, cfg.streakBonus);
   return { base: points, bonus, total: points + bonus };
 }
 

@@ -33,7 +33,7 @@
 // row in the ⚙ menu) waits for Save, as everything on Home's draft does. Undo reverses either kind.
 
 import { PLACED_DEFAULTS } from './layout.js';
-import { ROOM_PRESETS, ROOM_PLACES, presetRecipe } from './room_presets.js';
+import { ROOM_PRESETS, ROOM_PLACES, presetRecipe, roomPreset, spotsOf } from './room_presets.js';
 import { ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES } from './room_parts.js';
 import { THEMES, DEFAULT_THEME, paintedTheme } from './theme.js';
 import { profileSetup } from './game/game.js';
@@ -241,6 +241,10 @@ function unslot3d(layout, entry) {
  * free grid cell; else placed, on the room's back wall (a room), on a 3D room's wall (room3dSpot), or flat
  * on the screen, at the next spot not already taken.
  */
+/** The first spot of the place behind `L` (room_presets.js: the stage's screen) with nothing in it, or null. */
+function freeSpot(L, placed = L.placed || []) {
+  return spotsOf(roomRecipe(L)).find((s) => !placed.some((p) => p && p.place === 'scene' && p.slot === s.id)) || null;
+}
 export function addToLayout(layout, id) {
   if (!layout || !id) return layout;
   const L = clone(layout);
@@ -249,7 +253,11 @@ export function addToLayout(layout, id) {
   const free = Array.isArray(L.slots) ? L.slots.indexOf(null) : -1;
   // A free cell, but NOT on a room: a room's single 'full' cell is the backdrop's, and a module in it would
   // cover the whole room.
-  if (free >= 0 && !room) { L.slots[free] = id; return L; }
+  // (A place that keeps the dashboard's panels in front, the concert stage, may have a real grid: more than the one cell.)
+  if (free >= 0 && (!room || L.slots.length > 1)) { L.slots[free] = id; return L; }
+  // A place made to hold a panel, with nothing in it: there.
+  const spot = freeSpot(L);
+  if (spot) { L.placed = [...(L.placed || []), { id, place: 'scene', slot: spot.id }]; return L; }
   if (isRoom3d(L)) {
     const s = room3dSpot(L);
     L.placed = [...(L.placed || []), { id, place: 'scene', surface: s.surface, x: s.x, y: s.y, w: s.w, h: s.h }];
@@ -351,19 +359,31 @@ export function currentScene(layout, theme) {
  *     cover the room), each at the next ADD_SPOTS_ROOM spot; modules placed flat stay flat, over it. A live
  *     theme underneath is put back to the still default: a second moving world behind a room is something
  *     nobody sees and the Pi pays for (Design's Pi budget: "one live scene").
+ *   A PLACE THAT KEEPS PANELS (room_presets.js `keepsPanels`: the concert stage): the grid stays in front of it, as it is. Only a
+ *     single panel that fills the screen goes to the place's own spot instead: in front, it would hide the whole of it.
  *   A THEME: the room goes. Things placed IN the room come off its walls and stay where they were, flat.
  */
 // `ids`: every module on the dashboard. Used only when there is no arrangement yet (the one-at-a-time
 // stage, where every module takes its turn): going to a room then hangs each of them on its wall, or they
 // would be on the dashboard and nowhere to be seen.
-export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
+/** The kind of panel a choice is for (room_presets.js `wants`: your pictures, a video), or null. The host finds or adds one and
+ *  passes its id to applyScene as `behind`. */
+export const sceneWants = (choiceId) => { const [kind, key] = String(choiceId || '').split(':'); return kind === 'room' ? roomPreset(key)?.wants || null : null; };
+const wantedSpot = (scene) => (scene?.kind === 'room' && roomPreset(scene.preset)?.wants ? spotsOf(presetRecipe(scene.preset))[0].id : null);
+
+export function applyScene(layout, choiceId, { theme = null, ids = [], behind = null } = {}) {
   const c = sceneChoices().find((x) => x.id === choiceId);
   if (!c) return null;
+  if (sceneWants(choiceId)) return pictureBehind(layout, c, { theme, ids, behind });
   const base = clone(layout) || { preset: 'full', slots: [null] };
+  // Off a picture or a video of your own and into a room: that panel waits in the list, rather than hang on a wall.
+  const own = wantedSpot(base.scene);
+  if (own && ROOM_KINDS.has(c.kind) && base.placed) base.placed = base.placed.filter((p) => p?.slot !== own);
   if (ROOM_KINDS.has(c.kind)) {
     const L = { ...base };
     const moved = layout ? [] : [...ids];
-    for (const id of (L.slots || []).filter(Boolean)) moved.push(id);
+    const keeps = !!layout && c.kind === 'room' && !!roomPreset(c.key)?.keepsPanels && (L.slots || []).length > 1;
+    if (!keeps) for (const id of (L.slots || []).filter(Boolean)) moved.push(id);
     const was = isAnyRoom(base) ? base.scene : null;
     // The SAME room picked again keeps what sits in its slots (they still mean the same places). Any other
     // room: a slot of the old one means nothing in the new one -- such a thing hangs on a wall instead, at
@@ -375,8 +395,7 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
       const { slot, ...rest } = p;     // eslint-disable-line no-unused-vars
       return { ...rest, surface: 'back', x: rest.x ?? ADD_SPOTS_ROOM[0][0], y: rest.y ?? ADD_SPOTS_ROOM[0][1], w: rest.w ?? ADD_SIZE_ROOM.w, h: rest.h ?? ADD_SIZE_ROOM.h };
     });
-    L.preset = 'full';
-    L.slots = [null];
+    if (!keeps) { L.preset = 'full'; L.slots = [null]; }
     // The room already showing, pressed again, is kept AS IT IS -- its own recipe (walls, doors, depth) and a
     // 3D room's drift are choices made for this dashboard, and the pressed button is the one marked current.
     L.scene = same ? clone(was) : { kind: c.kind, preset: c.key };
@@ -389,6 +408,8 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
     }
     for (const id of moved) {
       if (placed.some((p) => p && p.id === id)) continue;
+      const spot = freeSpot(L, placed);
+      if (spot) { placed.push({ id, place: 'scene', slot: spot.id }); continue; }
       if (c.kind === 'room3d') {
         const s = room3dSpot({ ...L, placed });
         placed.push({ id, place: 'scene', surface: s.surface, x: s.x, y: s.y, w: s.w, h: s.h });
@@ -405,7 +426,18 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
   }
   if (!layout) return { layout: null, theme: c.key };
   const L = { ...base };
+  // Off a stage, the panel on its screen fills the screen again when nothing else is in the grid: it is what a single full-screen
+  // panel became there (above), so choosing the stage and then a theme puts the dashboard back as it was.
+  const spot = roomPreset(base.scene?.preset)?.keepsPanels && !(L.slots || []).some(Boolean) ? spotsOf(roomRecipe(base))[0] : null;
+  const back = spot ? (L.placed || []).find((p) => p && p.place === 'scene' && p.slot === spot.id) : null;
+  if (back) {
+    L.preset = 'full'; L.slots = [back.id];
+    L.placed = L.placed.filter((p) => p !== back);
+    if (!L.placed.length) delete L.placed;
+  }
   delete L.scene;
+  // ...and one that was a picture or a video behind the others waits in the list, rather than come in front of them.
+  if (own && L.placed) { L.placed = L.placed.filter((p) => p?.slot !== own); if (!L.placed.length) delete L.placed; }
   if (Array.isArray(L.placed)) {
     L.placed = L.placed.map((p0) => {
       if (!p0 || p0.place !== 'scene') return p0;
@@ -417,6 +449,23 @@ export function applyScene(layout, choiceId, { theme = null, ids = [] } = {}) {
     });
   }
   return { layout: L, theme: c.key };
+}
+
+/** Your pictures or a video behind the panels: everything in front stays as it is, off the walls of a room if there was one, and
+ *  panel `behind` goes in the spot. With no arrangement yet (one at a time), the first of the others are laid out in front. */
+function pictureBehind(layout, c, { theme, ids, behind }) {
+  const same = layout?.scene?.kind === 'room' && layout.scene.preset === c.key;
+  const others = ids.filter((id) => id !== behind);
+  const L = !layout ? { preset: others.length > 2 ? 'quad' : others.length === 2 ? 'side' : 'full', slots: others.length ? others.slice(0, 4) : [null] }
+    : same ? clone(layout) : wantedSpot(layout.scene) ? { ...clone(layout), placed: (clone(layout).placed || []).filter((p) => p?.slot !== wantedSpot(layout.scene)) }
+      : applyScene(layout, `theme:${DEFAULT_THEME}`).layout;
+  if (!same) L.scene = { kind: 'room', preset: c.key };
+  const spot = wantedSpot(L.scene);
+  if (behind && !(L.placed || []).some((p) => p?.slot === spot)) {
+    L.slots = (L.slots || []).map((id) => (id === behind ? null : id));
+    L.placed = [...(L.placed || []).filter((p) => p?.id !== behind), { id: behind, place: 'scene', slot: spot }];
+  }
+  return { layout: L, theme: theme && paintedTheme(theme).scene ? DEFAULT_THEME : undefined };
 }
 
 // Design's Room tray (home-dashboard `dashboard.js` ROOM_ROWS), each row CYCLING its value on a press.

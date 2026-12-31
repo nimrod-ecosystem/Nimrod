@@ -9,6 +9,8 @@
 // Deleting takes two presses (Delete, then "Delete for good") because it cannot be undone; nothing
 // waits on the second press - leaving it is the same as Keep.
 
+import { dateLocale } from './date_words.js';
+import { hourOptions } from './clock_hours.js';
 import { withMeant, exportPairs } from './voice_recording.js';
 
 const esc = (s) => String(s == null ? '' : s)
@@ -39,7 +41,7 @@ export function reviewSummary(pairs = [], { keepDays = null } = {}) {
 
 function fmtWhen(at) {
   try {
-    return new Date(at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return new Date(at).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hourOptions() });
   } catch { return String(new Date(at)); }
 }
 
@@ -125,6 +127,7 @@ export function mountVoiceReview(root, {
   async function doPlay(id, ear) {
     stopPlaying();
     const wav = await store.audio(id, ear).catch(() => null);
+    if (destroyed) return;            // closed while it was being read: it is not played
     if (!wav) { say('That recording’s sound is missing.'); return; }
     const player = play || defaultPlay;
     try { playing = player(wav); } catch (err) { console.error('voice review: play', err); say('Could not play it.'); }
@@ -145,6 +148,7 @@ export function mountVoiceReview(root, {
   async function doExport() {
     let dir = null;
     try { dir = await fs.pickFolder(); } catch { return; }       // cancelled is not an error
+    if (destroyed) return;            // the panel is somebody else's by now: nothing is copied
     say('Exporting…');
     try {
       const r = await exportPairs(dir, store, { personId });

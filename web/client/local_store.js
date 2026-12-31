@@ -507,8 +507,20 @@ export async function clearLocalScope(pid) {
   }
 }
 
-// Used by the "keep this" path later (slice 3) and by the tests, which must not leak state
-// from one case into the next.
+/** Everything this browser holds for somebody signed out, read whole, for bring_setup.js ("Sign in to keep it"). */
+export async function exportLocalSetup() {
+  const byCreated = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
+  const cut = (k) => { const at = String(k).indexOf('::'); return [String(k).slice(0, at), String(k).slice(at + 2)]; };
+  const [profiles, people, state, events] = await Promise.all([PROFILES, PEOPLE, STATE, EVENTS].map(allRows));
+  return {
+    profiles: profiles.map((r) => r.v).sort(byCreated),
+    people: people.map((r) => r.v).sort(byCreated),
+    state: state.map((r) => { const [scope, key] = cut(r.k); return { scope, key, data: r.v?.data || {} }; }),
+    events: events.map((r) => { const [scope, stream] = cut(r.k); return { scope, stream, events: r.v?.events || [] }; }),
+  };
+}
+
+// For the tests, which must not leak state from one case into the next.
 export async function clearLocalData() {
   for (const s of [PROFILES, STATE, EVENTS]) {
     await tx(s, 'readwrite', (store) => { store.clear(); });

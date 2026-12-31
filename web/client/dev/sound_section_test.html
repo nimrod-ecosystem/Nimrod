@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sound_section — the sound of each panel, on the bar — test</title>
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;overflow:auto;height:auto}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>sound_section</h1>
+<p>A small speaker by whatever is making noise, how loud it is, Mute, and Solo. And a panel reading aloud is that panel's sound. The real
+audio bus, output bus and speech channel; no server, and no sound is played.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createSoundSection, soundRows, stepVolume, VOLUME_STEPS, OWN_SOUND } from '../sound_section.js';
+import { createAudioBus } from '../audio_bus.js';
+import { createOutputBus } from '../output.js';
+import { createSpeechChannel } from '../output_channels.js';
+import { ownedAudio, ownedOutput } from '../module.js';
+import { watchPanelSound } from '../panel_sound.js';
+import { barGroups, barModel, createBarScan } from '../transport_bar.js';
+import { createBus } from '../bus.js';
+import { verbTopic } from '../actions.js';
+import '../modules/trivia.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function row(v = {}) {
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, subscribe(f) { subs.add(f); f(v); return () => subs.delete(f); } };
+}
+/** Speech with no sound: says a line until `finish()`. */
+function voice(audio) {
+  const lines = [];
+  const synth = { speaking: false, pending: false, speak(u) { lines.push(u); synth.speaking = true; }, cancel() { synth.speaking = false; }, getVoices: () => [] };
+  function Utterance(text) { this.text = text; }
+  const output = createOutputBus({ channels: { speech: createSpeechChannel({ synth, Utterance, audio, pollMs: 0, makeAudio: null }) }, routing: { say: ['speech'], alert: ['speech'] } });
+  return { output, lines, last: () => lines[lines.length - 1], finish() { synth.speaking = false; lines[lines.length - 1]?.onend?.(); } };
+}
+(async () => {
+  try {
+    check('a step up and down, on the volumes a panel can have', stepVolume(0.5, 1) === 0.75 && stepVolume(0.5, -1) === 0.25
+      && stepVolume(1, 1) === 1 && stepVolume(VOLUME_STEPS[0], -1) === VOLUME_STEPS[0] && stepVolume(0.6, 1) === 0.75);
+
+    // ---- a panel reading aloud is that panel's sound ----
+    const audio = createAudioBus();
+    const v = voice(audio);
+    const said = ownedOutput(v.output, 'quiz');
+    said.say('Which star is closest?', { source: 'trivia' });
+    check('*** a panel reading aloud shows as the one making sound ***', audio.sounding().has('quiz'), [...audio.sounding()].join());
+    audio.setLevel('quiz', 0); await sleep(10);
+    check('*** muting that panel stops its words, in the middle of a sentence ***', v.output.active('speech') === 0 && !audio.sounding().has('quiz'));
+    said.say('Next question', { source: 'trivia' });
+    check('...and the next ones are silent', v.last().volume === 0, String(v.last().volume)); v.finish();
+    ownedOutput(v.output, 'news').say('Good morning', { source: 'news' });
+    check('...while another panel is still heard', v.last().volume === 1, String(v.last().volume)); v.finish();
+    audio.setLevel('quiz', 0.5); said.say('Quieter', {});
+    check('half as loud reaches its words too', v.last().volume === 0.5, String(v.last().volume)); v.finish();
+    audio.setLevel('quiz', 1); audio.mute(true); said.say('Muted', {});
+    check('*** the bar\'s Mute reaches a game reading aloud ***', v.last().volume === 0); v.finish();
+    v.output.say('water', { source: 'board' });
+    check('*** ...and not the talk board ***', v.last().volume === 1); v.finish();
+    v.output.alert('Sam is calling', { source: 'call' });
+    check('...nor a call ringing', v.last().volume === 1); v.finish();
+    const board = ownedOutput(v.output, 'board1');
+    audio.solo('quiz'); board.say('I am thirsty', { source: 'board' });
+    check('*** the talk board is heard while muted, and with another panel alone ***', v.last().volume === 1, String(v.last().volume));
+    audio.solo(null); audio.muteOwner('board1', true); await sleep(10);
+    check('...and a word is not lost because the board was hidden by the press', v.output.active('speech') === 1);
+    audio.muteOwner('board1', false); audio.setLevel('board1', 0); await sleep(10);
+    check('*** muting the board\'s own panel does silence it ***', v.output.active('speech') === 0);
+    board.say('Asked Sam to come.', { source: 'come-ask' });
+    check('...but not the answer to asking for somebody', v.last().text === 'Asked Sam to come.' && v.last().volume === 1, `${v.last().text} ${v.last().volume}`); v.finish();
+    audio.setLevel('board1', 1);
+    audio.setMuteAlarms(true); v.output.alert('Sam is calling', { source: 'call' });
+    check('...unless somebody chose that it should', v.last().volume === 0); v.finish();
+    audio.setMuteAlarms(false); audio.mute(false);
+    const tv = ownedOutput(ownedOutput(v.output, 'tv'), 'quiz2');
+    tv.say('On the TV', {});
+    check('a game on a TV: the TV is making sound too', audio.sounding().has('tv') && audio.sounding().has('quiz2')); v.finish();
+
+    // ---- the section ----
+    const recs = [{ id: 'quiz', type: 'trivia', title: 'Trivia', state: row() }, { id: 'tune', type: 'music', title: 'Music', state: row() },
+      { id: 'pic', type: 'photos', title: 'Photos', state: row() }, { id: 'quizNew', type: 'trivia', title: 'Another trivia', state: row() }];
+    const offs = recs.map((r) => watchPanelSound(audio, r.id, r.state));
+    ownedAudio(audio, 'tune').register('tune-1', { tier: 'media' }); audio.setActive('tune-1', true);
+    const bar = document.createElement('div');
+    bar.className = 'tb-bar';
+    bar.style.cssText = 'position:static;width:330px';
+    bar.innerHTML = `<div class="tb-mods">${recs.map((r) => `<button class="k-dot" data-id="${r.id}">${r.title}</button>`).join('')}</div>`
+      + '<div class="tb-actions"><button data-act="hush">Mute</button><button data-act="settings">⚙</button></div>';
+    document.getElementById('host').append(bar);
+    const model = { slotRecs: recs, placedRecs: [] };
+    const sec = createSoundSection({ root: bar, actions: bar.querySelector('.tb-actions'), mods: bar.querySelector('.tb-mods'), audio, model: () => model });
+    const q = (s) => bar.querySelector(s);
+    const key = (id, op) => q(`[data-sound-key="${id}:${op}"]`);
+    check('one button on the bar, folded, just before Mute', q('[data-act="sound"]').nextElementSibling === q('[data-act="hush"]') && q('.snd-mix').hidden);
+    check('*** a small speaker on the button of the panel making sound, and no other ***',
+      J([...bar.querySelectorAll('[data-sounding].k-dot')].map((b) => b.dataset.id)) === '["tune"]');
+    const box = () => J([...bar.querySelectorAll('.k-dot')].map((b) => [b.offsetLeft, b.offsetTop, b.offsetWidth]));
+    const before = box();
+    audio.setActive('tune-1', false); await sleep(10);
+    check('it goes when the sound stops, and moves nothing', !q('.k-dot[data-sounding]') && box() === before);
+    audio.setActive('tune-1', true); await sleep(10);
+    q('[data-act="sound"]').click();
+    check('*** a row for each panel that can make a sound (a game that reads aloud has one before it speaks), none for photos ***',
+      J([...bar.querySelectorAll('[data-sound-row]')].map((r) => r.dataset.soundRow)) === '["quiz","tune","quizNew"]',
+      J([...bar.querySelectorAll('[data-sound-row]')].map((r) => r.dataset.soundRow)));
+    check('its row has the speaker too', q('[data-sound-row="tune"]').dataset.sounding === '1' && q('[data-sound-row="quiz"]').dataset.sounding === '0');
+    key('tune', 'down').click();
+    check('quieter: the panel\'s own volume, kept on its own row, and heard', recs[1].state.get().panelVolume === 0.75 && audio.levelOf('tune-1') === 0.75, J(recs[1].state.get()));
+    const kept = key('tune', 'mute'); kept.focus(); kept.click();
+    check('*** Mute on a row mutes that one ***', recs[1].state.get().panelVolume === 0 && audio.levelOf('tune-1') === 0 && kept.getAttribute('aria-pressed') === 'true');
+    check('the same button is still there, with the focus on it', document.activeElement === kept && key('tune', 'mute') === kept);
+    kept.click();
+    check('...and back to the volume it had', recs[1].state.get().panelVolume === 0.75);
+    key('quiz', 'solo').click();
+    check('*** Solo: only that one is heard, and the folded button would say so ***', audio.soloed() === 'quiz' && audio.levelOf('tune-1') === 0 && /only Trivia/.test(q('[data-act="sound"]').title));
+    key('quiz', 'solo').click();
+    check('pressed again: everybody', audio.soloed() === null && audio.levelOf('tune-1') === 0.75);
+    recs[1].state.set({ panelVolume: 0.25 }); audio.setActive('tune-1', false); await sleep(10);
+    check('a volume set somewhere else shows here', q('[data-sound-row="tune"] .snd-vol').textContent === '25%', q('[data-sound-row="tune"] .snd-vol').textContent);
+    check('every button says whose it is', [...bar.querySelectorAll('.snd-mix button')].every((b) => /: (quieter|louder|mute|solo)$/.test(b.getAttribute('aria-label'))));
+    check('on a phone\'s width nothing runs off the side', q('.snd-mix').scrollWidth <= q('.snd-mix').clientWidth && bar.scrollWidth <= bar.clientWidth + 1, `${bar.scrollWidth}/${bar.clientWidth}`);
+    const mixBox = q('.snd-mix').getBoundingClientRect(), actBox = q('.tb-actions').getBoundingClientRect();
+    check('the rows are above the buttons', mixBox.bottom <= actBox.top + 1, `${mixBox.bottom} ${actBox.top}`);
+
+    // ---- by switch ----
+    q('[data-act="sound"]').click();
+    const bus = createBus();
+    let paused = false;
+    const scan = createBarScan({ bus, barRoot: () => bar, mode: () => 'rows', pause: (on) => { paused = on; }, isPaused: () => paused });
+    const go = (x) => bus.publish(verbTopic(x), {});
+    check('its own group on the switch walk', barGroups(bar).some((g) => g.key === 'sound' && g.stops.length === 1));
+    scan.enter(); go('next');
+    for (let i = 0; i < 6 && scan.probe().group !== 'sound'; i += 1) go('next');
+    go('select');
+    check('*** a switch opens it and is taken to the first row ***', sec.isOpen() && bar.querySelector('.snd-mix [data-bar-scan="item"]')?.dataset.soundKey?.startsWith('quiz:'),
+      bar.querySelector('[data-bar-scan="item"]')?.outerHTML);
+    for (let i = 0; i < 5 && bar.querySelector('[data-bar-scan="item"]')?.dataset.soundKey !== 'quiz:mute'; i += 1) go('next');
+    go('select');
+    check('*** and mutes one ***', recs[0].state.get().panelVolume === 0, J(recs[0].state.get()));
+    scan.destroy();
+
+    // ---- a module that is turned on and off: the Background band's words, said by a stand-in ----
+    {
+      const words = OWN_SOUND.band, b2 = createBus(), sent = [];
+      const it = { playing: false, waiting: false, volume: 0.5 };
+      const tell = () => b2.publish(words.state, { ...it });
+      const hear = [b2.subscribe(words.ask, tell), b2.subscribe(words.on, () => { sent.push('on'); it.playing = true; tell(); }),
+        b2.subscribe(words.off, () => { sent.push('off'); it.playing = false; it.waiting = false; tell(); }),
+        b2.subscribe(words.volume, (m) => { sent.push(m.value); it.volume = m.value; tell(); })];
+      const bandRec = { id: 'bg', type: 'band', title: 'Background band', state: row() }, offB = watchPanelSound(audio, 'bg', bandRec.state);
+      const bar2 = document.createElement('div'); bar2.className = 'tb-bar'; bar2.style.cssText = 'position:static;width:330px';
+      bar2.innerHTML = '<div class="tb-actions"><button data-act="hush">Mute</button></div>'; document.getElementById('host').append(bar2);
+      const m2 = { slotRecs: [recs[1], bandRec], placedRecs: [] };
+      const s2 = createSoundSection({ root: bar2, actions: bar2.querySelector('.tb-actions'), audio, bus: b2, model: () => m2 });
+      s2.toggle(true);
+      const k2 = (op) => bar2.querySelector(`[data-sound-key="bg:${op}"]`), vol = () => bar2.querySelector('[data-sound-row="bg"] .snd-vol').textContent;
+      check('*** the band has a row before it has played, with a button to turn it on ***', k2('power')?.textContent === 'Turn on' && vol() === '50%', bar2.innerHTML.slice(0, 200));
+      check('...and nothing else gets that button', bar2.querySelectorAll('[data-sound-key$=":power"]').length === 1);
+      const pw = k2('power'); pw.focus(); pw.click();
+      check('*** pressed: it is on, and the button turns it off ***', J(sent) === '["on"]' && pw.textContent === 'Turn off' && document.activeElement === pw, J(sent));
+      k2('up').click();
+      check('*** louder is the band\'s own volume, not a share of it ***', J(sent) === '["on",0.75]' && vol() === '75%' && bandRec.state.get().panelVolume === undefined, J(sent));
+      k2('down').click(); check('quieter too', sent[2] === 0.5 && vol() === '50%', J(sent));
+      k2('mute').click(); check('Mute is the panel\'s, and leaves the band on', bandRec.state.get().panelVolume === 0 && vol() === 'Muted' && it.playing);
+      k2('up').click(); check('louder while muted: unmuted, at the volume it had', bandRec.state.get().panelVolume !== 0 && vol() === '50%' && sent.length === 3, J(sent));
+      pw.click(); check('and off', sent[3] === 'off' && pw.textContent === 'Turn on');
+      it.waiting = true; tell(); check('waiting for its turn is on, and a press turns it off', pw.textContent === 'Turn off' && /waits/.test(pw.title));
+      m2.slotRecs = [recs[1]]; s2.paint();
+      check('*** its panel gone: so is its row ***', !bar2.querySelector('[data-sound-row="bg"]') && !k2('power'));
+      s2.destroy(); offB(); for (const off of hear) off(); bar2.remove();
+      const real = await import('../modules/band.js').catch(() => null);        // where that panel is on the site, its own words
+      check('the same words the panel itself listens for', !real?.TOPICS || (real.TOPICS.play === words.on && real.TOPICS.stop === words.off
+        && ['volume', 'ask', 'state'].every((w) => real.TOPICS[w] === words[w])), J(real?.TOPICS));
+    }
+
+    // ---- letting go ----
+    audio.solo('gone'); await sleep(10);
+    check('a solo whose panel has gone does not leave the screen silent', audio.soloed() === null);
+    // Seen in a picture, 2026-12-27: a screen showing one panel at a time listed nothing.
+    const one = { layout: () => null, profile: () => ({}), slotRecs: [], placedRecs: [], stageDefs: () => [{ id: 'quiz' }], primary: () => 0,
+      focusedRec: () => recs[0], stageRec: () => recs[0] };
+    check('*** a screen that shows one panel at a time lists that one ***', J(soundRows(barModel(one, null), audio).map((r) => r.rec.id)) === '["quiz"]',
+      J(soundRows(barModel(one, null), audio).map((r) => r.rec.id)));
+    model.slotRecs = []; sec.paint();
+    check('nothing to list: it says so', /Nothing on this screen/.test(q('.snd-mix').textContent) && soundRows(model, audio).length === 0);
+    sec.destroy(); for (const off of offs) off();
+    check('taken away whole', !q('.snd-mix') && !q('[data-act="sound"]'));
+    check('no sound bus: no button that does nothing', (createSoundSection({ root: bar, actions: bar.querySelector('.tb-actions'), audio: null }), !q('[data-act="sound"]')));
+  } catch (err) { check('the suite ran', false, String(err?.stack || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = `${passed} passed, ${failed} failed`;
+  s.className = failed ? 'fail' : 'pass';
+})();
+</script>
+</body>
+</html>

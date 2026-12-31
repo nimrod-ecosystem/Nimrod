@@ -169,8 +169,14 @@ check("both logins have the pack; a stranger does not", c.get(url, headers=O).st
 cost = (1500 * 4 + 6000 * 20) / 1e6 / 2
 check("*** it cost the owner, and the other login is told no price ***", abs(asks(O)["spent_month_usd"] - cost) < 1e-3
       and asks(G)["spent_month_usd"] == 0 and "usd" not in theirs, theirs)
-low = json.dumps([asks(G), c.get("/api/ai/claude", headers=G).json()])
-check("nothing of the owner's key or account is in what the other login is sent", "1234" not in low and '"owner"' not in low and "msgbatch" not in low)
+# Without the ids and times: chance can put a key's last four characters in one of those.
+sent_them = [asks(G), c.get("/api/ai/claude", headers=G).json()]
+for a in sent_them[0]["asks"]:
+    for k in ("id", "at", "made_at"):
+        a.pop(k, None)
+low = json.dumps(sent_them)
+told = [w for w in (FAKE_KEY[-4:], '"owner"', "msgbatch") if w in low]
+check("nothing of the owner's key or account is in what the other login is sent", not told, told)
 
 section("a check by the owner counts on the other login")
 used = lambda who: appmod.store.account_usage(who)["tables"].get("events", {}).get("rows", 0)  # noqa: E731

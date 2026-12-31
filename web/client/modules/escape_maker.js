@@ -27,11 +27,13 @@ import { esc } from '../quiz_flow.js';
 import { bindWalk, createControlWalk } from '../control_walk.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { createScene3d } from '../scene3d.js';
+import { waitWords } from '../scene_wait.js';
 import { createPlay3d } from '../escape_play3d.js';
 import { startQuest } from '../escape_quest.js';
 import { packOf, out } from '../rooms3d/made.js';
 import { SHARED_KEY, ROOM_PREFIX, savedRooms, roomToPlay } from '../escape_mine.js';
 import * as D from '../escape_design.js';
+import { buildYourOwn } from '../maker_ask.js';
 
 export const TYPE = 'escape_maker';
 export const TITLE = 'Escape room maker';
@@ -74,7 +76,7 @@ const CSS = `
 .em-wheels{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.2rem,1fr));gap:.35rem}
 .em-wheels :is(label,.em-pick){margin:0}
 .em-hold{margin:.5rem 0;padding:.5rem;border:1px solid var(--border);border-radius:8px}
-.em .n-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));font-weight:700}
+.em .n-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft,var(--surface-alt,var(--surface)));text-shadow:none;font-weight:700}
 .em-say{margin:0;min-height:1.4em;font-weight:600}
 .em-play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.4rem;min-height:0}
 .em-line{text-align:center;font-size:clamp(15px,2.6cqmin,28px);min-height:2.6em}
@@ -303,7 +305,7 @@ registerModule(
       return `<h3>Your rooms</h3>${list.length ? `<div class="em-row">${list.map((x) => btn(`open:${x.id}`, x.name, pressed(x.id === d.id))).join('')}</div>` : '<p>None are kept yet. A room is kept by itself once you change something in it.</p>'}`
         + `<h3>Start another</h3><div class="em-row">${btn('blank', 'An empty room')}${btn('copy', 'A copy of this one')}</div><p class="em-soft">Or one made by chance:</p>${mixForm()}`
         + `<h3>This room</h3><p class="em-soft">${using?.id === d.id ? 'The Escape room game opens this one when “One I made” is picked in its settings.' : 'To play it in the Escape room game, press “Use it in the game”, then pick “One I made” in that game’s settings.'}</p>`
-        + `<div class="em-row">${btn('use', 'Use it in the game', checked.ok ? '' : ' disabled')}${btn('file', 'Save it as a file')}${btn('load', 'Open a file')}${btn('delete', sure > now() ? 'Press again to delete it' : 'Delete it')}</div><input type="file" accept=".json,application/json" data-file hidden>`;
+        + `<div class="em-row">${btn('use', 'Use it in the game', checked.ok ? '' : ' disabled')}${btn('maker', 'Copy it to the Module Maker')}${btn('file', 'Save it as a file')}${btn('load', 'Open a file')}${btn('delete', sure > now() ? 'Press again to delete it' : 'Delete it')}</div><input type="file" accept=".json,application/json" data-file hidden>`;
     }
     const FORMS = { things: thingsForm, room: roomForm, check: checkForm, rooms: roomsForm };
     function drawForm() {
@@ -394,6 +396,8 @@ registerModule(
       blank() { open(D.readDesign({ ...D.blankDesign(rand), name: nextName('My escape room') })); DO.tab('things'); },
       copy() { open(D.readDesign({ ...structuredClone(d), id: D.newId(rand), name: `${d.name.slice(0, D.TEXT.name - 7)} (copy)` }), true); line = 'This is the copy.'; drawTop(); },
       open(id) { const x = savedRooms(row()).find((r) => r.id === id); if (x) open(x); },
+      /** Building goes on there (row 2.878): walk about in it, add rooms, and wire things together. The one here stays as it is. */
+      maker() { save(); store()?.flush?.(); buildYourOwn('bring', { bus, source: TYPE, backTo: TITLE, room: structuredClone(d), goTo: ctx.navigate || ((url) => { win.location.href = url; }) }); line = 'Copied. This one stays here too.'; drawTop(); },
       use() { save(); store()?.set?.({ play: d.id }); drawForm(); line = 'The Escape room game will open this one.'; drawTop(); },
       delete() {
         if (sure <= now()) { sure = now() + DELETE_MS; drawForm(); return; }
@@ -477,7 +481,7 @@ registerModule(
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
         try { shared = ctx.makeState?.(SHARED_KEY) || null; } catch { shared = null; }
         mount.innerHTML = `<div class="em" aria-label="${TITLE}"><div class="em-page"><div class="em-left"><div class="em-row"><div class="em-row em-bar"></div><p class="em-say em-news" role="status"></p></div>`
-          + '<div class="em-stage"><canvas aria-hidden="true"></canvas><p class="em-wait">Opening the room. The first time takes a few seconds.</p><div class="em-spots"></div></div><div class="em-row em-look"></div></div>'
+          + '<div class="em-stage"><canvas aria-hidden="true"></canvas><p class="em-wait">' + waitWords() + '</p><div class="em-spots"></div></div><div class="em-row em-look"></div></div>'
           + `<div class="em-side"><div class="em-row em-tabs"></div><div class="em-form"></div></div></div><div class="em-play" hidden><div class="em-row">${btn('leave', '◀ Back to building')}</div><div class="em-game"></div><p class="em-say em-line" role="status"></p></div></div>`;
         root = mount.firstElementChild;
         root.addEventListener('click', onClick); root.addEventListener('keydown', onKey);

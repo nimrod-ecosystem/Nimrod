@@ -19,6 +19,7 @@
 //
 // NOTHING IS MADE WITHOUT A PRESS. Opening the window reads whether a link is waiting; "Make the link" makes one.
 
+import { dateLocale } from './date_words.js';
 import { authHeaders } from './auth.js';
 import { qrSVG } from './qr.js';
 import { SCORE_GAMES } from './score_pass.js';
@@ -132,6 +133,9 @@ export const CLAIM_WORDS = Object.freeze({
   stopShort: 'They keep nothing; it stays yours',
   stopLinked: (from) => `Stops everything ${from || 'they'} shared with you`,
   stopAgain: 'Press again to stop sharing',
+  // shown on the card from the first press on, so it can be read for as long as it takes
+  stopWhat: (name) => `If you stop: you and ${name || 'they'} cannot ask each other to come, send messages, or start games together, and notices between you stop. `
+    + `${name || 'They'} will be told. To connect again, one of you sends a new link.`,
   stopped: (name) => `Stopped. ${name || 'They'} no longer show${name ? 's' : ''} here, and you no longer show on ${poss(name)} page.`,
   stoppedJoined: (name) => `Stopped. ${name || 'They'} no longer use${name ? 's' : ''} this, and it is yours again.`,
   msgOn: 'Messages from them: on',
@@ -200,11 +204,11 @@ export function inviteFromQuery(search) {
 export function joinPath(token) { return `${JOIN_PAGE}?${INVITE_PARAM}=${encodeURIComponent(token || '')}`; }
 export function joinURL(token, loc = (typeof location !== 'undefined' ? location : null)) { return pageURL(joinPath(token), loc); }
 
-/** "18 October": a date somebody reads, from an ISO time. PURE (the locale is the browser's). */
+/** "October 18": a date somebody reads, from an ISO time. PURE (date_words.js picks the order). */
 export function whenText(iso) {
   const t = Date.parse(iso || '');
   if (!Number.isFinite(t)) return 'it runs out';
-  try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch { return new Date(t).toDateString(); }
+  try { return new Date(t).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }); } catch { return new Date(t).toDateString(); }
 }
 
 /** The line under a name on a card, from what the row is to you (GET /api/people `kind`). PURE. */
@@ -246,6 +250,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     return { status: r.status, body: j };
   }
   const pid = (id) => encodeURIComponent(id);
+  // What the card says when a switch did not work: the site's own words for a refusal, when it sent some.
+  const whyNot = (r) => (r?.status === 403 && [r.body?.text, r.body?.detail].find((x) => typeof x === 'string' && x)) || CLAIM_WORDS.failed;
   const withDays = (o, days) => (days ? { ...o, days } : o);
   return {
     invites: (personId) => call('GET', `/api/people/${pid(personId)}/invites`),
@@ -257,8 +263,13 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
       withDays({ ...(shares ? { shares } : {}), ...(family ? { family: true } : {}) }, days)),
     connectInvites: () => call('GET', '/api/connect/invites'),
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
+    whyNot,
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
+    // "Come here" between two logins (come_ask_card.js)
+    setComeAsks: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-asks`, { on: !!on }),
+    askToKeep: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { ask: !!on }),
+    answerKeep: (personId, yes) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { answer: !!yes }),
     setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
     setUp: (personId) => call('GET', `/api/people/${pid(personId)}/set-up`),                  // "Set things up for me" (set_up.js)
     putSetUp: (personId, on, dashboards = null) => call('PUT', `/api/people/${pid(personId)}/set-up`,
@@ -457,7 +468,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     try {
       const r = isClaim ? await client.cancel(person.id, id) : await client.cancelConnect(id);
       if (torn) return;
-      said = r.status === 200 ? (wasFamily ? CLAIM_WORDS.familyStopped : CLAIM_WORDS.takenBack) : CLAIM_WORDS.failed;
+      said = r.status === 200 ? (wasFamily ? CLAIM_WORDS.familyStopped : CLAIM_WORDS.takenBack) : client.whyNot(r);
       if (r.status === 200) { made = null; waiting = null; phase = 'choose'; onChange?.(); }
     } catch { said = CLAIM_WORDS.failed; }
     render();

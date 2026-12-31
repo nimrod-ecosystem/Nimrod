@@ -32,6 +32,7 @@
 // *** A MISS COSTS NOTHING. *** A brick put in the wrong place comes back to the tray and the same brick is asked
 // again. After `showAfter` misses on one brick (2 by default, the quiz games' "misses before offering the answer";
 // 0 = never) the right place is shown. Nothing is ever taken away.
+import { shuffle } from './rng.js';
 
 export const MOVE_MS = 700;           // a brick going into its place: long enough to SEE where it went (0 with reduced motion)
 export const REST_MS = 3000;          // "All sorted!" stays this long (stack_line.js's rest), a press skips it
@@ -64,14 +65,8 @@ export const trayOf = (n, d = 5) => {
 };
 
 const pickIndex = (rand, n) => Math.min(n - 1, Math.max(0, Math.floor((Number(rand()) || 0) * n)));
-/** A shuffled copy (Fisher-Yates with the game's own random source). */
-export function shuffled(list, rand = Math.random) {
-  const a = list.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = pickIndex(rand, i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
 /** `k` different values out of `list`, in a random order. */
-const choose = (list, k, rand) => shuffled(list, rand).slice(0, Math.max(0, Math.min(k, list.length)));
+const choose = (list, k, rand) => shuffle(list, rand).slice(0, Math.max(0, Math.min(k, list.length)));
 
 /** Does this brick belong in this place? Pure. */
 export function fits(kind, brick, place) {
@@ -117,7 +112,7 @@ export function freshTray(g, { rand = Math.random, level = null } = {}) {
     g.places = cs.map((c) => ({ c, items: [] }));
     // Balanced: every box gets bricks (when the tray is big enough), in a mixed order.
     const want = Array.from({ length: g.trayN }, (_, i) => cs[i % cs.length]);
-    for (const c of shuffled(want, rand)) {
+    for (const c of shuffle(want, rand)) {
       const len = g.mix === 'both' ? SIZES[pickIndex(rand, 3)] : SAME_LENGTH;
       bricks.push({ len, c, id: ++g.serial });
     }
@@ -126,7 +121,7 @@ export function freshTray(g, { rand = Math.random, level = null } = {}) {
     g.places = lens.map((len) => ({ len, name: SIZE_NAMES[len], items: [] }));
     const one = pickIndex(rand, COLOUR_COUNT);
     const want = Array.from({ length: g.trayN }, (_, i) => lens[i % lens.length]);
-    for (const len of shuffled(want, rand)) {
+    for (const len of shuffle(want, rand)) {
       bricks.push({ len, c: g.mix === 'both' ? pickIndex(rand, COLOUR_COUNT) : one, id: ++g.serial });
     }
   }

@@ -197,7 +197,11 @@
    },
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
-   "no_date": "not yet dated"
+   "when": {
+    "from": "2007",
+    "precision": "year",
+    "source": "https://www.nasa.gov/podcasts/houston-we-have-a-podcast/water-bears-in-space/"
+   }
   },
   {
    "kind": "fact",

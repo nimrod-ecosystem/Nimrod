@@ -46,7 +46,6 @@ import {
   encodeTurn, replay, AUTO_MODES,
 } from '../klondike.js';
 import { createPlayWatch } from '../game_start.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { CARD_DEFAULTS, cardSettingsFields, cardArt, watchTheme, cardOptions, deckFor } from '../card_deck.js';
@@ -98,11 +97,11 @@ export const DEFAULTS = Object.freeze({
   cheerSeconds: 4,
   // *** MUSIC (row 2.107, 2026-10-31). *** Mike: "What happened to adding music to the games?" The same rows as every
   // game with music (game_music_host.js), played only while somebody is playing (the play watch below: from a press
-  // until a win, the panel hiding, or nobody pressing for the idle time). DEFAULT 'mine' (your Music folder, else a
-  // quiet hum), argued (Rule 1): FOR 'off': a card game is thinking, and some people think better in quiet. AGAINST,
+  // until a win, the panel hiding, or nobody pressing for the idle time). DEFAULT 'same' (as other
+  // games), argued (Rule 1): FOR 'off': a card game is thinking, and some people think better in quiet. AGAINST,
   // and it decides it: solitaire says nothing aloud by default (`sayAloud` off) and listens for nothing, so a bed costs
   // no word anybody needs - the case for the action, card and building games' default; one row turns it off.
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
+  music: 'same', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
 });
 
 // ---------------------------------------------------------------------------------------
@@ -785,8 +784,7 @@ registerModule(
           onShownChange: () => render() });
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `${GAME}-music:${ctx.instanceId || 'sol'}`,
-          cfg: () => cfg,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          cfg: () => cfg });
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
 
         const applyCfg = (snap) => {

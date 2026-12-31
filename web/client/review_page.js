@@ -26,12 +26,13 @@
 //   * POINTS (review_points.js has the rules and argues each): kept on the person's screen — "Points are kept
 //     on" picks which when they have several, and says so plainly when they have none.
 
+import { isoWords } from './date_words.js';
 import { exportFlagged, packProgress, topicName, sourceHtml } from './pack_reviews.js';
 import { paidWords, reviewPrefsFromSettings, fmtAmount as fmtPoints } from './review_points.js';
 import { gameFlagsFrom } from './unlocks.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const day = (at) => (at ? String(at).slice(0, 10) : '');
+const day = (at) => (at ? isoWords(at) : '');
 
 export const REVIEW_PAGE_STYLE = `
 .rv-card{box-sizing:border-box;width:100%;max-width:46rem;margin:0 auto 16px;padding:20px;border-radius:16px;border:1px solid var(--border);

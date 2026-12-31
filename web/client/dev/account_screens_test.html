@@ -36,7 +36,8 @@ says "(this one)". A screen with no sign-in may look but not change. The last se
 <div id="phone"></div>
 
 <script type="module">
-import { mountAccountScreens, agoWords, seenWords, addedWords, removeQuestion, parseWhen, QUIET_AFTER_MS, showsWords }
+import { mountAccountScreens, agoWords, seenWords, addedWords, removeQuestion, parseWhen, QUIET_AFTER_MS, showsWords,
+  firmwareWords }
   from '../account_screens.js';
 
 const out = document.getElementById('results');
@@ -65,9 +66,16 @@ function fakeServer({ rows, canChange = true, fail = null } = {}) {
       const method = opts.method || 'GET';
       seen.push({ method, url, body: opts.body ? JSON.parse(opts.body) : null, headers: opts.headers });
       if (fail && fail(method, url)) return fail(method, url);
-      const m = url.match(/\/api\/screens(?:\/([^/?]+))?(\/shows)?$/);
+      const m = url.match(/\/api\/screens(?:\/([^/?]+))?(\/shows|\/firmware)?$/);
       if (!m) throw new Error('unexpected url ' + url);
       const id = m[1] && decodeURIComponent(m[1]);
+      if (m[2] === '/firmware' && method === 'PUT') {   // what a controller runs (2026-12-27)
+        const d = state.rows.find((x) => x.id === id);
+        const t = JSON.parse(opts.body).target;
+        if (t && !(d.firmware_options || []).some((o) => o.target === t)) return res(400, { detail: 'cannot' });
+        d.firmware_want = t;
+        return res(200, { ok: true, target: t });
+      }
       if (m[2] && method === 'PUT') {   // what a device shows (2026-12-09)
         if (!state.canChange) return res(403, { detail: 'no' });
         const d = state.rows.find((x) => x.id === id);
@@ -457,6 +465,57 @@ section('against the real server (dev mode): add, list, rename, remove');
   check('*** and that screen is no longer on the account, at once ***',
     !after.ok || (await after.json()).user !== USER);
   p.destroy();
+}
+
+section('*** what a controller runs, and updating it ***');
+{
+  const OPTS = [{ target: 'dial_wifi', label: 'Dial on Wi-Fi', version: '0.4.0', now: true, newer: true },
+    { target: 'dial_buttons', label: 'Dual Button on a Dial', version: '0.4.0', now: false, newer: false }];
+  const FW = { board: 'dial', target: 'dial_wifi', version: '0.3.7', slot: 3342336, failed: '' };
+  const dial = { id: 'dial0001', label: 'Office Dial', created_at: iso(NOW - DAY), last_seen: iso(NOW), this: false, shows: '',
+    can_show: [], firmware: FW, firmware_want: '', firmware_options: OPTS };
+  check('a screen that is not a controller: no words', firmwareWords({ label: 'Den', firmware: null }) === null && firmwareWords(null) === null);
+  check('a newer version is said', firmwareWords(dial).runs === 'Runs: Dial on Wi-Fi, version 0.3.7' && firmwareWords(dial).note === 'Version 0.4.0 is ready.');
+  const plain = { ...dial, firmware_options: [], firmware_name: 'Dial on Wi-Fi' };
+  check('*** one that cannot be updated yet still has its plain name, not its file name ***', firmwareWords(plain).runs === 'Runs: Dial on Wi-Fi, version 0.3.7');
+  check('a program the site does not know: words, not a file name', firmwareWords({ ...plain, firmware_name: '' }).runs === 'Runs: a program this list has no name for, version 0.3.7');
+  check('one waiting is said', /will install version 0\.4\.0/.test(firmwareWords({ ...dial, firmware_want: 'dial_wifi' }).note));
+  const bad = firmwareWords({ ...dial, firmware: { ...FW, failed: '0.4.0' } });
+  check('*** one that did not work is said ***', bad.bad && /went back to version 0\.3\.7/.test(bad.note));
+  check('one with no second slot: the cable', /USB cable/.test(firmwareWords({ ...dial, firmware: { ...FW, slot: 0 }, firmware_options: [] }).note));
+
+  const srv = fakeServer({ rows: [dial, { ...dial, id: 'den00001', label: 'Den', firmware: null, firmware_options: undefined }] });
+  const box = document.createElement('div'); document.getElementById('phone').append(box);
+  const p = mountAccountScreens(box, { fetchImpl: srv.fetch, headers: () => ({}), now: () => NOW });
+  await p.refresh();
+  const puts = () => srv.seen.filter((x) => x.method === 'PUT').map((x) => `${x.url} ${x.body.target}`);
+  check('only the controller has the line', box.querySelectorAll('[data-as-fw]').length === 1);
+  check('at 320px it does not run off the side', box.scrollWidth <= box.clientWidth + 1, `${box.scrollWidth} > ${box.clientWidth}`);
+  check('its buttons are 44px tall', [...box.querySelectorAll('[data-as-fw-update], [data-as-fw-install], [data-as-fw-pick]')]
+    .every((b) => b.getBoundingClientRect().height >= 44));
+  const pick = box.querySelector('[data-as-fw-pick]');
+  pick.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(0);
+  check('*** moving the list installs nothing ***', puts().length === 0, puts().join());
+  box.querySelector('[data-as-fw-update]').click();
+  await sleep(20);
+  check('*** Update asks for the program it already runs ***', puts().join() === '/api/screens/dial0001/firmware dial_wifi', puts().join());
+  check('...and says it waits, with Never mind focused', /next time it checks in/.test(box.querySelector('[data-as-fw-note]').textContent)
+    && document.activeElement === box.querySelector('[data-as-fw-stop]') && !box.querySelector('[data-as-fw-update]'));
+  box.querySelector('[data-as-fw-stop]').click();
+  await sleep(20);
+  check('Never mind takes it back', srv.state.rows[0].firmware_want === '' && document.activeElement === box.querySelector('[data-as-fw-update]'));
+  box.querySelector('[data-as-fw-install]').click();
+  await sleep(20);
+  check('*** Install asks for the one in the list ***', srv.state.rows[0].firmware_want === 'dial_buttons');
+  p.destroy();
+
+  const room = fakeServer({ rows: [dial], canChange: false });
+  const q = mountAccountScreens(box, { fetchImpl: room.fetch, headers: () => ({}), now: () => NOW });
+  await q.refresh();
+  check('*** a screen in a room may read it and not change it ***', !!box.querySelector('[data-as-fw]')
+    && !box.querySelector('[data-as-fw-update], [data-as-fw-install], [data-as-fw-pick], [data-as-fw-stop]'));
+  q.destroy(); box.remove();
 }
 
 const s = document.getElementById('summary');

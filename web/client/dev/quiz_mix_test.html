@@ -25,6 +25,7 @@ that ladder exactly as the game itself would. Settings, the table and its points
 <script type="module">
 import { harness, rig, sleep, liveRow, peopleRows, quizMusicChecks } from './quiz_test_rig.js';
 import { getManifest, listManifests } from '../module.js';
+import { createPersonKnown } from '../person_known.js';
 import '../modules/quiz_mix.js';
 import { GAME, DEFAULTS, LINES, USE_KEYS, pickRound, scoreWords, ROUND_TAU_HOURS } from '../modules/quiz_mix.js';
 import { pickQuestion, fitOf, turnPoints, ladderChooser, FIT_DEFAULTS, chanceOf } from '../question_pick.js';
@@ -321,6 +322,22 @@ try {
     noone.inst.destroy();
   }
   {
+    // THE SCREEN TURNS OUT TO BE SOMEBODY ELSE'S: one person's starting level is never written to another.
+    const people = peopleRows({ 'one:ratings': { start: 'hard', startMark: 'm1' }, 'two:ratings': { start: 'easy', startMark: 'm2' } });
+    const known = createPersonKnown({ timeoutMs: 0 }); known.settle('one', 'screen-row');
+    const r = M({ players: [{ kind: 'self' }], ...ONLY('math') }, { extra: { personKnown: known, makePersonState: people.make } });
+    await sleep(40);
+    check('the first person\'s usual level is in the menu', r.stored().myStart === 'hard', r.stored().myStart);
+    known.settle('two', 'found');
+    r.setCfg({ sayChoice: r.stored().sayChoice });
+    await sleep(40);
+    const start = (who) => people.row(who).get().start;
+    check('*** the second person\'s is in the menu, and the first\'s was not written over it ***', r.stored().myStart === 'easy' && start('two') === 'easy', JSON.stringify([r.stored().myStart, start('two')]));
+    r.setCfg({ myStart: 'medium' }); await sleep(10);
+    check('*** a change goes to the second person only ***', start('two') === 'medium' && start('one') === 'hard', JSON.stringify([start('one'), start('two')]));
+    r.inst.destroy(); known.destroy();
+  }
+  {
     // GUESTS: "Guests start at: hard" puts a new guest at the top of each game's own levels.
     const ratings = liveRow();
     const r = M({ players: 'Ann', guestStart: 'hard', ...ONLY('math') }, { ratings });
@@ -354,6 +371,11 @@ try {
     check('*** the end is said with the final scores ***', /That is the end of the game\. Ann \d+, Bob \d+\./.test(r.last()), r.last());
     check('the final table is on screen, highest first', !!r.host.querySelector('[data-table]')
       && r.host.querySelectorAll('[data-table] li').length === 2, r.host.querySelector('[data-table]')?.outerHTML);
+    {
+      const again = r.host.querySelector('[data-act="restart"]'), cs = getComputedStyle(again), ring = cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset);
+      const last = Math.max(...[...r.host.querySelectorAll('[data-table] li')].map((l) => l.getBoundingClientRect().bottom)), top = again.getBoundingClientRect().top - ring;
+      check('*** the end: the scores once, in the table, and "Play again" with its ring clear of them ***', !r.host.querySelector('[data-score]') && top >= last, JSON.stringify({ top, last, ring }));
+    }
     r.eng.press('restart');
     check('*** Play again: a new game, round 1, scores at nothing ***', r.mix().round === 1 && Object.keys(r.mix().totals).length === 0
       && r.phase() === 'asking' && cur(r).player.id === 'name:ann', JSON.stringify(r.mix().totals));

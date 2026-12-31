@@ -12,6 +12,7 @@
 // reads this file to keep it that way. The page's own address carries nothing about the person.
 // NOT A GATE: nothing waits on an answer. A save that clashes with another writer says so in a line on the page (never a box).
 
+import { isoWords } from './date_words.js';
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, goDocRows,
   otherSections, IMPORTANCE, STATUS, SHORT_DEFAULT, BRIEF_CREDIT } from './health_brief.js';
 import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile, savePhonePDF } from './health_brief_file.js';
@@ -64,7 +65,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
   // and timeline.csv here (health_import.js). The download itself is never changed; reading it again is safe.
   function importHTML() {
     const kept = download ? `<button type="button" class="n-btn bf-btn bf-primary" data-act="import">Read the portal download in this folder (${esc(DOWNLOAD_FOLDER)})</button> ` : '';
-    const pick = canPick() ? '<button type="button" class="n-btn bf-btn" data-act="import-pick">Choose a downloaded folder…</button>' : '';
+    const pick = canPick() ? '<button type="button" class="n-btn bf-btn" data-walk-skip data-act="import-pick">Choose a downloaded folder…</button>' : '';
     return `<section class="bf-sec" data-sec="import"><h2>From a patient portal</h2>
       <p class="bf-hint">Most patient portals let you download your records as a folder of files (often named ${esc(DOWNLOAD_FOLDER)}).
       Nimrod reads it here, on this computer, into results.csv and timeline.csv in this folder: the results below, and everything on the Your data dashboard. Nothing is sent anywhere, and the
@@ -132,7 +133,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
 
   function itemHTML(key, it, i) {
     const v = itemView(it);
-    if (editing === it) return `<li class="bf-item is-editing">${editForm(key, v)}</li>`;
+    if (editing === it) return `<li class="bf-item is-editing" data-walk-section data-walk-key="${key}:${i}">${editForm(key, v)}</li>`;
     const tags = [];
     if ((key === 'next' || key === 'know') && v.importance !== 'normal') tags.push(`<span class="bf-tag bf-${v.importance}">${esc(v.importance)}</span>`);
     if ((key === 'next' || key === 'know') && v.status === 'done') tags.push('<span class="bf-tag bf-done">done</span>');
@@ -141,7 +142,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     if (v.ask) tags.push(`<span class="bf-tag">ask: ${esc(v.ask)}</span>`);
     if (v.needs) tags.push(`<span class="bf-tag">needs: ${esc(v.needs)}</span>`);
     const qs = v.questions.length ? `<ol class="bf-qs">${v.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>` : '';
-    return `<li class="bf-item${v.status === 'done' ? ' is-done' : ''}">
+    return `<li class="bf-item${v.status === 'done' ? ' is-done' : ''}" data-walk-key="${key}:${i}">
       <div>${v.stem ? `<strong>${esc(v.stem)}:</strong> ` : ''}${esc(v.text) || (v.stem ? '<span class="bf-empty">not filled in</span>' : '')}</div>
       ${tags.length ? `<div class="bf-tags">${tags.join('')}</div>` : ''}${qs}
       <button type="button" class="n-btn bf-btn bf-small" data-act="edit" data-key="${key}" data-i="${i}">Edit</button></li>`;
@@ -160,10 +161,10 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     }
     const all = itemsOf(doc, s.key);
     const list = items.map((it) => itemHTML(s.key, it, all.indexOf(it))).join('');
-    const adding = editing === `new:${s.key}` ? `<div class="bf-item is-editing">${editForm(s.key, itemView(null))}</div>` : '';
+    const adding = editing === `new:${s.key}` ? `<div class="bf-item is-editing" data-walk-section data-walk-key="new:${s.key}">${editForm(s.key, itemView(null))}</div>` : '';
     return `<section class="bf-sec" data-sec="${s.key}"><h2>${esc(s.title)}</h2><p class="bf-hint">${esc(SECTION_HINT[s.key])}</p>
       <ul class="bf-list">${list || '<li class="bf-empty">Nothing here yet.</li>'}</ul>${more}${adding}
-      ${adding ? '' : `<button type="button" class="n-btn bf-btn" data-act="add" data-key="${s.key}">Add to ${esc(s.title)}</button>`}</section>`;
+      ${adding ? '' : `<button type="button" class="n-btn bf-btn" data-walk-key="new:${s.key}" data-act="add" data-key="${s.key}">Add to ${esc(s.title)}</button>`}</section>`;
   }
 
   function goDocHTML() {
@@ -171,7 +172,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     return `<section class="bf-godoc" aria-label="The Go doc, as it prints">
       <h1>Patient information</h1>
       <table>${rows.map((r) => `<tr><th>${esc(r.stem)}</th><td>${esc(r.text) || '&nbsp;'}</td></tr>`).join('')}</table>
-      <p class="bf-asof">As of ${esc(now().toISOString().slice(0, 10))}</p></section>`;
+      <p class="bf-asof">As of ${esc(isoWords(now().toISOString()))}</p></section>`;
   }
 
   function paint() {
@@ -190,7 +191,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
       <p class="bf-lead">Kept on this computer, <code>${esc(place('brief.md'))}</code>. Nothing here goes to the Nimrod site.</p>
       ${read.conflicts.length ? `<p class="bf-line bf-warn" role="status">There are two versions of the brief: ${read.conflicts.map((c) => `<code>${esc(c)}</code>`).join(', ')} beside it. Open them to put them together, then delete the extra one.</p>` : ''}
       ${line ? `<p class="bf-line" role="status">${esc(line)}</p>` : ''}
-      <div class="bf-row bf-tools"><button type="button" class="n-btn bf-btn bf-primary" data-act="print">Print the Go doc</button>
+      <div class="bf-row bf-tools"><button type="button" class="n-btn bf-btn bf-primary" data-walk-skip data-act="print">Print the Go doc</button>
         <button type="button" class="n-btn bf-btn" data-act="phone">Save a copy for my phone</button>
         <label class="bf-check"><input type="checkbox" data-act="ids"${ids ? ' checked' : ''}> Include insurance and ID numbers</label>
         <label class="bf-check">PDF page <select data-act="pdfpage">${Object.entries(PDF_PAGES).map(([k, p]) =>
@@ -198,7 +199,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
       ${SECTIONS.map((s) => sectionHTML(s) + (s.key === 'know' ? resultsHTML() : '')).join('')}
       ${importHTML()}
       ${others.length ? `<p class="bf-hint">Also in the file, kept as written: ${others.map(esc).join(', ')}.</p>` : ''}
-      <p class="bf-credit">${esc(BRIEF_CREDIT.text)}: <a href="${esc(BRIEF_CREDIT.href)}" target="_blank" rel="noopener">the skill</a>.</p>
+      <p class="bf-credit" data-walk-skip>${esc(BRIEF_CREDIT.text)}: <a href="${esc(BRIEF_CREDIT.href)}" target="_blank" rel="noopener">the skill</a>.</p>
       </div>${goDocHTML()}`;
   }
 
@@ -221,9 +222,9 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     if (act === 'start-results') { const r = await startResultsFile(root); line = r.ok ? 'results.csv is ready, with its first line. Add a line for each result.' : r.reason; await load(); return; }
     if (act === 'phone') {
       const rows = results?.parsed?.rows || [];
-      const r = await savePhoneFile(root, phoneFileHTML(doc, rows, { now: now(), withIds: ids }));
+      const r = await savePhoneFile(root, phoneFileHTML(doc, rows, { now: now(), withIds: ids, asof: isoWords(now().toISOString()) }));
       // (2026-12-02) The PDF beside it: Google Drive shows a PDF as a page on a phone; an .html file it may show as code.
-      const p = r.ok ? phoneFilePDF(doc, rows, { now: now(), withIds: ids, page }) : null;
+      const p = r.ok ? phoneFilePDF(doc, rows, { now: now(), withIds: ids, page, asof: isoWords(now().toISOString()) }) : null;
       const rp = p ? await savePhonePDF(root, p.pdf) : null;
       line = !r.ok ? r.reason
         : `Saved ${place(PHONE_PDF)} and ${PHONE_FILE}: copies with no buttons and nothing to load, for your phone. `
@@ -300,7 +301,7 @@ export const BRIEF_CSS = `
 .bf-high{border-color:var(--accent-warm-deep);font-weight:700}
 .bf-qs{margin:4px 0 4px 1.2em;padding:0}
 .bf-small{min-height:36px;padding:4px 10px;font-size:.9rem;margin-top:4px}
-.bf-primary{background:var(--link);color:#fff;border-color:var(--link);font-weight:700}
+.bf-primary{background:var(--link);text-shadow:none;color:#fff;border-color:var(--link);font-weight:700}
 .bf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .bf-check{display:flex;gap:6px;align-items:center}
 .bf-edit{display:grid;gap:8px;padding:6px 0}

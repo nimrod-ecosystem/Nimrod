@@ -27,41 +27,49 @@ import asyncio
 from authlib.integrations.starlette_client import OAuth
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from starlette.middleware.sessions import SessionMiddleware
+from starlette.concurrency import run_in_threadpool
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
+from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
-# a call is only a call; bringing others in; how long a lend lasts; "always" for guardians (Mike, 2026-10-13/14)
-from screen_access import (ALWAYS_LABEL, LIST_FIELD as SCREEN_LIST_FIELD, MAX_LEND_MIN, may_bring_others, may_call,
-                           may_check_in, may_intercom, perms_for, with_switches)
+# a call is only a call; bringing others in; how long a lend lasts (Mike, 2026-10-13/14)
+from screen_access import (ACCESS_LISTS, LIST_FIELD as SCREEN_LIST_FIELD, MAX_LEND_MIN, may_bring_others, may_call,
+                           may_check_in, may_intercom, with_switches)
 from game_rooms import (GUEST_FRAMES_PER_S, GUEST_IDLE_S, MAX_GAME_BYTES, MAX_GUESTS, MAX_GUESTS_PER_ADDRESS,
                         SWEEP_S as GAME_SWEEP_S, CallAsks, GameRooms)
 from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
 from grants import CALL_ONLY, holds_drive_grant, is_call_only, may_reach, normalize_stored_role   # 2026-10-14
-from identity import (current_user, optional_user, set_device_key_lookup, set_device_key_touch, signed_in_here,
-                      via_device_key)
+from identity import COOKIE_WORDS, LOGIN_HEADER, mark_browser, named_or_same_login, signed_out, signing_in
+from identity import (current_user, optional_user, session_user, set_device_key_lookup, set_device_key_touch,
+                      set_ended_sign_ins, signed_in_here, via_device_key)
+from sign_in_cookie import SignInCookie
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
 import claude_ai
 import ai_sharing
+import ai_pages
+import alpha_stage
 import handover
 import seats
+import sign_status   # (2026-12-27) what a sign beside a person's screens says: GET /api/device/sign
 import ask_more
 import links
 import notes
+import made_modules
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
+import come_asks   # "come here when you have a minute", to somebody with their own login (row 2.831)
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
 import cards       # ...and a card in it (row 2.809)
+import ai_access   # what a connected AI may see and change, and the Yes it needs (row 2.891)
 import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
@@ -71,13 +79,16 @@ import speech_checker  # (2026-12-10) one computer checks what every screen on t
 import game_jam  # the game jam's votes, added up across logins (row 2.767)
 import pack_reviews
 import page_visits
+import last_changes  # what a page that is closing had changed and not yet saved (state.js)
 import recommend
+import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
 import score_pass  # game scores on their way between two connected people (row 2.727)
 import storage_line  # storage line (row 2.58): what the state and event routes refuse to keep
 import quota  # how much one login may keep (Mike, 2026-10-14: "some limit to keep the site free")
 import site_owner  # the one editor, step 5 (row 2.145): who may save the site's own defaults (NIMROD_SITE_OWNERS)
 import site_defaults  # step 5c: the outbox an owner's "Save as the site default" queues into, for Code to commit
+from client_files import ClientFiles
 from version import deploy_commit, safe_code_version
 
 log = logging.getLogger("nimrod")
@@ -111,18 +122,20 @@ set_device_key_lookup(store.device_key_user)
 # `§uptime-monitoring` finding, the prerequisite for a screen list ever being able to say which
 # one has gone quiet.
 set_device_key_touch(store.touch_device_key)
+set_ended_sign_ins(store.sign_in_ended, store.end_sign_in)
 app = FastAPI(title="Nimrod platform server", version="0.2.0")
 
 # --- sessions + Google login (OAuth) ---------------------------------------
 # A signed-cookie session carries the logged-in user (and holds the OAuth CSRF
 # state during the flow). SESSION_SECRET must be a long random string in prod.
 _PROD = os.environ.get("NIMROD_ENV", "dev") == "prod"
+SESSION_S = 60 * 60 * 24 * 30   # 30 days — a bedside kiosk stays signed in
 app.add_middleware(
-    SessionMiddleware,
+    SignInCookie,             # Starlette's session cookie, sent only when it changed (sign_in_cookie.py)
     secret_key=os.environ.get("SESSION_SECRET", "dev-only-insecure-change-me"),
     same_site="lax",          # survives the round-trip back from Google
     https_only=_PROD,
-    max_age=60 * 60 * 24 * 30,  # 30 days — a bedside kiosk stays signed in
+    max_age=SESSION_S,
 )
 
 # Google is registered only when its credentials are present, so the app still
@@ -172,6 +185,17 @@ class ModuleAdd(BaseModel):
 class StatePut(BaseModel):
     data: dict
     base_version: int = 0
+
+
+class LastChanges(BaseModel):
+    changes: dict
+    was: dict = {}
+
+
+class SoundsAsked(BaseModel):
+    files: list[str]
+    profile: str = ""
+    keys: list[str] = []
 
 
 class EventPost(BaseModel):
@@ -464,12 +488,20 @@ def healthz():
         return JSONResponse(status_code=503,
                             content={"ok": False, "db": "down", "engine": engine,
                                      "error": type(e).__name__})
-    return {"ok": True, "db": "up", "engine": engine}
+    # Not in the status code: something outside may restart the site on that, and a restart is not what these need.
+    try:
+        store.sign_in_ended("healthz")          # a made-up id: whether the question can be asked, which every signed-in request does
+        sign_ins = "ok"
+    except Exception as e:                                  # noqa: BLE001 - as above
+        log.exception("healthz: the ended sign-ins could not be looked up")
+        sign_ins = type(e).__name__
+    return {"ok": True, "db": "up", "engine": engine, "sign_ins": sign_ins, "setup": "waiting" if store.setup_left else "done"}
 
 
 # WHAT VERSION OF THE SITE THIS IS (2026-10-04, version.py says why it is a hash of the client code and
 # not the commit). Computed ONCE, at startup: a deploy is a new process, so a new deploy is a new value.
-SITE_VERSION = safe_code_version(CLIENT_DIR)
+CLIENT_MARKS: dict = {}          # each code file's own mark, from the same read (client_files.py)
+SITE_VERSION = safe_code_version(CLIENT_DIR, marks=CLIENT_MARKS)
 DEPLOY_COMMIT = deploy_commit()
 
 
@@ -655,12 +687,14 @@ def delete_profile(pid: str, user: str = Depends(current_user)):
 
 
 @app.post("/api/profiles/{pid}/modules")
-def add_module(pid: str, body: ModuleAdd, user: str = Depends(current_user)):
+def add_module(pid: str, body: ModuleAdd, request: Request, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(body.type, ID_RE, "module type")
     sc = _screen(user, pid)
     if body.type in handover.LEFT_OUT or body.type == seats.PRIVATE_PANEL:
         _only_theirs(sc, "add that panel here")
+    if not _alpha.may_add(request, user, sc.account, body.type):
+        raise HTTPException(status_code=403, detail=alpha_stage.SAY_NOT_YET)
     adding = quota.row_size(body.type, pid, _now_iso()) + 40                    # + its id and position
     _room_for(sc.account, adding, "module")
     made = store.add_module(pid, body.type)
@@ -673,8 +707,10 @@ def remove_module(pid: str, mid: str, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(mid, ID_RE, "module id")
     sc = _screen(user, pid)
-    if any(m["id"] == mid and m["type"] == seats.PRIVATE_PANEL for m in sc.view()["modules"]):
+    type_ = next((m["type"] for m in sc.view()["modules"] if m["id"] == mid), "")
+    if type_ == seats.PRIVATE_PANEL:
         _only_theirs(sc, "remove that panel")
+    _alpha.note_removed(sc.account, type_)
     store.remove_module(sc.account, pid, mid)
     _usage.forget(sc.account)
     return {"ok": True}
@@ -846,7 +882,7 @@ def what_we_store():
     count is GET /api/me/storage.
     """
     lim = quota.limit_bytes()
-    return {**store.describe_storage(), "limit": {"bytes": lim, "text": quota.limit_sentence(lim)}}
+    return {**store.describe_storage(), "browser": COOKIE_WORDS, "limit": {"bytes": lim, "text": quota.limit_sentence(lim)}}
 
 
 # Five seconds: a count of a login near the limit takes about a quarter of a second (measured, 250,000 rows), so
@@ -898,7 +934,13 @@ SCREEN_CHANGE_REFUSAL = "Rename or remove a screen from your own phone or comput
 
 
 def _screen_may_change(request: Request, user: str) -> bool:
-    return not via_device_key(request) or signed_in_here(request, user)
+    return signed_in_here(request, user) or not via_device_key(request)
+
+
+def _signed_in_only(request: Request, user: str) -> None:
+    """What needs a person and not a screen (_screen_may_change), for the routes that say so in `detail`."""
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen-change"])
 
 
 @app.get("/api/screens")
@@ -908,7 +950,12 @@ def list_screens(request: Request, user: str = Depends(current_user)):
     `this` on a row: the request came in on that screen's own key (the list says "(this one)").
     `can_change`: whether this request may rename or remove (see SCREEN_CHANGE_REFUSAL), so the page
     can say so instead of offering buttons that will be refused."""
-    return {"screens": store.list_device_keys(user, request.headers.get("X-Device-Key")),
+    rows = store.list_device_keys(user, request.headers.get("X-Device-Key"))
+    for r in rows:      # (2026-12-27) what a controller could be given to run, for the ones that said what they are
+        if r["firmware"]:
+            r["firmware_options"] = device_updates.options(_firmware_manifest.get(), r["firmware"])
+            r["firmware_name"] = device_updates.name_of(_firmware_manifest.get(), r["firmware"])
+    return {"screens": rows,
             "can_change": _screen_may_change(request, user)}
 
 
@@ -1002,6 +1049,51 @@ def set_screen_shows(key_id: str, body: ScreenShows, request: Request, user: str
     return {"ok": True, "shows": shows}
 
 
+# ------------------------------------------------------------- a controller's program, over Wi-Fi (device_updates.py)
+_firmware_manifest = device_updates.Manifest(str(CLIENT_DIR / "firmware" / "manifest.json"))
+
+
+class ScreenFirmware(BaseModel):
+    target: str = ""
+
+
+@app.post("/api/device/firmware")
+def device_firmware(request: Request, body: dict = Body(...), user: str = Depends(current_user)):
+    """A CONTROLLER SAYS WHAT IT RUNS and is told what to install: {"update": null}, or the signed update a person
+    pressed for. Only with its own key, as /api/device/shows."""
+    key = request.headers.get("X-Device-Key") or ""
+    if not key or not via_device_key(request):
+        raise HTTPException(status_code=400, detail="this is for a device signed in with its own key")
+    report = device_updates.clean_report(body)
+    if report is None:
+        raise HTTPException(status_code=400, detail="invalid report")
+    want = store.device_firmware(key, report)
+    if want is None:
+        raise HTTPException(status_code=401, detail="unknown device")
+    manifest = _firmware_manifest.get()
+    if want and (report["failed"] or device_updates.done(manifest, report, want)):
+        store.device_firmware_settled(key, want)
+        want = ""
+    return {"update": device_updates.offer(manifest, report, want)}
+
+
+@app.put("/api/screens/{key_id}/firmware")
+def set_screen_firmware(key_id: str, body: ScreenFirmware, request: Request, user: str = Depends(current_user)):
+    """Update a controller on this account, or change what it runs ("" = never mind). A person only, as renaming."""
+    _check(key_id, ID_RE, "screen id")
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SCREEN_CHANGE_REFUSAL)
+    row = next((r for r in store.list_device_keys(user) if r["id"] == key_id), None)
+    if row is None:
+        raise HTTPException(status_code=404, detail="no such screen")
+    if body.target and body.target not in {o["target"] for o in
+                                           device_updates.options(_firmware_manifest.get(), row["firmware"])}:
+        raise HTTPException(status_code=400, detail="that device cannot run that")
+    if not store.set_firmware_want(user, key_id, body.target):
+        raise HTTPException(status_code=404, detail="no such screen")
+    return {"ok": True, "target": body.target}
+
+
 @app.delete("/api/screens/{key_id}")
 def revoke_screen(key_id: str, request: Request, user: str = Depends(current_user)):
     """Unadopt a screen. Immediate - the next request it makes is a 401.
@@ -1020,7 +1112,7 @@ def revoke_screen(key_id: str, request: Request, user: str = Depends(current_use
 # server stores only the reference {label, base_url, kind}; the client resolver
 # fetches listings + bytes straight from base_url. The server never sees the bytes.
 @app.get("/api/media-sources")
-def list_sources(person_id: str | None = None, user: str = Depends(current_user)):
+def list_sources(request: Request, person_id: str | None = None, user: str = Depends(current_user)):
     """With `person_id`, what THAT PERSON'S screens may use: their own sources plus the
     account-wide ones. Without it, everything the account owns - the management view.
 
@@ -1028,15 +1120,20 @@ def list_sources(person_id: str | None = None, user: str = Depends(current_user)
     id and answer, which turns a media list into a way of asking whether a person id is
     real. `owned_person` raises the same 404 for "does not exist" and "not yours", which is
     what keeps the two indistinguishable from outside.
+
+    `can_change`: whether this request may move, set or remove one (a screen's own key may not), as in list_screens.
     """
     if person_id:
         _check(person_id, ID_RE, "person id")
         owned_person(user, person_id)
-    return {"sources": store.list_sources(user, person_id=person_id)}
+    return {"sources": store.list_sources(user, person_id=person_id), "can_change": _screen_may_change(request, user)}
 
 
 @app.post("/api/media-sources")
-def create_source(body: SourceCreate, user: str = Depends(current_user)):
+def create_source(body: SourceCreate, request: Request, user: str = Depends(current_user)):
+    """Add a folder. A screen may: the Media page is drawn on one, and a helper's pairing code is typed in there. What a screen
+    may not change (move_source) it may not get by adding, either: a folder that removes pictures, or one person's folder
+    again for everybody or for somebody else."""
     _check(body.label, NAME_RE, "source label")
     if body.kind not in SOURCE_KINDS:
         raise HTTPException(status_code=400, detail="invalid source kind")
@@ -1048,6 +1145,9 @@ def create_source(body: SourceCreate, user: str = Depends(current_user)):
         owned_person(user, pid)
     if body.on_remove is not None and body.on_remove not in SOURCE_ON_REMOVE:
         raise HTTPException(status_code=400, detail="on_remove is keep or remove")
+    if body.on_remove == "remove" or any(r["base_url"] == base_url and r["person_id"] and r["person_id"] != pid
+                                         for r in store.list_sources(user)):
+        _signed_in_only(request, user)
     adding = quota.row_size(body.label, base_url, body.kind, user, pid, body.on_remove, _now_iso()) + 32
     _room_for(user, adding, "media source")
     made = store.create_source(user, body.label, base_url, body.kind, person_id=pid or None, on_remove=body.on_remove)
@@ -1056,13 +1156,15 @@ def create_source(body: SourceCreate, user: str = Depends(current_user)):
 
 
 @app.patch("/api/media-sources/{sid}")
-def move_source(sid: str, body: SourceMove, user: str = Depends(current_user)):
+def move_source(sid: str, body: SourceMove, request: Request, user: str = Depends(current_user)):
     """Move a source between "the account's" and "one person's".
 
     BOTH DIRECTIONS MATTER. Narrowing is the privacy fix - a resident's albums stop being
     on everybody's screens. WIDENING is the commoner mistake: a family photo folder set up
     on one person's screen, which everybody then wants, and which without this is stuck.
+    Signed in, not from a screen in a room: it decides whose screens show whose pictures.
     """
+    _signed_in_only(request, user)
     _check(sid, ID_RE, "source id")
     # remove this picture (2026-10-10): a body carrying only `on_remove` changes only that. A body with `person_id`,
     # or with neither (what this route always took), moves the source as before.
@@ -1084,12 +1186,32 @@ def move_source(sid: str, body: SourceMove, user: str = Depends(current_user)):
 
 
 @app.delete("/api/media-sources/{sid}")
-def remove_source(sid: str, user: str = Depends(current_user)):
+def remove_source(sid: str, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     _check(sid, ID_RE, "source id")
     if not store.remove_source(user, sid):
         raise HTTPException(status_code=404, detail="no such source")
     _usage.forget(user)
     return {"ok": True}
+
+
+def _last_changes(body: LastChanges, read, save, allowed=None):
+    """A closing page's last changes, put on the row through the row's own two routes (last_changes.py). `read()` is its GET and
+    `save(StatePut)` its PUT, so who may read it and change it is asked there, as for any save.
+    `allowed(StatePut)`: a refusal that hangs on what the save would change. Asked of all that was sent, before any of it is left
+    alone, so a screen is told the same no here as there."""
+    for _ in range(last_changes.TRIES):
+        cur = read()
+        row = cur.get("data") or {}
+        if allowed:
+            allowed(StatePut(data={**row, **body.changes}, base_version=cur.get("version", 0)))
+        data, left = last_changes.laid_on(row, body.changes, body.was)
+        if data == row:
+            return {**cur, "left": left}
+        got = save(StatePut(data=data, base_version=cur.get("version", 0)))
+        if not isinstance(got, JSONResponse):
+            return {**got, "left": left}
+    return got
 
 
 # ------------------------------------------------- overwrite state (LWW + version)
@@ -1124,7 +1246,36 @@ def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = 
     # request.url.path is exactly the GET this same data lives at — self-referential on
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
     _screen_changed(sc, request.url.path)
-    return result
+    left_out = sc.not_kept(key, body.data)          # somebody else's dashboard: the page can say so (state.js onNotKept)
+    return {**result, "not_kept": left_out} if left_out else result
+
+
+@app.patch("/api/profiles/{pid}/state/{key}")
+def patch_state(pid: str, key: str, body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_state(pid, key, user), lambda b: put_state(pid, key, b, request, user))
+
+
+# A SOUND NAME ON ANOTHER DASHBOARD (2026-12-29). A copied dashboard's board names the same recordings as the one it came from, and
+# a board asks here before it takes one off the device. Asked of the site and not worked out in the browser: that would be a
+# request for every panel of every dashboard, and one missed would delete somebody's voice. A POST, because a name has the card's
+# word in it and an address is written in logs. Names only: the sounds themselves are not here (storage_line.py).
+#   IT CANNOT BE USED TO READ ANYTHING. Only a whole name shaped like the ones a board makes is looked for (board_sounds.js
+#   soundFileName: the word, the time to the millisecond, the kind), and only where a row says `file`.
+#   ONLY THE ASKER'S OWN LOGIN. Somebody who shares their dashboards shows no board of their own making to a helper
+#   (Screen.state_view leaves it out), so a helper's copy has none of those recordings, and is told nothing about them.
+SOUND_NAME_RE = re.compile(r"[a-z0-9_]{1,60}-[a-z0-9]{1,12}\.(?:wav|mp3|m4a|aac|ogg|oga|opus|webm|flac)")
+SOUNDS_ASKED_MOST = 100          # in one question; each one reads the login's rows. The page asks again for more
+
+
+@app.post("/api/board-sounds/used")
+def board_sounds_used(body: SoundsAsked, user: str = Depends(current_user)):
+    """Which of these sounds a dashboard on this login still names, apart from the asking panel's own rows (`profile`, `keys`)."""
+    if len(body.files) > SOUNDS_ASKED_MOST:
+        raise HTTPException(status_code=400, detail="too many sounds in one question")
+    own = {(body.profile, k) for k in body.keys}
+    # A name a board could not have made is not looked for. It is said to be in use, whatever is there, and stays.
+    return {"used": [f for f in dict.fromkeys(body.files) if not SOUND_NAME_RE.fullmatch(f)
+                     or any(row not in own for row in store.rows_with_file(user, f))]}
 
 
 # ------------------------------------------------------- PEOPLE (the person layer)
@@ -1209,8 +1360,11 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                           "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
                           "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
                           "set_up_theirs": bool(r["home_id"]) and _seats.on(link, r["home_id"], user),
+                          **_come_ask_view(user, other, link, source),
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
+                if user in site_owner.owners():
+                    v["alpha"] = _alpha.given(user, other)                                # alpha_stage.py: the site's owner only
         if r["home_id"]:
             # "See their page": '' when it opens for you, else why not (page_visits.REFUSAL_TEXT's codes).
             v["page"] = _visit_check(user, r)[0]
@@ -1266,7 +1420,8 @@ def visit_page(person_id: str, user: str = Depends(current_user)):
 
 
 @app.post("/api/people")
-def create_person(body: PersonCreate, user: str = Depends(current_user)):
+def create_person(body: PersonCreate, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)          # as renaming and removing one are; the pages offer it only away from a screen
     _check(body.name, NAME_RE, "person name")
     store.ensure_default_person(user)   # never let the second person be the first
     adding = quota.row_size(body.name, user, _now_iso()) + 32
@@ -1277,9 +1432,10 @@ def create_person(body: PersonCreate, user: str = Depends(current_user)):
 
 
 @app.patch("/api/people/{person_id}")
-def rename_person(person_id: str, body: PersonCreate, user: str = Depends(current_user)):
+def rename_person(person_id: str, body: PersonCreate, request: Request, user: str = Depends(current_user)):
     """A profile's name is changed by the account that looks after it. Somebody whose profile lives on their
     own login keeps the name they chose; you set what YOU call them instead (PUT .../call-name)."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     _check(body.name, NAME_RE, "person name")
     owned_person(user, person_id)
@@ -1299,7 +1455,7 @@ class CallNamePut(BaseModel):
 
 
 @app.put("/api/people/{person_id}/call-name")
-def put_call_name(person_id: str, body: CallNamePut, user: str = Depends(current_user)):
+def put_call_name(person_id: str, body: CallNamePut, request: Request, user: str = Depends(current_user)):
     """"I call them": your own name for one of the people on your page - any of them, at any time (Mike,
     2026-10-05), including somebody you made yourself, where it is your private label beside the name on their
     card. Empty: the name on their card shows again. It never changes that name, and only your login sees it
@@ -1308,6 +1464,7 @@ def put_call_name(person_id: str, body: CallNamePut, user: str = Depends(current
     With `viewer` (Mike, 2026-10-05: "an option to set I call them at account vs user levels"): the label is that
     person's own - both must be people on this login (else 404, as for no such person), and not the same person
     (400: nobody labels their own card). The login's label is left as it is, and the other way round."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     row = store.person_row(person_id)
     if not row or row["account_id"] != user:
@@ -1337,7 +1494,7 @@ def put_call_name(person_id: str, body: CallNamePut, user: str = Depends(current
 
 
 @app.delete("/api/people/{person_id}")
-def delete_person(person_id: str, user: str = Depends(current_user)):
+def delete_person(person_id: str, request: Request, user: str = Depends(current_user)):
     """Refuses while they still have screens, and refuses the last person.
 
     Both refusals are deliberate. Cascading the screens would make deleting a name a way
@@ -1345,6 +1502,7 @@ def delete_person(person_id: str, user: str = Depends(current_user)):
     state at all - every other endpoint would have to invent one back.
 
     A profile other logins hold too: their rows stay, as their own (db.delete_person says why)."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     if len(store.list_people(user)) <= 1:
@@ -1418,6 +1576,29 @@ def get_person_state(person_id: str, key: str, request: Request, user: str = Dep
     return got
 
 
+def _lists_checked(request: Request, user: str, key: str, body: StatePut, current) -> JSONResponse | None:
+    """WHO MAY REACH A PERSON'S SCREENS IS CHANGED SIGNED IN (Mike, 2026-12-29), as the grants already were (_signed_in_only).
+    One check for every route that saves a person's row: put_person_state and the older put_user_state. The person's page
+    (page_visits.PAGE_KEY: who may visit, and which parts are open to them) is a screen's to show and never to edit, so all of
+    that row needs a sign-in.
+
+    The lists (screen_access.ACCESS_LISTS) share the row with settings a screen does save, so only a save that CHANGES a list
+    is refused. A save whose version is not the row's own gets the same conflict put_state gives, from here: it hands back the
+    current row instead of a no for its age, and the version checked is then the version written over. `current` reads the row
+    as the asker sees it."""
+    if key == page_visits.PAGE_KEY:
+        _signed_in_only(request, user)
+    if key != notes.PERSON_ROW_KEY or _screen_may_change(request, user):
+        return None
+    cur = current()
+    if cur.get("version", 0) != body.base_version:
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **cur})
+    old = cur.get("data") or {}
+    if any((old.get(k) or []) != (body.data.get(k) or []) for k in ACCESS_LISTS):
+        _signed_in_only(request, user)
+    return None
+
+
 @app.put("/api/people/{person_id}/state/{key}")
 def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
                       user: str = Depends(current_user)):
@@ -1430,6 +1611,10 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
         acct, pid = seat[1]["account_id"], seat[1]["id"]    # kept on their login, so it is their room it takes
     adding = _state_growth(acct, person_scope(pid), key, body.data)
     _room_for(acct, adding, f"person state key={key}")
+    stale = _lists_checked(request, user, key, body,
+                           lambda: _seats.get(*seat, key) if seat else store.get_state(acct, person_scope(pid), key))
+    if stale:
+        return stale
     if seat:
         status, result, theirs = _seats.put(*seat, key, body.data, body.base_version)
         if theirs:
@@ -1452,6 +1637,16 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
         for h in _seats.helpers(pid):
             _push.publish(h["account_id"], f"/api/people/{h['id']}/state/{key}")
     return result
+
+
+@app.patch("/api/people/{person_id}/state/{key}")
+def patch_person_state(person_id: str, key: str, body: LastChanges, request: Request, user: str = Depends(current_user)):
+    _check(person_id, ID_RE, "person id")
+    _check(key, ID_RE, "state key")
+    _person_state_target(user, person_id, key, write=True)      # may they change it at all, before anything is read
+    return _last_changes(body, lambda: get_person_state(person_id, key, request, user),
+                         lambda b: put_person_state(person_id, key, b, request, user),
+                         lambda b: _lists_checked(request, user, key, b, lambda: get_person_state(person_id, key, request, user)))
 
 
 def _seat_changed(home: dict, key: str) -> None:
@@ -1490,6 +1685,10 @@ def append_person_event(person_id: str, stream: str, body: EventPost, request: R
     _check(stream, ID_RE, "event stream")
     _check(body.kind, ID_RE, "event kind")
     owned_person(user, person_id)
+    if stream == "notify":                      # "come here" to somebody with their own login, or their answer (come_asks.py)
+        passed = _pass_come_ask(user, person_id, body.kind, body.data, background)
+        if passed is not None:
+            return passed
     _storage_line_event(stream, body.kind, body.data)
     adding = _event_size(user, person_scope(person_id), stream, body.kind, body.data)
     _room_for(user, adding, f"event stream={stream}")
@@ -1657,17 +1856,27 @@ def get_user_state(key: str, user: str = Depends(current_user)):
 
 
 @app.put("/api/user-state/{key}")
-def put_user_state(key: str, body: StatePut, user: str = Depends(current_user)):
+def put_user_state(key: str, body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     _check(key, ID_RE, "state key")
     _storage_line_state(key, body.data)
     scope = person_scope(store.ensure_default_person(user))
     adding = _state_growth(user, scope, key, body.data)
     _room_for(user, adding, f"user state key={key}")
+    stale = _lists_checked(request, user, key, body, lambda: store.get_state(user, scope, key))
+    if stale:
+        return stale
     status, result = store.put_state(user, scope, key, body.data, body.base_version)
     if status == "conflict":
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _usage.added(user, adding)
     return result
+
+
+@app.patch("/api/user-state/{key}")
+def patch_user_state(key: str, body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_user_state(key, user), lambda b: put_user_state(key, b, request, user),
+                         lambda b: _lists_checked(request, user, key, b, lambda: get_user_state(key, user)))
 
 
 @app.get("/api/user-events/{stream}")
@@ -1679,6 +1888,7 @@ def list_user_events(stream: str, limit: int = 50, user: str = Depends(current_u
 @app.post("/api/user-events/{stream}")
 def append_user_event(stream: str, body: EventPost, request: Request,
                       user: str = Depends(current_user)):
+    named_or_same_login(request)
     _check(stream, ID_RE, "event stream")
     _storage_line_event(stream, body.kind, body.data)
     scope = person_scope(store.ensure_default_person(user))
@@ -1788,6 +1998,9 @@ _call_asks = CallAsks()         # "play this game together", asked from a call (
 # press: its first verb marks it driving again, and the screen is told BEFORE the press is passed on, so a press never
 # lands on a screen that is not saying so. Ids of sockets; in memory; forgotten when the socket goes.
 _idle_drivers: set = set()
+_bar_watch = BarWatch()         # row 2.795: the driver sockets that asked for a screen's own bar; in memory
+_pad_rate = PressRate(per_s=PAD_PER_S)
+_bar_rate = PressRate()
 
 
 def _idle_count(conns) -> int:
@@ -1924,8 +2137,10 @@ def list_drive_grants(person_id: str, user: str = Depends(current_user)):
 
 
 @app.post("/api/people/{person_id}/drive-grants")
-def create_drive_grant(person_id: str, body: GrantCreate, user: str = Depends(current_user)):
-    """Only the OWNER may hand out access to a person's screens."""
+def create_drive_grant(person_id: str, body: GrantCreate, request: Request, user: str = Depends(current_user)):
+    """Only the OWNER may hand out access to a person's screens, and only signed in: a screen in a room asks on a call instead
+    (screen_access.py), where the person there says yes."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     subject = (body.subject_id or "").strip()
@@ -1953,8 +2168,9 @@ def create_drive_grant(person_id: str, body: GrantCreate, user: str = Depends(cu
 
 
 @app.delete("/api/people/{person_id}/drive-grants/{grant_id}")
-def revoke_drive_grant(person_id: str, grant_id: str, user: str = Depends(current_user)):
-    """EITHER side may end it - the owner takes it back, the grantee hands it back."""
+def revoke_drive_grant(person_id: str, grant_id: str, request: Request, user: str = Depends(current_user)):
+    """EITHER side may end it - the owner takes it back, the grantee hands it back. Signed in, as for giving it."""
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     _check(grant_id, ID_RE, "grant id")
     gone = store.delete_grant(grant_id, owner_id=user)
@@ -2033,7 +2249,11 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     AGAINST, and it wins for now: a press here opens no socket, so the screen never shows "someone is helping"; a
     grantee pressing through the drive socket is shown. A grantee's device can come with a way to show it.
     The SAME 403 for "no such person" and "not yours", so this is no way to learn which ids are real.
-    Answers how many of the person's screens heard it: 0 means none is on, which the device can say."""
+    Answers how many of the person's screens heard it: 0 means none is on, which the device can say.
+    (2026-12-27) And `to`, WHICH: the one screen's name ("Desktop Monitor 1"), "unnamed screen", or "2 screens".
+    A Dial said "next: sent" while the screen beside it did not move, because the press went to another of the
+    account's screens, and nothing said which. Only the owner can press, and the owner already sees these names
+    (/api/drive/screens), so this tells the device nothing new about anybody."""
     _check(person_id, ID_RE, "person id")
     owner = _person_owner(person_id)
     if not owner or owner != user or not _may_drive(user, person_id):
@@ -2053,7 +2273,85 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     screens = _screen_targets.for_device(room.screens if room else [], target)
     if screens:
         await _tell(screens, msg)
-    return {"ok": True, "screens": len(screens)}
+    return {"ok": True, "screens": len(screens), "to": _press_to(screens)}
+
+
+def _press_to(screens) -> str:
+    """Which screens a press reached, said short enough for a small round screen. Two tabs of one device are one."""
+    if not screens:
+        return ""
+    named = _screen_targets.listing(screens)          # the screens that said which device they are, one per device
+    unnamed = sum(1 for c in screens if not _screen_targets.who(c))
+    count = len(named) + unnamed
+    if count == 1:
+        return named[0]["name"] if named and named[0]["name"] != "A screen" else "unnamed screen"   # short enough for the Dial's 18 characters
+    return f"{count} screens"
+
+
+def _sign_theirs(person_id: str, user: str) -> None:
+    """The account that owns the person, as for a press (device_press); anybody else gets its 403."""
+    _check(person_id, ID_RE, "person id")
+    owner = _person_owner(person_id)
+    if not owner or owner != user or not _may_drive(user, person_id):
+        raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
+
+
+@app.get("/api/device/sign/{person_id}")
+def device_sign(person_id: str, who: str = "anyone", words: bool = False, user: str = Depends(current_user)):
+    """WHAT A SIGN BESIDE A PERSON'S SCREENS SAYS (2026-12-27): the Puzzle sign on a Dial asks every few seconds and
+    scrolls the answer in place of its own message. sign_status.py says what it may say and argues it: ONLY A STATUS
+    WORD ("dnd"), never a name or the words of a message, because anybody in the room can read a sign.
+    WHO MAY ASK: exactly who may press (device_press, above, argued there): the account that owns the person, with the
+    SAME 403 for "no such person" and "not yours", so this is no way to learn which ids are real, nor whether a
+    stranger's person is in Do not disturb. Read only: nothing is stored and no database change is needed.
+    `who` (sign_status.WHO): "anyone" (default) counts every person on the account, as the screens do; "person" only
+    this one. Either way the answer is the one word, with no name and no count.
+    `words` (2026-12-30): with it, what this person's own sign says too (sign_status.py own_sign)."""
+    _sign_theirs(person_id, user)
+    owner = user
+    if who not in sign_status.WHO:
+        raise HTTPException(status_code=400, detail="who is anyone or person")
+    ids = [person_id] if who == "person" else [r["id"] for r in store.people_rows(owner)]
+
+    # Each row the screens' Do not disturb writes (dnd.js DND_KEY), found the way the screens' own reads find it.
+    def dnd_row(pid0: str):
+        acct, pid = _person_state_target(user, pid0, "dnd", write=False)
+        return store.get_state(acct, person_scope(pid), "dnd").get("data") or {}
+    out = sign_status.sign_status([dnd_row(i) for i in ids], time.time() * 1000)
+    if words:
+        acct, pid = _person_state_target(user, person_id, sign_status.SIGN_KEY, write=False)
+        out.update(sign_status.own_sign(store.get_state(acct, person_scope(pid), sign_status.SIGN_KEY).get("data")))
+    return out
+
+
+class SignSays(BaseModel):
+    words: str | None = None
+    colors: str | None = None
+
+
+@app.post("/api/device/sign/{person_id}")
+def device_sign_says(person_id: str, body: SignSays, request: Request, user: str = Depends(current_user)):
+    """THE SIGN'S WORDS TYPED ON A DIAL, OR ITS COLORS CHOSEN THERE (2026-12-30): kept in the person's own row, so every sign of
+    theirs shows them. Who may: who may ask, above. What is not sent stays. The answer is what the sign now says, in a sign's
+    letters."""
+    _sign_theirs(person_id, user)
+    if not _press_rate.allow((user, person_id)):
+        raise HTTPException(status_code=429, detail="too many presses")
+    said = {}
+    if body.words is not None:
+        said["words"] = sign_status.clean_words(body.words)
+    if body.colors in sign_status.SIGN_COLORS:
+        said["colors"] = body.colors
+    if not said:
+        raise HTTPException(status_code=400, detail="nothing to change")
+    for _ in range(3):                                      # changed on a screen in the same moment: read again
+        row = get_person_state(person_id, sign_status.SIGN_KEY, request, user)
+        put = StatePut(data={**(row.get("data") or {}), **said}, base_version=row.get("version", 0))
+        got = put_person_state(person_id, sign_status.SIGN_KEY, put, request, user)
+        if not isinstance(got, JSONResponse):
+            return sign_status.own_sign(got.get("data"))
+    raise HTTPException(status_code=409, detail="changed somewhere else, try again")
+
 
 @app.get("/api/drive/may/{person_id}")
 def drive_may(person_id: str, user: str = Depends(current_user)):
@@ -2218,6 +2516,53 @@ def _call_only_count(conns, room) -> int:
                and id(c) not in _idle_drivers and not _see.lent(room, _call_only[id(c)], "drive"))
 
 
+def _may_press(ws, arb_key) -> bool:
+    """This driver socket may press buttons now: not watch-only, and not a call-only login that was lent nothing."""
+    if _plays.following(ws) or _plays.held(ws):
+        return False
+    return id(ws) not in _call_only or _see.lent(arb_key, _call_only[id(ws)], "drive")
+
+
+async def _bar_ask(room_key: str, person_id: str, screens=None) -> None:
+    """Tell the screens whether anybody has their bar on a phone (row 2.795). They send nothing until somebody does."""
+    room = _rooms.get(room_key, person_id)
+    on = bool(room and _bar_watch.among(room.drivers))
+    if room and (on or screens is None):                # a screen that has just joined is not told "nobody"
+        await _tell(room.screens if screens is None else screens, {"type": "bar-ask", "on": on})
+
+
+async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, room, msg: dict) -> None:
+    """The bar on a phone (row 2.795, bar_relay.py). A screen's bar goes to the drivers that asked AND may press, read
+    fresh each time, so one whose lend ended stops seeing it. A press or the trackpad goes to the ONE screen it names,
+    never to all of them: two screens show different bars."""
+    arb_key = (room_key, person_id)
+    if msg["type"] == "bar":
+        if role != "screen" or not _bar_rate.allow(id(ws)):
+            return
+        w = _screen_targets.who(ws)
+        for d in _bar_watch.among(room.drivers):
+            if _may_press(d, arb_key):
+                # A screen's own name is the owner's to know (as /api/drive/screens has it).
+                name = w[1] if w and _bar_watch.owner(d) else ""
+                await _tell([d], {**msg, "screen": _plays.screen_id(ws), "name": name})
+        return
+    if role != "driver" or not _may_press(ws, arb_key):
+        return
+    if msg["type"] == "bar-watch":
+        if _bar_watch.set(ws, msg["on"], owner=user == room_key):
+            await _bar_ask(room_key, person_id)
+        return
+    if not (_pad_rate if msg["type"] == "pad" else _bar_rate).allow(id(ws)):
+        return
+    to = [s for s in room.screens if _plays.screen_id(s) == msg["screen"]]
+    if not to:
+        return
+    if id(ws) in _idle_drivers:            # as for a verb: the screen says "helping" before the press lands
+        _idle_drivers.discard(id(ws))
+        await _announce(room_key, person_id)
+    await _tell(to, {k: v for k, v in msg.items() if k != "screen"})
+
+
 async def _announce(room_key: str, person_id: str) -> None:
     """Presence to everybody in the room. `drivers` leaves out sockets that only asked to watch and are not seeing (they
     are not helping); `followers` is who is seeing. The SCREENS also get `watchers` - the names of who is seeing, for
@@ -2356,8 +2701,8 @@ async def _see_answer(ws, room, msg) -> None:
 
 def _write_person_row(owner: str, person_id: str, change) -> bool:
     """Read-change-write the person's own row (where the list lives), retrying a version clash a few times. Used ONLY for
-    "always" given or taken back on a call (2026-10-13): the server writes it because the account it names is the call's
-    own caller as the server recorded it, never one a page sent. Tells that account's pages, like any other write."""
+    an old "always" taken back on a call (2026-10-13; not given there since 2026-12-29): the server writes
+    it because the account it names is the call's own caller as the server recorded it, never one a page sent. Tells that account's pages, like any other write."""
     from notes import PERSON_ROW_KEY
     for _ in range(4):
         cur = store.get_state(owner, person_scope(person_id), PERSON_ROW_KEY)
@@ -2373,39 +2718,26 @@ def _write_person_row(owner: str, person_id: str, change) -> bool:
     return False
 
 
-def _always(room, caller: str, what: str, on: bool) -> str | None:
-    """'always' given (on) or taken back (off) from a call's screen. Returns None when done, else the reason it was not.
-
-    Only for a caller with the GUARDIAN SET (screen_access.py argues why). See -> their line on the list (see, no ask; or
-    see off). Drive -> a drive grant "as long as I allow it" made when they hold no live one; taken back = their live drive
-    grants on this person removed. Both are visible on the Remote page, where the owner can change them again."""
+def _take_back(room, caller: str, what: str) -> None:
+    """Lasting access taken back from a call's screen, by a page still open from before 2026-12-29 (when a call could give
+    it). See -> off on their line of the list. Drive -> their live drive grants on this person removed. Nothing here GIVES:
+    screen_access.py argues why. The Remote page shows both, where the owner can change them again."""
     owner, pid = room
-    row = _person_row(owner, pid)
-    if on and not perms_for(row, caller, owner).get("guardian"):
-        return "not-guardian"
     if what == "see":
-        name = _seer_name(row, caller)
-        ok = _write_person_row(owner, pid, lambda d: {**d, SCREEN_LIST_FIELD: with_switches(
-            d, caller, name, see=bool(on), seeAsk=False) if on else with_switches(d, caller, name, see=False)})
-        return None if ok else "not-saved"
+        name = _seer_name(_person_row(owner, pid), caller)
+        _write_person_row(owner, pid, lambda d: {**d, SCREEN_LIST_FIELD: with_switches(d, caller, name, see=False)})
+        return
     now = _now_iso()
-    live = [g for g in store.list_grants(owner, pid)
-            if g.get("subject_id") == caller and not is_call_only(g)
-            and (not g.get("expires_at") or str(g["expires_at"]) > now)]
-    if on:
-        if not live:
-            store.add_grant(owner, pid, "account", caller, label=ALWAYS_LABEL, expires_at=None,
-                            role=normalize_role(None))
-        return None
-    for g in live:
-        store.delete_grant(g["id"], owner_id=owner)
-    return None
+    for g in store.list_grants(owner, pid):
+        if g.get("subject_id") == caller and not is_call_only(g) and (not g.get("expires_at") or str(g["expires_at"]) > now):
+            store.delete_grant(g["id"], owner_id=owner)
 
 
 async def _lend(ws, room, msg) -> None:
     """A screen lends "see" or "drive" to the caller of a call IT answered (2026-10-12; lengths and "drive", 2026-10-14):
-    until the call ends (the default), a set time that still ends with the call, or "always" for a guardian (a real
-    grant). Every check here is the server's: which screen answered which call, and who placed it."""
+    until the call ends (the default), or a set time that still ends with the call. "Always" is refused whoever is on the
+    call (Mike, 2026-12-29): lasting access is given on the Remote page, signed in. Every check here is the
+    server's: which screen answered which call, and who placed it."""
     session, what, length = msg["session"], msg["what"], msg.get("length", "call")
     caller = _answerers.caller(room, "call", session)
     answered_here = _answerers.answerer(room, "call", session) is ws and bool(caller)
@@ -2416,7 +2748,7 @@ async def _lend(ws, room, msg) -> None:
                 await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False,
                                     "reason": "not-this-call"})
                 return
-            _always(room, caller, what, False)
+            _take_back(room, caller, what)
         await _end_lent(_see.end_lend(room, session, what))
         await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False, "reason": "off",
                             "length": length})
@@ -2427,17 +2759,11 @@ async def _lend(ws, room, msg) -> None:
                             "reason": "not-this-call"})
         return
     if length == "always":
-        why = _always(room, caller, what, True)
-        if why:
-            await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False, "reason": why})
-            return
-        # Held for this call too, so it is in force this second whatever the list's next read says.
-        st = _see.lend(room, session, caller, ws, MAX_LEND_MIN, what=what, length="call")
-        await ws.send_json({**st, "length": "always"})
-    else:
-        # A set time; or "until the call ends", whose only clock is the backstop for a call whose end is never heard.
-        minutes = msg["minutes"] if length == "time" else MAX_LEND_MIN
-        await ws.send_json(_see.lend(room, session, caller, ws, minutes, what=what, length=length))
+        await ws.send_json({"type": "lend-state", "what": what, "session": session, "on": False, "reason": "not-on-a-call"})
+        return
+    # A set time; or "until the call ends", whose only clock is the backstop for a call whose end is never heard.
+    minutes = msg["minutes"] if length == "time" else MAX_LEND_MIN
+    await ws.send_json(_see.lend(room, session, caller, ws, minutes, what=what, length=length))
     _arm_see_timer()
     if what == "drive":
         await _announce(room[0], room[1])
@@ -2517,6 +2843,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         # A screen that joins while somebody is waiting for a "yes" is shown the question too.
         for m in _see.pending_for((room_key, person_id)):
             await ws.send_json(m)
+        await _bar_ask(room_key, person_id, [ws])     # a phone that has the bar open is waiting for this screen's
 
     async def announce():
         # `followers` (row 2.79): how many of the drivers are only watching along, so the screen can say "sharing"
@@ -2565,6 +2892,9 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 continue
             # Seeing, waiting for a yes, or refused: watch-only. Nothing it sends goes anywhere (play_relay.py rule 4).
             if _plays.following(ws) or _plays.held(ws):
+                continue
+            if msg["type"] in ("bar", "bar-press", "pad", "bar-watch"):
+                await _bar_message(ws, role, user, room_key, person_id, room, msg)
                 continue
             if msg["type"] == "see-answer":
                 # A SCREEN's answer to "may <name> see this screen?" (2026-10-12). The first answer decides.
@@ -2737,6 +3067,12 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         log.info("drive socket ended: %s", exc)
     finally:
         _rooms.leave(room_key, person_id, role, ws)
+        # row 2.795: a screen that goes takes its bar off the phones; a phone that goes may leave nobody watching.
+        _gone = _rooms.get(room_key, person_id)
+        if role == "screen" and _gone:
+            await _tell(_bar_watch.among(_gone.drivers), {"type": "bar-gone", "screen": _plays.screen_id(ws)})
+        if _bar_watch.set(ws, False):
+            await _bar_ask(room_key, person_id)
         _plays.left(ws)                        # watching along: who followed, its rate counter - all forgotten
         _call_asks.left(ws)                    # a game asked from a call: when it last asked - forgotten
         _idle_drivers.discard(id(ws))          # row 2.83: connected-not-pressing - forgotten with the socket
@@ -2949,8 +3285,9 @@ class DisplayNamePut(BaseModel):
 
 
 @app.put("/api/me/display-name")
-def put_display_name(body: DisplayNamePut, user: str = Depends(current_user)):
+def put_display_name(body: DisplayNamePut, request: Request, user: str = Depends(current_user)):
     """The name your notes are signed with. Empty clears it, and your notes say "Someone"."""
+    _signed_in_only(request, user)
     try:
         name = notes.clean_display_name(body.name)
     except ValueError as e:
@@ -2963,12 +3300,14 @@ def put_display_name(body: DisplayNamePut, user: str = Depends(current_user)):
 # group calls (2026-10-09): "use a relay server for bigger calls" - the account's setting only. call_relay.py has the
 # plan and the argument (no secret is kept here; nothing connects to the relay yet; off by default).
 @app.get("/api/me/call-relay")
-def get_call_relay(user: str = Depends(current_user)):
-    return call_relay.relay_view(store.get_state(user, ACCOUNT_SCOPE, call_relay.RELAY_ROW).get("data"))
+def get_call_relay(request: Request, user: str = Depends(current_user)):
+    return {**call_relay.relay_view(store.get_state(user, ACCOUNT_SCOPE, call_relay.RELAY_ROW).get("data")),
+            "can_change": _screen_may_change(request, user)}
 
 
 @app.put("/api/me/call-relay")
-def put_call_relay(body: dict = Body(...), user: str = Depends(current_user)):
+def put_call_relay(request: Request, body: dict = Body(...), user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     try:
         row = call_relay.clean_relay(body)
     except ValueError as e:
@@ -2994,6 +3333,7 @@ def get_notify_groups(user: str = Depends(current_user)):
 
 @app.put("/api/me/notify-groups")
 def put_notify_groups(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     try:
         row = notify_groups.clean_groups(body.data, _own_people_ids(user))
     except ValueError as e:
@@ -3003,6 +3343,11 @@ def put_notify_groups(body: StatePut, request: Request, user: str = Depends(curr
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)
     return result
+
+
+@app.patch("/api/me/notify-groups")
+def patch_notify_groups(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_notify_groups(user), lambda b: put_notify_groups(b, request, user))
 
 
 # notices to a phone or tablet while Nimrod is not open (push step 2, 2026-12-11; Mike: "yes to pywebpush"). The device's
@@ -3107,6 +3452,7 @@ def get_speech_checker(user: str = Depends(current_user)):
 
 @app.put("/api/me/speech-checker")
 def put_speech_checker(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     if not _screen_may_change(request, user):
         raise HTTPException(status_code=403, detail=SPEECH_CHECKER_REFUSAL)
     try:
@@ -3120,6 +3466,13 @@ def put_speech_checker(body: StatePut, request: Request, user: str = Depends(cur
     return result
 
 
+@app.patch("/api/me/speech-checker")
+def patch_speech_checker(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SPEECH_CHECKER_REFUSAL)
+    return _last_changes(body, lambda: get_speech_checker(user), lambda b: put_speech_checker(b, request, user))
+
+
 # the account's own theme (row 2.781): what everybody on the login sees until they choose another. Any screen on the login may
 # change it; account_look.py says why. The rules: there too.
 @app.get("/api/me/look")
@@ -3130,6 +3483,7 @@ def get_account_look(user: str = Depends(current_user)):
 
 @app.put("/api/me/look")
 def put_account_look(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
     try:
         row = account_look.clean_look(body.data)
     except ValueError as e:
@@ -3139,6 +3493,43 @@ def put_account_look(body: StatePut, request: Request, user: str = Depends(curre
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)
     return result
+
+
+@app.patch("/api/me/look")
+def patch_account_look(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_account_look(user), lambda b: put_account_look(b, request, user))
+
+
+# (row 2.878) what somebody saved as a module in the Module Maker, for every dashboard on the login. Why the login's, and why a
+# screen only reads it: made_modules.py. The signed-in login's own row and no other: neither route takes an id.
+@app.get("/api/me/made")
+def get_made_modules(user: str = Depends(current_user)):
+    return store.get_state(user, ACCOUNT_SCOPE, made_modules.MADE_ROW)
+
+
+@app.put("/api/me/made")
+def put_made_modules(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    try:
+        row = made_modules.clean_made(body.data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _storage_line_state(made_modules.MADE_ROW, row)
+    adding = _state_growth(user, ACCOUNT_SCOPE, made_modules.MADE_ROW, row)
+    _room_for(user, adding, "saved modules")
+    status, result = store.put_state(user, ACCOUNT_SCOPE, made_modules.MADE_ROW, row, body.base_version)
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _usage.added(user, adding)
+    _push.publish(user, request.url.path)
+    return result
+
+
+@app.patch("/api/me/made")
+def patch_made_modules(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
+    return _last_changes(body, lambda: get_made_modules(user), lambda b: put_made_modules(b, request, user))
 
 
 @app.get("/api/people/{person_id}/notes/screens")
@@ -3886,6 +4277,16 @@ class HandoffIn(BaseModel):
 class HandoffKeyIn(BaseModel):
     name: str = ""
     on: str | None = None       # one more name on this key, instead of a new key
+    level: str = "list"         # what it may do (ai_access.LEVELS). Nothing said: the list only
+
+
+class AiLevelIn(BaseModel):
+    level: str | None = None
+    ask_again: str | None = None         # one "don't ask again" to take back
+
+
+class AiAnswerIn(BaseModel):
+    always: bool = False                 # "don't ask again for this"
 
 
 class HandoffBellIn(BaseModel):
@@ -3983,9 +4384,12 @@ def _handoff_try(fn):
 
 
 @app.get(handoffs.PATH)
-def handoff_list(user: str = Depends(current_user)):
-    return {"items": _handoff_items(user), "keys": [handoffs.key_view(k) for k in store.handoff_keys(user)],
-            "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
+def handoff_list(user: str = Depends(current_user), quiet: bool = Depends(_handoff_quiet)):
+    """What an AI may do, asked for, and changed is for somebody signed in: a screen in a room does not list it."""
+    keys = [handoffs.key_view(k) for k in store.handoff_keys(user)]
+    more = {} if quiet else {"changes": _ai_access.view(user), "kinds": ai_access.ORDINARY}
+    return {"items": _handoff_items(user), "keys": keys if quiet else [k if k["on"] else {**k, "may": _ai_access.key(user, k["id"])} for k in keys],
+            **more, "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
 
 
 @app.post(handoffs.PATH)
@@ -4022,6 +4426,7 @@ def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
         _check(body.on, ID_RE, "id")
     try:
         name = handoffs.clean_name(body.name)
+        ai_access.entry(body.level)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     state, key = store.handoff_key(user, name, handoffs.KEYS_MAX, body.on or None)
@@ -4029,8 +4434,43 @@ def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
         raise HTTPException(status_code=404 if state == "gone" else 409, detail={
             "taken": f"{name} is already on a key. Take it off first.", "gone": "No such key.",
             "full": "That is as many names as one account can have. Take one off first."}[state])
+    if key and body.level != "list":
+        _ai_access.set_level(user, next(k["id"] for k in store.handoff_keys(user) if k["name"] == name), body.level)
     _push.publish(user, handoffs.PATH)
     return {"name": name, "key": key}
+
+
+def _ai_access_do(user: str, fn):
+    try:
+        out = fn()
+    except KeyError:
+        raise HTTPException(status_code=404, detail="That request is not waiting any more.")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _push.publish(user, handoffs.PATH)
+    return out
+
+
+@app.put(handoffs.PATH + "/keys/{key_id}/may")
+def handoff_key_may(key_id: str, body: AiLevelIn, user: str = Depends(_handoff_owner)):
+    """What a key may do: its level, or one "don't ask again" taken back. At once."""
+    _check(key_id, ID_RE, "id")
+    if not any(k["id"] == key_id and not k["on_key"] for k in store.handoff_keys(user)):
+        raise HTTPException(status_code=404, detail="No such key.")
+    if body.level is not None:
+        _ai_access_do(user, lambda: _ai_access.set_level(user, key_id, body.level))
+    if body.ask_again:
+        _ai_access_do(user, lambda: _ai_access.ask_again(user, key_id, body.ask_again))
+    return {"may": _ai_access.key(user, key_id)}
+
+
+@app.post(handoffs.PATH + "/changes/{ask_id}/{what}")
+def handoff_change_answer(ask_id: str, what: str, body: AiAnswerIn, user: str = Depends(_handoff_owner)):
+    """Yes or No to something an AI asked to change. Somebody signed in only."""
+    if what not in ("yes", "no"):
+        raise HTTPException(status_code=404, detail="no such answer")
+    a = _ai_access_do(user, lambda: _ai_access.answer(user, ask_id, what == "yes", body.always))
+    return {"state": a["state"], "said": a["said"]}
 
 
 @app.delete(handoffs.PATH + "/keys/{key_id}")
@@ -4039,6 +4479,7 @@ def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
     _check(key_id, ID_RE, "id")
     if not store.handoff_key_remove(user, key_id):
         raise HTTPException(status_code=404, detail="No such key.")
+    _ai_access.forget(user, key_id)
     _push.publish(user, handoffs.PATH)
     return {"ok": True}
 
@@ -4079,6 +4520,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
     if not found:
         raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
     account, names = found
+    key_id = next(k["id"] for k in store.handoff_keys(account) if k["id"] in names.values() and not k["on_key"])
 
     def call(tool: str, args: dict) -> str:
         me = handoffs.who_calls(names, args.get("me"))
@@ -4086,6 +4528,16 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         args = {x: v for x, v in args.items() if x != "me"}
         if tool == "list_todo":
             return handoffs.listing(_handoff_items(account), me)
+        if tool not in handoffs.TOOLS:
+            if not _handoff_limit.hit(f"{account}|{me}"):
+                raise ValueError("That is a lot in a minute. Wait a moment.")
+            try:
+                return _ai_access.call(account, key_id, me, tool, args)
+            except HTTPException as e:                  # no room left: say so in words
+                raise ValueError(str(e.detail))
+            finally:
+                if tool in ai_access.CHANGE_TOOLS:
+                    _push.publish(account, handoffs.PATH)
         try:
             t, (who, why) = _handoff_add(account, me, args, later) if tool == "add_todo" else \
                 _handoff_change(account, me, args.get("id"), {x: v for x, v in args.items() if x != "id"}, later)
@@ -4094,7 +4546,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
         return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
                                                                        else "They see it when they next read the list.") if who else "")
-    got = handoffs.mcp(msg, call)
+    got = handoffs.mcp(msg, call, ai_access.tools_for(_ai_access.key(account, key_id)["level"]))
     return Response(status_code=202) if got is None else JSONResponse(got)
 
 
@@ -4391,7 +4843,8 @@ def list_invites(person_id: str, user: str = Depends(current_user)):
 
 
 @app.delete("/api/people/{person_id}/invites/{invite_id}")
-def cancel_invite(person_id: str, invite_id: str, user: str = Depends(current_user)):
+def cancel_invite(person_id: str, invite_id: str, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     _check(person_id, ID_RE, "person id")
     _check(invite_id, ID_RE, "invite id")
     owned_person(user, person_id)
@@ -4418,7 +4871,8 @@ def list_connect_invites(user: str = Depends(current_user)):
 
 
 @app.delete("/api/connect/invites/{invite_id}")
-def cancel_connect_invite(invite_id: str, user: str = Depends(current_user)):
+def cancel_connect_invite(invite_id: str, request: Request, user: str = Depends(current_user)):
+    _signed_in_only(request, user)
     _check(invite_id, ID_RE, "invite id")
     if not store.cancel_invite(user, invite_id):
         raise HTTPException(status_code=404, detail="no such invitation waiting")
@@ -4572,30 +5026,163 @@ def _linked_row(user: str, person_id: str) -> tuple[dict, str, dict]:
 
 
 @app.delete("/api/people/{person_id}/link")
-def stop_sharing(person_id: str, user: str = Depends(current_user)):
+def stop_sharing(person_id: str, request: Request, background: BackgroundTasks, user: str = Depends(current_user)):
     """"Stop sharing" on the card of somebody a connection put on your page - either side. It ends the
     connection with that login: what it made goes, on both pages; a person somebody had taken over goes back
-    to being the inviter's own (db.unlink)."""
+    to being the inviter's own (db.unlink).
+
+    THE OTHER SIDE IS TOLD, once, in their own mailbox (come_asks.ENDED): "come here" and the rest stop working, and somebody
+    who counted on them should not find that out by asking and getting nothing. A notice that fails does not undo the stop.
+
+    Not from a screen in a room, here and on the two switches below: only somebody signed in (_screen_may_change)."""
+    if not _screen_may_change(request, user):
+        return _refused("screen-change", 403)
     _row, other, _link = _linked_row(user, person_id)
+    them, me = store.first_person_id(other), store.first_person_id(user)
+    # Named as THEIR card names me, read before that card goes.
+    name = ((_partners(other, them).get(me) or {}).get("name") if them else "") or _inviter_name(user) or notes.SOMEONE
     store.unlink(user, other, broken_by=user)
+    try:
+        if them:
+            data = come_asks.ended_letter(from_name=name, to=them)
+            store.append_event(other, person_scope(them), "notify", come_asks.ENDED, data)
+            _push.publish(other, f"/api/people/{them}/events/notify")
+            background.add_task(_webpush_letter, other, them, come_asks.ENDED, data)
+    except Exception:                                   # noqa: BLE001
+        log.exception("stop sharing: telling the other side failed")
     return {"ok": True}
 
 
 @app.put("/api/people/{person_id}/messages")
-def link_messages(person_id: str, body: MessagesPut, user: str = Depends(current_user)):
+def link_messages(person_id: str, body: MessagesPut, request: Request, user: str = Depends(current_user)):
     """"Messages from them: on / off": may the login behind this card leave messages for the people of yours
     they have on their page. Yours to switch; theirs is on their card for you."""
+    if not _screen_may_change(request, user):
+        return _refused("screen-change", 403)
     _row, other, link = _linked_row(user, person_id)
     store.set_link_messages(link["id"], user, other, bool(body.on))
     return {"ok": True, "messages": store.link_messages(link["id"], user, other)}
 
 
 @app.put("/api/people/{person_id}/games")
-def link_games(person_id: str, body: MessagesPut, user: str = Depends(current_user)):
+def link_games(person_id: str, body: MessagesPut, request: Request, user: str = Depends(current_user)):
     """"Games with them: on / off": may the login behind this card start a game with yours. Yours to switch, as messages are."""
+    if not _screen_may_change(request, user):
+        return _refused("screen-change", 403)
     _row, other, link = _linked_row(user, person_id)
     store.set_link_games(link["id"], user, other, bool(body.on))
     return {"ok": True, "games": store.link_games(link["id"], user, other)}
+
+
+# ---- "COME HERE", TO SOMEBODY WITH THEIR OWN LOGIN (come_asks.py, row 2.831, beta) ----------------------------------
+_come_limit = notes.RateLimit(limit=come_asks.LIMIT, window=come_asks.WINDOW_S)
+
+
+class ComeKeepPut(BaseModel):
+    ask: bool | None = None         # I am their parent or guardian: ask to look after it (True), or end that (False)
+    answer: bool | None = None      # ...and their answer, from their own login
+
+
+def _come_ask_view(user: str, other: str, link: dict, source: dict) -> dict:
+    """Both ways, for the card: may they ask me, and may I ask THEM (the one person this card is)."""
+    caps = store.come_caps(link["id"])
+    theirs = come_asks.state(caps, owner=other, other=user, person=source["id"])
+    if source.get("home_id"):                   # they use another login now: this card reaches nobody (_other_side)
+        theirs = {"on": False, "asked": False, "kept": False}
+    return {"come_mine": come_asks.state(caps, owner=user, other=other), "come_theirs": theirs}
+
+
+def _pass_come_ask(user: str, person_id: str, kind: str, data, background: BackgroundTasks) -> dict | None:
+    """An ask put on the card of somebody whose profile is on another login, or their answer to one: into the mailbox their
+    own screens read. None for every other letter, which is kept as before. What travels is written by come_asks.py."""
+    row = store.person_row(person_id)
+    if not row or not row.get("source_id") or not row.get("home_id") or not isinstance(data, dict):
+        return None
+    sender = data.get("from") if isinstance(data.get("from"), str) else ""
+    mine = store.person_row(sender) if ID_RE.match(sender) else None
+    if not mine or mine["account_id"] != user:
+        mine = None
+    answering = kind == come_asks.REPLY and mine is not None and come_asks.answers_one(
+        store.list_events(user, person_scope(sender), "notify", 50)["events"], data.get("re"), person_id)
+    if not answering and kind != come_asks.KIND:
+        return None
+    side = _other_side(user, row)
+    if not side or side[2] is None:
+        raise HTTPException(status_code=409, detail=come_asks.GONE)
+    account, person, link = side
+    says = come_asks.state(store.come_caps(link["id"]), owner=account, other=user, person=person)
+    if not answering and not says["on"]:
+        raise HTTPException(status_code=403, detail=come_asks.OFF)
+    if not _come_limit.hit(f"{user}|{person_id}"):
+        raise HTTPException(status_code=429, detail=come_asks.TOO_MANY)
+    # Who it is from, as THEY know them: their own card and name for the person asking; for somebody they have no card for,
+    # the login's own person, whose card the connection made. The answer goes back through that card.
+    # ONLY SOMEBODY THIS LOGIN LOOKS AFTER may be named (`_two_people_me`'s rule): `sender` is the page's word, and an id from
+    # another login, or this login's own card for somebody on one, would put a third person's name on the ask.
+    cards_there = _partners(account, person)
+    me = mine["id"] if mine and not mine.get("home_id") else ""
+    known = cards_there.get(me) or cards_there.get(store.first_person_id(user) or "") or {}
+    who = {"from_card": known.get("card") or "", "from_name": known.get("name") or _inviter_name(user) or notes.SOMEONE, "to": person}
+    try:
+        out = (come_asks.answer_letter(answer=data.get("answer"), **who) if answering
+               else come_asks.letter(always=says["kept"], **who))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    adding = _event_size(account, person_scope(person), "notify", kind, out)
+    _room_for(user, adding, "come ask")          # quota.py rule 2: it counts against whoever sent it
+    got = store.append_event(account, person_scope(person), "notify", kind, out)
+    _usage.added(user, adding)
+    _push.publish(account, f"/api/people/{person}/events/notify")
+    background.add_task(_webpush_letter, account, person, kind, out)
+    return {"id": got["id"], "kind": kind, "created_at": got["created_at"], "data": {"to": person_id}}
+
+
+def _come_ask_changed(link: dict, user: str, other: str) -> dict:
+    caps = store.come_caps(link["id"])
+    return {"ok": True, "mine": come_asks.state(caps, owner=user, other=other)}
+
+
+@app.put("/api/people/{person_id}/come-asks")
+def put_come_asks(person_id: str, body: MessagesPut, request: Request, user: str = Depends(current_user)):
+    """The switch "Come here" from them, on or off. Mine to switch, except while a parent or guardian I said yes to looks after it."""
+    if via_device_key(request):
+        return _refused("screen", 403)
+    _row, other, link = _linked_row(user, person_id)
+    if not body.on and come_asks.state(store.come_caps(link["id"]), owner=user, other=other)["kept"]:
+        raise HTTPException(status_code=409, detail=come_asks.KEPT_SAYS)
+    for p in store.shared_people(link["id"], user, other):
+        store.set_link_switch(link["id"], p, come_asks.CAP, other, bool(body.on))
+    return _come_ask_changed(link, user, other)
+
+
+@app.put("/api/people/{person_id}/come-keep")
+def put_come_keep(person_id: str, body: ComeKeepPut, request: Request, user: str = Depends(current_user)):
+    """A parent or guardian asks to look after somebody's "come here" switch, or ends it (`ask`); the person says yes or no
+    from their own login (`answer`). Neither from a screen in a room."""
+    if via_device_key(request):
+        return _refused("screen", 403)
+    row, other, link = _linked_row(user, person_id)
+    lid = link["id"]
+    if body.ask is not None:
+        side = _other_side(user, row)
+        if not side or side[2] is None:
+            raise HTTPException(status_code=409, detail=come_asks.GONE)
+        person = side[1]
+        kept = come_asks.state(store.come_caps(lid), owner=other, other=user, person=person)["kept"]
+        if not (body.ask and kept):
+            store.set_link_switch(lid, person, come_asks.WANTED, user, bool(body.ask))
+        if not body.ask:                        # the switch itself is theirs again, and stays as it was: on
+            store.set_link_switch(lid, person, come_asks.KEPT, user, False)
+    elif body.answer is not None:
+        asked = [p for acct, p, cap, who in store.come_caps(lid) if acct == user and who == other and cap == come_asks.WANTED]
+        if not asked:
+            raise HTTPException(status_code=409, detail=come_asks.NOT_ASKED)
+        for p in asked:
+            if body.answer:
+                store.set_link_switch(lid, p, come_asks.KEPT, other, True)
+                store.set_link_switch(lid, p, come_asks.CAP, other, True)
+            store.set_link_switch(lid, p, come_asks.WANTED, other, False)
+    return _come_ask_changed(link, user, other)
 
 
 # ---- THE GAME JAM'S VOTES, ADDED UP (game_jam.py, row 2.767, beta). Voting itself is a write to the person's own row.
@@ -4757,6 +5344,58 @@ def set_ai_share(person_id: str, body: AiSharePut, request: Request, user: str =
     return _ai_share_view(user, other)
 
 
+# ---- ALPHA (alpha_stage.py, row 2.716): modules only some logins are shown ----------------------------------------
+class AlphaMove(BaseModel):
+    alpha: bool
+
+
+class AlphaGive(BaseModel):
+    on: bool
+
+
+def _alpha_view(request: Request, user: str | None) -> dict:
+    manage = bool(user) and site_owner.is_site_owner(request, user)
+    return {"stages": _alpha.moved(), "access": _alpha.sees(request, user), "manage": manage,
+            **({"fixed": sorted(_alpha.fixed)} if manage else {})}
+
+
+def _alpha_owner(request: Request, user: str) -> str:
+    """The site's owner asking, as a person (not by a screen's key alone), or 403."""
+    who = site_owner.owner_status(request, user)[0]
+    if not who:
+        raise HTTPException(status_code=403, detail=alpha_stage.SAY_NOT_OWNER)
+    return who
+
+
+@app.get("/api/alpha")
+def get_alpha(request: Request):
+    """Which modules an owner moved in or out of alpha, and whether whoever asks sees them. Answers a visitor too."""
+    return _alpha_view(request, optional_user(request))
+
+
+@app.put("/api/alpha/modules/{type_}")
+def move_alpha(type_: str, body: AlphaMove, request: Request, user: str = Depends(current_user)):
+    who = _alpha_owner(request, user)
+    try:
+        _alpha.move(who, type_, body.alpha)
+    except alpha_stage.Bad as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _alpha_view(request, user)
+
+
+@app.put("/api/people/{person_id}/alpha")
+def give_alpha(person_id: str, body: AlphaGive, request: Request, user: str = Depends(current_user)):
+    """Alpha access for the login behind this card. The card has to be the owner's own."""
+    if _alpha_owner(request, user) != user:
+        raise HTTPException(status_code=403, detail=alpha_stage.SAY_NOT_OWNER)
+    _row, other, _link = _linked_row(user, person_id)
+    try:
+        _alpha.give(user, other, body.on)
+    except alpha_stage.Bad as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"alpha": _alpha.given(user, other)}
+
+
 # ---- ONE CARD AT A TIME (claims.py, the section of that name) ---------------------------------------------------
 # "Shared with" (first built as "Who has this card") and "Stop sharing with Jamie" for the account that looks after a profile; "Remove just this
 # card" for an account holding one. Each refuses a screen in a room (they are a phone's or computer's), and each
@@ -4851,6 +5490,7 @@ def remove_card(person_id: str, request: Request, user: str = Depends(current_us
 # has its own (empty) rows and can never name this one's: nothing here takes an account id from a URL
 # or a body, so there is no id to guess.
 _claude = claude_ai.ClaudeAccounts(store, keybox=claude_ai.KeyBox.from_env())
+_alpha = alpha_stage.Alpha(store)         # which modules are in alpha, and which logins see them
 _shares = ai_sharing.AiShares(store)      # "Let them use my AI": one login's Claude, lent to a connected one
 # A STUCK LOOP MUST NOT SPEND THE DAY IN A MINUTE. Twenty messages a minute per account: a person
 # talking manages perhaps six; a retry loop or a screen answering itself would do hundreds. The daily
@@ -5102,6 +5742,23 @@ def append_review(body: EventPost, request: Request, user: str = Depends(current
 # 2026-08-10 decision was "server push = SSE, not WebSocket," and state.js/events.js's
 # polling loops have said "interim... until this lands" since the day they were written.
 _push = PushHub()
+
+
+def _ai_changed(account: str, pid: str, path: str) -> None:
+    sc = _dashboards.screen(account, pid) if pid else None
+    if sc:
+        _screen_changed(sc, path)
+    else:
+        _push.publish(account, path)
+
+
+def _ai_removed(account: str, type_: str) -> None:
+    _alpha.note_removed(account, type_)
+    _usage.forget(account)
+
+
+_ai_access = ai_access.AiAccess(store, ACCOUNT_SCOPE, person_scope, moved=lambda: _alpha.moved(), room=_room_for,
+                                changed=_ai_changed, removed=_ai_removed)
 _stream_tickets = StreamTickets()
 
 
@@ -5327,6 +5984,8 @@ async def auth_login(request: Request, next: str | None = None, switch: int = 0)
     # walk back and read it off the screen again.
     #
     # The session is the right place for it (not the OAuth `state`, which authlib owns).
+    if request.session.get("user") and not await run_in_threadpool(session_user, request):
+        await run_in_threadpool(signed_out, request.session)     # that sign-in is over: this one starts from a clean cookie
     dest = _safe_next(next)
     if dest:
         request.session["after_login"] = dest
@@ -5360,6 +6019,8 @@ async def auth_callback(request: Request):
     sub = info.get("sub")
     if not sub:
         return RedirectResponse(url="/?login=failed")
+    await run_in_threadpool(signing_in, request.session, f"google:{sub}")
+    request.state.signed_in_now = True          # an older press of Sign out is over (identity.py LEAVE_COOKIE)
     request.session["user"] = f"google:{sub}"   # stable per-Google-account id
     request.session["email"] = info.get("email")
     # Back to whatever they were doing, if they were doing something (see /auth/login).
@@ -5376,7 +6037,7 @@ async def auth_callback(request: Request):
 
 @app.get("/auth/logout")
 def auth_logout(request: Request):
-    request.session.clear()
+    signed_out(request.session)
     return RedirectResponse(url="/")
 
 
@@ -5420,7 +6081,11 @@ PAGE_ALIASES = {"/home": "modules.html", "/modules": "library.html", "/pair": "p
 
 @app.get("/")
 def root(request: Request):
-    if optional_user(request):
+    try:
+        there = session_user(request)
+    except HTTPException:       # the database did not answer: Home says it is connecting, and the front page would look signed out
+        there = True
+    if there or optional_user(request):
         return RedirectResponse(url=HOME_PAGE)
     return FileResponse(CLIENT_DIR / "landing.html")
 
@@ -5440,6 +6105,20 @@ def pair_page():
     return FileResponse(CLIENT_DIR / PAGE_ALIASES["/pair"])
 
 
+# Every module in words, for an AI that reads a page without running its scripts (ai_pages.py, row 2.891).
+@app.get("/modules.txt")
+def modules_in_words():
+    return Response(ai_pages.list_page(_alpha.moved()), media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/modules/{type_}.txt")
+def module_in_words(type_: str):
+    page = ai_pages.module_page(type_, _alpha.moved(), ai_access.reach(type_))
+    if page is None:
+        raise HTTPException(status_code=404, detail="There is no module by that name. Every module: /modules.txt")
+    return Response(page, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-cache"})
+
+
 # Make the browser REVALIDATE code and pages instead of guessing.
 # StaticFiles sends ETag + Last-Modified but no Cache-Control, so a browser applies
 # heuristic freshness and can keep serving a cached ES module after a deploy — the page
@@ -5453,7 +6132,11 @@ CODE_TYPES = ('.html', '.js', '.css', '.json')
 
 @app.middleware("http")
 async def revalidate_code(request: Request, call_next):
+    request.state.login = None                      # identity.current_user fills it in: which login this answer is for
     response = await call_next(request)
+    if request.state.login:
+        response.headers[LOGIN_HEADER] = request.state.login
+    await mark_browser(request, response, SESSION_S, _PROD)
     path = request.url.path
     # (2026-10-07) The plain page addresses (/home, /modules) are pages too, without an .html to say so.
     if path.endswith(CODE_TYPES) or path.endswith('/') or path in PAGE_ALIASES:
@@ -5461,4 +6144,4 @@ async def revalidate_code(request: Request, call_next):
     return response
 
 
-app.mount("/", StaticFiles(directory=str(CLIENT_DIR), html=True), name="client")
+app.mount("/", ClientFiles(directory=str(CLIENT_DIR), html=True, marks=CLIENT_MARKS), name="client")   # an unchanged file stays unchanged after an update

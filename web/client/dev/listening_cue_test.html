@@ -258,7 +258,7 @@ const hex = ({ r, g, b }) => '#' + [r, g, b].map((v) => Math.round(v).toString(1
       b.publish(LISTENING_TOPIC, { on: true, reason: 'wake', ms: 8000 });
       check('*** the wake phrase, set to pause: the video goes silent ***', lv[lv.length - 1] === 0, JSON.stringify(lv));
       check('...a voice is left alone', vv[vv.length - 1] > 0, JSON.stringify(vv));
-      check('...and the room is not marked hushed (that is the hush button’s, not this)', audio.isHushed() === false);
+      check('...and the room is not marked hushed (that is the hush button’s, not this)', audio.isMuted() === false);
       b.publish(LISTENING_TOPIC, { on: false, reason: 'command' });
       check('a command brings it back', lv[lv.length - 1] > 0, JSON.stringify(lv));
       b.publish(LISTENING_TOPIC, { on: true, reason: 'wake', ms: 8000 });

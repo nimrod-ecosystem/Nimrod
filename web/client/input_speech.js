@@ -70,6 +70,8 @@ import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
+import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
+import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
 export const SPEECH_DEVICE = 'speech';
@@ -382,6 +384,8 @@ export const ROUTES = {
   // Quick swap (row 2.109, 2026-10-18): the selected panel and its "Quick swap with" module, one each way.
   'quick-swap': { action: 'menu/quick-swap', label: 'Quick swap: the panel you picked and its other module',
     phrases: ['quick swap', 'swap them', 'swap back'] },
+  // (row 2.714) One at random from the picked panel (the bar's Shuffle).
+  shuffle: { action: 'menu/shuffle', label: 'Shuffle: one at random, in the panel you picked', phrases: ['shuffle', 'pick one at random'] },
   // Home's edit bar (2026-10-02): the same action a switch binds (actions.js `shell/host/editbar`), which
   // opens the bar holding the scan. Each phrase names the bar or "my home", so none is a panel verb.
   'home-edit-bar': { action: 'shell/host/editbar', label: 'Home: the edit bar',
@@ -419,6 +423,14 @@ export const ROUTES = {
   // (2026-10-09, measured on the bench through every mic and from clean files: the small model WRITES the word
   // "mike", never "mic", so no "mic" phrase ever matched. Each has a "mike" twin; the "mic" spellings stay for the
   // bigger models and typed commands.)
+  // MUTE THE SCREEN (2026-12-27). "Mute" by itself is left out on purpose: on a call it means the microphone, and somebody who
+  // said it and was still heard would not know. On and off, never a toggle, for the reason below.
+  'mute-all': { action: 'shell/mute-on', label: 'Mute everything',
+    phrases: ['mute everything', 'mute the screen', 'mute the sound', 'sound off', 'turn the sound off', 'turn off the sound'] },
+  'unmute-all': { action: 'shell/mute-off', label: 'Bring the sound back',
+    phrases: ['unmute everything', 'un mute everything', 'unmute the screen', 'un mute the screen', 'unmute the sound', 'un mute the sound',
+      'sound on', 'turn the sound on', 'turn on the sound'] },
+  'sound-section': { action: 'shell/sound', label: 'The sound of each panel', phrases: ['show the sounds', 'sound of each panel'] },
   'call-mic-off': { action: 'call/mic-off', label: 'Call: mute my microphone',
     phrases: ['mute my mic', 'mute my mike', 'mute my microphone', 'turn my mic off', 'turn my mike off', 'my microphone off'] },
   'call-mic-on': { action: 'call/mic-on', label: 'Call: unmute my microphone',
@@ -1297,9 +1309,15 @@ function detailFromBrowser(r) {
  * The browser's recogniser, wrapped to the seam `attachSpeech` wants: `start`, `stop`, and an
  * `onText` callback. Returns null where the API does not exist, which is Firefox and every
  * browser with the feature disabled — the caller reports that rather than throwing.
+ *
+ * `mic()` -> the audio track to hear with, or null for the browser's own choice (2026-12-27: the microphone chosen for this
+ * device). Desktop Chrome and Edge take one; a browser that does not ignores it and uses its default.
+ * `status()` / `onStatus(fn)` -> { state: 'starting' | 'listening' | 'no-mic' | 'no-net' | 'stopped', micError? }, the names
+ * speech_engines.js uses. Before this a blocked microphone restarted for ever while the screen said "Listening".
  */
+export const BROWSER_RETRY_MS = 5000;     // after an error, not at once: a site that is offline or has no microphone would spin
 export function browserRecognizer({ view = typeof window !== 'undefined' ? window : null,
-                                    lang = 'en-US' } = {}) {
+                                    lang = 'en-US', mic = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   const Ctor = view && (view.SpeechRecognition || view.webkitSpeechRecognition);
   if (!Ctor) return null;
   const rec = new Ctor();
@@ -1312,7 +1330,36 @@ export function browserRecognizer({ view = typeof window !== 'undefined' ? windo
   rec.maxAlternatives = 3;
   let onText = null;
   let want = false;
+  let state = 'stopped', micError = null, failed = null, timer = null, track = null, going = 0, running = false;
+  const fns = new Set();
+  const status = () => ({ state, ...(micError ? { micError } : {}) });
+  function say(s, err = null) {
+    if (s === state && err === micError) return;
+    state = s; micError = err;
+    for (const f of [...fns]) { try { f(status()); } catch (e) { console.error('speech: browser status', e); } }
+  }
+  const go = () => {
+    if (!want) return;
+    running = true;                                  // or about to be: `onend` is what says it is over
+    try { if (track && track.readyState !== 'ended') rec.start(track); else rec.start(); } catch { /* already started */ }
+    if (state === 'starting') say('listening');
+  };
+  async function begin() {
+    const mine = ++going;
+    if (!mic) { go(); return; }
+    try { track = (await mic()) || null; } catch (err) { console.error('speech: the chosen microphone', err); track = null; }
+    if (mine === going) go();
+  }
+  rec.onaudiostart = () => { failed = null; if (want) say('listening'); };
+  rec.onerror = (e) => {
+    const why = e?.error || '';
+    if (why === 'not-allowed' || why === 'service-not-allowed') { failed = 'blocked'; if (want) say('no-mic', 'NotAllowedError'); }
+    else if (why === 'audio-capture') { failed = 'retry'; if (want) say('no-mic', 'NotReadableError'); }
+    else if (why === 'network') { failed = 'retry'; if (want) say('no-net'); }
+  };
   rec.onresult = (e) => {
+    failed = null;
+    if (want) say('listening');
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
       if (!r.isFinal || !onText) continue;
@@ -1325,10 +1372,28 @@ export function browserRecognizer({ view = typeof window !== 'undefined' ? windo
   // A continuous recogniser stops itself on silence, on a network hiccup, and on some engines
   // every minute or so. Without this it dies quietly and the microphone appears to stop working
   // for no reason anybody in the room can see.
-  rec.onend = () => { if (want) { try { rec.start(); } catch { /* already starting */ } } };
+  rec.onend = () => {
+    running = false;
+    if (!want || failed === 'blocked') return;       // blocked: only a person can change it (`reopenMic` tries again)
+    if (failed) { clearTimer(timer); timer = setTimer(go, BROWSER_RETRY_MS); } else go();
+  };
   return {
-    start(cb) { onText = cb; want = true; try { rec.start(); } catch { /* already started */ } },
-    stop() { want = false; onText = null; try { rec.stop(); } catch { /* already stopped */ } },
+    start(cb) { onText = cb; want = true; failed = null; say('starting'); begin(); },
+    stop() { want = false; onText = null; going += 1; clearTimer(timer); track = null; say('stopped'); try { rec.stop(); } catch { /* already stopped */ } },
+    status,
+    onStatus(fn) { fns.add(fn); return () => fns.delete(fn); },
+    /** The chosen microphone changed, or was just allowed: hear with it. The end of this round starts the next one. */
+    reopenMic() {
+      if (!want) return false;
+      failed = null; clearTimer(timer);
+      const mine = ++going;
+      Promise.resolve(mic ? mic() : null).catch(() => null).then((t) => {
+        if (mine !== going || !want) return;
+        track = t || null;
+        if (!running) go(); else { try { rec.stop(); } catch { /* it starts again by itself */ } }
+      });
+      return true;
+    },
     get running() { return want; },
   };
 }
@@ -1854,11 +1919,11 @@ export function confirmGrammar(wakes = SPEECH_DEFAULTS.wake, table = spokenTable
 // The tone: the output layer's own `status` earcon (output_channels.js), the shortest and
 // quietest sound the product already makes. Reused rather than a new sound invented.
 let sharedSound = null;
-function defaultTone() {
+function defaultTone(audio) {
   try {
     sharedSound = sharedSound || createSoundChannel();
     if (!sharedSound.available()) return;
-    sharedSound.present({ verb: 'status' }, { done() {} });
+    sharedSound.present({ verb: 'status', audio }, { done() {} });
   } catch (err) { console.error('speech: confirm tone', err); }
 }
 
@@ -1919,6 +1984,7 @@ export function attachSpeech(input, {
   confirmWord = SPEECH_DEFAULTS.confirmWord,
   confirmTtlMs = SPEECH_DEFAULTS.confirmTtlMs,
   output = null,           // the output bus, for `word` mode (it ducks the video for the word)
+  audio = null,            // the speaker's bus: the tone is as loud as the screen, and silent while it is muted
   tone = null,             // injected for tests; default is the output layer's status earcon
   now = () => Date.now(),
   // The pub/sub bus the listening window is announced on (LISTENING_TOPIC), the games' grammars
@@ -1976,7 +2042,7 @@ export function attachSpeech(input, {
   const askMs = Math.max(0, Number(nearMissWindowMs) || 0);
   const yesWords = new Set(NEAR_MISS_YES.map(normalize));
   const noWords = new Set(NEAR_MISS_NO.map(normalize));
-  const playTone = typeof tone === 'function' ? tone : defaultTone;
+  const playTone = typeof tone === 'function' ? tone : () => defaultTone(audio);
   const canPush = () => !!rec && typeof rec.setMode === 'function';
   let armedUntil = null;   // set by the wake phrase said on its own
   let closeTimer = null;   // closes the window as an EVENT; `armedUntil` stays the gate itself
@@ -2727,6 +2793,15 @@ export function attachSpeech(input, {
         publish(MENU_TAB_TOPIC, { find: st, text });
         return;
       }
+      // THE SIGN (row 2.858, sign_words.js `signAskFor`): "make the sign say welcome home". Free words, read the same way.
+      const sg = toScreen ? signAskFor(rawRest(text, w)) : null;
+      if (sg) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, sign: true });
+        confirmed('sign');
+        publish(SIGN_SAY_TOPIC, { words: sg, text });
+        return;
+      }
       // THE INTERCOM (note IB 2, intercom_ask.js `intercomAskFor`): "request intercom with <name>", "end intercom". A
       // sentence with a name in it, so read like DND's -- and only when said to the screen.
       const ic = toScreen ? intercomAskFor(rawRest(text, w)) : null;
@@ -2735,6 +2810,16 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, intercom: { ...ic } });
         confirmed('intercom');
         publish(ic.act === 'end' ? INTERCOM_CALLER_END_TOPIC : INTERCOM_ASK_TOPIC, { ...ic, text });
+        return;
+      }
+      // "ASK ROBIN TO COME" (come_ask.js), on any dashboard: read as a sentence like the intercom's, only when said to the
+      // screen, and after a panel or an AI that answers to that name (`a`, above).
+      const ca = toScreen ? comeAskFor(rawRest(text, w)) : null;
+      if (ca) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, comeAsk: { ...ca } });
+        confirmed('come-ask');
+        publish(COME_ASK_TOPIC, { ...ca, text });
         return;
       }
       // "play <game> as <person>" (row 2.80): once no command and no ask prefix matched. Exact and fully known, it is a

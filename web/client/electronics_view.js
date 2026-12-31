@@ -60,7 +60,7 @@ const CSS = `
 .el-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.5rem;padding:.15rem}
 .el-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .el-lab{flex-basis:100%;margin:.1rem 0 0;font-weight:700;color:var(--text-strong, var(--text))}
-.el-btn{min-height:44px;min-width:44px;padding:.15em .7em;border-radius:10px;border:2px solid var(--el-edge);background:var(--surface);
+.el-btn{min-height:44px;min-width:44px;padding:.15em .7em;border-radius:10px;border:2px solid var(--el-edge);background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font);cursor:pointer}
 .el-btn[disabled]{opacity:.45;cursor:default}
 .el-btn[aria-pressed="true"]{border-width:4px;border-color:var(--text-strong, currentColor)}

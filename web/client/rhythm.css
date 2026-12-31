@@ -47,23 +47,65 @@
 .rh-tile[data-mark="hit"] .rh-mark{inset:0;display:grid;place-items:center;font-size:clamp(18px, 8cqh, 64px)}
 
 .rh-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
-.rh-say{margin:0;font-size:clamp(16px, 5cqh, 36px);font-weight:700;color:var(--rh-ink)}
-.rh-score{margin:0;font-size:clamp(14px, 4cqh, 28px);color:var(--text)}
+.rh-say{margin:0;font-size:clamp(16px, 5cqmin, 36px);font-weight:700;color:var(--rh-ink)}
+.rh-score{margin:0;font-size:clamp(14px, 4cqmin, 28px);color:var(--text)}
 /* A song's stage (rhythm_stage.js) takes the tiles' place while a song plays; its colours are the skin's, set from there. */
 .rh-map{grid-row:1}
 .rh-tiles,.rh-stage{grid-row:2}
 .rh-bar{grid-row:3}
 .rh-stage{display:none;width:100%;height:100%;min-height:0;border-radius:8px;touch-action:manipulation;cursor:pointer;font-family:var(--font)}
+/* What is behind a song: a theme's moving scene (livescene.js), in the stage's own place and under it. */
+.rh-drift{animation:rh-drift 14s linear infinite}
+@keyframes rh-drift{from{transform:translate(0,-40px)}50%{transform:translate(46px,450px)}to{transform:translate(-10px,940px)}}
+/* Rain is quicker than a leaf and slower than rain: this is behind notes somebody is watching. A firefly wanders and does not blink. */
+.rh-rain{animation:rh-rain 2.4s linear infinite}
+@keyframes rh-rain{from{transform:translate(0,-40px)}to{transform:translate(0,940px)}}
+.rh-fly{animation:rh-fly 11s ease-in-out infinite alternate}
+@keyframes rh-fly{from{transform:translate(-26px,14px)}50%{transform:translate(18px,-20px)}to{transform:translate(34px,16px)}}
+/* A later look at a place comes up over the one before. 15 seconds, argued: a song here is a little over a minute, with three looks, so each is
+   up for about 10 seconds by itself. Faster is seen happening, and slower never settles. */
+.rh-later{animation:rh-later 15s linear both}
+@keyframes rh-later{from{opacity:0}to{opacity:1}}
+.rh-back[data-still] *{animation-play-state:paused!important}
+.rh-back>.ls>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rh-back{grid-row:2;grid-column:1;position:relative;overflow:hidden;border-radius:8px;min-height:0;display:none;pointer-events:none}
+/* The tempo and the score on signs in the place (place_signs.js): over its picture, and cut off just as it is. */
+.rh-signs,.rh-signs>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rh-tiles,.rh-stage,.rh-songs,.rh-result{grid-column:1}
+.rh-stage{position:relative}
+.rh[data-song="1"][data-over=""] .rh-back{display:block}
 .rh[data-song="1"] .rh-tiles{display:none}
 .rh[data-song="1"] .rh-stage{display:block}
 /* A map somebody brought (rhythm_song.js). Its buttons have the theme's look, as every other panel's. */
 .rh-map,.rh-levels{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;justify-content:center}
-.rh-map button{min-height:max(44px,8cqh);padding:0 1em;border-radius:10px;border:2px solid var(--border);background:var(--surface);
-  color:var(--text);font:700 clamp(14px,3.5cqh,28px)/1.1 var(--font, inherit);cursor:pointer}
-.rh-map button:hover{background:var(--surface-alt, var(--surface))}
-.rh-map button[aria-pressed="true"]{border-color:var(--accent);border-width:4px}
-.rh-map button:focus-visible{outline:3px solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px}
-.rh-map-say{font-size:clamp(14px,3.5cqh,28px);font-weight:700;color:var(--rh-ink)}
+:is(.rh-map,.rh-songs) button{min-height:max(44px,8cqmin);padding:0 1em;border-radius:10px;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
+  color:var(--text);font:700 clamp(14px,3.5cqmin,28px)/1.1 var(--font, inherit);cursor:pointer}
+:is(.rh-map,.rh-songs) button:hover{background:var(--see-btn-on,var(--surface-alt, var(--surface)))}
+:is(.rh-map,.rh-songs) button[aria-pressed="true"]{border-color:var(--accent);border-width:4px}
+:is(.rh-map,.rh-songs) :is(button,input):is(:focus-visible,.is-scan){outline:3px solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px}
+/* The list of songs and a song's results lie where the stage was (row 2.861). The list scrolls; its buttons are the map row's. */
+.rh-songs,.rh-result{grid-row:2;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-radius:10px;padding:.6rem;
+  background:var(--see-box,var(--surface));color:var(--text);border:2px solid var(--see-none,var(--border))}
+.rh[data-over="songs"] .rh-tiles,.rh[data-over="songs"] .rh-stage,
+.rh[data-over="result"] .rh-tiles,.rh[data-over="result"] .rh-stage{display:none}
+.rh-songs h3,.rh-result h3{margin:.6rem 0 .3rem;font-size:clamp(17px,4.5cqmin,34px)}
+.rh-songs ul{list-style:none;margin:0;padding:0}
+.rh-songs li{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center;justify-content:space-between;padding:.45rem 0;border-top:1px solid var(--border)}
+.rh-song{display:grid;flex:1 1 12em;min-width:0;overflow-wrap:anywhere;font-size:clamp(14px,3.2cqmin,24px)}
+.rh-song b{font-size:clamp(16px,3.8cqmin,30px)}
+.rh-songs .rh-levels{justify-content:flex-end}
+.rh-songs-row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0}
+.rh-places button{display:inline-flex;align-items:center;gap:.5em}
+.rh-places img{width:1.7em;height:1.7em}
+.rh-own-note,.rh-songs p{margin:.3rem 0;font-size:clamp(14px,3.2cqmin,24px)}
+.rh-songs input[type="search"]{width:100%;min-height:44px;padding:0 .7em;border-radius:10px;border:2px solid var(--border);
+  background:var(--surface);color:var(--text);font:600 clamp(16px,3.5cqmin,26px)/1.1 var(--font, inherit)}
+.rh-result{text-align:center;align-content:center;font-size:clamp(16px,4.2cqmin,34px)}
+.rh-result ul{list-style:none;display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;justify-content:center;margin:.4rem 0;padding:0}
+.rh-result p{margin:.2rem 0}
+.rh-stars{font-size:clamp(28px,10cqmin,84px);line-height:1.1;color:var(--text-strong, var(--text))}
+.rh-stars span{opacity:.25}
+.rh-map-say{font-size:clamp(14px,3.5cqmin,28px);font-weight:700;color:var(--rh-ink)}
 
 .rh[data-motion="full"] .rh-tile{transition:background-color 60ms linear}
 .rh[data-motion="reduce"] *{transition:none !important;animation:none !important}

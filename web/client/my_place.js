@@ -147,7 +147,7 @@ const ASK_CSS = `.mp-ask+.aip{margin:.5em 0;padding:.6em .8em;border:1px solid v
 .mp-ask+.aip .aip-text{margin:0 0 .5em;display:block}
 .mp-ask+.aip input{font:inherit;min-height:48px;box-sizing:border-box;padding:0 .5em;width:100%;max-width:24em;border:2px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
 .mp-ask+.aip .aip-row{display:flex;gap:8px;flex-wrap:wrap}
-.mp-ask+.aip button{font:inherit;font-weight:700;min-height:48px;padding:0 1em;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer}
+.mp-ask+.aip button{font:inherit;font-weight:700;min-height:48px;padding:0 1em;border:2px solid var(--see-line,var(--border));border-radius:12px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);cursor:pointer}
 .mp-ask+.aip :is(button,input):focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .mp-ask+.aip :is(button,input):is(.is-scan,[data-on="1"]){outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}`;
 

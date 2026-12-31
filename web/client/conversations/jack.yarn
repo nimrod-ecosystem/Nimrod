@@ -1,0 +1,86 @@
+title: Hello
+conversation: talk-jack
+version: 1
+name: Talking with Jack
+people: Jack = Jack (jack)
+about: He is at his bench, mending a music box that plays its tune backward.
+---
+<<if visited("Goodbye")>>
+    Jack: Hello again! I left the bench just as it was.
+<<elseif $fixed>>
+    Jack: Hello again! The music box you fixed is still going. Forward, too.
+<<else>>
+    Jack: Hello! Good timing, I need another pair of eyes. This music box plays its tune backward.
+<<endif>>
+-> Can I help?
+    <<jump Fix>>
+-> What are you good at mending?
+    <<jump Mending>>
+-> Is that a hammer?
+    Jack: It is. I try not to use it on music boxes.
+    <<jump Hello>>
+-> I’ll come back later
+    <<jump Goodbye>>
+===
+
+title: Fix
+about: The music box has a drum with pins and a comb with teeth. The drum is in the wrong way around.
+---
+<<if $fixed>>
+    Jack: It is still playing the right way around. I have checked four times.
+<<else>>
+    Jack: Inside there is a drum with little pins on it, and a comb. The pins pluck the comb, and that makes the notes. So why would it play backward?
+<<endif>>
+-> The drum is in backward <<if not $fixed>>
+    <<set $fixed to true>>
+    <<jump Fixed>>
+-> The comb is upside down <<if not $fixed>>
+    Jack: Let me see. No, then it would hardly play at all. Good thought, though.
+    <<jump Fix>>
+-> Turn the handle the other way <<if not $fixed>>
+    <<set $fixed to true>>
+    Jack: Ha! That would do it. But then you would have to tell everybody who used it.
+    <<jump Fixed>>
+-> Let’s talk about something else
+    <<jump Mending>>
+===
+
+title: Fixed
+about: The visitor worked it out, and the box plays properly.
+---
+Jack: I will turn the drum around. There. Listen to that! You found it. I had been looking at the comb for an hour.
+-> It sounds lovely
+    Jack: It does. I will put a note in the lid to say who fixed it.
+    <<jump Mending>>
+-> What else needs fixing?
+    <<jump Mending>>
+===
+
+title: Mending
+about: He likes talking about what he mends and how things work.
+---
+Jack: I will have a go at anything. This week it was a gate, two clocks, and a wheelbarrow that went in circles. Ask me about one.
+-> The gate
+    Jack: It squeaked. I fixed it, and then nobody could tell when the postman had come. So I put the squeak back.
+    <<jump Mending>>
+-> The clocks
+    Jack: They were ten minutes apart, and each was sure it was right. I set them both by the baker. She is never late.
+    <<jump Mending>>
+-> The wheelbarrow
+    Jack: One handle was longer than the other. It took me a whole morning to stop looking at the wheel.
+    <<jump Mending>>
+-> I should go
+    <<jump Goodbye>>
+===
+
+title: Goodbye
+about: The visitor is leaving.
+---
+Jack: Come by any time. If the door is shut, I am only sawing.
+-> One more thing
+    Jack: Go on.
+    <<jump Mending>>
+-> Goodbye!
+    Jack: Goodbye! Thanks for the company.
+    <<stop>>
+===

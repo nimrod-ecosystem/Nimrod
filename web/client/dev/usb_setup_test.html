@@ -20,7 +20,7 @@ Serial to the device (firmware/nimrod_device section 4), then claims the device'
 <script type="module">
 import { packet, rpc, parsePackets, decodeResult, wifiPayload, codeFromLink, networksFrom, createImprovClient,
   usbSetupSupported, TYPE, CMD, STATE, ERROR, IMPROV_HEADER } from '../usb_setup.js';
-import { mountAddDevice, targetsFor, olderVersion, sha256Hex, MANIFEST_URL, FLASH_BAUD } from '../add_device.js';
+import { mountAddDevice, targetsFor, olderVersion, sha256Hex, MANIFEST_URL, FLASH_BAUD, TOUCH_BAUD } from '../add_device.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -182,10 +182,11 @@ try {
         { path: 'core2_buttons/bootloader.bin', offset: 0x1000, sha256: await sha256Hex(boot) },
         { path: 'core2_buttons/app.bin', offset: 0x10000, sha256: bad ? '00' : await sha256Hex(app) }] },
       { id: 'dial_buttons', label: 'Dual Button on a Dial', chip: 'ESP32-S3', parts: [] }] });
-    async function run({ chip = 'ESP32', bad = false, extra = [], reopenFails = false } = {}) {
+    async function run({ chip = 'ESP32', bad = false, extra = [], reopenFails = false, mainFails = () => '' } = {}) {
       const stage = document.getElementById('stage');
       const dev = fakeDevice();
-      const written = [], steps = [];
+      const written = [], steps = [], mains = [], asked = [], bauds = [];
+      const aPort = () => { const p = { open: async (o) => { bauds.push(o.baudRate); }, close: async () => { bauds.push('closed'); } }; asked.push(p); return p; };
       const m = await goodManifest(bad);
       m.targets.push(...extra);
       let opened = 0;
@@ -200,16 +201,16 @@ try {
         Transport: class { constructor(port) { this.port = port; } async disconnect() { steps.push('disconnect'); } },
         ESPLoader: class {
           constructor(o) { this.o = o; this.chip = { CHIP_NAME: chip }; }
-          async main() { steps.push(`main@${this.o.baudrate}`); return chip; }
+          async main(mode) { mains.push(mode); const no = mainFails(mode, mains.length); if (no) throw new Error(no); steps.push(`main@${this.o.baudrate}`); return chip; }
           async writeFlash(o) { steps.push('write'); for (const f of o.fileArray) written.push([f.address, [...f.data]]); o.reportProgress(0, 2, 2); o.reportProgress(1, 4, 4); written.opts = o; }
           async after(k) { steps.push(k); }
         },
       });
-      const page = mountAddDevice(stage, { nav: { serial: { requestPort: async () => ({}) } }, fetchImpl, origin: 'https://site.test',
+      const page = mountAddDevice(stage, { nav: { serial: { requestPort: async () => aPort() } }, fetchImpl, origin: 'https://site.test',
         open: async () => { opened++; if (reopenFails) throw new Error('gone'); return dev.io; }, esptool, wait: async () => {} });
       stage.querySelector('[data-install]').click();
-      for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed', 'pick', 'installed'].includes(page.step); i++) await tick(5);
-      return { page, stage, written, steps, dev, opened: () => opened };
+      for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed', 'pick', 'installed', 'again'].includes(page.step); i++) await tick(5);
+      return { page, stage, written, steps, dev, mains, asked, bauds, opened: () => opened };
     }
     const r1 = await run();
     check('*** a new Core2: Nimrod installed from the page, each part where the manifest says ***',
@@ -221,10 +222,31 @@ try {
     // An ESP32-S3 comes back as a new USB device the page cannot reach until it is chosen again (2026-12-26: the old
     // wording was one changed line on the first card, read as finished, and the Dial was left with no Wi-Fi).
     const r1b = await run({ reopenFails: true });
+    const ordinary = r1b.stage.textContent;   // read now: every run draws on the same stage
     check('*** installed, but the device has to be chosen again: its own step, saying so, with Connect ***',
       r1b.page.step === 'installed' && /One more step: its Wi-Fi/.test(r1b.stage.textContent)
       && /chosen once more/.test(r1b.stage.textContent) && !!r1b.stage.querySelector('[data-connect]')
       && !r1b.stage.querySelector('[data-install]'), `${r1b.page.step} ${r1b.stage.textContent.trim().slice(0, 160)}`);
+    // A USB keyboard or mouse: its installer is another USB device, chosen again (2026-12-27).
+    const goOn = async (r) => { r.stage.querySelector('[data-go-on]').click();
+      for (let i = 0; i < 80 && (i < 2 || !['wifi', 'failed', 'installed', 'pick'].includes(r.page.step)); i++) await tick(5); };
+    const u1 = await run({ reopenFails: true, mainFails: (mode) => (mode === 'no_reset' ? '' : 'Failed to connect with the device') });
+    check('*** no answer from the installer: told to restart into it, and asked for once more, nothing written ***',
+      u1.page.step === 'again' && J(u1.bauds) === J([TOUCH_BAUD, 'closed']) && u1.written.length === 0 && /Nothing has been changed/.test(u1.stage.textContent),
+      `${u1.page.step} ${J(u1.bauds)}`);
+    await goOn(u1);
+    check('*** ...chosen again: installed on the new port, with no restart asked of it first ***',
+      u1.page.step === 'installed' && u1.asked.length === 2 && J(u1.mains) === J(['default_reset', 'no_reset']) && u1.written.length === 2,
+      `${u1.page.step} ${J(u1.mains)} ${u1.asked.length}`);
+    check('...and it may need unplugging, which an ordinary install does not say', /still dark/.test(u1.stage.textContent) && /One more step/.test(ordinary) && !/still dark/.test(ordinary));
+    const u2 = await run({ mainFails: (mode, n) => (n === 3 ? '' : 'Failed to connect with the device') });
+    await goOn(u2);
+    check('...one that was not in its installer after all is restarted as usual', J(u2.mains) === J(['default_reset', 'no_reset', 'default_reset']) && u2.written.length === 2, J(u2.mains));
+    const u3 = await run({ mainFails: () => 'Failed to connect with the device' });
+    await goOn(u3);
+    check('...and one that never answers: said, with the way by hand, not asked for ever', u3.page.step === 'failed' && /G0/.test(u3.stage.textContent) && u3.written.length === 0, u3.page.step);
+    const u4 = await run({ mainFails: () => "Failed to execute 'open' on 'SerialPort': Failed to open serial port." });
+    check('a port another program holds: said at once, not asked for again', u4.page.step === 'failed' && u4.bauds.length === 0, u4.page.step);
     const r2 = await run({ bad: true });
     check('*** a part that arrives damaged: nothing is written ***', r2.page.step === 'failed' && r2.written.length === 0 && /damaged/.test(r2.stage.textContent));
     const r3 = await run({ chip: 'ESP32-C6' });

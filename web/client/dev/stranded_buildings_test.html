@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>stranded_buildings — the buildings of each time and place, in bricks — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:20px;--bb-floor:#dfe3c4}
+  #show figure{margin:0;text-align:center;font-size:13px} #show svg{width:100%}
+</style>
+</head>
+<body>
+<h1>stranded_buildings — ten buildings in seven times and places (row 2.883)</h1>
+<div id="summary">running…</div>
+<div id="results"></div>
+<div id="show"></div>
+<script type="module">
+import { STRANDED_BUILDINGS, buildingParts, buildingModel, lookOf } from '../stranded_buildings.js';
+import { ERAS, SEASONS, BUILDINGS } from '../stranded.js';
+import { GRID, worldBoxes, buildSvg, viewBounds } from '../brick_builder.js';
+import { holdUp } from '../brick_models.js';
+import { BUILDING_IDS, TIME_IDS, pastBuilding } from '../brick_buildings.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import '../modules/brickbuilder.js';
+import { dowelPlan, piecesHeld, inventory } from '../brick_joints.js';
+import { printable, sizesFor, canPrint } from '../brick_print.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const TALL = 8, MOST = 16;      // what the map asks for: eight cells tall, and about 12 bricks (16 is the most any has)
+try {
+  const wrong = { outside: [], shared: [], loose: [], many: [], colors: [], model: [] }, ids = Object.keys(STRANDED_BUILDINGS);
+  check('one for each building in the rules, and a sawmill and a farm', [...BUILDINGS.map((b) => b.id), 'sawmill', 'farm'].every((id) => ids.includes(id)));
+  for (const id of ids) for (const era of ERAS) for (const season of SEASONS) {
+    const { w, d } = STRANDED_BUILDINGS[id], look = lookOf(era, season), parts = buildingParts(id, look), boxes = parts.map((p) => worldBoxes(p)[0]), name = `${id} ${era.id} ${season}`;
+    if (boxes.some((b) => b.x0 < 0 || b.z0 < 0 || b.y0 < 0 || b.x1 > w * GRID || b.z1 > d * GRID || b.y1 > TALL * GRID)) wrong.outside.push(name);
+    if (boxes.some((a, i) => boxes.some((b, k) => k > i && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.z0 < b.z1 && b.z0 < a.z1))) wrong.shared.push(name);
+    if (holdUp(parts).loose.length) wrong.loose.push(name);
+    if (parts.length > MOST) wrong.many.push(`${name}: ${parts.length}`);
+    if (parts.some((p) => !/^#[0-9a-f]{6}$/.test(p.colour))) wrong.colors.push(name);
+    const model = buildingModel(id, look);
+    if (model.parts.length !== parts.length || model.name !== STRANDED_BUILDINGS[id].label) wrong.model.push(name);
+  }
+  check('every brick is on its own ground and under eight cells', !wrong.outside.length, wrong.outside.join(', '));
+  check('no two bricks are in the same space', !wrong.shared.length, wrong.shared.join(', '));
+  check('nothing floats', !wrong.loose.length, wrong.loose.join(', '));
+  check(`no more than ${MOST} bricks`, !wrong.many.length, wrong.many.join(', '));
+  check('every color is a real one', !wrong.colors.length, wrong.colors.join(', '));
+  check('each opens as a model, with all its bricks', !wrong.model.length, wrong.model.join(', '));
+  const shape = (id, era, season = 'Summer') => JSON.stringify(buildingParts(id, lookOf(era, season)).map(({ colour: _c, ...p }) => p));
+  check('no two eras share a shape: it is not one building recolored', ids.every((id) => new Set(ERAS.map((e) => shape(id, e))).size === ERAS.length));
+  check('the machine shed leaves the machine its room: cells 1 to 4 each way, four high', ERAS.every((e) => buildingParts('shed', lookOf(e)).every((p) => { const b = worldBoxes(p)[0]; return b.x1 <= GRID || b.x0 >= 5 * GRID || b.z1 <= GRID || b.z0 >= 5 * GRID || b.y0 >= 4 * GRID; })));
+  check('the farm follows the seasons', ERAS.every((e) => new Set(SEASONS.map((s) => JSON.stringify(buildingParts('farm', lookOf(e, s))))).size === SEASONS.length));
+  check('an era nobody drew still gets a building', buildingParts('store', { ...lookOf(ERAS[0]), era: 'none' }).length > 0);
+
+  // ---- built from real pieces (brick_print.js) ----
+  const DESIGNED = /^(brick_\d+x\d+x\d+_v1|modl_\d{3}x\d+x10_sockets_v1)$/;      // nimrod_bricks.py's names for what it makes
+  for (const [times, bed] of [[1, 256], [1, 180], [2, 256]]) {
+    const no = [];
+    for (const id of ids) for (const era of ERAS) {
+      const from = buildingParts(id, lookOf(era)), parts = printable(from, { times, bed, ground: STRANDED_BUILDINGS[id] }), build = { name: id, parts }, plan = dowelPlan(build, { mode: 'practical' }), inv = inventory(build, { bed, plan });
+      const space = (l) => l.filter((p) => p.part === 'brick').reduce((n, p) => n + p.w * p.l * p.h, 0), boxes = parts.map((p) => worldBoxes(p)[0]);
+      if (inv.tooBig || !inv.rows.every((r) => DESIGNED.test(r.id)) || plan.bare || plan.blocked || piecesHeld(build, plan) !== 1 || holdUp(parts).loose.length || space(parts) !== space(from) * times ** 3
+        || boxes.some((a, i) => boxes.some((b, k) => k > i && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.z0 < b.z1 && b.z0 < a.z1))) no.push(`${id} ${era.id}`);
+    }
+    check(`every one of them at ${times} times the size, for a ${bed} mm build plate: real pieces that fit it, and one object with its dowels in`, !no.length, no.join(', '));
+  }
+  {
+    const from = buildingParts('store', lookOf(ERAS[2])), near = (mm) => sizesFor(from, mm).find((r) => r.near).long;
+    check('the sizes double: 140 (no pieces for it), 280, 560, 1120', JSON.stringify(sizesFor(from).map((r) => [r.long, r.made])) === '[[140,false],[280,true],[560,true],[1120,true]]');
+    check('about 200 mm is the 280 one, and about 2000 the biggest', near(200) === 280 && near(2000) === 1120);
+    check('a part it cannot do is said, not guessed', !canPrint([{ part: 'lbracket', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0 }]) && printable([{ part: 'lbracket', w: 80, l: 40, h: 40, x: 0, y: 0, z: 0 }]) === null && printable(from, { times: 0.5 }) === null);
+  }
+
+  // ---- every one of them opens in the Brick Builder (brick_buildings.js) ----
+  {
+    const at = (parts) => { const x = Math.min(...parts.map((p) => p.x)), z = Math.min(...parts.map((p) => p.z)); return JSON.stringify(parts.map((p) => [p.part, p.w, p.l, p.h, p.x - x, p.y, p.z - z, p.colour])); };
+    const no = [], names = new Set();
+    for (const id of BUILDING_IDS) for (const time of TIME_IDS) {
+      const m = pastBuilding(id, time);
+      if (at(m.build.parts) !== at(buildingParts(id, lookOf(ERAS.find((e) => e.id === time))))) no.push(m.id);
+      names.add(m.build.name);
+    }
+    check('every one of them, in every time, opens as a model, each brick where it was drawn and none fallen', BUILDING_IDS.length === ids.length && TIME_IDS.length === ERAS.length && !no.length, no.join(', '));
+    check('each has a name of its own, and one that is not there is null', names.size === ids.length * ERAS.length && pastBuilding('sawmill', 'none') === null && pastBuilding('toString', 'han') === null, `${names.size}`);
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host);
+    let data = {}; const st = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bb', profileId: 'p', makeState: () => st });
+    await inst.init();
+    const q = (x) => host.querySelector(x), press = (a) => q(`[data-act="${a}"]`).click(), shown = () => q('[data-past-name]').textContent;
+    check('the builder shows the first one, with its picture', shown().startsWith('Warehouse, 7000 BC') && !!q('[data-past] svg'), shown());
+    press('pastNext'); const one = shown(); press('timeNext'); press('timeNext'); const two = shown();
+    check('one press for the next building, one for the next time', one.startsWith('Sawmill, 7000 BC') && two.startsWith(`Sawmill, ${ERAS[2].when}`), `${one} / ${two}`);
+    press('timePrev'); press('timePrev'); press('timePrev'); const last = shown(); press('timeNext'); press('timeNext'); press('timeNext');
+    check('the times go round', last.startsWith(`Sawmill, ${ERAS.at(-1).when}`) && shown() === two, last);
+    press('pastUse');
+    const mine = Object.entries(data).filter(([k]) => k.startsWith('build_')).map(([, v]) => v);
+    check('*** start from it, and it is the person\'s own model, saved ***', mine.length === 1 && mine[0].name === `Sawmill, ${ERAS[2].when}` && at(mine[0].parts) === at(pastBuilding('sawmill', ERAS[2].id).build.parts) && !mine[0].id.startsWith('past-'), JSON.stringify(mine.map((m) => m.name)));
+    inst.destroy?.(); host.remove();
+  }
+
+  const show = document.getElementById('show'), floor = { w: 9 * GRID, d: 7 * GRID }, box = viewBounds(floor, [], 7 * GRID);
+  for (const id of ids) for (const era of ERAS) {
+    const f = document.createElement('figure'), { w, d, label } = STRANDED_BUILDINGS[id];
+    f.innerHTML = buildSvg(buildingParts(id, lookOf(era, id === 'farm' ? 'Fall' : 'Summer')), { floor: { w: w * GRID, d: d * GRID }, sockets: false, box, title: `${label}, ${era.when}` });
+    const c = document.createElement('figcaption'); c.textContent = `${label}, ${era.when}`; f.append(c); show.append(f);
+  }
+} catch (err) { check('threw', false, err.stack || String(err)); }
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

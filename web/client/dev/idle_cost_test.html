@@ -38,11 +38,12 @@ show it.</p>
 import { reportSkipped } from './press_controls.js';
 import { createTryHost } from '../module_try.js';
 import { CATALOG } from '../modules_catalog.js';
+import { shareOf } from './catalog_share.js';
 
 // `?only=pressgame,ai_office` measures just those, in that order (the whole catalog takes about eight minutes; a
 // leak hunt wants the suspect and the one after it). The last check then counts against that list, not the catalog.
 const only = (new URLSearchParams(location.search).get('only') || '').split(',').map((s) => s.trim()).filter(Boolean);
-const types = only.length ? only : CATALOG.map((c) => c.type);
+const types = only.length ? only : shareOf(CATALOG.map((c) => c.type));   // `?part=2/4`: one share
 await Promise.all(types.map((t) => import(`../modules/${t}.js`)
   .catch((e) => console.error('could not load module file', t, e))));
 

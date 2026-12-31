@@ -33,7 +33,8 @@ import { openDashboardsScope, homeDashboardFor, dashboardsByOf, dashboardShown, 
 import { mountScreens } from '../home.js';
 import { createState } from '../state.js';
 import { mountKiosk, DASHBOARD_MODULE_KEY } from '../kiosk.js';
-import { listManifests } from '../module.js';
+import { listManifests, getManifest } from '../module.js';
+import { shareableKeys } from '../shared_settings.js';
 import { THEMES, DEFAULT_THEME } from '../theme.js';
 import { STARTER_MODULES } from '../modules_catalog.js';
 import { STARTER_SCHEDULE } from '../local_store.js';
@@ -108,7 +109,7 @@ function backend(user) {
       check('...and so are Home’s cards (the landing first, the 3D room last)',
         inKindOrder(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) && EXAMPLE_ORDER[0] === 'start' && EXAMPLE_ORDER.at(-1) === 'room3d');
       check('(the checker is a real check: a room before a still one is out of order)', !inKindOrder(['room', 'static']) && inKindOrder(['static', 'static', 'live']));
-      for (const k of [...new Set([...PREBUILT_ORDER, ...EXAMPLE_ORDER, 'builder'])]) {
+      for (const k of [...new Set([...PREBUILT_ORDER, ...EXAMPLE_ORDER, 'builder', 'maker'])]) {
         const rec = prebuiltRecord(k, { personName: 'Ada' });
         const probs = recordProblems(rec, { knownTypes: known });
         check(`*** ${k}: a valid record (registered modules, a layout that keeps every one, a real theme and panel background) ***`,
@@ -435,6 +436,34 @@ function backend(user) {
       check('each route is an action carrying its payload, and a speech binding pressing it',
         acts.length === Object.keys(routes).length && acts.every((a) => a.id.startsWith('speech/dashboard-') && a.topic && a.payload)
         && binds.every((b) => b.device === 'speech' && b.control.startsWith('phrase:dashboard-')), J(acts.slice(0, 2)));
+    }
+
+    // =================================================================================================
+    section('3b. the person\'s settings for a module reach a dashboard module\'s panels too (row 2.189)');
+    {
+      const USER = `dash-shared-${STAMP}`;
+      const B = backend(USER);
+      const Z = await B.profiles.create('Shared screen');
+      const clk = await B.profiles.addModule(Z.id, 'clock'), own = await B.profiles.addModule(Z.id, 'clock'), brd = await B.profiles.addModule(Z.id, 'board');
+      const pid = (await B.profiles.get(Z.id)).person_id;
+      const key = [...shareableKeys(getManifest('clock'))][0], boardKey = 'scanning';
+      const person = async (row, patch) => { const s = createState({ url: B.profiles.personStateURL(pid, row), user: USER }); await s.load().catch(() => {}); if (patch) { s.set(patch); await s.flush(); } const v = s.get() || {}; s.destroy(); return v; };
+      await person('module-clock', { [key]: 'mine' });
+      await person('module-board', { [boardKey]: 'mine' });
+      await B.write(Z.id, own.id, { [key]: 'its own' });
+      await B.write(Z.id, 'settings', { [DASHBOARD_MODULE_KEY]: true, kiosk: { layout: { preset: 'quad', slots: [clk.id, own.id, brd.id] } } });
+      const box = mkBox();
+      const k = await mountKiosk(box, { user: USER, profileId: Z.id, profiles: B.profiles, bus: createBus(), ...seams() });
+      const recs = () => k.dashboard()?.arrangement?.()?.slotRecs || [];
+      const val = (id, what = key) => recs().find((r) => r && r.id === id)?.state.get()?.[what];
+      check('(setup) booted on the dashboard path, with its three panels', k.dashboardPath() && await settled(() => recs().filter(Boolean).length === 3, 6000), J(recs().map((r) => r?.type)));
+      check('*** a panel with nothing of its own follows the person\'s setting ***', await settled(() => val(clk.id) === 'mine', 4000), J([key, val(clk.id)]));
+      check('*** ...and one with its own value keeps it: nobody\'s choice changes ***', val(own.id) === 'its own', J(val(own.id)));
+      check('*** the talk board still takes nothing from another screen ***', val(brd.id, boardKey) !== 'mine');
+      recs().find((r) => r.id === clk.id).state.set({ [key]: 'changed here' });
+      check('a change there is the person\'s, so it reaches the other screens', val(clk.id) === 'changed here'
+        && await (async () => { for (let i = 0; i < 40; i++) { if ((await person('module-clock'))[key] === 'changed here') return true; await sleep(100); } return false; })());
+      k.destroy?.(); box.remove();
     }
 
     // =================================================================================================

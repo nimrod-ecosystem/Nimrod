@@ -81,6 +81,55 @@ try {
   box().querySelector('[data-mic-use=""]').click();
   check('"Use this computer\'s own default" sets it back to the default', picked[picked.length - 1] === '' && !box());
   void t2; void t3;
+  section('*** one choice for everything on a device, and what went wrong in plain words (2026-12-27) ***');
+  {
+    const { micLadder, micProblem, chosenMic, rememberMic, openChosen, askForMics, MIC_LOCAL_KEY } = await import('../mic_choice.js');
+    const have = MICS.slice(1);
+    check('*** the chosen microphone goes ahead of the person\'s list ***', J(micLadder('in:HD Camera Mono', have, ['usb1', 'cam1'])) === '["cam1","usb1"]');
+    check('...not plugged in, or nothing chosen: the list as it was', J(micLadder('in:Blue Yeti', have, ['usb1'])) === '["usb1"]' && J(micLadder('', have, ['usb1'])) === '["usb1"]');
+    const kinds = ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'Odd'].map((name) => micProblem({ name }, { secure: true }));
+    check('blocked, none, busy and anything else are told apart, each with something to do', J(kinds.map((k) => k.kind)) === '["blocked","none","busy","other"]'
+      && kinds.every((k) => k.line && k.fix) && micProblem(null, { secure: false }).kind === 'insecure');
+    const box2 = new Map();
+    const st = { getItem: (k) => box2.get(k) ?? null, setItem: (k, v) => box2.set(k, v), removeItem: (k) => box2.delete(k) };
+    rememberMic('in:HD Camera Mono', st);
+    check('this browser remembers it, and forgets it for the default', chosenMic(st) === 'in:HD Camera Mono' && (rememberMic('', st), chosenMic(st) === '' && !box2.has(MIC_LOCAL_KEY)));
+    const md = { enumerateDevices: async () => MICS.map((m) => ({ kind: 'audioinput', deviceId: m.id, label: m.label })) };
+    const got = [];
+    const gum = async (c) => { got.push(c); return { getTracks: () => [] }; };
+    await openChosen({ audio: { echoCancellation: true }, video: true }, { md, gum, value: 'in:HD Camera Mono' });
+    await openChosen({ audio: { echoCancellation: true } }, { md, gum, value: 'in:Blue Yeti' });
+    await openChosen({ audio: true }, { md, gum, value: '' });
+    check('*** a page with no screen opens the chosen one, and keeps the rest of what it asked for ***',
+      J(got[0]) === J({ audio: { echoCancellation: true, deviceId: { ideal: 'cam1' } }, video: true }), J(got[0]));
+    check('...not plugged in, or nothing chosen: asked exactly as before', J(got[1]) === J({ audio: { echoCancellation: true } }) && J(got[2]) === J({ audio: true }));
+    let allowed = false, deny = 'NotAllowedError', stops = 0;
+    const list = async () => MICS.map((m) => (allowed ? m : { ...m, label: '' }));
+    const ask = () => askForMics({ list, gum: async () => { if (deny) throw Object.assign(new Error('x'), { name: deny }); allowed = true; return { getTracks: () => [{ stop() { stops += 1; } }] }; } });
+    const heardBy = [];
+    const t4 = openMicTester(document.body, { ask, open: async (id) => { if (id === 'usb1') throw Object.assign(new Error('x'), { name: 'NotReadableError' }); return fakeStream(id); },
+      close() {}, AudioContextImpl: FakeAC, raf: (fn) => rafs.push(fn), also: 'One more line.',
+      voice: { line: () => 'listening', onHeard: (f) => { heardBy.push(f); return () => heardBy.splice(0); } } });
+    for (let i = 0; i < 6; i += 1) await tick();
+    const prob = () => box().querySelector('[data-mic-problem]');
+    check('*** blocked: it says so and what to do, with "Try again" ***', !prob().hidden && /blocked/.test(prob().textContent) && !!prob().querySelector('[data-mic-again]')
+      && box().querySelectorAll('[data-mic-row]').length === 0, prob().textContent);
+    deny = null;
+    prob().querySelector('[data-mic-again]').click();
+    for (let i = 0; i < 8; i += 1) await tick();
+    check('every button is the shared one (buttons.css), and the window is no taller than what is in it',
+      [...box().querySelectorAll('button')].every((b) => b.classList.contains('n-btn')) && box().style.height === 'fit-content');
+    check('*** allowed, then "Try again": the microphones, by name ***', prob().hidden && box().querySelectorAll('[data-mic-row]').length === 2 && stops === 1, box().textContent);
+    const why = [...box().querySelectorAll('[data-mic-why]')].map((w) => w.hidden);
+    check('*** one another program is holding says so on its own row; the other still works ***', J(why) === '[false,true]' && t4.live() === 1, J(why));
+    heardBy[0]('computer please pause');
+    rafs.splice(0).forEach((fn) => fn());
+    check('*** it shows what spoken commands are doing and the last thing they heard ***', /listening/.test(box().querySelector('[data-mic-voice]').textContent)
+      && /computer please pause/.test(box().querySelector('[data-mic-voice]').textContent) && /One more line/.test(box().textContent), box().querySelector('[data-mic-voice]').textContent);
+    t4.close();
+    check('closed: nothing goes on listening to what was heard', heardBy.length === 0 && !box());
+    setMicsForTest([]);
+  }
   section('*** "Test the speakers" (note CX: "Same for speakers") ***');
   {
     const { openSpeakerTester, speakerKey } = await import('../speakers.js');
@@ -178,6 +227,33 @@ try {
       JSON.stringify(notes) === '[true,false]', JSON.stringify(notes));
     document.querySelector('[data-mic-tester] [data-mic-close]').click();
     check('the words say what is wrong and where to look, and name nobody', /No sound is coming/.test(DEAD_MIC_TEXT) && /Test the microphones/.test(DEAD_MIC_TEXT));
+  }
+  section('the chosen microphone, open with a level (row 2.856)');
+  {
+    const { openMeter, canHandMic, DEAD_MIC_MS, testOpen, testClose } = await import('../mic_choice.js');
+    let val = 0.25, t = 0, asked = null, stopped = 0, closed = 0;
+    class MeterAC { constructor() { this.state = 'running'; } async resume() {} close() { closed += 1; }
+      createAnalyser() { return { fftSize: 0, getFloatTimeDomainData(b) { b.fill(val); } }; }
+      createMediaStreamSource() { return { connect() {} }; } }
+    const track = { label: 'HD Camera Mono', readyState: 'live', stop() { stopped += 1; } };
+    const gum = async (c) => { asked = c; return { getAudioTracks: () => [track], getTracks: () => [track] }; };
+    const md = { enumerateDevices: async () => MICS.map((m) => ({ kind: 'audioinput', deviceId: m.id, label: m.label })) };
+    const open = () => openMeter({ value: `${IN_PREFIX}HD Camera Mono`, md, gum, AudioContextImpl: MeterAC, now: () => t });
+    const m = await open();
+    check('*** it opens the chosen one, raw, and names it ***', asked.audio.deviceId?.ideal === 'cam1' && asked.audio.noiseSuppression === false && m.label === 'HD Camera Mono' && m.track === track, J(asked));
+    check('a sound has a level and is not silence', m.level() === 1 && m.silent() === 0 && m.measured());
+    val = 0; m.level(); t = DEAD_MIC_MS;
+    check('exact zeros: how long it has sent nothing', m.silent() === DEAD_MIC_MS && m.level() === 0);
+    val = 0.001;
+    check('*** a quiet room is not a dead microphone ***', m.silent() === 0);
+    m.stop();
+    check('stop lets the microphone go', stopped === 1 && closed === 1);
+    testClose('cam1', await testOpen('cam1', gum));
+    check('the tester on a page of its own: that one microphone, let go again', asked.audio.deviceId.exact === 'cam1' && stopped === 2);
+    const n = await openMeter({ value: '', md, gum, AudioContextImpl: null });
+    check('no way to measure: it still opens, and claims no silence', n.track === track && n.silent() === 0 && n.level() === 0 && !n.measured());
+    check('handed to voice typing on a computer\'s Chrome or Edge, not on a phone or in Safari', canHandMic('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 Edg/150.0')
+      && !canHandMic('Mozilla/5.0 (Linux; Android 15) Chrome/150.0 Mobile Safari/537.36') && !canHandMic('Mozilla/5.0 (Macintosh) Version/18.0 Safari/605.1'));
   }
   check('names nobody', !/cici|her screen/i.test(await (await fetch('../mic_choice.js')).text()));
 } catch (err) {

@@ -55,7 +55,6 @@ import {
 import { reducedMotionOf } from '../game_kit.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { watchTheme, deckFor } from '../card_deck.js';
-import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { figureBody, OUTFITS, DEFAULT_CHARACTERS, courtOutfit } from '../character_kit.js';
@@ -64,6 +63,8 @@ import { AVATAR_KEY, readAvatar } from '../avatar.js';
 import { AVATAR_CHANGED_EVENT } from '../avatar_display.js';
 import { figureParts, normalizeFigure, readDressed } from '../avatar_figure.js';
 import { outfitIdFor, piecesOf } from '../wardrobe.js';
+import { shuffle } from '../rng.js';
+import { forWhoever } from '../person_known.js';
 
 export const GAME = 'dressup';
 export const TITLE = 'Dress-up';
@@ -206,7 +207,7 @@ export function forWords(outfit) { return QUALITIES.find((q) => q.fits.includes(
  */
 export function rackFor({ quality = null, wearing = null, n = 3, rand = Math.random, avoid = [] } = {}) {
   const k = Math.max(2, Math.min(6, Math.floor(Number(n)) || 3));
-  const shuffled = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)) % (i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const shuffled = (a) => shuffle(a, rand);
   const pool = WARDROBE.filter((id) => id !== wearing);
   const q = qualityOf(quality);
   const out = [];
@@ -328,7 +329,7 @@ const SETTINGS = [
   { key: 'scanMs', label: 'How long each choice stays lit', kind: 'choice', default: 4000, level: 'standard',
     options: [2000, 3000, 4000, 6000, 10000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
     note: 'Never faster than the screen\'s flashing limit.', appliesWhen: (v) => !v || v.lightMoves !== 'off' },
-  { key: 'speak', label: 'Say what to put on aloud', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+  { key: 'speak', label: 'Say what to put on aloud', gameVoice: true, default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'sayChoice', label: 'Say each outfit as it lights', default: true, level: 'standard',
     onLabel: 'Yes ("Parka?")', offLabel: 'No', note: 'Somebody using a switch needs it.' },
   ...gameMusicFields({ defaultMode: MUSIC_DEFAULT }),   // row 2.107: the same music rows every game has, off here
@@ -434,13 +435,11 @@ registerModule(
     const lightStepMs = () => Math.max(Number(cfg.scanMs) || DEFAULTS.scanMs, minFlashPeriodMs(flashLimit(ctx)));
     const rackSize = () => Math.max(2, Math.min(4, Number(cfg.rackSize) || DEFAULTS.rackSize));
     // ---- the person's own row: their character, and how they like the others dressed (avatar_figure.js) ----------
-    let mineStore = null, offMine = null, me = null, dressedBy = {};
+    let mineStore = null, mine = null, me = null, dressedBy = {};
     function openMine() {
-      if (!ctx.personId || typeof ctx.makePersonState !== 'function') return;
-      try { mineStore = ctx.makePersonState(ctx.personId, AVATAR_KEY) || null; } catch (err) { console.error('dressup: person', err); }
-      if (!mineStore) return;
+      if (typeof ctx.makePersonState !== 'function') return;
       const take = () => {
-        if (dead) return;
+        if (dead || !mineStore) return;
         const row = mineStore.get?.() || {};
         const had = !!me;
         me = readAvatar(row).figure; dressedBy = readDressed(row);
@@ -448,8 +447,12 @@ registerModule(
         // is left alone; they come in on a later turn.
         if (!!me !== had && !started && g) toStartScreen();
       };
-      try { offMine = mineStore.subscribe?.(take) || null; } catch { offMine = null; }
-      Promise.resolve().then(() => mineStore?.load?.()).then(take).catch(() => { /* no row to read: the four, as ever */ });
+      mine = forWhoever(ctx, {
+        open: (who) => (who ? ctx.makePersonState(who, AVATAR_KEY) : null),
+        arrived: (h) => { mineStore = h; take(); return h?.subscribe?.(take); },
+        // Somebody else's screen now: the first person's own character, and how they dressed the others, go with them.
+        left: () => { mineStore = null; const was = me; me = null; dressedBy = {}; if (!dead && g && (g.who === ME || (was && !started))) toStartScreen(); },
+      });
     }
     /** What somebody comes in wearing: their own clothes, what they were dressed in, or Design's for the theme. */
     const clothesFor = (who, deck) => (who === ME ? outfitIdFor(normalizeFigure(me)) : dressedBy[who] ? outfitIdFor(dressedBy[who]) : courtOutfit(who, deck));
@@ -874,8 +877,7 @@ registerModule(
 
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
         musicHost = createGameMusicHost(ctx, { audio: ctx.audio || null, audioId: `${GAME}-music:${ctx.instanceId || 'du'}`,
-          cfg: () => cfg, defaultMode: MUSIC_DEFAULT,
-          make: (o) => createGameMusic({ ...o, ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) }) });
+          cfg: () => cfg, defaultMode: MUSIC_DEFAULT });
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
         const applyCfg = (snap) => {
           const s = snap || {};
@@ -936,8 +938,7 @@ registerModule(
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
       destroy() {
         dead = true;
-        try { offMine?.(); } catch { /* gone */ }
-        { const h = mineStore; mineStore = null; if (h) Promise.resolve().then(() => h.flush?.()).catch(() => {}).finally(() => { try { h.destroy?.(); } catch { /* gone */ } }); }
+        mine?.destroy(); mineStore = null;
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;
         stopTimers(); idleTimer = clear(idleTimer); attractTimer = clear(attractTimer);

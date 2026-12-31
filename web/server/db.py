@@ -28,12 +28,14 @@ from __future__ import annotations
 
 import contextlib
 import hmac
+import hashlib
 import json
 import logging
 import math
 import secrets
 import sqlite3
 import threading
+import time
 import uuid
 
 # Pure rules, no storage - db imports grants/links and never the other way round.
@@ -42,6 +44,7 @@ import grants
 import links
 import notes as note_rules  # which rows are notes, and where their numbers start
 import provenance
+import come_asks
 import score_pass
 import handoffs
 import team_room
@@ -136,6 +139,8 @@ class _Store:
 
     def _migrate(self) -> None:
         raise NotImplementedError
+
+    setup_left: list = []          # what of the database's setting up has not run yet (PostgresStore)
 
     # ---------------------------------------------------------------- health
     def ping(self) -> None:
@@ -1195,6 +1200,20 @@ class _Store:
                     "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
                     "expires_at, created_at) VALUES(?,?,?,?,'account',?,NULL,?)"), (_new_id(), link_id, person_id, cap, subject, _now()))
 
+    def shared_people(self, link_id: str, owner: str, other: str) -> list[str]:
+        """The owner's people the other login holds a card for through this connection."""
+        with self._tx() as cur:
+            return self._shared_sources(cur, link_id, owner, other)
+
+    def come_caps(self, link_id: str) -> list[tuple[str, str, str, str]]:
+        """Both ways at once: (the person's login, the person, which come_asks.py capability, the login holding it)."""
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "SELECT p.account_id, lp.person_id, lp.capability, lp.subject_id FROM link_permissions lp "
+                "JOIN people p ON p.id = lp.person_id WHERE lp.link_id=? AND lp.subject_kind='account' "
+                "AND lp.capability IN (?,?,?)"), (link_id, *come_asks.CAPS))
+            return [tuple(r) for r in cur.fetchall()]
+
     # -- 8908b2c's claims, carried over once ------------------------------------------------------------
 
     def _migrate_old_claims(self) -> int:
@@ -1588,7 +1607,11 @@ class _Store:
                             "answered and is not kept here. "
                             # group calls (2026-10-09): call_relay.py.
                             "If you set a relay server for bigger calls: whether it is on, its "
-                            "address and your token address - never a password or a secret.", False,
+                            "address and your token address - never a password or a secret. "
+                            "And what you build in the Module Maker: your projects, with any words and lock "
+                            "codes you put in them, on the dashboard you made them on, and the ones you saved as a "
+                            "module, for every dashboard on your login. A screen you paired with your login can read all of the "
+                            "saved ones, lock codes too, not only the one it shows. It can't change them.", False,
                             "when you change a setting"),
         # Row 2.58 (2026-10-07): which photo, video or song played when is no longer kept here (see NEVER_STORED).
         "events":          ("An append-only log of what a module did: a game result, a card chosen on "
@@ -1625,8 +1648,9 @@ class _Store:
                             "when the person who runs the site, or one of their AI helpers, writes a post"),
         "handoff_keys":    ("If you make a key for AIs to reach your hand-over list: the names you put on it, when each was last "
                             "there, and a scrambled copy of the key. If you give it a bell: the address of its Claude task, that "
-                            "task's token, ENCRYPTED (never shown back), and how often it rang today.", False,
-                            "when you make a key, or set a bell"),
+                            "task's token, ENCRYPTED (never shown back), and how often it rang today. If you let a key do more: what "
+                            "you allowed, what an AI asked to change and your answer, and the last 40 changes, in words.", False,
+                            "when you make a key, set a bell, or let an AI do more"),
         # The 7 days are handoffs.DONE_DAYS; test_handoffs.py fails if the two differ.
         "handoffs":        ("Your hand-over list: work you or your AIs gave each other: the words, who asked, who does it, who "
                             "checks it, how far it is, and notes. A finished item is removed after 7 days; an open one stays "
@@ -1692,13 +1716,18 @@ class _Store:
         "drive_grants":    ("Which other accounts you have allowed to control a screen, and "
                             "until when.", True,
                             "when you let somebody control a screen"),
+        "ended_sign_ins":  ("A scrambled code for each sign-in that was signed out, and when, so that it stays signed out. "
+                            "It does not say whose it was. Each is deleted once it is 31 days old, the next time anybody "
+                            "signs out.", False,
+                            "when you sign out, or sign in again on the same browser"),
         # 2026-10-09: the list of screens on My dashboards -> Devices shows the name, when it was added
         # and when it last checked in, so all three are said here. 2026-12-09: and what it shows / can show.
         "device_keys":     ("A credential for each unattended screen you set up, the name "
                             "you gave it, when it was added, and when it last checked in (so the "
                             "list of your screens can say which one has gone quiet), what it is set to show "
                             "and what it says it can show (a device such as the Core Ink: "
-                            "Did you know, Brick breaker; a screen turned on to be sent modules: any module). Only a scrambled "
+                            "Did you know, Brick breaker; a screen turned on to be sent modules: any module), and, for a "
+                            "controller, which program it runs and which one you asked it to install. Only a scrambled "
                             "form of the credential is kept, which cannot be turned back into a "
                             "working one.", True,
                             "when you add a screen with a code"),
@@ -1714,7 +1743,8 @@ class _Store:
                             "when you finish a round of a game whose scores you share"),
         "link_permissions": ("What each connection is allowed to do - send messages, call, "
                             "watch a screen, add photos. Each one can be switched off on its "
-                            "own, and ending the connection removes them all.", True,
+                            "own, except “come here” from a parent or guardian you said yes to, which only "
+                            "they can switch off. Ending the connection removes them all.", True,
                             "when you allow a connection to do something"),
         "claim_invites":   ("A link you made to connect with somebody, or to invite somebody to take over "
                             "one of your people. It keeps which kind it is, which person, which of your "
@@ -2009,6 +2039,27 @@ class _Store:
                     return r[0]
         return None
 
+    # ------------------------------------------------- sign-ins that are over (sign_in_cookie.py)
+    # A cookie is good for 30 days from when it was signed, so an ended one has to be remembered that long, and a day
+    # more for clocks that differ.
+    ENDED_KEEP_S = 31 * 24 * 60 * 60
+
+    @staticmethod
+    def _sign_in_mark(sid: str) -> str:
+        """What is kept of a sign-in's id: enough to know it again, and not the id."""
+        return hashlib.sha256(f"ended:{sid}".encode()).hexdigest()
+
+    def end_sign_in(self, sid: str) -> None:
+        with self._tx() as cur:
+            cur.execute(self._q("INSERT INTO ended_sign_ins(mark, ended_at) VALUES(?,?) ON CONFLICT DO NOTHING"),
+                        (self._sign_in_mark(sid), _now()))
+            cur.execute(self._q("DELETE FROM ended_sign_ins WHERE ended_at < ?"), (_later(-self.ENDED_KEEP_S),))
+
+    def sign_in_ended(self, sid: str) -> bool:
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT 1 FROM ended_sign_ins WHERE mark=?"), (self._sign_in_mark(sid),))
+            return cur.fetchone() is not None
+
     def list_device_keys(self, user_id: str, presented_key: str | None = None) -> list[dict]:
         """What screens this account has adopted. NEVER returns the secret - a list that
         hands back credentials is a list that leaks them into logs and screenshots.
@@ -2019,7 +2070,7 @@ class _Store:
         handed to the page or compared in it."""
         with self._tx() as cur:
             cur.execute(self._q(
-                "SELECT key, label, created_at, last_seen, shows, can_show FROM device_keys WHERE user_id=? "
+                "SELECT key, label, created_at, last_seen, shows, can_show, firmware, firmware_want FROM device_keys WHERE user_id=? "
                 "ORDER BY created_at"), (user_id,))
             rows = cur.fetchall()
         mine = set(self._key_forms(presented_key or ""))
@@ -2029,7 +2080,10 @@ class _Store:
         # `any_module` (2026-12-10): a browser screen that may be sent any of the site's modules (screen_sent.js).
         return [{"id": r[0][-8:], "label": r[1], "created_at": r[2], "last_seen": r[3],
                  "this": str(r[0]) in mine, "shows": r[4] or "", "can_show": self._can_show_list(r[5]),
-                 "any_module": self._can_show_any(r[5])}
+                 "any_module": self._can_show_any(r[5]),
+                 # (2026-12-27) What a controller said it runs (None: not one, or it has not said) and what it was asked to
+                 # install ("" = nothing). device_updates.py.
+                 "firmware": self._firmware(r[6]), "firmware_want": r[7] or ""}
                 for r in rows]
 
     # `can_show` is stored as JSON: a list of {id, label} (a device that carries its own, the Core Ink), or (2026-12-10)
@@ -2095,6 +2149,57 @@ class _Store:
             cur.execute(self._q("UPDATE device_keys SET shows=? WHERE key=? AND user_id=?"),
                         (shows or None, hit[0], user_id))
             return "ok" if cur.rowcount > 0 else "unknown"
+
+    # ---- a controller's program (2026-12-27, device_updates.py). Two columns, because two sides write them: `firmware`
+    # is the controller's own report (JSON), `firmware_want` the program a person chose. One column would let a report
+    # that crossed with a press put the old choice back. ----
+    @staticmethod
+    def _firmware(raw) -> dict | None:
+        try:
+            got = json.loads(raw) if raw else None
+        except (TypeError, ValueError):
+            return None
+        return got if isinstance(got, dict) else None
+
+    def device_firmware(self, key: str, report: dict) -> str | None:
+        """A controller, by its own key, says what it runs (checked by the caller). The answer is the program a person
+        chose for it, "" for none; None when the key is not a device's. A controller says `failed` once; it is kept beside
+        its later reports while it still runs the same program, so the list can say the last update did not take."""
+        if not key:
+            return None
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("SELECT firmware_want, firmware FROM device_keys WHERE key=?"), (form,))
+                r = cur.fetchone()
+                if r is None:
+                    continue
+                was = self._firmware(r[1]) or {}
+                if not report.get("failed") and all(was.get(k) == report.get(k) for k in ("target", "version")):
+                    report = {**report, "failed": was.get("failed") or ""}
+                cur.execute(self._q("UPDATE device_keys SET firmware=?, last_seen=? WHERE key=?"),
+                            (json.dumps(report), _now(), form))
+                return r[0] or ""
+        return None
+
+    def device_firmware_settled(self, key: str, want: str) -> None:
+        """The choice is over (installed, or it failed). Only that choice: one made since is left alone."""
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("UPDATE device_keys SET firmware_want=NULL WHERE key=? AND firmware_want=?"),
+                            (form, want))
+
+    def set_firmware_want(self, user_id: str, key_id: str, target: str) -> bool:
+        """The program a person chose for a controller on this account ("" = never mind). False: no such one."""
+        if not key_id:
+            return False
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT key FROM device_keys WHERE user_id=?"), (user_id,))
+            hit = next((r[0] for r in cur.fetchall() if str(r[0])[-8:] == key_id), None)
+            if hit is None:
+                return False
+            cur.execute(self._q("UPDATE device_keys SET firmware_want=? WHERE key=? AND user_id=?"),
+                        (target or None, hit, user_id))
+            return cur.rowcount > 0
 
     def rename_device_key(self, user_id: str, key_id: str, label: str) -> bool:
         """Give an adopted screen a new name. Owner-only by construction: the row must be this
@@ -2286,6 +2391,18 @@ class _Store:
         if r is None:
             return {"data": {}, "version": 0}
         return {"data": json.loads(r[0]), "version": r[1]}
+
+    def rows_with_file(self, account: str, name: str) -> list[tuple[str, str]]:
+        """(profile_id, key) of every state row on this login where a `file` IS `name`: the whole of it, and not part of one, and
+        not the same letters in somebody's words. LIKE only finds the rows worth reading."""
+        def has(v) -> bool:
+            if isinstance(v, dict):
+                return v.get("file") == name or any(has(x) for x in v.values())
+            return isinstance(v, list) and any(has(x) for x in v)
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT profile_id, key, data FROM state WHERE user_id=? AND data LIKE ?"), (account, f"%{name}%"))
+            rows = cur.fetchall()
+        return [(r[0], r[1]) for r in rows if has(json.loads(r[2]))]
 
     def put_state(self, user_id: str, pid: str, key: str, data: dict, base_version: int):
         """Optimistic concurrency. Returns ("ok", {...}) or ("conflict", {...})."""
@@ -3588,6 +3705,10 @@ class SQLiteStore(_Store):
                 );
                 CREATE INDEX IF NOT EXISTS ix_device_keys_user ON device_keys(user_id);
 
+                -- Sign-ins that are over (sign_in_cookie.py): a mark of each one's id, and when. No login is in it.
+                CREATE TABLE IF NOT EXISTS ended_sign_ins (mark TEXT PRIMARY KEY, ended_at TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS ix_ended_sign_ins ON ended_sign_ins(ended_at);
+
                 -- `person_id` is NULLABLE and NULL means "the whole account's", never
                 -- "orphaned" - see create_source. That is what let the column be added
                 -- without rewriting a single existing row.
@@ -3759,7 +3880,7 @@ class SQLiteStore(_Store):
             # What a device shows (2026-12-09): nullable, undefaulted. NULL `shows` is the device's own choice, what
             # every device did; NULL `can_show` is a device that has not said (every browser screen, for now).
             dkcols = {r[1] for r in self._conn.execute("PRAGMA table_info(device_keys)")}
-            for col in ("shows", "can_show"):
+            for col in ("shows", "can_show", "firmware", "firmware_want"):
                 if col not in dkcols:
                     self._conn.execute(f"ALTER TABLE device_keys ADD COLUMN {col} TEXT")
             # Media sources predate the person layer entirely. NULLABLE with NO default, so
@@ -3836,50 +3957,72 @@ class PostgresStore(_Store):
         # every static file -- none of which touch this store at all. Render's supervisor
         # then restarted the process into the identical failure, on a loop, for two hours.
         #
-        # `.wait()` was only ever a nicety: `ConnectionPool` opens connections in a
-        # background thread regardless of whether anything calls `.wait()`, so skipping it
-        # (or having it time out) does not stop the pool from working -- a later checkout
-        # via `self._tx()` simply waits for a connection itself, or raises for THAT ONE
-        # REQUEST, which FastAPI turns into a 500 without taking the process down. So a slow
-        # or currently-unreachable database now costs one clear log line at boot instead of
-        # the whole product.
+        # *** THE POOL IS NOT WAITED FOR WITH `.wait()`. *** That CLOSES the pool when its time runs out (psycopg_pool pool.py), and
+        # a closed pool answers "PoolClosed" to everything until the process restarts. From 2026-09-14 to 2026-12-30 it was used here,
+        # with a note saying the opposite: a database that took more than 30 s to answer at a start stayed lost to the site. Asking
+        # for a connection waits as long and leaves the pool open, trying in the background (`_set_up`).
         #
-        # KNOWN GAP, not silently papered over: if `_migrate()` below also fails because the
-        # database was unreachable, migrations for this deploy will not automatically retry
-        # -- they only run here, at construction. A deploy that both needs a new migration
-        # AND boots while the database is unreachable would need a manual restart once the
-        # database is confirmed healthy. Written down rather than solved here because the
-        # fix that matters right now is "the site stays up," not "migrations self-heal."
+        # WHAT DID NOT RUN HERE RUNS LATER (2026-12-30): `_set_up` keeps what is left, and `_tx` tries it again.
+        self._setup_lock = threading.Lock()
+        self._setup_thread = None              # the thread that is setting up, whose own `_tx` starts nothing
+        self._setup_next = 0.0
+        self.setup_left = ["_migrate", "_migrate_old_claims", "_tidy_device_keys"]
+        self._set_up()
+
+    # HOW LONG A TRY WAITS FOR THE DATABASE, AND THEN HOW LONG UNTIL THE NEXT. The first is what the pool gives any request (its default,
+    # 30 s): the longest that a start is held up. The second is the same, so a site whose database is away spends at most half its time asking.
+    SETUP_WAIT_S = SETUP_AGAIN_S = 30.0
+
+    def _set_up(self) -> None:
+        """The steps that have not run yet, in order. Each can be run again and again (it adds only what is missing). One that fails
+        is kept for later, and the site serves meanwhile: everything that does not need what it adds still works. With no database there
+        is one wait, not one for each step."""
+        self._setup_thread = threading.get_ident()
         try:
-            self._pool.wait(timeout=30.0)
-        except Exception as err:
-            log.error("Postgres pool not ready at boot (%s) -- serving anyway; "
-                      "it keeps trying to connect in the background", err)
+            for step in list(self.setup_left):
+                try:
+                    with self._pool.connection(timeout=self.SETUP_WAIT_S):
+                        pass
+                except Exception as err:
+                    log.error("The database does not answer (%s) -- the site serves without it, and goes on trying", err)
+                    return
+                try:
+                    getattr(self, step)()
+                    self.setup_left.remove(step)
+                except Exception as err:
+                    log.error("Setting up the database: %s did not finish (%s) -- it is tried again with a later request", step, err)
+        finally:
+            self._setup_thread = None
+            self._setup_next = time.monotonic() + self.SETUP_AGAIN_S
+
+    def _set_up_later(self) -> None:
+        """Called by every use of the database while something is left. One try at a time, beside the requests and not in one, so
+        nobody waits for it."""
+        if self._setup_thread == threading.get_ident() or time.monotonic() < self._setup_next:
+            return
+        if not self._setup_lock.acquire(blocking=False):
+            return
+
+        def go():
+            try:
+                self._set_up()
+                if not self.setup_left:
+                    log.warning("Setting up the database: finished, after it could not be done at start")
+            finally:
+                self._setup_lock.release()
         try:
-            self._migrate()
-        except Exception as err:
-            log.error("Migration did not run at boot (%s) -- it will NOT be retried "
-                      "automatically; restart the service once the database is reachable "
-                      "if this deploy added one", err)
-        try:
-            self._migrate_old_claims()
-        except Exception as err:
-            # Each old claim is carried over idempotently and the table is dropped only at the end, so
-            # a failure here leaves person_claims in place for the next boot to finish.
-            log.error("Carrying old claims into the home model did not finish (%s) -- "
-                      "the next restart tries again", err)
-        try:
-            self._hash_device_keys()
-            # *** AND THE OTHER COPY. *** A claimed pairing row holds the working key until the screen has
-            # collected it, and is swept a day later - but the sweep only ran when somebody asked for a NEW
-            # code, so on a quiet install the last screen's working key sat in screen_pairings indefinitely.
-            # Sweeping at boot too bounds it by the next deploy or restart.
-            self.sweep_screen_pairings()
-        except Exception as err:
-            # Not fatal: an unconverted key is still found by `device_key_user` (see _key_forms), so every
-            # screen keeps working; the next boot converts it.
-            log.error("Storing device keys as fingerprints did not finish (%s) -- "
-                      "the next restart tries again", err)
+            threading.Thread(target=go, name="db-setup", daemon=True).start()
+        except Exception:
+            self._setup_lock.release()
+            raise
+
+    def _tidy_device_keys(self) -> None:
+        self._hash_device_keys()       # an unconverted key is still found by `device_key_user` (see _key_forms)
+        # *** AND THE OTHER COPY. *** A claimed pairing row holds the working key until the screen has
+        # collected it, and is swept a day later - but the sweep only ran when somebody asked for a NEW
+        # code, so on a quiet install the last screen's working key sat in screen_pairings indefinitely.
+        # Sweeping at boot too bounds it by the next deploy or restart.
+        self.sweep_screen_pairings()
 
     def _table_names(self) -> list[str]:
         with self._tx() as cur:
@@ -3894,6 +4037,8 @@ class PostgresStore(_Store):
 
     @contextlib.contextmanager
     def _tx(self):
+        if self.setup_left:
+            self._set_up_later()
         # psycopg3: the connection block commits on clean exit, rolls back on error.
         with self._pool.connection() as conn:
             with conn.cursor() as cur:
@@ -4006,9 +4151,13 @@ class PostgresStore(_Store):
             "CREATE TABLE IF NOT EXISTS device_keys (key TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT)",
             "CREATE INDEX IF NOT EXISTS ix_device_keys_user ON device_keys(user_id)",
+            "CREATE TABLE IF NOT EXISTS ended_sign_ins (mark TEXT PRIMARY KEY, ended_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_ended_sign_ins ON ended_sign_ins(ended_at)",
             # What a device shows (2026-12-09): see the SQLite migration.
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS shows TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS can_show TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware_want TEXT",
 
             "CREATE TABLE IF NOT EXISTS media_sources (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, base_url TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, "

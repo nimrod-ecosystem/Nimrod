@@ -71,7 +71,7 @@ import { normalize, SPEECH_OPEN_TOPIC, SPEECH_ANSWER_TOPIC, CONVERSATION_TOPIC }
 import { GAME_SPOKEN, spokenNamesFrom, isGame, SAY_TTL_MS } from './play_as.js';
 import { PLAY_STATE_TOPIC } from './game_start.js';
 import { VERBS, FOCUS_VERBS, MEDIA_VERBS, ACTION_VERBS, verbTopic } from './actions.js';
-import { CATALOG, NOT_FOR_CAREGIVERS, titleFor, stageOf } from './modules_catalog.js';
+import { CATALOG, NOT_FOR_CAREGIVERS, titleFor, stageOf, isOffered } from './modules_catalog.js';
 import { splitStages } from './beta.js';
 
 export const VOICE_OPEN_WHERE = Object.freeze(['full', 'corner', 'off']);
@@ -236,8 +236,10 @@ export function moduleEntries({ manifests = [], catalog = CATALOG, notFor = NOT_
   };
   // LIVE AND BETA (2026-10-14): live modules first, like every other list of them, and each entry says its stage. A
   // beta module still opens by voice when its name is said: hiding beta things is about the lists you choose from, and
-  // a name said out loud is a choice already made.
-  const offered = (catalog || []).filter((c) => c && c.type && !(notFor || {})[c.type]);
+  // a name said out loud is a choice already made. AN ALPHA ONE does not: a login that is not shown it (alpha.js) opens it by
+  // name only where it is already on the screen.
+  const offered = (catalog || []).filter((c) => c && c.type && !(notFor || {})[c.type]
+    && (isOffered(c.type, catalog) || here.has(c.type)));
   const { live, beta } = splitStages(offered, (c) => stageOf(c.type, catalog));
   for (const c of [...live, ...beta]) add(c.type, titleFor(c, manifests || []), false);
   for (const type of Object.keys(notFor || {})) add(type, reg.get(type)?.title || type, true);

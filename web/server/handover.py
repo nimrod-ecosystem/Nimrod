@@ -22,17 +22,18 @@ import re
 
 LEFT_OUT = frozenset({
     "brief", "datainfo", "data_info", "datamanager", "data_manager", "charts", "timeline", "progress", "page_records",      # health and records
-    "history", "history_map", "history_notes",            # whose sayings somebody chose says what they believe
+    "history", "history_choose", "history_map", "history_notes", # whose sayings somebody chose says what they believe
+    "puzzle_lock",                                        # what somebody hid, and how to open it
     "good_jar", "personal", "presslog", "archive", "voice_model", "voice_review", "camera", "home_controls",            # a person's own, the home
 })
 CARRIES = frozenset({
-    "adventure", "algebra", "ask_ball", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
-    "bricks", "calculator", "card_box", "card_sort", "clock", "comet", "comet_ambient", "crossword", "didyouknow", "dressup", "electronics",
-    "escape_maker", "escape_room", "fill_plate", "game_jam", "game_maker", "hello_window", "how_big", "indoor_weather", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
-    "livecams", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
-    "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
-    "songofday", "sortbricks", "spelling", "sprint", "stackline", "switchboard", "think_games", "town", "trivia", "video_quiz", "village",
-    "wallpaper", "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "youtube",
+    "adventure", "algebra", "ask_ball", "band", "bank", "beanstalk", "board", "brain_games", "brick_adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic",
+    "bedtime", "bricks", "calculator", "card_box", "card_sort", "clips", "clock", "comet", "comet_ambient", "crossword", "dice", "didyouknow", "dressup", "drum_pads", "electronics",
+    "escape_maker", "escape_room", "fill_plate", "game_jam", "game_maker", "hearts", "hello_window", "how_big", "indoor_weather", "instruments", "inventory", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
+    "livecams", "made", "maker_numbers", "maker_things", "maker_wires", "mixing_board", "module_maker", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
+    "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "readout", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
+    "songofday", "songs", "sortbricks", "spelling", "sprint", "stackline", "stems", "stranded", "studio", "switchboard", "synth", "think_games", "town", "trivia", "video_maker", "video_quiz", "village",
+    "wallpaper", "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "world_builder", "youtube",
 })
 # A setting whose NAME says it points at a device, a place, a person, words somebody wrote, or a secret.
 NOT_PLAIN = re.compile(
@@ -45,7 +46,7 @@ HEX = re.compile(r"#[0-9a-fA-F]{6}")
 THEME_ID = re.compile(r"[a-z0-9-]{1,48}")
 
 DASHBOARD_KEYS = frozenset({
-    "theme", "panelSurface", "complexity", "burnIn", "questMode", "barWhilePlaying", "masterVolume", "faderSfx", "panelGap",
+    "theme", "panelSurface", "complexity", "burnIn", "questMode", "barWhilePlaying", "masterVolume", "faderSfx", "gameMusic", "panelGap", "panelLines",
     "quietHours", "quietFrom", "quietTo", "reduceMotion", "sceneMotion", "barQuietMs", "barShowsItself", "editIdleMs",
     "dashboardOffers", "dashboardTrayMs", "nestLiveDepth", "skyFollow", "flashLimitPerSecond", "gameOn", "learningOn",
     "holidayDiwali", "holidayNewYear", "holidayLunarNewYear", "holidayValentines", "holidayStPatricks", "holidayEaster",

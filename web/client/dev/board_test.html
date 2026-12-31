@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>the communication board — position is sacred — test</title>
 <link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../buttons.css">
 <style>
   body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
   h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
@@ -57,6 +58,7 @@ import { verbTarget, verbsFor, respondsToVerbs } from '../actions.js';
 import { mountModule, getManifest } from '../module.js';
 import { BOARD_TOPIC, SELECT_KIND } from '../modules/board.js';
 import '../modules/board.js';
+import { contrast, THEMES, applyTheme } from '../theme.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -492,6 +494,12 @@ try {
       const spill = [...host.querySelectorAll('.ab-card')].filter((c) => c.querySelector('.ab-word') && !inside(c)).map((c) => c.getAttribute('aria-label'));
       check(`...${label}: no card's words spill`, spill.length === 0, spill.join());
     }
+    // A board over the kiosk's bar gives up the bottom of its panel, and its cards are wide and short.
+    sized(632, 561); inst.impl.onResize(); await sleep(20);
+    const under = (c) => c.querySelector('.ab-word').getBoundingClientRect().bottom - (c.getBoundingClientRect().bottom - c.clientTop);
+    const low = [...host.querySelectorAll('.ab-card')].filter((c) => c.querySelector('.ab-word') && under(c) > 0).map((c) => `${c.getAttribute('aria-label')} ${under(c).toFixed(1)}`);
+    check('*** short, wide cards: two words under a picture stay inside ("Thank you" keeps its tail) ***', low.length === 0, low.join());
+    check('...still large enough to read, and a short word keeps its size', fontOf(card('Thank you')) > 15 && fontOf(card('Yes')) > fontOf(card('Thank you')), `${fontOf(card('Thank you'))} / ${fontOf(card('Yes'))}`);
     inst.destroy();
     host.setAttribute('style', was);
   }
@@ -718,6 +726,16 @@ try {
     check('*** what Save does: nothing, rename, ask, name, new, taken ***', [step(mine, { saved: mine }), step({ ...mine, name: 'X' }, { saved: mine }),
       step(D.setCell(mine, 2, { word: 'Hi' }), { saved: mine }), step(D.setCell(mine, 2, { word: 'Hi' }), { builtIn: mine }), step(mine),
       step({ ...mine, name: 'x' }, { saved: mine, names: ['X'] }), step({ ...mine, cells: [] })].join() === 'nothing,rename,ask,name,new,taken,empty');
+    const two = { ...row0, ...put.patch, boardId: put.key };
+    const gone = D.dropBoard(two, put.key);
+    check('*** deleting one of your own boards leaves the others, and says which shows next ***', gone.next === 'custom' && gone.patch.moreBoards.length === 0
+      && !('board' in gone.patch) && gone.patch.deletedBoard.board.name === 'Second');
+    check('...the last of them: Yes / No / Other', D.dropBoard(row0, 'custom').next === 'yesno' && D.dropBoard(row0, 'custom').patch.board === null);
+    check('...and a board that came with Nimrod cannot be deleted', D.dropBoard(two, 'core') === null);
+    const back = D.undropBoard({ ...two, ...gone.patch });
+    check('*** put back, it is the same board under the same key ***', back.key === put.key && back.patch.moreBoards[0].cells[0].word === 'Yes' && back.patch.deletedBoard === null);
+    const taken = D.undropBoard({ ...row0, deletedBoard: { key: 'custom', board: { ...b0, name: 'mine' } } });
+    check('...beside a board that took its place, with a number after its name', !taken.patch.board && taken.name === 'mine 2');
     const { suggestSymbols } = await import('../aac_symbols.js');
     check('symbols for a word: a plural, an ending, another word for it, a phrase', suggestSymbols('drinks')[0] === 'drink' && suggestSymbols('stopped')[0] === 'stop'
       && suggestSymbols('Mum')[0] === 'mom' && suggestSymbols('I want a drink').join() === 'drink,want', suggestSymbols('I want a drink').join());
@@ -862,6 +880,18 @@ try {
     press('as-0');
     check('*** Save as leaves the board as it was and makes another ***', st.get().moreBoards.length === 2
       && st.get().moreBoards[0].name === 'Kitchen words' && st.get().moreBoards[1].name === 'Kitchen words (copy)', JSON.stringify(st.get().moreBoards.map((b) => b.name)));
+    const ids = () => st.get().moreBoards.map((b) => b.name).join();
+    press('delete');
+    check('*** Delete asks first, naming the board and what shows instead, with the light on Cancel ***', whole().asking === true
+      && /Delete your board “Kitchen words \(copy\)”\? This panel will show “Kitchen words”/.test(whole().help) && whole().actions.find((a) => a.at === 'delete')?.id === 'cancel', whole().help);
+    press('cancel');
+    check('...Cancel deletes nothing', ids() === 'Kitchen words,Kitchen words (copy)');
+    press('delete'); press('delete-yes');
+    check('*** ...and Delete it does: that one only, and the panel shows the next ***', ids() === 'Kitchen words' && st.get().board.name === 'Mine'
+      && st.get().boardId === `own:${st.get().moreBoards[0].id}` && inst.impl.__draft().draft.name === 'Kitchen words', JSON.stringify(st.get().boardId));
+    press('put-back');
+    check('*** Put back brings it back, and shows it ***', ids() === 'Kitchen words,Kitchen words (copy)' && st.get().boardId === `own:${st.get().moreBoards[1].id}`
+      && !st.get().deletedBoard && !whole().actions.some((a) => a.id === 'put-back'));
     check('every one of them is offered where boards are chosen', ['custom', ...st.get().moreBoards.map((b) => `own:${b.id}`)]
       .every((v) => inst.impl.settingsChoices().boardId.some((o) => o.value === v)));
     delete host.dataset.editing;
@@ -900,6 +930,148 @@ try {
   }
 
   // =====================================================================================
+  // Row 2.831 (2026-12-27, beta): a card that asks one person to come (come_ask.js boardComeAsk). Made-up people, a made-up mailbox.
+  section('*** a card that asks somebody to come ***');
+  {
+    const host = document.getElementById('host');
+    const bus = createBus();
+    const said = [], sent = [];
+    let folk = [{ id: 'me', name: 'Sam' }, { id: 'r', name: 'Robin' }, { id: 'l', name: 'Lee' }, { id: 'x', name: 'Pat', home: false },
+      { id: 'y', name: 'Sky', home: false, come_theirs: { on: true } }];
+    let offline = false;
+    const st = fakeState({ boardId: 'custom', board: { id: 'own-c', name: 'Mine', cols: 3, rows: 1, cells: [{ id: 'a', word: 'New word' }, { id: 'b', word: 'Tea' }] } });
+    const events = fakeEvents();
+    const ctx = { mount: host, bus, events, state: st, instanceId: 'b-c', output: { say: (t) => said.push(t) }, personId: 'me',
+      noteContext: () => ({ person: 'Sam' }), profiles: { people: async () => folk, list: async () => [{ person_id: 'r' }] },
+      makePersonEvents: (pid, stream) => ({ append: async (kind, data) => { if (offline) throw new Error('offline'); sent.push({ pid, stream, kind, data }); }, destroy() {} }) };
+    let inst = mountModule('board', ctx);
+    inst.init();
+    await sleep(20);
+    host.dataset.editing = '1';
+    inst.impl.editTargets();
+    await Promise.all([import('../come_ask.js'), import('../panel_account.js')]);     // read when a draft starts (row 2.836)
+    await sleep(20);
+    const at = (i) => inst.impl.editTargets().find((t) => t.id === `card-${inst.impl.__draft().draft.cells[i].id}`);
+    const does = (i) => at(i).fields.find((f) => f.key === 'does');
+    check('*** the editor offers it for each person who may be asked, marked beta: not this person, nor another login that has not said yes ***',
+      does(0)?.options.map((o) => o.label).join('|') === 'Says the word|Asks Robin to come (beta)|Asks Lee to come (beta)|Asks Sky to come (beta)', JSON.stringify(does(0)?.options));
+    check('...and says there that it is not a call for help', /not a call for help/.test(does(0)?.note || ''));
+    check('a card is an ordinary card until somebody chooses', at(0).values().does === 'say');
+    at(0).set({ does: 'come:r' });
+    check('*** chosen: the draft\'s card holds who, by id, and a card nobody has named says what it does ***', (() => { const c = inst.impl.__draft().draft.cells[0];
+      return c.act === 'come' && c.come.id === 'r' && c.word === 'Ask Robin to come' && at(0).values().does === 'come:r'; })(), JSON.stringify(inst.impl.__draft().draft.cells[0]));
+    at(1).set({ does: 'come:l' });
+    check('...a card with a word of its own keeps it', inst.impl.__draft().draft.cells[1].word === 'Tea');
+    at(1).set({ does: 'say' });
+    check('...and goes back to an ordinary card', !inst.impl.__draft().draft.cells[1].act && !inst.impl.__draft().draft.cells[1].come);
+    const press = (id) => inst.impl.editTargets().at(-1).actions.find((a) => a.id === id).run();
+    bus.publish('board/pick', { index: 0 });
+    await sleep(20);
+    check('*** nobody is asked while the board is being edited ***', sent.length === 0);
+    press('save'); press('over');
+    delete host.dataset.editing;
+    bus.publish('edit/ended', { id: 'b-c' });
+    said.length = 0;
+    bus.publish('board/pick', { index: 0 });
+    bus.publish('board/pick', { index: 0 });
+    await sleep(40);
+    check('*** pressed: one ordinary "come here" in that person\'s mailbox, from the screen\'s person, and a double press sends one ***', sent.length === 1
+      && sent[0].pid === 'r' && sent[0].stream === 'notify' && sent[0].kind === 'come-here' && sent[0].data.fromName === 'Sam', JSON.stringify(sent));
+    check('...and what is said back is what the spoken words say back', said.join('|') === 'Asked Robin to come here when they have a minute.', JSON.stringify(said));
+    bus.publish('board/pick', { index: 1 });
+    await sleep(10);
+    check('the other cards speak as before', said.at(-1) === 'Tea' && sent.length === 1);
+    inst.destroy();
+
+    // Each way of asking nobody is said out loud.
+    const once = async (cell, over = {}) => {
+      const s2 = fakeState({ boardId: 'custom', board: { id: 'own-d', name: 'Mine', cols: 1, rows: 1, cells: [{ id: 'a', word: 'Come', ...cell }] } });
+      const b2 = createBus(); said.length = 0; const n = sent.length;
+      inst = mountModule('board', { ...ctx, bus: b2, state: s2, ...over });
+      inst.init(); await sleep(20);
+      b2.publish('board/pick', { index: 0 }); await sleep(40);
+      inst.destroy();
+      return { said: said.join('|'), sent: sent.length - n };
+    };
+    await once({ act: 'come', come: { id: 'l', name: 'Lee' } }, { noteContext: () => null });
+    check('*** nothing here has said whose board it is yet: the letter still says who is asking ***', sent.at(-1).pid === 'l' && sent.at(-1).data.fromName === 'Sam', JSON.stringify(sent.at(-1)));
+    const card = (id, name) => ({ act: 'come', come: { id, name } });
+    let r = await once(card('gone', 'Robin'));
+    check('*** somebody no longer on the account: nobody is asked, not even another person with that name, and it says so ***', r.sent === 0
+      && r.said === 'Robin is not on this account now, so nobody was asked.', JSON.stringify(r));
+    r = await once(card('x', 'Pat'));
+    check('*** another login that has not said yes, or has turned it off: the same ***', r.sent === 0 && /has not said you may ask them to come, so nobody was asked/.test(r.said), JSON.stringify(r));
+    r = await once(card('me', 'Sam'));
+    check('the person who is here: the same', r.sent === 0 && /nobody was asked/.test(r.said), JSON.stringify(r));
+    r = await once(card('r', 'Robin'), { makePersonEvents: undefined });
+    check('*** nobody signed in: the same ***', r.sent === 0 && r.said === 'Nobody is signed in here, so nobody was asked.', JSON.stringify(r));
+    offline = true;
+    r = await once(card('r', 'Robin'));
+    check('*** the letter got no answer: it may have arrived, so it says it could not tell ***', r.sent === 0
+      && r.said === 'I could not tell whether that reached Robin. Press the card again to ask again.', JSON.stringify(r));
+    offline = false;
+    // PRESSED WHILE THE SITE DOES NOT ANSWER: tried again until it does, one ask, and not for ever.
+    r = await once(card('r', 'Robin'), { profiles: { people: async () => { throw new TypeError('Failed to fetch'); }, list: async () => [] } });
+    check('*** the site is away, and then the board goes: it says nobody has been asked yet, and then that nobody was ***', r.sent === 0
+      && /^Robin has not been asked yet\..*\|The board is not on this page now, so nobody was asked to come\.$/.test(r.said), JSON.stringify(r));
+    {
+      const { boardComeAsk, spokenComeAsk } = await import('../come_ask.js');
+      const robin = { id: 'r', name: 'Robin' }, letters = [], heard = [];
+      const site = { away: true, hang: false, status: 0, over: false, paused: false, clock: 0, reads: 0 };
+      const make = (kind = boardComeAsk) => { site.me = 'me'; site.post = null; letters.length = heard.length = 0; Object.assign(site, { away: true, hang: false, status: 0, over: false, paused: false, clock: 0, reads: 0 });
+        return kind({ signedIn: true, personId: () => site.me, personName: () => 'Sam', profiles: {},
+          people: async () => { site.reads += 1; if (site.hang) return new Promise(() => {}); if (site.away) { const e = new Error('no answer'); if (site.status) e.status = site.status; throw e; } return folk; },
+          makePersonEvents: (pid) => ({ append: async () => { letters.push(pid); if (site.post) await site.post(); } }) },
+        { say: (t) => heard.push(t), now: () => site.clock, over: () => site.over, paused: () => site.paused, againMs: 20, readMs: 40, soonMs: 15 }); };
+      let ask = make();
+      let going = ask(robin); ask(robin); await sleep(70);
+      check('(the site is away: tried again, and the wait said once)', site.reads > 1 && !letters.length && heard.length === 1 && /has not been asked yet/.test(heard[0]), `${site.reads} ${heard}`);
+      site.away = false; await going; await sleep(60);
+      check('*** the site is back: the ask goes by itself, once, and that is said ***', letters.join() === 'r' && heard.length === 2 && /^Asked Robin to come/.test(heard[1]), `${letters} ${heard}`);
+      ask = make(); site.hang = true; going = ask(robin); await sleep(70);
+      const slow = heard.length === 1 && !letters.length;
+      site.hang = false; site.away = false; await going;
+      check('...the same for a site that takes the question and gives no answer', slow && letters.length === 1, `${letters} ${heard}`);
+      ask = make(); going = ask(robin); await sleep(30);
+      site.clock = 6 * 60000; await going; site.away = false; await sleep(60);
+      check('*** too long after the press: it does not go out as if it were new, and that is said ***', !letters.length && heard.length === 2 && /was not asked\. Please press the card again/.test(heard[1]), `${letters} ${heard}`);
+      await ask(robin);
+      check('...and pressed again, it goes', letters.length === 1);
+      ask = make(); going = ask(robin); await sleep(30);
+      site.clock = 4 * 60000; ask(robin); site.clock = 6 * 60000; await sleep(50); site.away = false; await going;
+      check('...pressed again while it waits: the time counts from that press, and still one goes', letters.length === 1, `${letters} ${heard}`);
+      ask = make(); site.away = false; site.clock = 10 * 60000; await ask({ ...robin, at: 1 });
+      check('...one pressed on the early board counts from there', !letters.length && /Please press the card again/.test(heard.join()), heard.join());
+      ask = make(); going = ask(robin); await sleep(30);
+      site.paused = true; site.away = false; await sleep(80);
+      const waited = !letters.length;
+      site.over = true; await going;
+      check('*** somebody else signs in: nothing is sent, and nothing more is said ***', waited && !letters.length && heard.length === 1, `${letters} ${heard}`);
+      const never = () => new Promise(() => {});
+      ask = make(); site.away = false; site.post = never; going = ask(robin); await sleep(5); ask(robin); await going; await sleep(60);
+      check('*** the letter left and no answer came: sent once, not again by itself, and it says it could not tell ***', letters.length === 1
+        && heard.join() === 'I could not tell whether that reached Robin. Press the card again to ask again.', `${letters} ${heard}`);
+      ask = make(); site.away = false; site.post = async () => { throw Object.assign(new Error('no'), { status: 403 }); }; await ask(robin);
+      check('...the site said no to it: it did not reach them', heard.join() === 'That did not reach Robin.', heard.join());
+      ask = make(); site.away = false; site.post = never; going = ask(robin); await sleep(5); ask.stop(); await going;
+      check('*** the board goes while the letter is on its way: it does not say that nobody was asked ***', heard.length === 1 && /could not tell/.test(heard[0]), heard.join());
+      ask = make(); going = ask(robin); await sleep(30); site.me = 'l'; site.away = false; await going;
+      check('*** the screen is another person\'s now: nobody is asked in their name, and that is said ***', !letters.length && /Somebody else is here now/.test(heard.at(-1)), `${letters} ${heard}`);
+      ask = make(spokenComeAsk); going = ask({ name: 'robin' }); ask({ name: 'Robin' }); await sleep(70);
+      const once1 = !letters.length && heard.length === 1 && /^Nobody has been asked yet/.test(heard[0]);
+      site.away = false; await going; await sleep(60);
+      check('*** spoken: tried until the site is back, and one goes ***', once1 && letters.join() === 'r' && /^Asked Robin to come/.test(heard[1]), `${letters} ${heard}`);
+      ask = make(spokenComeAsk); going = ask({ name: 'robin' }); await sleep(30); site.clock = 6 * 60000; await going;
+      check('...too long after: that is said, in words for something spoken', !letters.length && /nobody was asked\. Please ask again\.$/.test(heard.at(-1)), heard.join());
+      ask = make(spokenComeAsk); site.away = false; site.post = never; await ask({ name: 'everybody' });
+      check('...everybody, with no answer: each once, and how to ask again', letters.length === 2 && /could not tell whether that reached Robin and Lee\. You can ask again by name\.$/.test(heard.at(-1)), `${letters} ${heard}`);
+      ask = make(); site.status = 403; await ask(robin);
+      check('the site says no: not tried again', site.reads === 1 && /could not read who is on this account/.test(heard.join()), `${site.reads} ${heard}`);
+    }
+    r = await once({ act: 'come' });
+    check('a card with nobody chosen just says its word', r.said === 'Come' && r.sent === 0, JSON.stringify(r));
+  }
+
   // Row 2.184 stage 2 (2026-11-02): a card's own sound, recorded from the one editor (sound_dialog.js).
   section('*** a card\'s own sound, from the one editor ***');
   {
@@ -907,16 +1079,84 @@ try {
     const bus = createBus();
     const kept = [], removed = [];
     const store = { keep: async (blob, o) => { const r = { file: `snd-${kept.length + 1}.webm`, from: o.from, folder: 'saved' }; kept.push({ ...o, file: r.file }); return r; },
-      url: async () => ({ url: 'about:blank', release: () => {} }), remove: (f) => removed.push(f) };
+      url: async () => ({ url: 'about:blank', release: () => {} }), remove: (f) => removed.push(f), own: { list: async () => ({ unmarked: 0, mine: kept.map((k, i) => ({ file: k.file, word: k.word, from: k.from, added_at: i + 1 })) }) } };
+    // In the real editor: what its options show by themselves, with no card picked again (2026-12-29: Play and Remove came only then).
+    const asEdited = async (wordRecorder) => {
+      const { createEditMode } = await import('../edit_mode.js');
+      const cell = document.createElement('div'), el = document.createElement('div');
+      cell.style.cssText = 'position:relative;width:640px;height:420px'; el.style.cssText = 'width:100%;height:100%'; cell.append(el); document.body.append(cell);
+      const b2 = createBus(), row = fakeState({ boardId: 'custom', board: { id: 'own-e', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea' }] } });
+      const it = mountModule('board', { mount: el, bus: b2, events: fakeEvents(), state: row, instanceId: 'b-e', output: { say: () => {} }, boardSounds: store, wordRecorder,
+        profiles: { soundsUsed: async () => [] }, boardVersions: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] } });
+      it.init(); await sleep(20);
+      const em = createEditMode({ bus: b2, recs: () => [{ id: 'b-e', type: 'board', title: 'Board', el, instance: it, state: row }], boxOf: () => cell });
+      em.enter('b-e');
+      const press = (id) => cell.querySelector(`[data-em-run="${id}"]`), ask = (sel) => document.querySelector(`[data-sound-dialog] ${sel}`);
+      const tall = (sel) => [...document.querySelectorAll(sel)].map((x) => Math.round(x.getBoundingClientRect().height));
+      em.select('card-a'); await sleep(20);
+      press('sound-record').click(); await sleep(20);
+      const same = Math.min(...tall('[data-em-run]')), sizes = tall('[data-sound-dialog] button');
+      ask('[data-snd-start]').click(); await sleep(0);
+      sizes.push(...tall('[data-sound-dialog] button')); await sleep(60);
+      sizes.push(...tall('[data-sound-dialog] button'));
+      check('*** the recorder\'s buttons are as big as the rest of the editor\'s ***', sizes.length > 5 && Math.min(...sizes) >= 44 && Math.min(...sizes) >= same, JSON.stringify({ sizes, same }));
+      ask('[data-snd-keep]').click(); await sleep(60);
+      check('*** Keep: Play and Remove are there at once, and it says "Record it again" ***', !!press('sound-play') && !!press('sound-remove') && press('sound-record')?.textContent === 'Record it again…', cell.querySelector('[data-em-opts]')?.textContent);
+      press('sound-remove').click(); await sleep(20);
+      check('...removed: they are gone at once', !press('sound-play') && !press('sound-remove'));
+      em.select(null); await sleep(20); press('undo').click(); await sleep(20); em.select('card-a'); await sleep(20);
+      check('*** Undo, in the editor: the recording is back, with Play and Remove ***', !!press('sound-play') && !!press('sound-remove'));
+      press('sound-remove').click(); em.select(null); await sleep(20);
+      press('throw').click(); await sleep(20);                  // and with it what Undo could bring back
+      press('left').click(); await sleep(120);
+      check('*** the list of recordings nothing uses comes by itself once it is read ***', !!cell.querySelector('[data-em-run^="left-"]') && !/Looking at/.test(cell.querySelector('[data-em-help]')?.textContent || ''), cell.querySelector('[data-em-help]')?.textContent);
+      em.leave(); it.destroy(); cell.remove(); kept.length = 0; removed.length = 0;
+    };
+    // A page that began before the dashboard was shared can still save: the site does not keep it, and the editor says only that.
+    {
+      const { createEditMode } = await import('../edit_mode.js');
+      const cell = document.createElement('div'), el = document.createElement('div');
+      cell.style.cssText = 'position:relative;width:640px;height:420px'; el.style.cssText = 'width:100%;height:100%'; cell.append(el); document.body.append(cell);
+      const b4 = createBus(), row = fakeState({ boardId: 'care' });
+      let keeps = false;
+      row.flush = async () => { await sleep(20); if (!keeps) { row.set({ boardId: 'care', board: null, moreBoards: null, boardDraft: null }); b4.publish('board/not-kept', { id: 'b-n', names: ['board', 'boardDraft'] }); } };
+      const it = mountModule('board', { mount: el, bus: b4, events: fakeEvents(), state: row, instanceId: 'b-n', output: { say: () => {} },
+        boardVersions: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] } });
+      it.init(); await sleep(20);
+      const em = createEditMode({ bus: b4, recs: () => [{ id: 'b-n', type: 'board', title: 'Board', el, instance: it, state: row }], boxOf: () => cell });
+      em.enter('b-n'); em.select(null); await sleep(20);
+      const said = () => cell.querySelector('[data-em-help]')?.textContent || '';
+      let offered = '';
+      const saveAs = async (name) => {
+        cell.querySelector('[data-em-run="save-as"]').click(); await sleep(10);
+        offered = cell.querySelector('[data-em-text="asName"]').value;
+        cell.querySelector('[data-em-text="asName"]').value = name;
+        cell.querySelector('[data-em-run="as-typed"]').click(); await sleep(80);
+      };
+      await saveAs('Evening');
+      check('*** Save as, in the editor: its box has a name ready ***', / 2$/.test(offered), offered);
+      check('*** a board the site did not keep: the editor says it was not saved, and not "Saved as" ***', /was not saved/.test(said()) && !/Saved as/.test(said()), said());
+      check('...it is still there to look at, and the panel is back on the board it showed', it.impl.__draft()?.of === null && row.get().boardId === 'care', JSON.stringify(row.get().boardId));
+      b4.publish('board/not-kept', { id: 'another', names: ['board'] });
+      keeps = true;
+      await saveAs('Evening two');
+      check('*** ...one that is kept is saved under the name typed, and says so ***', /Saved as “Evening two”/.test(said()), said());
+      em.leave(); it.destroy(); cell.remove();
+    }
     let stopped = 0;
     const recorder = () => ({ start: async ({ onStop }) => { setTimeout(() => onStop(new Blob(['x'], { type: 'audio/webm' })), 5); return true; },
       stop: () => { stopped++; }, cancel: () => {}, state: () => 'done' });
+    await asEdited(recorder);
     const st = fakeState({ boardId: 'custom', board: { id: 'own-s', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea' }] } });
     const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: 'b-s',
-      output: { say: () => {} }, boardSounds: store, wordRecorder: recorder });
+      output: { say: () => {} }, boardSounds: store, wordRecorder: recorder, profiles: { soundsUsed: async () => [] },
+      boardVersions: { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] } });
     inst.init();
     await sleep(20);
     host.dataset.editing = '1';
+    const unused = async () => { const whole = () => inst.impl.editTargets().at(-1); whole().actions.find((a) => a.id === 'left').run();
+      for (let i = 0; i < 100 && /^Looking/.test(whole().help); i++) await sleep(20);
+      const ids = whole().actions.map((a) => a.id).join(); whole().actions.find((a) => a.id === 'cancel').run(); return ids; };
     const tea = () => inst.impl.editTargets().find((t) => t.label === 'Tea');
     check('a card offers "Record this word…" and "Use a sound file…"', !!tea().actions.find((a) => a.id === 'sound-record')
       && !!tea().actions.find((a) => a.id === 'sound-file') && !tea().actions.find((a) => a.id === 'sound-play'));
@@ -934,20 +1174,187 @@ try {
       && !st.get().board.cells[0].sound, JSON.stringify(inst.impl.__draft().draft.cells[0]));
     check('the card now offers Play and Remove', !!tea().actions.find((a) => a.id === 'sound-play') && !!tea().actions.find((a) => a.id === 'sound-remove'));
     tea().actions.find((a) => a.id === 'sound-remove').run();
-    check('*** removed before it was used: gone from the draft, and deleted from the device (nothing else used it) ***',
-      !inst.impl.__draft().draft.cells[0].sound && removed.includes('snd-1.webm'));
+    await sleep(60);
+    check('*** removed before it was used: gone from the draft, and still on the device while Undo can bring it back ***',
+      !inst.impl.__draft().draft.cells[0].sound && !removed.length, removed.join());
+    let ids = await unused();
+    check('*** one Undo can bring back is not listed as a recording nothing uses ***', ids === 'cancel', ids);
+    inst.impl.editTargets().at(-1).actions.find((a) => a.id === 'undo').run();
+    await sleep(60);
+    check('*** Undo brings back the card and its recording ***', inst.impl.__draft().draft.cells[0].sound?.file === 'snd-1.webm' && !removed.length, removed.join());
+    tea().actions.find((a) => a.id === 'sound-remove').run();
     tea().actions.find((a) => a.id === 'sound-record').run();
     check('a recorder opened again...', !!dlg());
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-s', reason: 'idle' });
     check('*** ...is closed the moment the editor leaves: never left over the screen ***', !dlg() && inst.impl.__draft() === null);
+    await sleep(120);
+    check('*** ...and the recording stays on the device: nothing is deleted by itself ***', !removed.length, removed.join());
     host.dataset.editing = '1';
     tea().actions.find((a) => a.id === 'sound-record').run();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     check('Escape closes it too', !dlg());
+    ids = await unused();
+    check('*** ...and once the editor has closed, it is ***', ids === 'left-snd-1.webm,cancel', ids);
     delete host.dataset.editing;
     bus.publish('edit/ended', { id: 'b-s' });
     inst.destroy();
+  }
+
+  section('*** versions of a board: a recorded voice in one is never lost (row 2.878, beta) ***');
+  {
+    const { createSaved } = await import('../save_as.js');
+    const D = await import('../board_draft.js');
+    const until = async (fn) => { for (let i = 0; i < 150 && !fn(); i++) await sleep(20); return !!fn(); };
+    const dbName = `test-board-versions-${Date.now()}`, noFolder = { get: async () => null, set: async () => {}, del: async () => {} };
+    let clock = 5000, cannot = false;
+    const real = createSaved({ kind: 'board', dbName, store: noFolder, folder: false, ask: false, now: () => (clock += 1000) });
+    const store = { ...real, things: (id) => (cannot && id === undefined ? Promise.reject(new Error('no')) : real.things(id)) };
+    const removed = [], sounds = { url: async () => null, keep: async () => null, remove: (f) => removed.push(f) };
+    const open = async (row, id, boardVersions = store, more = {}) => {
+      const host = document.createElement('div'); host.style.cssText = 'width:480px;height:320px'; host.dataset.editing = '1'; document.body.append(host);
+      const st = fakeState(row), bus = createBus();
+      const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: id, output: { say: () => {} }, boardSounds: sounds, boardVersions, ...more });
+      inst.init(); await sleep(20); inst.impl.editTargets();
+      const whole = () => inst.impl.editTargets().at(-1), press = (a) => whole().actions.find((x) => x.id === a).run();
+      return { st, inst, whole, press, first: (p) => inst.impl.editTargets()[0].set(p), acts: () => whole().actions.map((a) => a.id), end() { inst.destroy(); host.remove(); } };
+    };
+    const voice = { file: 'tea-abc.webm', from: 'recorded' };
+    const a = await open({ boardId: 'custom', board: { id: 'own-v', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Tea', sound: voice }, { id: 'b', word: 'No' }] } }, 'b-ver');
+    a.press('versions');
+    check('a board saved before there were versions has none yet, and says what the next Save does', a.whole().asking && /No versions yet/.test(a.whole().help) && a.whole().actions.at(-1).at === 'versions', a.whole().help);
+    a.press('cancel');
+    a.inst.impl.editTargets()[0].actions.find((x) => x.id === 'sound-remove').run();
+    a.press('save');
+    check('*** Save still asks before it saves over a board ***', a.whole().asking && /save over your board/.test(a.whole().help));
+    a.press('over');
+    const kept = a.st.get().board.kept, vid = `b-ver-${kept}`;
+    check('the board has an id for its versions', /^v\w+$/.test(kept || ''), kept);
+    let list = []; await until(() => { real.things(vid).then((l) => { list = l; }); return list.length === 2; });
+    check('*** the first Save keeps the board as it was, and as it is now ***', list.map((v) => v.n).join() === '2,1' && list[1].thing.cells[0].sound?.file === voice.file && !list[0].thing.cells[0].sound, JSON.stringify(list.map((v) => v.n)));
+    await sleep(150);
+    check('*** the recording an older version uses is NOT deleted ***', removed.length === 0, removed.join());
+    a.press('versions'); await until(() => { if (a.acts().includes('versions-look')) a.press('versions-look'); return a.acts().some((x) => /^version-\d/.test(x)); });
+    const older = a.acts().find((x) => /^version-\d/.test(x));
+    check('the list has the earlier one, and not the board as it already is; the light rests on Cancel', a.acts().join() === `${older},versions-drop,cancel` && /Version 1,/.test(a.whole().actions[0].label) && a.whole().actions.at(-1).at === 'versions', a.acts().join());
+    a.press(older);
+    check('*** going back puts it in the editor, recording and all; the board people use waits for Save ***', a.inst.impl.__draft().draft.cells[0].sound?.file === voice.file && !a.st.get().board.cells[0].sound && /Press Save/.test(a.whole().help), a.whole().help);
+    a.press('undo'); check('...and Undo has back what was there', !a.inst.impl.__draft().draft.cells[0].sound);
+    a.first({ word: 'Coffee' }); a.press('versions'); a.press(older);
+    check('*** with changes not saved, it asks first, and Cancel is where the press was ***', a.whole().asking && /not saved/.test(a.whole().help) && a.acts().join() === 'back-yes,cancel' && a.whole().actions[1].at === older && a.inst.impl.__draft().draft.cells[0].word === 'Coffee', a.whole().help);
+    a.press('cancel'); check('...Cancel keeps them', a.inst.impl.__draft().draft.cells[0].word === 'Coffee');
+    a.press('versions'); a.press(older); a.press('back-yes'); a.press('undo');
+    check('...and after going back, Undo brings them back', a.inst.impl.__draft().draft.cells[0].word === 'Coffee');
+    a.press('delete'); a.press('delete-yes'); a.press('put-back');
+    check('*** deleted and put back, it is still the board its versions belong to ***', a.st.get().board.kept === kept);
+    a.press('save-as'); a.press('as-0');
+    check('a copy has versions of its own', a.st.get().moreBoards[0].kept && a.st.get().moreBoards[0].kept !== kept);
+    a.press('delete'); a.press('delete-yes'); a.end();
+    const again = D.putBoard({}, null, { name: 'Next', cells: [{ id: 'z', word: 'Z' }] });
+    check('*** the next board to use the same place does not get the last one\'s versions ***', again.key === 'custom' && again.patch.board.kept !== kept);
+
+    const row = (word, k, sound = null) => ({ boardId: 'custom', board: { id: 'o', name: 'Mine', kept: k, cells: [{ id: 'a', word, ...(sound ? { sound } : {}) }] } });
+    const b = await open(row('Elsewhere', kept), 'b-ver'); let help = '';
+    b.press('versions'); await until(() => { help = b.whole().help; return !/Still looking/.test(help); });
+    check('*** a board saved on another device: the list says it is not in it ***', /another device/.test(help) && b.acts().filter((x) => /^version-\d/.test(x)).length === 2, help); b.end();
+    const c = await open(row('Elsewhere', 'vnothere'), 'b-ver');
+    c.press('versions'); await until(() => { help = c.whole().help; return !/Still looking/.test(help); });
+    check('...and with none here at all, it says where they are', /No versions of this board are here/.test(help), help); c.end();
+
+    const loose = { file: 'loose-1.webm', from: 'recorded' }, drop = async (o) => { o.inst.impl.editTargets()[0].actions.find((x) => x.id === 'sound-remove').run(); o.press('save'); o.press('over'); await sleep(200); };
+    cannot = true; const d = await open(row('Hi', 'vcannot', loose), 'b-ver2'); await drop(d); d.end(); cannot = false;
+    check('*** when the versions cannot be read, the recording stays ***', !removed.includes(loose.file));
+    const e = await open(row('Hi', 'vfails', loose), 'b-ver3', { ...store, save: async () => { throw new Error('full'); } }); await drop(e);
+    check('*** when a version could not be kept, the board is saved and the recording stays ***', !e.st.get().board.cells[0].sound && !removed.includes(loose.file)); e.end();
+    const free = { file: 'free-1.webm', from: 'recorded' }, f = await open(row('Hi', 'vnone', free), 'b-ver4', { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [] }); await drop(f);
+    check('*** a recording nothing uses, no version either, stays: nothing is deleted by itself ***', !removed.length, removed.join()); f.end();
+
+    // Recordings nothing uses: shown when asked for, and deleted only when somebody chooses to (2026-12-29).
+    const none = { list: async () => ({ versions: [], folder: 'none' }), save: async () => ({}), things: async () => [{ n: 1, at: 1, thing: { cells: [{ id: 'a', word: 'Old', sound: { file: 'inold-1.webm', from: 'recorded' } }] } }] };
+    const rec = (word, n, more = {}) => ({ file: `${word.toLowerCase()}-${n}.webm`, word, name: '', from: 'recorded', added_at: Date.UTC(2026, 11, n), ...more });
+    let here = [], asked = [], unmarked = 4;
+    const played = []; let answer = async (files) => files.filter((x) => x === 'copied-4.webm');
+    const shelf = { ...sounds, own: { list: async () => ({ mine: here, unmarked }), url: async (x) => { played.push(x); return null; }, remove: async (x) => { removed.push(x); here = here.filter((y) => y.file !== x); return { ok: true }; } } };
+    const site = { boardSounds: shelf, profileId: 'dash-1', profiles: { soundsUsed: async (files, own) => { asked.push([files, own]); return answer(files); } } };
+    here = [rec('Onboard', 1), rec('Inold', 1), rec('Copied', 4), rec('Tea', 5), rec('', 6, { file: 'word-6.webm', name: 'song.mp3', from: 'file' }), rec('Undone', 7)];
+    const on = row('Hi', 'vleft', { file: 'onboard-1.webm', from: 'recorded' });
+    on.board.cells.push({ id: 'b', word: 'Un', sound: { file: 'undone-7.webm', from: 'recorded' } });
+    const l = await open(on, 'b-left', none, site), leftList = async (o = l) => { o.press('left'); await until(() => !/^Looking/.test(o.whole().help)); };
+    l.inst.impl.editTargets()[1].actions.find((x) => x.id === 'sound-remove').run(); l.press('save'); l.press('over'); await sleep(200);
+    check('*** a card saved without its recording: the recording is still here ***', !l.st.get().board.cells[1].sound && !removed.length, removed.join());
+    l.inst.impl.editTargets()[0].actions.find((x) => x.id === 'sound-remove').run();
+    await leftList();
+    check('*** the list has what nothing uses: not a board\'s, an old version\'s, or a copied dashboard\'s ***',
+      l.acts().join() === 'left-undone-7.webm,left-word-6.webm,left-tea-5.webm,left-all,cancel', l.acts().join());
+    check('...by its word or its name, and those with no mark are only counted', /^“Tea”, recorded /.test(l.whole().actions[2].label) && /^“song.mp3”, added /.test(l.whole().actions[1].label) && /4 other recordings aren’t marked with whose they are, so they are kept/.test(l.whole().help), l.whole().help + l.whole().actions.map((x) => x.label).join(' / '));
+    check('...the site is asked once, with this panel\'s own rows left out', asked.length === 1 && JSON.stringify(asked[0][1]) === JSON.stringify({ pid: 'dash-1', keys: ['b-left', 'b-left--board'] }), JSON.stringify(asked));
+    check('*** looking deletes nothing ***', !removed.length);
+    l.press('left-tea-5.webm');
+    check('*** one of them: hear it first, delete it, or Cancel ***', l.acts().join() === 'left-play,left-yes,cancel' && /cannot be brought back/.test(l.whole().help) && l.whole().actions.at(-1).at === 'left-tea-5.webm', l.whole().help);
+    l.press('left-play'); await sleep(20); check('...it plays only by way of what is theirs', played.join() === 'tea-5.webm', played.join());
+    l.press('cancel'); await sleep(60); check('...Cancel deletes nothing', !removed.length && !l.whole().asking);
+    await leftList(); l.press('left-tea-5.webm'); l.press('left-yes'); await until(() => /deleted/.test(l.whole().help));
+    check('*** chosen: that one is deleted, and only that one ***', removed.join() === 'tea-5.webm' && /One recording is deleted/.test(l.whole().help), `${removed.join()} / ${l.whole().help}`);
+    await leftList(); l.press('left-all'); answer = async () => ['word-6.webm']; l.press('left-yes'); await until(() => /deleted/.test(l.whole().help) && !/Deleting/.test(l.whole().help));
+    check('*** one that a board started using in the meantime stays, and it says so ***', removed.join() === 'tea-5.webm,undone-7.webm' && /One recording is deleted\. One recording could not be deleted, or is in use now/.test(l.whole().help), `${removed.join()} / ${l.whole().help}`);
+    answer = async () => { throw new Error('offline'); }; await leftList();
+    check('*** when it cannot be checked, none are shown ***', l.acts().join() === 'left-look,cancel' && /could not be checked/.test(l.whole().help), l.acts().join());
+    answer = async () => []; here = [rec('Onboard', 1)]; unmarked = 1; l.press('left-look'); await until(() => /nothing uses/.test(l.whole().help));
+    check('everything in use: it says so', l.acts().join() === 'cancel' && /no recordings of yours here/.test(l.whole().help) && /One other recording isn’t marked/.test(l.whole().help), l.whole().help); l.end();
+    const alone = await open(row('Hi', 'valone'), 'b-left2', none, { boardSounds: shelf }); here = [rec('Tea', 5)]; await leftList(alone);
+    check('*** with nobody signed in, it cannot be told whose they are, and none are shown ***', alone.acts().join() === 'left-look,cancel', alone.acts().join()); alone.end();
+    here = Array.from({ length: 6 }, (_, n) => rec('W', n + 1)); const lots = await open(row('Hi', 'vlots'), 'b-left3', none, site); await leftList(lots);
+    check('four at a time, newest first', lots.acts().join() === 'left-w-6.webm,left-w-5.webm,left-w-4.webm,left-w-3.webm,left-more,left-all,cancel', lots.acts().join());
+    lots.press('left-more'); check('...and the older ones are a press away', lots.acts().join() === 'left-w-2.webm,left-w-1.webm,left-more,left-all,cancel', lots.acts().join()); lots.end();
+    removed.length = 0;
+
+    for (let n = 0; n < 6; n++) await real.save('b-ver5-vmany', 'Mine', D.boardThing({ name: 'Mine', cells: [{ id: 'a', word: `W${n}` }] }));
+    const g = await open(row('W5', 'vmany'), 'b-ver5'), rows = () => g.acts().filter((x) => /^version-\d/.test(x)).length;
+    g.press('versions'); await until(() => { if (g.acts().includes('versions-look')) g.press('versions-look'); return rows() > 0; });
+    check('*** the list is four at a time, so one switch is never far from Cancel ***', rows() === 4 && g.acts().slice(-3).join() === 'versions-more,versions-drop,cancel', g.acts().join());
+    g.press('versions-more'); check('...the older ones are a press away', rows() === 1 && /newest/.test(g.whole().actions.find((x) => x.id === 'versions-more').label)); g.end();
+
+    // Deleting old versions. Their recordings stay (2026-12-29).
+    const tea = { file: 'old-tea.webm', from: 'recorded' }, milk = { file: 'old-milk.webm', from: 'recorded' }, jam = { file: 'jam.webm', from: 'recorded' };
+    const at = (cells) => D.boardThing({ name: 'Mine', cells: cells.map(([word, sound], i) => ({ id: 'ab'[i], word, ...(sound ? { sound } : {}) })) });
+    for (const v of [[['Tea', tea], ['Jam', jam]], [['Milk', milk], ['Jam', jam]], [['Hi', jam]]]) await real.save('b-ver6-vdrop', 'Mine', at(v));
+    const h = await open(row('Hi', 'vdrop', jam), 'b-ver6'), left = async () => (await real.things('b-ver6-vdrop')).map((v) => v.n).join();
+    const seen = async () => { h.press('versions'); await until(() => { if (h.acts().includes('versions-look')) h.press('versions-look'); return h.whole().asking && !/Still looking/.test(h.whole().help); }); };
+    await seen(); h.press('versions-drop');
+    const dropOf = (n) => h.whole().actions.find((x) => new RegExp(`Delete Version ${n},`).test(x.label))?.id;
+    check('*** old versions can be chosen to delete, one or all, with Cancel where the press was ***', !!dropOf(1) && !!dropOf(2) && h.acts().slice(-2).join() === 'drop-all,cancel' && h.whole().actions.at(-1).at === 'versions-drop', h.acts().join());
+    const first = dropOf(1); h.press(first);
+    check('*** it asks before it deletes, in words, and the light rests on Cancel ***', h.whole().asking && /cannot be brought back/.test(h.whole().help) && /Version 1,/.test(h.whole().help) && h.acts().join() === 'drop-yes,cancel' && h.whole().actions[1].at === first, h.whole().help);
+    h.press('cancel'); await sleep(60);
+    check('...Cancel deletes nothing', (await left()) === '3,2,1' && !h.whole().asking);
+    await seen(); h.press('versions-drop'); h.press(dropOf(1)); h.press('drop-yes');
+    check('the answer is taken once: the question is gone at once', !h.whole().asking && /Deleting/.test(h.whole().help), h.whole().help);
+    await until(() => /Version 1 is deleted/.test(h.whole().help)); await sleep(100);
+    check('*** the version is gone, and every recording stays ***', (await left()) === '3,2' && !removed.length, `${h.whole().help} / ${removed.join()}`);
+    await seen(); const back = h.whole().actions.find((x) => /Go back to Version 2,/.test(x.label)).id; h.press(back); h.first({ word: 'Changed' });
+    await seen(); h.press('versions-drop'); h.press(dropOf(2)); h.press('drop-yes');
+    let now2 = ''; await until(() => { left().then((x) => { now2 = x; }); return !/2/.test(now2) && now2 !== ''; }); await sleep(150);
+    check('...the same for one that is in the editor', now2 === '3' && !removed.length, `${now2} / ${removed.join()}`);
+    check('the board people use has not changed', h.st.get().board.cells[0].word === 'Hi' && h.st.get().board.cells[0].sound.file === jam.file); h.end();
+    const stuck = await open(row('Hi', 'vdrop', jam), 'b-ver6', { ...store, list: async () => ({ versions: [], folder: 'none' }), things: async () => [{ n: 9, name: 'Mine', at: 9, thing: at([['Tea', tea]]) }], remove: async () => false });
+    await until(() => { if (!stuck.whole().asking) stuck.press('versions'); else if (stuck.acts().includes('versions-look')) stuck.press('versions-look'); return stuck.acts().includes('versions-drop'); });
+    stuck.press('versions-drop'); stuck.press('drop-9'); stuck.press('drop-yes'); await until(() => /could not/.test(stuck.whole().help));
+    check('one that cannot be deleted is said', /One version could not be deleted/.test(stuck.whole().help), stuck.whole().help); stuck.end();
+
+    // A board that can no longer be put back takes its versions with it.
+    const gin = { file: 'old-ginger.webm', from: 'recorded' }, has = async (k) => (await real.things(`b-ver7-${k}`)).length;
+    for (const k of ['vone', 'vtwo']) await real.save(`b-ver7-${k}`, 'Mine', at([['Ginger', k === 'vone' ? gin : jam]]));
+    const two = row('One', 'vone'); two.moreBoards = [{ id: 'o2', name: 'Second', kept: 'vtwo', cells: [{ id: 'a', word: 'Two' }] }];
+    const z = await open(two, 'b-ver7');
+    z.press('delete'); check('the first one deleted: nothing else is said to go', !/no longer be put back/.test(z.whole().help), z.whole().help);
+    z.press('delete-yes'); await sleep(150);
+    check('*** a deleted board that can be put back keeps its versions and their recordings ***', (await has('vone')) === 1 && !removed.includes(gin.file));
+    z.press('delete');
+    check('*** deleting another says the first can no longer be put back ***', /“Mine”, which you deleted before, can no longer be put back once you do this, and its old versions are deleted too/.test(z.whole().help), z.whole().help);
+    z.press('delete-yes'); let n1 = 1; await until(() => { has('vone').then((n) => { n1 = n; }); return n1 === 0; }); await sleep(100);
+    check('*** then the first one\'s versions go, the second\'s stay, and so does every recording ***', (await has('vone')) === 0 && (await has('vtwo')) === 1 && !removed.length, removed.join());
+    z.end();
+    indexedDB.deleteDatabase(dbName);
   }
 
   // =====================================================================================
@@ -1047,6 +1454,127 @@ try {
     check('⌫ empties a one-word line, and the stops leave the scan with it',
       p().message.length === 0 && JSON.stringify(p().scanItems) === '[0,1,2]' && p().litMsg === null, JSON.stringify(p()));
     inst.destroy();
+  }
+
+  // =====================================================================================
+  // (row 2.899) THINGS TO SAY BACK, to the last message in the conversation open in Messages.
+  section('*** things to say back ***');
+  {
+    const { tellSaidTo, watchSaidTo } = await import('../shown_elsewhere.js');
+    const { repliesTo } = await import('../response_tree.js');
+    const { PERSON_KNOWN } = await import('../person_known.js');
+    const host = document.getElementById('host');
+    const clock = fakeClock(), bus = createBus(), said = [], toCall = [], ev = fakeEvents();
+    const st = fakeState({ boardId: 'yesno', scan: false, stepMs: 15000 }), mine = fakeState({});
+    let person = 'pat';
+    const was = host.getAttribute('style');
+    host.style.width = host.style.height = '640px';
+    const talk = tellSaidTo(bus, 'people-1');
+    const from = (text, id = 1) => talk.set({ for: 'pat', with: 'sam', id, text });
+    from('Are you coming over?');                 // said before the board arrived, so it has to ask
+    const inst = mountModule('board', { mount: host, bus, events: ev, state: st, output: { say: (t) => said.push(t) }, get personId() { return person; },
+      makePersonState: (who, key) => (who === 'pat' && key === 'reply-words' ? mine : fakeState({})),
+      callTransport: { sendWords: (t) => toCall.push(t) }, setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(20);
+    const p = () => inst.impl.__probe(), row = () => host.querySelector('[data-replies]'), btn = (i) => host.querySelector(`[data-reply="${i}"]`);
+    const cards = () => JSON.stringify([...host.querySelectorAll('.ab-card')].map((c) => { const r = c.getBoundingClientRect(), h = host.getBoundingClientRect(); return [r.left - h.left, r.top - h.top, r.width, r.height].map(Math.round); }));      // from the board's own corner: the page grows as results are listed
+    check('off to start: no row, and nothing listened to', row().hidden && !p().replies.length);
+    st.set({ replies: true });
+    await sleep(20);
+    check('turned on, it asks what was said before it arrived', p().replies.length === 4, JSON.stringify(p().replies));
+    // Their own words for each kind of message (row 2.345), kept on the person (reply_words.js).
+    const shown = () => p().replies.join('|'), ours = shown();
+    mine.set({ agree: 'Yep | Sure thing', hello: 'Hiya' });
+    check('*** their own word for yes is offered first, and the rest are the suggested ones ***', p().replies[0] === 'Yep' && p().replies.length === 4 && p().replies[1] === ours.split('|')[1], shown());
+    mine.set({ source: 'suggested' });
+    check('"Only the suggested ones": theirs are left out, and kept', shown() === ours && mine.get().agree === 'Yep | Sure thing', shown());
+    mine.set({ source: 'mine' });
+    check('*** "Only mine": nothing they did not write is offered ***', shown() === 'Yep' && btn(1).disabled, shown());
+    from('Good morning!');
+    check('...each kind of message has its own', shown() === 'Hiya', shown());
+    from('Thank you so much');
+    check('...and a kind with none of theirs offers nothing', !p().replies.length && btn(0).disabled, shown());
+    mine.set({ source: 'mine-first', agree: '', hello: '' });
+    from('Are you coming over?');
+    check('emptied again: the suggested ones', shown() === ours, shown());
+    check('the menu has one button to them, while replies are offered', inst.impl.menuItems().some((x) => x.page === 'reply-words'));
+    talk.set(null);
+    const roomy = p().repliesShown;
+    check('with nothing said: the row has its place and nothing in it', roomy && btn(0).disabled && getComputedStyle(btn(0)).visibility === 'hidden', JSON.stringify([host.clientWidth, host.clientHeight]));
+    const before = cards();
+    from('Are you coming over?');
+    const want = repliesTo('Are you coming over?').map((r) => r.text);
+    check('*** a message is answered with the same replies Messages offers ***', JSON.stringify(p().replies) === JSON.stringify(want) && btn(0).textContent === want[0], JSON.stringify(p().replies));
+    check('*** ...and no card moved ***', cards() === before, `${before} / ${cards()}`);
+    btn(0).click();
+    check('*** a press just after they changed is asked for again, in words ***', !said.length && /Press again/.test(host.querySelector('[data-reply-note]').textContent));
+    clock.advance(1600);
+    btn(0).click();
+    check('*** then it is said out loud ***', said.join('|') === want[0] && !host.querySelector('[data-reply-note]').textContent, said.join('|'));
+    check('...and goes nowhere else: not into a call, and not into the record of chosen words', !toCall.length && !ev.rows.length, JSON.stringify([toCall, ev.rows]));
+    st.set({ messageBar: true });
+    btn(1).click();
+    check('with the line of words on, it joins it too', said.length === 2 && p().message.join() === want[1], JSON.stringify(p().message));
+    st.set({ messageBar: false, tapSelects: false });
+    btn(0).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    check('where touching the board is turned off, a tap on one says nothing', said.length === 2);
+    st.set({ tapSelects: true });
+    person = 'robin'; bus.publish(PERSON_KNOWN, { settled: true, personId: 'robin' });
+    check('*** another person on this screen is not offered replies to it ***', !p().replies.length && btn(0).disabled);
+    person = 'pat'; bus.publish(PERSON_KNOWN, { settled: true, personId: 'pat' });
+    clock.advance(1600);
+    person = 'robin'; btn(0).click();
+    check('...even when nothing said so before the press', said.length === 2 && !p().replies.length);
+    person = 'pat'; bus.publish(PERSON_KNOWN, { settled: true, personId: 'pat' });
+    talk.hide(true);
+    check('Messages put away: they are cleared', !p().replies.length);
+    talk.hide(false);
+    check('...and back with it', p().replies.length === 4);
+    talk.set(null);
+    check('*** the conversation closed: they are cleared, and still no card moved ***', !p().replies.length && cards() === before);
+
+    // One switch.
+    st.set({ scan: true });
+    await sleep(10);
+    check('a switch: the cards alone while there is nothing to answer', JSON.stringify(p().scanItems) === '[0,1,2]', JSON.stringify(p().scanItems));
+    clock.advance(15000);
+    from('Tea or coffee?', 2);
+    check('*** a message partway through a pass does not send the light back to the start ***', p().lit === 1 && p().scanItems.length === 3, JSON.stringify([p().lit, p().scanItems]));
+    clock.advance(15000 * 2);
+    check('...the replies join as it comes round, after the cards', JSON.stringify(p().scanItems) === '[0,1,2,"rep:0","rep:1","rep:2","rep:3"]' && p().lit === 0, JSON.stringify(p().scanItems));
+    clock.advance(15000 * 3);
+    check('the light reaches the first one', p().litMsg === 'rep:0' && btn(0).classList.contains('ab-lit') && p().litCount === 0, String(p().litMsg));
+    {
+      const board = host.querySelector('.aboard'), hex = (v) => `#${v.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+      board.classList.add('ab-hc');
+      const on = getComputedStyle(btn(0)), off = getComputedStyle(btn(1));
+      const stands = contrast(hex(on.backgroundColor), hex(off.backgroundColor)), reads = contrast(hex(on.color), hex(on.backgroundColor));
+      check('*** in high contrast the lit reply is turned around: 3 to 1 or more against the next one, and its words read ***', stands >= 3 && reads >= 4.5, `${stands.toFixed(2)} and ${reads.toFixed(2)}`);
+      board.classList.remove('ab-hc');
+    }
+    said.length = 0;
+    bus.publish('board/select');
+    check('*** the switch says it ***', said.join() === 'Tea', said.join());
+    clock.advance(1200 + 15000 * 3);
+    const onOne = p().litMsg;
+    talk.destroy();
+    check('*** cleared while the light is on one: it goes to the first card ***', /^rep:/.test(onOne || '') && p().litMsg === null && p().lit === 0 && JSON.stringify(p().scanItems) === '[0,1,2]', JSON.stringify([onOne, p().litMsg, p().lit]));
+    said.length = 0;
+    bus.publish('board/select');
+    check('...and a press there is that card', said.join() === 'Yes', said.join());
+
+    // Room.
+    host.style.height = '160px'; inst.impl.onResize(); await sleep(30);
+    check('*** a small panel leaves them out: the cards keep the room ***', row().hidden, String(host.clientHeight));
+    host.style.width = '340px'; host.style.height = '700px'; inst.impl.onResize(); await sleep(30);
+    check('a narrow, tall one has two and two', !row().hidden && row().style.gridTemplateColumns.startsWith('repeat(2'), row().style.gridTemplateColumns);
+    if (was === null) host.removeAttribute('style'); else host.setAttribute('style', was);
+    inst.destroy();
+    let heard = 0;
+    const w = watchSaidTo(bus, () => { heard += 1; });
+    w.destroy(); bus.publish('chat/said', { by: 'x', last: { for: 'pat', text: 'Hi' } });
+    check('a watcher that has gone hears nothing', heard === 0);
   }
 
   // =====================================================================================
@@ -1295,6 +1823,27 @@ try {
 
     // *** THE ROW IS STILL AVAILABLE TO ANYBODY WHO WANTS IT. *** Off by default is a default;
     // removing it would have been a decision about somebody else's screen.
+    // On a dashboard shared with this login, a board made there would not be kept: said before it is started.
+    {
+      const h = document.createElement('div'); document.body.append(h); h.dataset.editing = '1';
+      const s = fakeState({ boardId: 'care' }), before = JSON.stringify(s.get());
+      let shared = true, asked = 0;
+      const b3 = createBus(); b3.subscribe('shell/edit-panel', () => { asked++; });
+      const it = mountModule('board', { mount: h, bus: b3, events: fakeEvents(), state: s, instanceId: 'b-th', output: { say: () => {} }, sharedHere: () => shared });
+      it.init(); await sleep(40);
+      const rows = () => it.impl.menuItems().filter((r) => /^board-(edit|new)/.test(r.id));
+      check('*** a dashboard shared with you: every way to edit a board is greyed, and says why ***',
+        rows().length === 4 && rows().every((r) => r.disabled === true && /shared with you/.test(r.hint)), JSON.stringify(rows()));
+      rows().forEach((r) => r.run()); await sleep(20);
+      check('...and pressing one anyway starts nothing', asked === 0 && it.impl.__draft() === null && h.querySelector('[data-editor]')?.hidden !== false);
+      const ts = it.impl.editTargets();
+      check('*** the editor opened on it says so at once, and offers no card and no Save ***',
+        ts.length === 1 && ts[0].whole === true && /shared with you/.test(ts[0].help) && !ts[0].actions && it.impl.__draft() === null, JSON.stringify(ts.map((t) => t.id)));
+      check('...the board is still there to use, and nothing was written', it.impl.__probe().cells > 0 && JSON.stringify(s.get()) === before);
+      shared = false;
+      check('...one that is not shared is edited as before', rows().every((r) => !r.disabled) && it.impl.editTargets().length > 1);
+      it.destroy(); h.remove();
+    }
     st.set({ ...st.get(), showBoards: true });
     await sleep(40);
     check('somebody who wants the row can still have it',
@@ -1538,6 +2087,13 @@ try {
       const wc = getComputedStyle(word).color.match(/\d+/g).map(Number);
       check('...and every role collapses to the ink — colour was never the only cue',
         wc[0] < 5 && wc[1] < 5 && wc[2] < 5, `rgb(${wc.join(',')})`);
+      // Solid black means "a press chooses this" there, so the board that is open is marked another way.
+      host.style.textShadow = '0 0 6px #000'; st.set({ ...st.get(), showBoards: true }); await sleep(20);
+      const chip = host.querySelector('.ab-bchip[aria-pressed="true"]'), cs = chip && getComputedStyle(chip);
+      check('*** the open board in the row is not black like a lit button, and is still marked ***',
+        !!cs && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(0, 0, 0)' && /underline/.test(cs.textDecorationLine), cs && `${cs.backgroundColor} ${cs.color}`);
+      check("...and the panel's shadow is not behind its words", !!cs && cs.textShadow === 'none', cs && cs.textShadow);
+      host.style.textShadow = '';
     }
     // Both on at once: the accessible answer beats the decorative one rather than the two
     // fighting over the cascade.
@@ -1749,6 +2305,36 @@ try {
       JSON.stringify({ boardId: st.get().boardId, on: inst.impl.__probe().boardId }));
     check('...and it is offered where boards are chosen',
       (inst.impl.settingsChoices?.().boardId || []).some((o) => o.value === 'custom'));
+
+    // (row 2.836) THE SAME WARNING AS THE EDITOR'S.
+    row('board-edit-old').run();
+    await sleep(30);
+    const press = (sel) => host.querySelector(sel).click();
+    const retype = (word) => { press('[data-slot="0"]'); const x = host.querySelector('[data-word]'); x.value = word; x.dispatchEvent(new Event('input', { bubbles: true })); };
+    retype('Coffee');
+    press('[data-save]');
+    check('*** the old maker asks before it saves over a board, naming it: Continue, Save as, Cancel ***',
+      /save over your board “Taylor\u2019s board”/.test(host.querySelector('[data-ask]')?.textContent || '') && st.get().board.cells[0].word === 'Tea'
+      && [...host.querySelectorAll('.be-foot button')].map((b) => b.textContent).join() === 'Continue,Save as…,Cancel', host.querySelector('[data-ask]')?.textContent);
+    press('[data-ask-cancel]');
+    check('...Cancel goes back to the form, with what was typed', !host.querySelector('[data-ask]') && !!host.querySelector('[data-save]') && st.get().board.cells[0].word === 'Tea');
+    press('[data-save]'); press('[data-ask-as]');
+    const asName = host.querySelector('[data-ask-name]');
+    asName.value = 'Taylor\u2019s board'; asName.dispatchEvent(new Event('input', { bubbles: true }));
+    press('[data-ask-named]');
+    check('...a name that is taken is refused, in words', /already have a board called/.test(host.querySelector('[data-ask]')?.textContent || ''));
+    press('[data-ask-pick="0"]');
+    await sleep(20);
+    check('*** ...Save as makes another, and leaves the first as it was ***', st.get().board.cells[0].word === 'Tea' && st.get().moreBoards?.[0]?.cells[0].word === 'Coffee'
+      && inst.impl.__probe().editing === false && inst.impl.__probe().words.join(' ').includes('Coffee'), JSON.stringify(st.get().moreBoards));
+    st.set({ ...st.get(), boardId: 'custom' });
+    await sleep(20);
+    row('board-edit-old').run();
+    await sleep(30);
+    retype('Tea please');
+    press('[data-save]'); press('[data-ask-over]');
+    await sleep(20);
+    check('...and Continue saves over it', st.get().board.cells[0].word === 'Tea please' && st.get().moreBoards.length === 1 && st.get().boardId === 'custom');
 
     // *** THE ONE THAT MATTERS. *** A caregiver opens the editor and is called away. The
     // person the board is for cannot cancel a form. `CLAUDE.md`: a screen must never enter a
@@ -2138,6 +2724,137 @@ try {
     const toneRow = (getManifest('board').settings || []).find((f) => f.key === 'tone');
     check('the board’s row: five tones, plain by default, no "sarcastic"', toneRow?.default === 'plain'
       && toneRow.options.map((o) => o.value).join() === 'plain,happy,sad,urgent,whisper', JSON.stringify(toneRow));
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT AT THE EDGE OF THE BOARD: no scrollbar in the panel, and the whole ring inside it, at every stop of a
+  // one-switch scan. The sizes are a filled screen, a wide and short panel (cards grow widest there), and a small one.
+  for (const [w, h] of [[1280, 720], [1600, 420], [360, 260]]) for (const surface of ['solid', 'clear']) {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px`;
+    document.body.appendChild(host);
+    const clock = fakeClock(), bus = createBus();
+    const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), instanceId: `b-edge-${w}-${surface}`,
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, messageBar: true, surface }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    bus.publish('board/select');                 // a word in the line, so the scan stops on the message buttons too
+    clock.advance(1200);
+    const box = host.getBoundingClientRect(), bad = [], sides = new Set();
+    let stops = 0;
+    const stopsWanted = inst.impl.__probe().scanItems.length;
+    for (let k = 0; k < stopsWanted; k += 1) {
+      const el = host.querySelector('.ab-lit');
+      for (const x of host.querySelectorAll('.ab-card,.ab-msgb')) x.style.transition = 'none';
+      if (el) {
+        stops += 1;
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        // The widest ring: the spread is the fourth length of each shadow; an outline is its width and how far out it sits.
+        const spread = Math.max(0, ...[...cs.boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => Number(m[4])));
+        const out = Math.max(spread, cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset));
+        const name = el.dataset.msgAct || el.textContent.trim();
+        if (!(out > 0)) bad.push(`${name}: no ring`);
+        const past = { left: box.left - (r.left - out), top: box.top - (r.top - out), right: r.right + out - box.right, bottom: r.bottom + out - box.bottom };
+        for (const [side, by] of Object.entries(past)) {
+          if (by > 0.5) bad.push(`${name}: ${side} cut by ${by.toFixed(1)}px`);
+          if (by > -12) sides.add(side);         // near enough to that edge to have been the one that failed
+        }
+        if (host.scrollWidth > host.clientWidth || host.scrollHeight > host.clientHeight) bad.push(`${name}: scrolls ${host.scrollWidth - host.clientWidth} by ${host.scrollHeight - host.clientHeight}`);
+      }
+      clock.advance(15000);
+    }
+    check(`*** ${w} by ${h}, ${surface}: the light shows whole at every stop, with no scrollbar ***`, stops === stopsWanted && sides.size === 4 && !bad.length,
+      `${stops} of ${stopsWanted} stops, edges ${[...sides].join(' ')}; ${bad.join('; ')}`);
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT IN HIGH CONTRAST, measured against everything else on the board at every stop. 3 to 1 is the usual least
+  // for telling two parts of a screen apart, 4.5 to 1 for words (WCAG 1.4.11 and 1.4.3).
+  {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:600px';
+    document.body.appendChild(host);
+    const clock = fakeClock(), bus = createBus();
+    const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), instanceId: 'b-hc-light',
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, messageBar: true, highContrast: true }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    bus.publish('board/select');
+    clock.advance(1200);
+    const hex = (v) => `#${v.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+    const face = (el) => { const v = getComputedStyle(el).backgroundColor; return /^rgba.*, 0\)$/.test(v) ? '#ffffff' : hex(v); };   // clear: the white board shows
+    const bad = [], stopsWanted = inst.impl.__probe().scanItems.length;
+    let least = Infinity, pictures = 0, stops = 0;
+    for (let k = 0; k < stopsWanted; k += 1) {
+      const el = host.querySelector('.ab-lit');
+      if (el) {
+        stops += 1;
+        const name = el.dataset.msgAct || el.textContent.trim(), words = el.querySelector('.ab-word') || el;
+        for (const other of host.querySelectorAll('.ab-card,.ab-msgb')) if (other !== el) {
+          const by = contrast(face(el), face(other));
+          least = Math.min(least, by);
+          if (by < 3) bad.push(`${name} beside ${other.dataset.msgAct || other.textContent.trim()}: ${by.toFixed(2)}`);
+        }
+        const reads = contrast(hex(getComputedStyle(words).color), face(el));
+        if (reads < 4.5) bad.push(`${name}: its word reads at ${reads.toFixed(2)}`);
+        const pic = el.querySelector('.ab-sym');
+        if (pic) {
+          pictures += 1;
+          if (face(pic) !== '#ffffff' || hex(getComputedStyle(pic).color) !== '#000000') bad.push(`${name}: its picture is not black on white`);
+          if (getComputedStyle(pic).backgroundColor === 'rgba(0, 0, 0, 0)') bad.push(`${name}: its picture has no white behind it`);
+        }
+      }
+      clock.advance(15000);
+    }
+    check('*** high contrast: the lit card or button stands out from every other one, 3 to 1 or more, and its word and picture read ***',
+      stops === stopsWanted && pictures === 3 && !bad.length, `${stops} of ${stopsWanted} stops, ${pictures} pictures, least ${least.toFixed(2)}; ${bad.join('; ')}`);
+    inst.destroy(); host.remove();
+  }
+
+  // THE LIGHT ON A BOARD THAT FOLLOWS THE THEME, in every theme: some part of the ring is 3 to 1 or more against each
+  // thing it has to be told from, which are the other cards' edges, the card, and the board behind them.
+  {
+    const host = document.createElement('div');
+    host.className = 'mod-host';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:600px';
+    document.body.appendChild(host);
+    const clock = fakeClock();
+    const inst = mountModule('board', { mount: host, bus: createBus(), events: fakeEvents(), instanceId: 'b-theme-light',
+      state: fakeState({ boardId: 'yesno', scan: true, stepMs: 15000, followTheme: true, surface: 'solid' }), output: { say() {} },
+      setTimer: clock.setTimer, clearTimer: clock.clearTimer, now: clock.now });
+    inst.init();
+    await sleep(30);
+    const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    const seen = (...layers) => {              // what a color looks like over the ones before it, as #rrggbb
+      pen.clearRect(0, 0, 1, 1);
+      for (const c of layers) { pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); }
+      return `#${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    const lit = host.querySelector('.ab-card.ab-lit'), other = host.querySelector('.ab-card:not(.ab-lit)');
+    const replies = host.querySelectorAll('.ab-reply');
+    replies[0].classList.add('ab-lit');
+    for (const b of host.querySelectorAll('.ab-card')) b.style.transition = 'none';   // the ring fades in, and this measures it at once
+    const bad = [];
+    let least = Infinity, where = '';
+    for (const id of Object.keys(THEMES)) {
+      applyTheme(host, id);
+      const board = seen('#fff', getComputedStyle(host.querySelector('.aboard')).backgroundColor);
+      for (const [name, on, off] of [['card', lit, other], ['reply', replies[0], replies[1]]]) {
+        const ring = (getComputedStyle(on).boxShadow.match(/(rgba?|color)\([^)]*\)/g) || []).map((c) => seen(board, c));
+        const face = seen(board, getComputedStyle(on).backgroundColor);
+        for (const [what, ref] of [['edge', seen(face, getComputedStyle(off).borderTopColor)], ['face', face], ['board', board]]) {
+          const best = Math.max(0, ...ring.map((c) => contrast(c, ref)));
+          if (best < least) { least = best; where = `${id} ${name} ${what}`; }
+          if (best < 3) bad.push(`${id} ${name} ${what} ${best.toFixed(2)}`);
+        }
+      }
+    }
+    check(`*** a board that follows the theme: the light stands out in all ${Object.keys(THEMES).length} themes ***`, Object.keys(THEMES).length > 10 && !bad.length,
+      `least ${least.toFixed(2)} (${where}); ${bad.join(', ')}`);
     inst.destroy(); host.remove();
   }
 

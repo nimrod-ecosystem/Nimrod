@@ -18,21 +18,30 @@
 // that talks every minute on its own interrupts everything else on the screen (a call, a video, the board); "Read it" (and
 // `select`) says it on request, and the row turns it on for a screen where a voice is wanted.
 
+import { isoWords, datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
-import { find, itemLine, RESEARCH_KINDS, whenWords, whenKnownWords, placeWords } from '../research_index.js';
+import { arrive } from '../page_motion.js';
+import { createPorts } from '../ports.js';
+import { find, itemLine, RESEARCH_KINDS, whenKnownWords, placeWords } from '../research_index.js';
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
 import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
 import { spellAloud } from '../spell_aloud.js';
-import { askButton, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
+import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { linksOpenHere } from '../page_links.js';
 import { createShown } from '../shown.js';
 import { createFactPoints, FACT_POINTS_FIELD } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
 export const DYK_TYPE = 'didyouknow';
+// "It should send a signal like, hey, I changed facts" (Mike, 2026-12-28, row 2.878): on its own timer and on a press alike.
+export const DYK_PORTS = [
+  { id: 'changed', direction: 'out', class: 'event', type: 'signal', label: 'A new one is showing' },
+  { id: 'words', direction: 'out', class: 'continuous', type: 'text', label: 'What it says' },
+];
 // (2026-12-22, row 2.714) VERSES: "Bible verse of the day and things like that. Setting on your Did You Know." Only when chosen
 // here, never mixed into "Facts, quotes and words": a screen that asked for facts did not ask for scripture. ONE A DAY, the same
 // on every screen, changing at midnight, so there is no Next: a verse of the day that moves on every minute is not one.
@@ -71,6 +80,7 @@ export const DYK_SETTINGS = [
     note: DYK_CREDITS },
   FACT_POINTS_FIELD,
   ASK_FIELD,
+  PANEL_BUTTONS_FIELD,
   { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
     note: 'Every fact and quote is checked against a source. One the check found wrong is never shown, whatever this says.' },
   // (2026-11-22, row 2.282; Mike: "It should use the shuffle feature.") Off, the default: the shared randomizer (shown.js).
@@ -166,13 +176,13 @@ export function cardHtml(item, { showSource = true } = {}) {
       + (item.definition ? `<p class="dyk-text">${esc(item.definition)}</p>` : '')
       + (item.example ? `<p class="dyk-example">“${esc(item.example)}”</p>` : '');
   } else {
-    body = `<p class="dyk-text">${esc(item.text)}</p>`
+    body = `<p class="dyk-text">${esc(datesInText(item.text))}</p>`
       // (note GN, `true_as_of`) A fact that can change says when it was true, rather than state an old number as today's.
       + (item.trueAsOf ? `<p class="dyk-asof" data-dyk-asof>As of ${esc(asOfWords(item.trueAsOf))}</p>` : '');
   }
   // (notes GZ, HC 2, 2026-11-28) When it happened, in words at its own precision ("1896", "about 1500", "the 16th century"). A
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
-  const ww = item.when && !(item.kind === 'quote' && item.year) ? (item.when.known ? whenKnownWords : whenWords)(item.when) : '';
+  const ww = item.when && !(item.kind === 'quote' && item.year) ? whenKnownWords(item.when) : '';
   const when = ww ? `<p class="dyk-when" data-dyk-when>${item.kind === 'word' ? 'First recorded' : 'When'}: ${esc(ww)}</p>` : '';
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
@@ -186,14 +196,8 @@ export function cardHtml(item, { showSource = true } = {}) {
 // module's own credits still name it (`DYK_CREDITS`, the row's note and ATTRIBUTIONS.md).
 // The words are definition_credit.js's, which every game that shows a meaning uses.
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "2024", "2024-03" or "2024-03-09" as words: "2024", "March 2024", "9 March 2024". PURE. */
-export function asOfWords(v) {
-  const [y, m, d] = String(v || '').split('-');
-  if (!m) return y || '';
-  const month = MONTHS[Number(m) - 1] || '';
-  return d ? `${Number(d)} ${month} ${y}` : `${month} ${y}`;
-}
+/** "2024", "2024-03" or "2024-03-09" as words: "2024", "March 2024", "March 9, 2024". PURE. */
+export const asOfWords = (v) => isoWords(v);
 
 /** What is read aloud for a card: a quote with who said it; a word, spelled, then what it means; a fact, with when it was true. PURE. */
 export function cardWords(item) {
@@ -217,7 +221,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings). `shown`: what this person has been shown (shown.js).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random, shown = createShown({}, DYK_TYPE, { rand }),
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, linksOpen = () => false, openMore = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -240,6 +244,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     if (torn || more || !canMore(it)) return;
     facts?.opened(it);
     const mine = more = { id: it.id, view: null };
+    bar?.changed();
     try {
       const mountVerseMore = openMore || (await import('../verse_more.js')).mountVerseMore;
       if (torn || more !== mine) return;
@@ -318,14 +323,27 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       : c.show === 'verse' ? noVerseWords(index, c)
       : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
-      <div class="dyk-card" aria-live="polite" data-dyk-card>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
-      <div class="dyk-bar">
+      <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
+      <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 && (!drawing() || before() >= 0) ? '' : ' disabled'}>Previous</button>`}
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
         ${canMore(it) ? '<button type="button" data-dyk-act="more">More about this verse</button>' : ''}
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="next"${list.length > 1 ? '' : ' disabled'}>Next</button>`}
         ${askHtml(c)}
       </div></div>`;
+    bar?.changed();
+  }
+  /** The same buttons for the bar under the screen (panel_buttons.js), in the order of the ones above. Next and Previous say of what:
+   *  the bar can have a Next of its own beside them. */
+  function buttons() {
+    const it = current(), verse = cfg().show === 'verse', one = list.length < 2;
+    const what = ['fact', 'quote', 'word'].includes(cfg().show) ? cfg().show : 'card';
+    return [
+      ...(verse ? [] : [{ key: 'prev', label: `Previous ${what}`, title: 'the one before this', off: one || (drawing() && before() < 0), does: 'prev' }]),
+      { key: 'say', label: 'Read it', title: 'read it aloud', off: !it },
+      ...(canMore(it) && !more ? [{ key: 'more', label: 'More about this verse', title: 'more about this verse' }] : []),
+      ...(verse ? [] : [{ key: 'next', label: `Next ${what}`, title: 'the one after this', off: one, does: 'next' }]),
+    ];
   }
   function sayNow() { const it = current(); if (it) { try { say(cardWords(it)); } catch (err) { console.error('didyouknow: say', err); } } }
   /** "Read it", or `select`: a press on the card that is up, so it counts as opening it. */
@@ -348,8 +366,10 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       state?.set?.({ pos: ((to % list.length) + list.length) % list.length });
     }
     render();
+    arrive(mount.querySelector?.('[data-dyk-card]'), 'textIn');      // a new card; one drawn again for a setting does not move
     // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
     if (auto) facts?.closed(); else facts?.opened(current());
+    onChanged(current());
     if (cfg().readAloud) sayNow();     // on a press and on the timer alike: "Read each one aloud" means each
     arm();
     return auto;
@@ -376,7 +396,9 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     next: () => (more ? more.view?.next() : canMore(current()) ? showMore() : move(1)),
     prev: () => (more ? more.view?.prev() : move(-1)),
     say: () => (more ? more.view?.say() : sayPressed()),
-    more: showMore, moreView: () => more?.view || null,
+    more: showMore, buttons,
+    showButtons() { const el = mount.querySelector?.('.dyk > .dyk-bar'); if (el && !more) el.hidden = !!bar && !bar.here(); },
+    moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
     refresh() { recompute(); render(); arm(); },
     /** The facts from what was asked for (a new list replaces the last). */
@@ -439,7 +461,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
 registerModule(
   { type: DYK_TYPE, title: 'Did you know', core: 'new', dependsOn: 'none', importance: 'optional',
     description: 'A fact, a quote or a word, one at a time, each checked against a source. Show only facts, only quotes or only words if you like.',
-    settings: DYK_SETTINGS },
+    ports: DYK_PORTS, settings: DYK_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
     let panel = null;
@@ -448,18 +470,34 @@ registerModule(
     let offWords = () => {};
     let offAsk = () => {};
     let facts = null;
+    let ports = null;
     let theirs = null;     // the person's starting level for games
     let asked = null;      // the reviews of the asked-for packs only (pack_reviews.js `only`)
-    let shown = null;      // what this person has been shown (shown.js)
+    const canAsk = () => typeof ctx.askMore === 'function' && dykConfig(state.get?.() || {}).showAsk;
+    const own = createPanelButtons(ctx, {
+      items: () => (panel ? [...panel.buttons(), ...(canAsk() ? [{ key: 'ask', label: ASK_LABEL, title: 'ask for a book, a topic or a lesson' }] : [])] : []),
+      press: (key) => {
+        if (key === 'ask') ctx.askMore({ from: DYK_TYPE });
+        else if (key === 'more') panel?.more();
+        else if (key === 'prev') panel?.prev();
+        else if (key === 'next') panel?.next();
+        else if (key === 'say') panel?.say();
+      },
+      redraw: () => panel?.showButtons(),
+    });
     const here = { state, id: ctx.instanceId, shown: () => shown, extra: () => panel?.extra?.() || [] };
+    let shown = null;      // what this person has been shown (shown.js)
     return {
+      ...own.impl,
       init() {
+        own.set(state.get?.());
         words.load().then(() => panel?.refresh());
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
         shown = createShown(ctx, DYK_TYPE, { rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random });
-        panel = mountDidYouKnow(mount, { facts, shown, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
+        panel = mountDidYouKnow(mount, { facts, shown, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),
@@ -486,6 +524,7 @@ registerModule(
         let last = key(state.get?.()), chosen = pool(state.get?.());
         if (chosen !== pool({})) keepPool(ctx, state.get?.(), { first: true });
         state.subscribe?.((s) => {
+          own.set(s);
           const now = key(s);
           if (now !== last) { last = now; panel?.refresh(); }
           if (pool(s) !== chosen) { chosen = pool(s); keepPool(ctx, s); }
@@ -498,6 +537,7 @@ registerModule(
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         shown?.destroy(); shown = null;
         facts?.destroy(); facts = null;
+        ports?.dispose(); ports = null;
         theirs?.destroy(); theirs = null;
         offAsk(); try { asked?.destroy?.(); } catch { /* gone */ } asked = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }

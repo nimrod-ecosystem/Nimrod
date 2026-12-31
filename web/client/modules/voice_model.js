@@ -69,6 +69,7 @@ import {
 import { available as fsAvailable, pickFolder } from '../fs_sink.js';
 import { qrSVG } from '../qr.js';
 import { themeQrColours } from '../page_links.js';
+import { followPerson } from '../person_known.js';
 
 export const VOICE_MODEL_TYPE = 'voice_model';
 export const VOICE_MODEL_TITLE = 'Voice model';
@@ -272,8 +273,8 @@ export const VOICE_MODEL_GUIDE_CSS = `
    is what tells them apart where the two share a hue. */
 .vmg button[aria-pressed="true"]{border-color:var(--focus, var(--accent));box-shadow:inset 0 0 0 2px var(--focus, var(--accent))}
 .vmg-btn input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-.vmg-step{border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
-  background:var(--surface)}
+.vmg-step{border:1px solid var(--see-none,var(--border));border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
+  background:var(--see-box,var(--surface))}
 .vmg-where{border-left:4px solid var(--accent);padding:4px 10px;font-weight:600}
 .vmg code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
 .vmg code[data-cmd]{display:block;padding:8px 10px;border-radius:8px;border:1px solid var(--border);white-space:pre-wrap;
@@ -857,15 +858,17 @@ registerModule(
         const box = mount.ownerDocument.createElement('div');
         box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
         mount.append(box);
-        guide = mountVoiceModelGuide(box, {
-          personId: ctx.personId || null,
+        // The phrases, the recordings, and the export are one person's. When the screen learns it is somebody else's, theirs is
+        // opened in its place (person_known.js).
+        offs.push(followPerson(ctx, (personId) => { try { guide?.destroy(); } catch { /* gone */ } box.innerHTML = ''; guide = mountVoiceModelGuide(box, {
+          personId,
           values: () => { try { return ctx.personRow?.() || {}; } catch { return {}; } },
           save: typeof ctx.saveVoiceModel === 'function' ? (patch) => ctx.saveVoiceModel(patch) : null,
           recorder: ctx.voiceRecorder || null,
           store,
           isScreen: ctx.isScreen === true,
           fs: { available: () => fsAvailable(), pickFolder: () => pickFolder() },
-        });
+        }); }));
         for (const [verb, topic] of Object.entries(VOICE_MODEL_VERB_TOPICS)) {
           try { const off = ctx.bus?.subscribe?.(topic, () => guide?.verb(verb)); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ }
         }

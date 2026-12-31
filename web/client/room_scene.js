@@ -61,6 +61,8 @@ import { STAGE, ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES, FURNITURE, ROOM_LIGH
   MOUNT_KINDS, MODULE_LABELS, frameSpec, buildFurniture, buildPictureFrame, buildNameSign, buildWallClock,
   buildWallCalendar, buildCat, applyStyle } from './room_parts.js';
 import { mountScene } from './livescene.js';
+import { ensurePageMotion } from './page_motion.js';
+import { themeOn, THEME_PAINTED_EVENT } from './theme.js';
 import { seasonOf, seasonContext } from './seasons.js';
 import { iconSvg } from './weather_icons.js';
 import { getManifest } from './module.js';
@@ -499,7 +501,13 @@ export function applyRoomOptions(recipe = {}, opts = {}) {
     let it = it0;
     const part = it.kind === 'furniture' ? it.part : null;
     const held = heldBy(it, FURNITURE[part]);
-    if (held && !FURNITURE[part]?.view) return asThing(it, held, FURNITURE[part]);
+    if (held && !FURNITURE[part]?.view) {
+      const thing = asThing(it, held, FURNITURE[part]);
+      // A shelf with a secret looks and acts as the ordinary shelves here do: the same name, the same books, each opening its
+      // module, and no growing under the cursor. Only a press between the books differs.
+      if (FURNITURE[part]?.spines && held === FURNITURE[part].holds && opts.shelf === 'library') return { ...thing, spines: true, zoom: it.zoom, label: it.label || 'Books' };
+      return thing;
+    }
     if (part === 'bookshelf' && opts.shelf === 'library' && it.role !== 'library') {
       const { role, module, needs, slot, action, interactive, ...rest } = it;
       void role; void module; void needs; void slot; void action; void interactive;
@@ -576,7 +584,8 @@ export function normalizeRole(it) {
     grow: it.grow !== false && !!module && !NO_SLOT.has(role) && action !== 'module.open',
     // What petting it sounds like: the cat purrs; another animal says what it says, or nothing.
     petSound: role === 'pet' ? (typeof petRaw.sound === 'string' ? petRaw.sound || null : it.kind === 'cat' ? 'purr' : null) : null,
-    books: role === 'library' ? normalizeBooks(it.books) : null,
+    books: role === 'library' || it.spines === true ? normalizeBooks(it.books) : null,
+    spines: role === 'library' || (role === 'display' && !!it.thing && it.spines === true),      // modules' names on its books
   };
 }
 
@@ -664,8 +673,10 @@ export function normalizeRecipe(recipe = {}) {
     view: typeof r.view === 'string' && r.view ? r.view : 'auto',
     notify: Array.isArray(r.notify) ? r.notify : undefined,
     items,
-    // What is behind a panel here, light or dark, when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
-    ...(r.behind === 'light' || r.behind === 'dark' ? { behind: r.behind } : {}),
+    // What is behind a panel here, light, dark, or either ('any'), when the place says (room_presets.js ROOM_PLACES; kiosk.css reads it).
+    ...(['light', 'dark', 'any'].includes(r.behind) ? { behind: r.behind } : {}),
+    // Where an upright screen starts, 0 to 1 across, when the place says (fit()).
+    ...(Number.isFinite(r.startAt) ? { startAt: Math.min(1, Math.max(0, r.startAt)) } : {}),
     // A flattened 3D room's picture and its record of where it came from (room_flat.js); absent otherwise.
     ...(normalizeBackdrop(r.backdrop) ? { backdrop: normalizeBackdrop(r.backdrop) } : {}),
     ...(r.flat && typeof r.flat === 'object' ? { flat: r.flat } : {}),
@@ -677,6 +688,7 @@ export function normalizeRecipe(recipe = {}) {
 // ---------------------------------------------------------------------------------------------
 let cssPromise = null;
 export function ensureRoomCss(doc = document) {
+  ensurePageMotion(doc);                       // the flames, the glow, and the leaves name its loops
   const existing = doc.querySelector('link[data-room-css]');
   if (existing && cssPromise) return cssPromise;
   cssPromise = new Promise((resolve) => {
@@ -910,6 +922,7 @@ export function createMotionClock(root, { fps = MOTION_FPS_DEFAULT, travelFps = 
 //                        by the screen's master volume. It answers the person's OWN press — unlike the
 //                        wake tone Mike turned off, which sounds unasked.
 //   weather null         what the window's weather pane shows until `weather/now` says otherwise.
+//   signs null           what the place's scrolling signs show (layout.js normalizeSigns); null is the scene's own words.
 //   motionFps 6          how many times a second the room's slow decoration moves on (createMotionClock).
 //                        FOR: at 6 every slow thing in Home's room steps by under a pixel at 1080p, so it
 //                        looks the same, and the bench Pi draws the room 6 times a second instead of 60
@@ -997,7 +1010,10 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const pan = doc.createElement('div');
   pan.className = 'rs-pan';
   pan.append(stage);
-  root.append(pan, liftL);
+  // A spot as big as the screen (`fill`): outside the stage, so it has the screen's own shape and size, not the drawing's.
+  const fillL = doc.createElement('div');
+  fillL.className = 'rs-fill';
+  root.append(fillL, pan, liftL);
   host.append(root);
 
   // ------------------------------------------------------------------ the motion clock
@@ -1020,6 +1036,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   }
   const onVis = () => { docHidden = !!doc.hidden; syncClock(); };
   doc.addEventListener('visibilitychange', onVis);
+  // A piece drawn for the theme (FURNITURE `themed`) is drawn again when the theme round this room changes; nothing else moves.
+  const lookFor = (it) => ({ theme: it.theme || themeOn(host) || 'default', style: it.style || '', seed: it.id || '' });
+  const onTheme = () => {
+    const t = themeOn(host);
+    if (destroyed || t === themeNow) return;
+    themeNow = t;
+    for (const r of recs) {
+      if (r.look !== 'drawn' || !r.art || !FURNITURE[r.it.part]?.themed) continue;
+      const art = buildFurniture(doc, r.it.part, r.it.color, lookFor(r.it));
+      r.art.replaceWith(art); r.art = art;
+    }
+  };
+  let themeNow = themeOn(host);
+  doc.addEventListener(THEME_PAINTED_EVENT, onTheme);
   const io = typeof win.IntersectionObserver === 'function'
     ? new win.IntersectionObserver((es) => { const e = es[es.length - 1]; if (!e || destroyed) return; offscreen = !e.isIntersecting; syncClock(); })
     : null;
@@ -1051,20 +1081,29 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   const drives = new Map();
   // What each thing says it is showing now (setThing): piece id -> { note, picture }. Kept through a rebuild.
   const shown = new Map();
+  let outsideMotion = null;  // how it was last told to move
   let outside = null;        // the moving scene drawn in place of the walls (a `scene` backdrop)
 
   // ------------------------------------------------------------------ fitting the stage
-  // ON A SCREEN HELD UPRIGHT (row 2.832) the whole room across is a thin band with words too small to read. There it is drawn at
-  // its own size (1: its labels are then the 12px they were drawn for), or as big as the height takes, and moves sideways: with
-  // a finger, or by itself to what the switch is on. A close-up is a view of its own, so it fits as it does anywhere.
+  // ON A SCREEN HELD UPRIGHT (row 2.832) the whole room across is a thin band with words too small to read. There it is
+  // as tall as the screen, and moves sideways: with a finger, or by itself to what the switch is on. A close-up is a view of its
+  // own, so it fits as it does anywhere. On a very narrow strip it stops growing while a quarter of the room is still in view (a
+  // best guess: about the width of its largest pieces), but not below its own size, 1, where its labels are the 12px they were drawn for.
+  const IN_VIEW = 1 / 4;
   let scale = 1;
-  let middle = 0.5;          // which part of the room is in the middle of an upright screen, 0 to 1 across
+  // Which part of the room is in the middle of an upright screen, 0 to 1 across. A place whose own middle is left empty says where to
+  // start (`startAt`).
+  let middle = recipe.startAt ?? 0.5;
+  let spotShown = 0;         // the width of the spot whose panel is shown (`showSpot`), in the room's own px; 0: none
+  let bringing = false;      // it is on its way to what the switch is on: `middle` is where it is going, not where it is
   function fit() {
     const r = root.getBoundingClientRect();
     const whole = Math.min(r.width / W, r.height / H);
     if (!(whole > 0)) return scale;
     const upright = r.height > r.width && !cam;
-    const k = upright ? Math.max(whole, Math.min(1, r.height / H)) : whole;
+    const k = upright ? Math.max(whole, Math.min(r.height / H, Math.max(1, r.width / (W * IN_VIEW)),
+      // ...and with a panel in a spot, no taller than leaves that panel whole across, or its words are cut off at both sides.
+      spotShown ? r.width / spotShown : Infinity)) : whole;
     const wide = W * k > r.width + 1;
     scale = k;
     pan.toggleAttribute('data-wide', wide);
@@ -1072,16 +1111,30 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const camT = cam ? ` translate(${W / 2}px, ${H / 2}px) scale(${cam.z}) translate(${-cam.cx}px, ${-cam.cy}px)` : '';
     stage.style.transform = `translate(${wide ? 0 : (r.width - W * k) / 2}px, ${(r.height - H * k) / 2}px) scale(${k})${camT}`;
     pan.scrollLeft = wide ? middle * W * k - r.width / 2 : 0;
+    spreadChips();
     return scale;
   }
   pan.addEventListener('scroll', () => {
-    if (pan.hasAttribute('data-wide') && pan.clientWidth) middle = (pan.scrollLeft + pan.clientWidth / 2) / (W * scale);
+    if (!bringing && pan.hasAttribute('data-wide') && pan.clientWidth) middle = (pan.scrollLeft + pan.clientWidth / 2) / (W * scale);
   }, { passive: true });
-  /** On an upright screen, bring piece `rec` to the middle. */
+  for (const ev of ['scrollend', 'pointerdown', 'wheel']) pan.addEventListener(ev, () => { bringing = false; }, { passive: true });
+  /** On an upright screen, bring piece `rec` to the middle. Lit before the room has its size, or while it is changing, it is
+      still what fit() puts in the middle: the first light of a page is lit that early. */
   function bringIn(rec) {
-    if (!rec?.box || !pan.hasAttribute('data-wide')) return;
+    if (!rec?.box) return;
     const v = rec.box.visible;
-    pan.scrollTo({ left: (v.left + v.w / 2) * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
+    middle = (v.left + v.w / 2) / W;
+    if (!pan.hasAttribute('data-wide')) return;
+    bringing = true;
+    pan.scrollTo({ left: middle * W * scale - pan.clientWidth / 2, behavior: animated() ? 'smooth' : 'auto' });
+  }
+  /** A panel went into spot `id` (null: none has one): on an upright screen, start on it, and let all of it show. */
+  function showSpot(id) {
+    const rec = id ? recs.find((r) => r.it.id === id) : null;
+    const v = rec?.box?.visible;
+    if (!v) { if (spotShown) { spotShown = 0; middle = recipe.startAt ?? 0.5; fit(); } return; }
+    spotShown = v.w; middle = (v.left + v.w / 2) / W;
+    fit();
   }
   const ro = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(() => { if (!destroyed) fit(); }) : null;
   ro?.observe(root);
@@ -1091,12 +1144,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     try { outside?.destroy(); } catch { /* gone */ }
     outside = null;
     roomL.replaceChildren();
+    if (recipe.backdrop?.kind === 'clear') return;
     if (recipe.backdrop?.kind === 'scene') {
       const el = doc.createElement('div');
       el.className = 'rs-view rs-outside';          // `rs-view`: on the room's own motion clock, as the window's view is
       el.dataset.bg = '1';
       roomL.append(el);
-      try { outside = mountScene(el, { scene: recipe.backdrop.scene, motion: motion(), flashLimit: o.flashLimit }); return; }
+      try { outsideMotion = motion(); outside = mountScene(el, { scene: recipe.backdrop.scene, motion: outsideMotion, flashLimit: o.flashLimit }); return; }
       catch (err) { console.error('room: the scene outside', err); el.remove(); }
     }
     // A backdrop (a flattened 3D room) IS the walls and the floor: drawn instead of the shell.
@@ -1178,7 +1232,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         art.replaceWith(drawn);
         if (rec.art === art) { rec.art = drawn; rec.look = 'drawn'; }
       } }) : null;
-      if (!rec.art) { rec.art = buildFurniture(doc, it.part, color); rec.look = 'drawn'; }
+      if (!rec.art) { rec.art = buildFurniture(doc, it.part, color, def.themed ? lookFor(it) : {}); rec.look = 'drawn'; }
       el.append(rec.art);
       if (def.view) rec.panes = buildPanes(it, box);
       if (def.screen) rec.screen = buildScreen(it, box, def.screen);
@@ -1374,13 +1428,15 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         const m = doc.createElement('span');
         m.className = 'rs-mount';
         if (quadOf(it) && quadMatrix(w, h, quadOf(it))) m.dataset.quad = '';
+        // A SPOT (room_presets.js `spotsOf`): part of the picture already, so while it is empty it shows no card (room_scene.css).
+        if (it.spot) m.dataset.spot = it.id;
         applyStyle(m, { width: w, height: h });
         const slot = doc.createElement('div');
         slot.className = 'rs-slot';
         slot.dataset.slot = it.id;
         const card = doc.createElement('span');
         card.className = 'rs-slot-card';
-        const t = doc.createElement('b'); t.textContent = MODULE_LABELS[it.module] || it.module || 'Module';
+        const t = doc.createElement('b'); t.textContent = it.spot || MODULE_LABELS[it.module] || it.module || 'Module';
         const s = doc.createElement('small'); s.textContent = 'place for a module';
         card.append(t, s);
         m.append(slot, card);
@@ -1464,7 +1520,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       wrap.append(btn);
       rec.button = btn;
     }
-    if (role.role === 'library') buildSpines(rec, wrap);
+    if (role.spines) buildSpines(rec, wrap);
     // A hotspot has no art to hold a module in (a flattened room's screens are its quads): no slot.
     if (!NO_SLOT.has(role.role) && it.kind !== 'hotspot') {
       const [sx, sy, sw, sh] = role.slot;
@@ -1548,6 +1604,20 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     if (pickedId === rec.it.id && !rec.role) pickedId = null;
     built();
   }
+  /** Two names that would cover each other: the higher one moves up until both can be read ("Good things jar: 14 notes" hid its neighbor's). */
+  function spreadChips() {
+    const at = recs.filter((r) => r.chip).map(({ chip }) => { chip.style.marginTop = '';
+      return { chip, x: chip.offsetLeft - chip.offsetWidth / 2, w: chip.offsetWidth, h: chip.offsetHeight, top: chip.offsetTop - chip.offsetHeight }; });
+    const done = [];
+    for (const c of at.filter((a) => a.w).sort((a, b) => b.top - a.top)) {
+      const from = c.top;
+      // From the lowest up, and each move is upward, so one pass over those already placed (lowest first) is enough.
+      for (const d of done.sort((a, b) => b.top - a.top)) if (c.x < d.x + d.w && d.x < c.x + c.w && c.top < d.top + d.h && d.top < c.top + c.h) c.top = d.top - c.h - 2;
+      if (c.top < 0) c.top = from;           // off the top of the picture is worse than touching
+      if (c.top !== from) c.chip.style.marginTop = `${c.top - from}px`;
+      done.push(c);
+    }
+  }
   /** Tell the host the pieces are drawn, so it can put the things' modules in theirs (room_things.js `sync`). */
   function built() { try { o.onBuilt?.(api); } catch (err) { console.error('room: onBuilt', err); } }
   /**
@@ -1561,7 +1631,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const words = String(note || '').trim().slice(0, 40);
     shown.set(id, { note: words, picture });
     paintScreens();
-    if (rec.chip) rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label;
+    if (rec.chip) { rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label; spreadChips(); }
     rec.button?.setAttribute('aria-label', words ? `${rec.role.label}. ${words}` : rec.role.label);
     rec.el.querySelector('.rs-slips')?.remove();
     const places = FURNITURE[rec.it.part]?.slips || [];
@@ -1637,7 +1707,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   /** Ask the screen which modules it has (once per build, and only for a library that needs it). */
   function askForBooks() {
     if (!o.bus || Array.isArray(o.books)) return;
-    if (!recs.some((r) => r.role?.role === 'library' && !r.role.books)) return;
+    if (!recs.some((r) => r.role?.spines && !r.role.books)) return;
     // A reply may come now or later; either way a CHANGED list redraws the shelf, an unchanged one
     // does nothing (so a rebuild asking again cannot loop).
     let sync = true, again = false;
@@ -1691,7 +1761,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     petTimers.clear();
     recs = [];
     pickedId = null;
-    contentL.replaceChildren(); overL.replaceChildren(); glowL.replaceChildren();
+    contentL.replaceChildren(); fillL.replaceChildren(); overL.replaceChildren(); glowL.replaceChildren();
     light = currentLight();
     drawShell();
     // Grow-to-fit happens BEFORE the geometry is final: an object whose bound module needs more
@@ -1712,6 +1782,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     for (const i of order.floor) roomL.append(make(i).el);
     for (const i of order.content) contentL.append(make(i).el);
     recs = items.map((_, i) => recByIndex.get(i));
+    for (const r of recs) {
+      if (r.it.kind !== 'module' || !r.it.fill) continue;
+      const m = r.slotEl.parentElement;
+      applyStyle(m, { width: '100%', height: '100%' });
+      fillL.append(m); r.el.style.display = 'none';
+    }
+    root.toggleAttribute('data-fill', !!fillL.firstChild);
     applyLight(true, false);
     // The overlay needs the art's measured size (a sign's), so it is built after the art is in.
     for (const r of recs) buildOverlay(r);
@@ -1768,7 +1845,8 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
 
   function applyMotion() {
     root.dataset.motion = motion();
-    if (outside) { try { outside.set({ motion: motion() }); } catch { /* keep */ } }
+    // Only a change: the scene is drawn again for it, and a stage would go and come back.
+    if (outside && outsideMotion !== motion()) { outsideMotion = motion(); try { outside.set({ motion: outsideMotion }); } catch { /* keep */ } }
     for (const r of recs) {
       if (r.scene) { try { r.scene.set({ motion: motion() }); } catch { /* keep */ } }
       r.cat?.refresh();
@@ -2206,7 +2284,12 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     const list = scanTargets();
     if (focusIdx < 0 || !list.length) return false;
     const at = list[focusIdx % list.length];
-    pressStop(at);
+    pressStop(at, { light: (el) => {            // a drop-down's list, and back (control_walk.js)
+      if (destroyed) return;
+      const i = scanTargets().indexOf(el);
+      if (i >= 0) focusIdx = i;
+      paintScan();
+    } });
     // A module may have drawn itself again under the press: the light goes back on what is in that place now.
     if (lifted?.slotEl?.dataset.thing) { lifted.arm?.(); later(() => { if (!destroyed) paintScan(); }, 0); }
     return true;
@@ -2301,6 +2384,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function setWeather(p) {
     weatherNow = readWeather(p);
     paintPanes();
+    paintSigns();
     return weatherNow;
   }
   /**
@@ -2326,12 +2410,22 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     visitTimer = later(() => { visitTimer = null; visitNow = null; paintPanes(); }, ms);
     return true;
   }
-  // The weather module says what it is like out; the room keeps it for its window. Only when a window
+  /** What the place's scrolling signs show (`signs`, layout.js normalizeSigns), said on the room for the scene behind it to read
+   *  (concert_stage.js). Weather nobody has said yet leaves the stage's own words. */
+  function paintSigns() {
+    const s = o.signs || {}, d = root.dataset;
+    const text = s.shows === 'weather' ? [weatherNow?.temp, weatherNow?.words].filter(Boolean).join(' ') : s.shows === 'words' ? s.words || '' : '';
+    for (const k of ['signShows', 'signWords', 'signShort', 'signColors']) delete d[k];
+    if (s.colors) d.signColors = s.colors;
+    if (s.shows === 'clock') d.signShows = 'clock';
+    else if (text) { d.signShows = 'words'; d.signWords = text; if (s.shows === 'weather' && weatherNow.temp) d.signShort = weatherNow.temp; }
+  }
+  // The weather module says what it is like out; the room keeps it for its window, or its signs. Only when a window
   // shows the weather, so a room without one opens no listener.
   function listen() {
     while (busOffs.length) { try { busOffs.pop()(); } catch { /* gone */ } }
     if (!o.bus?.subscribe) return;
-    const wants = recs.some((r) => r?.panes && (r.it.panes || []).some((k) => paneKind(k) === 'weather'));
+    const wants = o.signs?.shows === 'weather' || recs.some((r) => r?.panes && (r.it.panes || []).some((k) => paneKind(k) === 'weather'));
     if (!wants) return;
     const off = o.bus.subscribe(WEATHER_NOW_TOPIC, (p) => { if (!destroyed) setWeather(p); });
     if (typeof off === 'function') busOffs.push(off);
@@ -2361,13 +2455,13 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
 
   // ------------------------------------------------------------------ the API
   const api = {
-    root, stage,
+    root, stage, showSpot,
     get light() { return light; },
     get scale() { return scale; },
     recipe: () => recipe,
     slots,
     /** The pieces that hold a module (room_things.js): piece id -> { type, el }. */
-    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true }])),
+    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl, awake: r.it.awake === true, part: r.it.part || '' }])),
     setThing,
     press, pet, lift, putBack,
     lifted: () => (lifted ? lifted.id : null),
@@ -2484,6 +2578,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       root.dataset.labels = o.labels === 'pointed' ? 'pointed' : 'always';
       if ('weather' in next) weatherNow = readWeather(next.weather);
       if (rebuild) { recipe = derive(); build(); listen(); }
+      if ('signs' in next) { if (!rebuild) listen(); paintSigns(); }
       if ('closeupReturnMs' in next) armCloseup();
       if ('motionFps' in next || 'travelFps' in next || 'softFps' in next) clock.setRate(rates());
       applyMotion();
@@ -2505,6 +2600,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
       io?.disconnect();
       mo?.disconnect();
       doc.removeEventListener('visibilitychange', onVis);
+      doc.removeEventListener(THEME_PAINTED_EVENT, onTheme);
       for (const r of recs) { try { r.scene?.destroy(); } catch { /* gone */ } }
       try { outside?.destroy(); } catch { /* gone */ }
       recs = [];
@@ -2517,6 +2613,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   weatherNow = readWeather(o.weather);
   build();
   listen();
+  paintSigns();
   scheduleTick();
   syncClock();
   return api;

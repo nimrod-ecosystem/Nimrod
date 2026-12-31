@@ -32,7 +32,7 @@ const STYLE = `
 .dv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 /* .dvm-row, not .dv-row: modules.css's microphone list (device_panel.js) owns .dv-row{display:flex}, which put
    this panel's name, words and buttons side by side and cut the buttons off (found 2026-10-02 at phone width). */
-.dvm-row{padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.dvm-row{padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--see-box,var(--surface))}
 .dvm-row b{display:block}
 .dv-lead{color:var(--text-muted);margin:2px 0 6px}
 .dv-btns{display:flex;flex-wrap:wrap;gap:8px}

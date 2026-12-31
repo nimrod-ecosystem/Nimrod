@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rhythm: songs, levels from a folder, holds, scores, and the tap-along test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../rhythm.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>rhythm, the songs (row 2.861)</h1>
+<p>Nimrod's own songs, the score, notes to hold, the tap-along test, and a folder of levels (made up here; no real map or song is used).
+Songs are stood in for by a fake player whose clock this page moves; one song is really made, briefly, at the end.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createPart, openAfter, asAudio } from '../rhythm_part.js';
+import { createSampler, createPads, buttonOfPad, padOfButton, padByHeight, PAD_SOUNDS } from '../rhythm_sampler.js';
+import { readyKit } from '../drum_kits.js';
+import { createLiveSong } from '../live_song.js';
+import { createFollow, levelAfter, SLOWEST, FASTEST, LOOK_AT } from '../rhythm_follow.js';
+import { partsOf, sectionsOf } from '../rhythm_tracks.js';
+import '../modules/rhythm.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createAudioBus } from '../audio_bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { GAME, DEFAULTS, laneKeysOf, keysFor } from '../modules/rhythm.js';
+import { createSongRun, tileOfNote, targetsFor, alsoTakes, plainLevel, PLAY_MODES, TYPING, TYPE_GAP_MS } from '../rhythm_song.js';
+import { keepStats } from '../kept_stats.js';
+import { signsAt, signSvg, signsSvg, signMade, SIGN_KINDS } from '../place_signs.js';
+import { pickScene, sceneForSong, sceneForName } from '../scene_choice.js';
+import { spell, wordNow, wordsToType, wordsWhole, fingerOf, HOME_KEYS } from '../typed_words.js';
+import { HAND_TIER } from '../word_builder_words.js';
+import { smallSong } from './midi_bytes.js';
+import { createTempoTrail, addTempo, tempoKey, tempoSpots, tempoWords, signWords } from '../rhythm_tempo.js';
+import { stageLayout, overScene, skinFor, popsToShow, paintFrame, withPieces, laneTop, laneCorners, leanOf, leanFit, liftOf, lanesKey, onLane, alongLane, abreast, piecesReady } from '../rhythm_stage.js';
+import { createJam, scaleFor } from '../rhythm_jam.js';
+import { listScenes } from '../livescene.js';
+import { PLAY_PIECES, SETS, BACKDROP_RECIPES, pieceFile } from '../play_pieces.js';
+import { PLACES, SCENERY, placeSvg, sceneryFile, varied, hoursOf } from '../play_places.js';
+import { hourAt, turnsOf, lookAt, bandFor } from '../rhythm_turns.js';
+import { KIT } from '../theme_kits.js';
+import { isArt } from '../artwork.js';
+import { PIECES } from '../village_kit.js';
+import { TRACKS, TRACK_LEVELS, TRACK_RATE, chartOf, renderTrack } from '../rhythm_tracks.js';
+import { createSongScore, tierOf, tempoTimes } from '../rhythm_score.js';
+import { howLate, timingFrom, CHECK_BEAT_MS, CHECK_BEATS } from '../rhythm_timing.js';
+import { levelsIn, levelsFromFiles, canKeepFolder, keptFolder, pickLevelsFolder } from '../rhythm_library.js';
+import { encodeWav } from '../recorder.js';
+import { worstInAnySecond } from '../flash_limit.js';
+import { zipBlob } from '../zip_store.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function manualClock(start = 100000) {
+  let t = start, cb = null, id = 0;
+  return {
+    now: () => t,
+    request(f) { cb = f; return ++id; },
+    cancel(h) { if (h === id) cb = null; },
+    pending: () => !!cb,
+    tick(ms) { t += ms; const f = cb; cb = null; if (f) f(t); },
+    to(T, frame = 16) { while (t < T - 1e-9) this.tick(Math.min(frame, T - t)); },
+    run(ms, frame = 16) { this.to(t + ms, frame); },
+  };
+}
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return {
+    get: () => v,
+    set(p) { v = { ...v, ...p }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); },
+    flush() {}, load: async () => {}, startPolling() {}, destroy() {},
+  };
+}
+function fakeStream() {
+  let events = [];
+  const snap = () => ({ events: [...events], total: events.length });
+  return {
+    append(kind, data) { events = [...events, { id: events.length + 1, kind, data }]; return Promise.resolve(); },
+    load: () => Promise.resolve(), get: snap, subscribe() { return () => {}; }, startPolling() {}, destroy() {},
+    peek: () => events,
+  };
+}
+function scratch(w = 960, h = 540) {
+  const el = document.createElement('div');
+  el.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${w}px;height:${h}px`;
+  document.body.append(el);
+  return el;
+}
+let n = 0;
+function mount({ host = scratch(), bus = createBus(), saved = {}, reducedMotion = false, audio = createAudioBus(),
+                 points = fakeStream(), clock = manualClock(), injectClock = true, contexts = [],
+                 flashLimitPerSecond, demo = false, timers = null, extra = {}, rand = () => 0.42 } = {}) {
+  // The sections written before 2026-10-02's demo test a still game waiting for its first press, so they
+  // mount with the demo off, and with Start playing the beat (row 2.861 made a song the default; rhythm_levels_test.html has those); `demo: true` mounts it as it now ships (the computer tapping along).
+  const state = fakeState({ ...(demo ? {} : { attract: false }), ...saved });
+  const inst = mountModule(GAME, {
+    mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null,
+    instanceId: `rh${++n}`, reducedMotion, rand, audio,
+    ...(timers ? { setTimer: timers.set, clearTimer: timers.clear } : {}),
+    ...extra,
+    ...(injectClock ? { clock } : {}),
+    ...(flashLimitPerSecond !== undefined ? { flashLimitPerSecond } : {}),
+    makeAudioContext: () => { const c = createFakeAudioContext(); contexts.push(c); return c; },
+    makeEvents: (k) => (k === 'points' ? points : fakeStream()),
+  });
+  inst.init();
+  const probe = () => inst.impl.__probe();
+  return { inst, host, bus, state, points, probe, clock, audio, contexts, id: `rh${n}`,
+    pub: (verb) => bus.publish(`${GAME}/${verb}`),
+    say: () => host.querySelector('.rh-say')?.textContent || '',
+    beat: (k) => { const r = probe().run; return r.origin + k * r.interval; },
+    // the absolute beat index of play-beat `i` of round `r`, with the default 4 / 16 / 4
+    playK: (i, r = 0, { countIn = 4, roundBeats = 16, restBeats = 4 } = {}) => probe().run.k0 + r * (countIn + roundBeats + restBeats) + countIn + i };
+}
+async function cssReady(host) {
+  const link = host.querySelector('link[data-rh-css]');
+  if (link && !link.sheet) await new Promise((r) => { link.addEventListener('load', r); link.addEventListener('error', r); setTimeout(r, 3000); });
+}
+const fakeSong = () => {
+  const on = {};
+  const el = { src: '', currentTime: 0, paused: true, volume: 1, preload: '',
+    addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); }, fire: (k) => (on[k] || []).forEach((f) => f()),
+    play() { el.paused = false; return Promise.resolve(); }, pause() { el.paused = true; }, removeAttribute() { el.src = ''; }, load() {},
+    setSinkId() { return Promise.resolve(); } };
+  return el;
+};
+const J = (v) => JSON.stringify(v);
+const until = async (f, ms = 3000) => { const end = Date.now() + ms; while (Date.now() < end && !f()) await sleep(5); return !!f(); };
+const infoOf = (o = {}) => ({ _version: '2.0.0', _songName: o.title || 'Song', _songAuthorName: o.artist || 'Band', _levelAuthorName: o.mapper || 'Mapper', _songFilename: 'song.egg', _beatsPerMinute: 60,
+  _difficultyBeatmapSets: [{ _beatmapCharacteristicName: 'Standard', _difficultyBeatmaps: (o.levels || ['Easy']).map((d) => ({ _difficulty: d, _beatmapFilename: `${d}.dat`,
+    ...(o.needs ? { _customData: { _requirements: [o.needs] } } : {}) })) }] });
+const NOTES = JSON.stringify({ _version: '2.0.0', _notes: [2, 4, 6].map((t, i) => ({ _time: t, _lineIndex: i, _lineLayer: 0, _type: i % 2, _cutDirection: 8 })) });
+const levelFiles = (o) => [['Info.dat', JSON.stringify(infoOf(o))], ...(o.levels || ['Easy']).map((d) => [`${d}.dat`, NOTES]), ['song.egg', 'OggS']];
+const zipOf = (o) => zipBlob(levelFiles(o).map(([name, text]) => ({ name, text })));
+// A folder as the browser hands one over.
+const fileH = (name, body) => ({ kind: 'file', name, getFile: async () => new File([body], name) });
+const dirH = (name, kids) => ({ kind: 'directory', name, async* entries() { for (const k of kids) yield [k.name, k]; } });
+const shelf = () => dirH('levels', [
+  fileH('b.zip', zipOf({ title: 'Banana', levels: ['Hard', 'Easy'] })),
+  fileH('holiday photos.zip', zipBlob([{ name: 'photo.txt', text: 'hi' }])),
+  fileH('readme.txt', 'hello'),
+  dirH('apple', levelFiles({ title: 'Apple', artist: 'The Pips', mapper: 'Core' }).map(([n, t]) => fileH(n, t))),
+  dirH('more', [dirH('needs', levelFiles({ title: 'Cherry', needs: 'Noodle Extensions' }).map(([n, t]) => fileH(n, t)))]),
+  { kind: 'directory', name: 'locked', entries() { throw new Error('no'); } },
+]);
+
+(async () => {
+try {
+  section('Nimrod\'s own songs');
+  for (const t of TRACKS) {
+    const all = TRACK_LEVELS.map((l) => chartOf(t.id, l));
+    check(`${t.title}: more notes at each harder level, in order, all inside the song`, all[0].length < all[1].length && all[1].length <= all[2].length
+      && all.every((c) => c.every((n, i) => n.ms >= 0 && n.ms < t.seconds * 1000 && n.lane >= 0 && n.lane < 4 && (!i || n.ms >= c[i - 1].ms))), all.map((c) => c.length).join());
+  }
+
+  section('the score');
+  {
+    check('nearest the moment is Perfect, then Great, then Good', tierOf(10, 240).word === 'Perfect' && tierOf(-120, 240).word === 'Great' && tierOf(230, 240).word === 'Good');
+    const s = createSongScore(20);
+    for (let i = 0; i < 20; i += 1) s.hit(0, 200);
+    check('every note met on its moment: all of it, and five stars', s.state().accuracy === 1 && s.state().stars === 5 && s.state().best === 20 && s.state().times > 1, J(s.state()));
+    s.miss();
+    const at = (speed, worth) => { const q = createSongScore(20, { pace: () => tempoTimes(speed, worth) }); for (let i = 0; i < 20; i += 1) q.hit(0, 200); return q.state(); };
+    const usual = s.state().score;
+    check('*** a faster song is worth more: about 10% for each 5% ***', Math.abs(tempoTimes(1.05) - 1.1) < 0.01 && Math.abs(tempoTimes(1.25) - 1.56) < 0.01 && tempoTimes(2) === 4 && at(1.25).score > usual * 1.5, `${usual} ${at(1.25).score}`);
+    check('...and what the speed earned is told apart', at(1.25).score - at(1.25).faster === usual && at(1).faster === 0);
+    check('*** a slower one never scores less, and accuracy and stars are the same at any speed ***', at(0.75).score === usual && at(1.25).accuracy === 1 && at(1.25).stars === 5);
+    check('it can be turned off, or be as much more as it is faster', at(1.25, 'none').score === usual && Math.abs(at(1.2, 'even').score - usual * 1.2) < 1, J(at(1.2, 'even').score));
+    check('a miss ends the run and takes nothing away', s.state().run === 0 && s.state().best === 20 && s.state().score > 0);
+  }
+
+  section('the tap-along test, the sums');
+  {
+    const taps = Array.from({ length: CHECK_BEATS }, (_, k) => k * CHECK_BEAT_MS + 150 + (k % 3) * 10);
+    const got = howLate(taps);
+    check('steady taps 160 late are 160 late', Math.round(got.late) === 160, J(got));
+    check('*** one wild tap changes nothing ***', Math.abs(howLate(taps.map((t, k) => (k === 5 ? t + 390 : t))).late - 160) <= 10);
+    check('three taps say nothing', howLate(taps.slice(0, 5)) === null && timingFrom(null) === null);
+    check('late by ear and less by eye: the picture is shown later by the difference', J(timingFrom({ late: 200 }, { late: 80 })) === J({ pressOffset: 200, showLate: 120 }), J(timingFrom({ late: 200 }, { late: 80 })));
+  }
+
+  section('a note to hold');
+  {
+    const el = fakeSong(), held = [];
+    const run = createSongRun({ url: 'x', notes: [{ ms: 1000, end: 3000, lane: 0, row: 0, colour: 0, cut: 8 }, { ms: 5000, end: 7000, lane: 0, row: 0, colour: 0, cut: 8 }], makeAudio: () => el, onHeld: (h) => held.push(h) });
+    await run.start();
+    el.currentTime = 1; const j = run.press({ tile: 0, by: 'k' });
+    check('its press is a hit, and it is being held', j?.verdict === 'hit' && run.view().holding(0));
+    el.currentTime = 2; run.step(); run.release('k');
+    check('*** let go halfway: still a hit, not held to the end ***', !run.view().holding(0) && run.result().hits === 1 && run.result().held === 0 && run.result().misses === 0, J(run.result()));
+    el.currentTime = 5; run.press({ tile: 0 });
+    el.currentTime = 7.1; run.step();
+    check('*** a switch that only says "pressed" is never asked to hold ***', run.result().held === 1 && run.result().hits === 2, J(run.result()));
+  }
+
+  section('*** a folder of levels ***');
+  {
+    const seen = [];
+    const { levels, more } = await levelsIn(shelf(), { onProgress: (n) => seen.push(n) });
+    check('*** zips, a level already unzipped, and one a folder further down: listed by title ***', levels.map((l) => l.title).join() === 'Apple,Banana,Cherry', levels.map((l) => l.title).join());
+    check('...with the artist, who made it, and its levels', levels[0].artist === 'The Pips' && levels[0].mapper === 'Core' && levels[1].difficulties.length === 2, J(levels[0].difficulties));
+    check('*** one that needs an add-on says which ***', !levels[0].problem && /Noodle/.test(levels[2].problem), levels[2].problem);
+    check('a zip that is not a level is left out; a folder that will not open hides nothing', levels.length === 3 && !more && seen.length > 0);
+    const stop = await levelsIn(shelf(), { stopped: () => true });
+    check('closing the list stops the reading', stop.levels.length === 0);
+    const loose = levelFiles({ title: 'Loose' }).map(([n, t]) => { const f = new File([t], n); Object.defineProperty(f, 'webkitRelativePath', { value: `picked/loose/${n}` }); return f; });
+    const chosen = await levelsFromFiles([new File([zipOf({ title: 'Zipped' })], 'z.zip'), ...loose]);
+    check('*** files chosen by hand (Firefox, Safari): the same list ***', chosen.levels.map((l) => l.title).join() === 'Loose,Zipped', J(chosen.levels.map((l) => l.title)));
+    check('which browsers can keep a folder is asked of the browser', canKeepFolder({ showDirectoryPicker() {} }) && !canKeepFolder({}));
+    check('nobody choosing a folder is not an error', await pickLevelsFolder({ view: { showDirectoryPicker: async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); } }, remember: async () => {} }) === null);
+    const kept = (p) => keptFolder({ recall: async () => ({ handle: { queryPermission: async () => p } }) });
+    check('a kept folder is ready, or asks', (await kept('granted')).state === 'ready' && (await kept('prompt')).state === 'ask' && (await keptFolder({ recall: async () => ({ handle: null }) })).state === 'none');
+  }
+
+  // Everything below is the panel. A song is "made" at once here: a tenth of a second of nothing.
+  const made = [];
+  const quick = { renderTrack: async () => new Float32Array(3200), makeSongAudio: () => { const el = fakeSong(); made.push(el); return el; } };
+  const last = () => made[made.length - 1];
+  const noFolder = { keptFolder: async () => ({ dir: null, state: 'none' }), canKeepFolder: () => true, levelsIn, levelsFromFiles, pickLevelsFolder: async () => shelf(), allowFolder: async () => true, forgetLevelsFolder: async () => {} };
+  const btn = (t, sel) => t.host.querySelector(sel);
+
+  section('*** Start plays a song ***');
+  {
+    check('it is the default, on the easiest level, with one button', DEFAULTS.startWith === 'song' && DEFAULTS.ownLevel === 'Easy' && DEFAULTS.playMode === 'one');
+    const t = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
+    t.pub('select');
+    check('one press', await until(() => t.probe().song?.playing), J(t.probe()));
+    check('...and it is a song of Nimrod\'s, not the beat', t.probe().map?.name === TRACKS[0].title && !t.probe().running, J(t.probe().map));
+    const chart = chartOf(TRACKS[0].id, 'Easy');
+    last().currentTime = chart[0].ms / 1000; t.pub('select'); t.clock.tick(16);
+    check('a press on its first note is Perfect', t.probe().stage.pops[0]?.word === 'Perfect' && t.probe().round.hits === 1, J(t.probe().stage.pops));
+    last().fire('ended'); await sleep(0); t.clock.run(1000);
+    const res = btn(t, '[data-rh-result]');
+    check('*** it ends with stars, points and what was hit ***', !res.hidden && /points/.test(res.textContent) && !!res.querySelector('.rh-stars[aria-label]'), res.textContent);
+    check('the best is kept, and the counts from before are too', Object.keys(t.state.get().stats || {}).some((k) => k.startsWith('best:')) && t.probe().stats.songs === 1, J(t.state.get().stats));
+    check('*** the next press plays the next song, so one switch reaches them all ***', t.probe().nextOwn === TRACKS[1].id && t.say().includes(TRACKS[1].title), t.say());
+    // What is really on top where somebody presses, and not only what says it is hidden.
+    await cssReady(t.host);
+    // The place these are drawn in takes no presses and is under the page's own words, so nothing in it could be on top: for these two checks it does, over them.
+    const was = t.host.style.cssText; t.host.style.pointerEvents = 'auto'; t.host.style.zIndex = '99999';
+    btn(t, '[data-rh-songs-open]').click();
+    const list = btn(t, '[data-rh-songs]'), top = (el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
+    list.scrollIntoView({ block: 'center' });
+    check('*** Songs, opened from the results, is on top and can be pressed ***', !list.hidden && res.hidden && top(btn(t, '[data-rh-close]')) && top(list), `${list.hidden} ${res.hidden}`);
+    btn(t, '[data-rh-close]').click();
+    check('...and Back goes to the results again', list.hidden && !res.hidden && /points/.test(res.textContent) && top(res));
+    t.host.style.cssText = was;
+    t.clock.run(5000); t.pub('select');
+    check('...and does', await until(() => t.probe().song?.playing && t.probe().map.name === TRACKS[1].title), J(t.probe().map));
+    check('the results have gone', res.hidden);
+    last().fire('ended'); await sleep(0); t.state.set({ ownSong: TRACKS[0].id, ownLevel: 'Hard' }); t.clock.run(3000); t.pub('select');
+    check('a level picked in the settings is the one that plays next', await until(() => t.probe().song?.playing) && t.probe().map.notes === chartOf(TRACKS[0].id, 'Hard').length, J(t.probe().map));
+    t.inst.destroy();
+    const old = mount({ saved: { stats: { songs: 7, bestRound: 12, best: 3 } }, extra: quick });
+    old.pub('select'); await until(() => old.probe().song?.playing);
+    last().currentTime = chart[0].ms / 1000; old.pub('select'); last().fire('ended'); await sleep(0);
+    check('*** numbers kept before are still counted ***', old.probe().stats.songs === 8 && old.probe().stats.bestRound === 12, J(old.probe().stats));
+    old.inst.destroy();
+    let finish = null;
+    const gone = mount({ extra: { ...quick, renderTrack: () => new Promise((r) => { finish = r; }) } });
+    const n0 = made.length;
+    gone.pub('select'); gone.pub('select'); await sleep(0);
+    check('while it is being made, it says so', /ready/i.test(gone.say()) && gone.probe().loading, gone.say());
+    gone.inst.destroy(); finish(new Float32Array(100)); await sleep(10);
+    check('*** leaving while a song is being made plays nothing ***', made.slice(n0).every((e) => e.paused));
+  }
+
+  section('the computer plays a song, silently, while it waits for Start');
+  {
+    const t = mount({ demo: true, extra: quick });
+    t.clock.run(6000);
+    check('notes are met on the stage', t.probe().demoStage?.next > 0 && !t.probe().song, J(t.probe().demoStage));
+    check('*** with no sound and nothing counted ***', t.contexts.every((c) => c.made.oscillators.length === 0) && !t.probe().stats.songs && !t.points.peek().length);
+    check('Start is there', !!btn(t, '[data-start]') && !btn(t, '[data-start-host]').hidden);
+    t.pub('select');
+    check('any press plays it for real', await until(() => t.probe().song?.playing) && !t.probe().demoStage);
+    t.inst.destroy();
+    const still = mount({ demo: true, reducedMotion: true, extra: quick });
+    still.clock.run(3000);
+    check('reduced motion: a still screen', !still.probe().demoStage);
+    still.inst.destroy();
+  }
+
+  section('*** a button for each lane ***');
+  {
+    check('four different keys, or the usual four', laneKeysOf('asdf').join('') === 'asdf' && laneKeysOf('aa').join('') === 'dfjk' && laneKeysOf('').join('') === 'dfjk');
+    const key = (type, k, target = document.body, more = {}) => { const e = new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...more }); target.dispatchEvent(e); return e; };
+    const notes = [0, 1, 2, 3].map((l) => ({ ms: 2000 + l * 1000, lane: l, row: 0, colour: l % 2, cut: 8 }));
+    notes[3].end = 7000;
+    const reader = async () => ({ info: { difficulties: [{ characteristic: 'Standard', difficulty: 'Easy' }] }, song: async () => new Blob(['o'], { type: 'audio/ogg' }), difficulty: async () => ({ notes, problems: [] }) });
+    const t = mount({ saved: { playMode: 'four' }, extra: { ...quick, readMapZip: reader } });
+    check('before a song, a letter is left alone', key('keydown', 'd').defaultPrevented === false && !t.probe().started);
+    await t.inst.impl.__openMap(new File(['z'], 'm.zip'));
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    ['d', 'f', 'j'].forEach((k, i) => { last().currentTime = 2 + i; key('keydown', k); key('keyup', k); });
+    check('*** D, F and J each hit their own lane ***', t.probe().round.hits === 3, J(t.probe().song));
+    const box = document.createElement('input'); document.body.append(box); box.focus();
+    last().currentTime = 5;
+    check('typing in a box is typing', key('keydown', 'k', box).defaultPrevented === false && t.probe().round.hits === 3); box.remove();
+    check('a shortcut with Ctrl is the browser\'s', key('keydown', 'k', document.body, { ctrlKey: true }).defaultPrevented === false);
+    key('keydown', 'k'); t.clock.tick(16);
+    check('a long note runs into its target while the key is down', t.probe().stage.frame.draw.some((d) => d.kind === 'tail' && d.held), J(t.probe().stage.frame.draw));
+    key('keydown', 'k', document.body, { repeat: true });
+    last().currentTime = 5.5; t.clock.tick(16); key('keyup', 'k'); t.clock.tick(16);
+    check('...and stops when it is let go', !t.probe().stage.frame.draw.some((d) => d.kind === 'tail' && d.held) && t.probe().round.hits === 4);
+    t.inst.destroy();
+    check('*** after it is gone the keys are the page\'s again ***', key('keydown', 'd').defaultPrevented === false);
+    const m = mount({ saved: { playMode: 'two' }, extra: { ...quick, readMapZip: reader } });
+    await cssReady(m.host);
+    await m.inst.impl.__openMap(new File(['z'], 'm.zip'));
+    m.pub('select'); await until(() => m.probe().song?.playing);
+    const st = btn(m, '[data-rh-stage]'), r = st.getBoundingClientRect(), left = stageLayout('two', r.width, r.height)[0];
+    const down = (button) => st.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button, pointerId: 1, clientX: r.left + left.x, clientY: r.top + left.y }));
+    last().currentTime = 2; down(0); last().currentTime = 3; down(2);
+    check('*** two mouse buttons are two buttons: the right one is right, wherever it points ***', m.probe().round.hits === 2, J(m.probe().song));
+    m.inst.destroy();
+  }
+
+  section('*** as many buttons as somebody wants: any level folds down to them ***');
+  {
+    const every = []; for (let lane = 0; lane < 4; lane += 1) for (let row = 0; row < 3; row += 1) for (const colour of [0, 1]) for (let cut = 0; cut < 9; cut += 1) every.push({ ms: 0, lane, row, colour, cut });
+    check('*** every kind of note a map can hold has a button, however many there are, and every button has notes ***', PLAY_MODES.every((m) => {
+      const used = new Set(every.map((n) => tileOfNote(n, m))); return used.size === targetsFor(m) && [...used].every((t) => t >= 0 && t < targetsFor(m)); }));
+    const n = (cut, colour = 0) => ({ ms: 0, lane: 1, row: 0, colour, cut });
+    check('*** a level as plain times and lanes, for something else to play ***', J(plainLevel([{ ms: 500.4, lane: 0, row: 0, colour: 0, cut: 5 }, { ms: 900, lane: 3, row: 0, colour: 1, cut: 1, end: 2000 }])) === J([{ ms: 500, lane: 3, also: [2] }, { ms: 900, lane: 5, end: 2000 }]), J(plainLevel([{ ms: 500.4, lane: 0, row: 0, colour: 0, cut: 5 }, { ms: 900, lane: 3, row: 0, colour: 1, cut: 1, end: 2000 }])));
+    check('eight: left, down, up, right, for each hand', [2, 1, 0, 3].map((c) => tileOfNote(n(c), 'eight')).join() === '0,1,2,3' && [2, 1, 0, 3].map((c) => tileOfNote(n(c, 1), 'eight')).join() === '4,5,6,7');
+    check('*** a slanted cut takes either of its keys; one with no way to cut takes any key of its hand ***', tileOfNote(n(5), 'eight') === 3 && alsoTakes(n(5), 'eight', 2) && !alsoTakes(n(5), 'eight', 1) && !alsoTakes(n(5), 'eight', 6)
+      && [0, 1, 2, 3].every((t) => alsoTakes(n(8), 'eight', t)) && !alsoTakes(n(8), 'eight', 4));
+    const el = fakeSong(), run = createSongRun({ url: 'x', mode: 'eight', notes: [{ ...n(5), ms: 1000 }, { ...n(0), ms: 3000 }], makeAudio: () => el });
+    await run.start();
+    el.currentTime = 1; const a = run.press({ tile: 2 }); el.currentTime = 3; const b = run.press({ tile: 1 });
+    check('...and is judged so; the wrong way is still wrong', a.verdict === 'hit' && b.verdict === 'wrong', J([a, b]));
+    check('*** sixteen: each hand has all eight ways to cut, left round to right, and only the right one counts ***', [2, 4, 6, 0, 1, 7, 5, 3].map((c) => tileOfNote(n(c), 'sixteen')).join() === '0,1,2,3,4,5,6,7' && tileOfNote(n(2, 1), 'sixteen') === 8
+      && !alsoTakes(n(5), 'sixteen', 7) && alsoTakes(n(8), 'sixteen', 7) && !alsoTakes(n(8), 'sixteen', 8));
+    check('*** ...and a song of ours lays its tune across them, low to high, in the same hand as with eight ***', TRACKS.every((x) => { const c = chartOf(x.id, 'Hard'); return new Set(c.map((k) => tileOfNote(k, 'sixteen'))).size > 4 && c.every((k) => (tileOfNote(k, 'sixteen') > 7 ? 1 : 0) === k.colour); }));
+    check('a key for each button, all different', PLAY_MODES.every((m) => new Set(keysFor(m)).size >= targetsFor(m)));
+    for (const [w, h] of [[1280, 720], [390, 760]]) check(`${w} by ${h}: side by side, none touching, all on the stage`, ['three', 'six', 'eight', 'sixteen'].every((m) => stageLayout(m, w, h).every((t, i, all) => t.x - t.r >= 0 && t.x + t.r <= w && (!i || t.x - all[i - 1].x > t.r * 2))));
+    const t = mount({ saved: { playMode: 'eight' }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0]; last().currentTime = first.ms / 1000;
+    const k = keysFor('eight')[tileOfNote(first, 'eight')];
+    const e = new KeyboardEvent('keydown', { key: { arrowleft: 'ArrowLeft', arrowdown: 'ArrowDown', arrowup: 'ArrowUp', arrowright: 'ArrowRight' }[k] || k, bubbles: true, cancelable: true }); document.body.dispatchEvent(e);
+    check('*** eight on the panel: its key hits its note, and the page does not scroll ***', t.probe().round.hits === 1 && e.defaultPrevented, J(t.probe().song));
+    t.inst.destroy();
+  }
+
+  section('*** typing: every note is a letter ***');
+  {
+    const at = (list) => list.map((ms) => ({ ms, lane: 0, row: 0, colour: 0, cut: 1 }));
+    const twelve = spell(at([0, 500, 1000, 1500, 3000, 3500, 4000, 6000, 6500, 7000, 7500, 8000]), ['moon', 'cat', 'river'], () => 0.3);
+    check('*** a word to each run of notes, ending where the tune takes a breath ***', twelve.map((n) => n.letter).join('') === 'mooncatriver' && twelve.map((n) => n.word).join('') === '000011122222', twelve.map((n) => n.letter).join(''));
+    check('a letter to every note, however many there are, and whatever words there are', [0, 1, 2, 3, 5, 7, 29].every((k) => [['cat', 'lion'], ['banana'], []].every((words) => { const n = spell(at(Array.from({ length: k }, (_, i) => i * 400)), words, () => 0.6); return n.length === k && n.every((x) => /^[a-z]$/.test(x.letter)); })));
+    check('*** each letter comes down to the finger that types it ***', [...'abcdefghijklmnopqrstuvwxyz'].every((l) => fingerOf(l) >= 0 && fingerOf(l) < 8) && HOME_KEYS.slice(0, 7).every((l, i) => fingerOf(l) === i) && fingerOf('t') === 3 && fingerOf('y') === 4 && fingerOf('p') === 7 && twelve.every((n) => n.colour === (n.finger > 3 ? 1 : 0)));
+    const easy = wordsToType(HAND_TIER), hard = wordsToType(HAND_TIER, { how: 2 });
+    check('easy songs have short, everyday words, and hard ones have them all', easy.length > 200 && easy.every((w) => w.length <= 5 && HAND_TIER[w] === 1) && hard.length > easy.length && hard.some((w) => w.length === 8) && wordsToType(HAND_TIER, { how: 2, long: 'short' }).every((w) => w.length <= 4), `${easy.length} ${hard.length}`);
+    const states = { 0: 'hit', 1: 'missed' }, w = wordNow(twelve, { state: (i) => states[i] || '' });
+    check('the word being typed, letter by letter, and the one after it', w.now.map((x) => x.state).join() === 'hit,missed,next,' && w.next === 'cat' && wordNow(twelve, { state: () => 'hit' }) === null && wordNow(twelve, { from: 7, state: (i) => (i < 7 ? 'hit' : '') }).next === '', J(w));
+    check('words with every letter hit are counted', J(wordsWhole(twelve, (i) => i !== 5)) === J({ whole: 2, of: 3 }));
+
+    const song = async (o = {}) => { const el = fakeSong(), run = createSongRun({ url: 'x', mode: TYPING, notes: at([1000, 2000, 3000, 3000]), words: ['cat'], makeAudio: () => el, ...o }); await run.start(); return { el, run, type: (s, letter) => { el.currentTime = s; return run.press({ letter, tile: fingerOf(letter) }); } }; };
+    let g = await song();
+    check('two at once are one letter: nobody types two', g.run.view().notes.length === 3 && g.run.view().notes.every((n) => n.end == null && tileOfNote(n, TYPING) === n.finger));
+    check('*** a letter not asked for does nothing, and the right one still counts ***', g.type(1, 'x')?.verdict === 'ignored' && g.type(1, 't')?.verdict === 'ignored' && g.type(1.05, 'c')?.verdict === 'hit' && g.run.result().misses === 0, J(g.run.result()));
+    check('the right letter too soon is told so', g.type(1.6, 'a')?.verdict === 'early');
+    check('a switch, which says no letter, counts for any', (g.el.currentTime = 3, g.run.press({}))?.verdict === 'hit' && J(g.run.result().words) === J({ whole: 0, of: 1 }), J(g.run.result()));
+    g = await song({ wrongLetter: 'miss' });
+    check('...or it is a miss, for whoever sets that', g.type(1, 'x')?.verdict === 'wrong' && g.type(1.05, 'c')?.verdict !== 'hit', J(g.run.result()));
+    g = await song({ waits: true });
+    g.el.currentTime = 1; g.run.step();
+    check('*** a song that waits, waits for the letter: typing at your own pace ***', g.run.state().waiting && g.run.press({ letter: 'x' })?.verdict === 'ignored' && g.run.state().waiting && g.run.press({ letter: 'c' })?.verdict === 'hit' && !g.run.state().waiting);
+    check('*** all of a song of ours is kept: none is quicker than the least time between letters ***', TRACKS.every((x) => { const c = chartOf(x.id, 'Hard'); return c.every((n, i) => !i || n.ms - c[i - 1].ms >= TYPE_GAP_MS || n.ms === c[i - 1].ms); }));
+
+    const t = mount({ saved: { playMode: TYPING }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const notes = t.probe().typing, key = (k, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); document.body.dispatchEvent(e); return e; };
+    check('*** in the game: the words come, the buttons are the keys the fingers rest on ***', notes?.length > 10 && t.probe().labels.join('') === 'ASDFJKL;', J(notes?.slice(0, 5)));
+    last().currentTime = notes[0].ms / 1000 - 0.6; t.clock.tick(16);
+    const stage = btn(t, '[data-rh-stage]');       // smaller than the panel: the row of buttons is above it
+    check('each note carries its letter, as large as its button', t.probe().stage.frame.draw.some((d) => d.letter === notes[0].letter && d.r > stageLayout(TYPING, stage.clientWidth, stage.clientHeight)[0].r * 0.8), J([stage.clientWidth, stage.clientHeight, t.probe().stage.frame.draw.slice(0, 2)]));
+    last().currentTime = notes[0].ms / 1000;
+    const slip = notes[0].letter === 'q' ? 'z' : 'q';
+    const wrong = key(slip); t.clock.run(1000);
+    check('*** a slip says which letter is wanted, and counts nothing ***', wrong.defaultPrevented && t.say().includes(`The next letter is ${notes[0].letter.toUpperCase()}`) && t.probe().round.hits === 0 && t.probe().song.misses === 0, t.say());
+    last().currentTime = notes[0].ms / 1000;
+    const right = key(notes[0].letter.toUpperCase(), { shiftKey: true });
+    check('*** the letter is a hit, and is not the screen\'s own key ***', right.defaultPrevented && t.probe().round.hits === 1 && t.probe().stage.pops.length === 1, J(t.probe().round));
+    check('Space and Backspace do nothing in the middle of a word', key(' ').defaultPrevented && key('Backspace').defaultPrevented && t.probe().song.playing && t.probe().round.hits === 1);
+    check('...and Ctrl with a letter is the browser\'s', !key('r', { ctrlKey: true }).defaultPrevented);
+    last().fire('ended'); await sleep(0);
+    check('the results say how many words were whole', /of \d+ words typed whole/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+    check('*** the last word, still being typed, does not open the menu ***', key('m').defaultPrevented && key(' ').defaultPrevented && !t.probe().song);
+    t.clock.run(2000);
+    check('...and a moment later the keys are the screen\'s again', !key('m').defaultPrevented);
+    btn(t, '[data-rh-songs-open]').click();
+    check('it is one of the ways to play in the list', btn(t, '[data-rh-way="type"]')?.getAttribute('aria-pressed') === 'true' && btn(t, '[data-rh-way="type"]').textContent === 'Typing');
+    t.inst.destroy();
+
+    const c2 = [], c = new Proxy({ canvas: null }, { get: (o, k) => (k === 'fillText' ? (s, x, y) => c2.push([s, x, y]) : k === 'measureText' ? (s) => ({ width: s.length * 60 }) : o[k] !== undefined ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    for (const [W, H] of [[960, 540], [390, 760]]) {
+      c2.length = 0; const l = stageLayout(TYPING, W, H);
+      paintFrame(c, { frame: { draw: [] }, layout: l, mode: TYPING, skin: overScene(skinFor('fall'), 'fall'), w: W, h: H, hud: { run: 5, times: 1, done: 0.2, word: { now: [...'umbrella'].map((letter, i) => ({ letter, state: i ? '' : 'next' })), next: 'umbrella' } } });
+      const low = l[0].y + l[0].r, word = c2.filter((x) => /^[A-Z]$/.test(x[0]));
+      check(`${W} by ${H}: the word is under the buttons, all of it on the screen, over the other words`, word.length === 16 && word.every((x) => x[1] >= 0 && x[1] < W && x[2] > low && x[2] < H), J(word.slice(-1)));
+    }
+  }
+
+  section('words and keys on the buttons');
+  {
+    const two = [{ age: 0.6 }, { age: 0.1 }];
+    check('*** words that fit side by side all show; where they would run together, only the newest ***', J(popsToShow(two, 40, 80)) === '[0,1]' && J(popsToShow(two, 80, 40)) === '[1]' && J(popsToShow([], 0, 40)) === '[]');
+    const wrote = [], order = [];
+    const c = new Proxy({ canvas: null }, { get: (o, k) => (k === 'fillText' ? (t, x, y) => { wrote.push([t, x, y]); order.push('text'); } : k === 'drawImage' ? () => order.push('note')
+      : k === 'measureText' ? (t) => ({ width: t.length * 11 }) : o[k] !== undefined ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+    const at = stageLayout('eight', 390, 640);
+    paintFrame(c, { frame: { draw: [{ kind: 'note', x: 50, y: 90, r: 10, side: 0, cut: 1 }] }, layout: at, mode: 'eight', skin: overScene(skinFor('fall'), 'fall'), w: 390, h: 640,
+      labels: at.map((_, i) => String(i)), pops: [{ word: 'Perfect', x: at[1].x, y: 500, size: 18, age: 0.5 }, { word: 'Perfect', x: at[0].x, y: 500, size: 18, age: 0 }] });
+    const word = wrote.filter((x) => x[0] === 'Perfect');
+    check('eight buttons on a phone: one word, all of it on the screen', word.length === 1 && word[0][1] >= 38.5, J(word));
+    check('each key is in its button', wrote.filter((x) => x[0] !== 'Perfect').length === 8 && wrote.filter((x) => x[0] !== 'Perfect').every((x) => x[1] === 0 && x[2] === 0), J(wrote));
+    check('a note is drawn over the words, not under them', order.at(-1) === 'note', order.join());
+    const lettersOf = (w, h) => { wrote.length = 0; const l = stageLayout('sixteen', w, h); paintFrame(c, { frame: { draw: [] }, layout: l, mode: 'sixteen', skin: withPieces(overScene(skinFor('fall'), 'fall'), 'fall'), w, h, labels: keysFor('sixteen') }); return wrote.length; };
+    check('sixteen have their letters on a wide screen, and none on a phone, where they would run together', lettersOf(1260, 581) === 16 && lettersOf(370, 632) === 0);
+  }
+
+  section('*** what is behind a song ***');
+  {
+    check('the theme\'s scene, a chosen one, or none', pickScene('theme', 'fall') === 'fall' && pickScene('theme', null) === 'nimrod' && pickScene('winter', 'fall') === 'winter' && pickScene('clear', 'fall') === null && pickScene('plain', 'fall') === null);
+    check('a scene dresses the notes; it never changes left, right, or a person\'s own colors', overScene(skinFor('winter', { left: '#123456' }), 'winter').left === '#123456' && overScene(skinFor('winter'), 'winter').mark === 'flake');
+    const lum = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    const lane = overScene(skinFor('nimrod'), 'nimrod').lane.match(/[\d.]+/g).map(Number), shade = overScene(skinFor('nimrod'), 'nimrod').shade.match(/[\d.]+/g).map(Number);
+    const mix = [0, 1, 2].map((i) => { const a = 255 * (1 - shade[3]) + shade[i] * shade[3]; return a * (1 - lane[3]) + lane[i] * lane[3]; });
+    const L = (c) => 0.2126 * lum(c[0]) + 0.7152 * lum(c[1]) + 0.0722 * lum(c[2]);
+    const ratio = (L([0xe9, 0xee, 0xf0]) + 0.05) / (L(mix) + 0.05);
+    check('*** the targets read on their lanes even over pure white (3 to 1 is the rule for a shape) ***', ratio >= 3, ratio.toFixed(2));
+    const t = mount({ saved: { backdrop: 'steampunk', playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    check('nothing is drawn behind before a song', t.probe().backdrop === null);
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const back = btn(t, '[data-rh-back]'), st = btn(t, '[data-rh-stage]');
+    check('*** the scene is behind the song, the same size, and under it ***', t.probe().backdrop === 'steampunk' && getComputedStyle(back).display === 'block' && Math.abs(back.getBoundingClientRect().height - st.getBoundingClientRect().height) < 2 && Math.abs(back.getBoundingClientRect().width - st.getBoundingClientRect().width) < 2, `${t.probe().backdrop} ${J(back.getBoundingClientRect())} ${J(st.getBoundingClientRect())}`);
+    t.state.set({ backdrop: 'fall' });
+    check('changed while a song plays: the song goes on', t.probe().backdrop === 'fall' && t.probe().song?.playing === true);
+    t.state.set({ backdrop: 'clear' });
+    check('my own background: nothing drawn, and nothing painted over it', t.probe().backdrop === null && !/gradient/.test(st.style.background));
+    t.state.set({ backdrop: 'plain' });
+    check('plain is what it was', t.probe().backdrop === null && /gradient/.test(st.style.background));
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-places]').click();
+    check('*** every place is there to choose, with a picture, and it fits ***', t.host.querySelectorAll('[data-rh-place]').length === listScenes().length + 4 && t.host.querySelectorAll('[data-rh-place] img').length === listScenes().length && btn(t, '[data-rh-songs]').scrollWidth <= btn(t, '[data-rh-songs]').clientWidth + 1);
+    btn(t, '[data-rh-place="winter"]').click();
+    check('one press chooses it, and it is the songs again', t.state.get().backdrop === 'winter' && /Winter/i.test(btn(t, '[data-rh-places]').textContent) && !!btn(t, '[data-rh-own]'), t.state.get().backdrop);
+    btn(t, '[data-rh-close]').click();
+    btn(t, '[data-rh-places-open]').click(); t.clock.run(1000);
+    check('the button at the top goes straight to them', !!btn(t, '[data-rh-place="fall"]') && !btn(t, '[data-rh-own]') && t.say() === 'Pick a place.', t.say());
+    btn(t, '[data-rh-place="fall"]').click();
+    check('...and chosen from there, back to the game', t.state.get().backdrop === 'fall' && btn(t, '[data-rh-songs]').hidden && !t.probe().songsOpen);
+    check('*** each of Nimrod\'s songs has a place of its own, and there is such a scene ***', new Set(TRACKS.map((x) => sceneForSong({ own: x.id }))).size === TRACKS.length && TRACKS.every((x) => listScenes().some((y) => y.value === sceneForSong({ own: x.id }))));
+    check('a level somebody brings has one by its name, the same each time', sceneForSong({ name: 'Some Song' }) === sceneForSong({ name: 'Some Song' }) && new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => sceneForSong({ name }))).size > 3 && sceneForSong(null) === null);
+    check('...and a place somebody chose wins over it', pickScene('winter', 'fall', sceneForSong({ own: TRACKS[0].id })) === 'winter' && pickScene('theme', 'fall', sceneForSong({ own: TRACKS[0].id })) === 'fall' && pickScene('song', 'fall', sceneForSong({ own: TRACKS[0].id })) === sceneForSong({ own: TRACKS[0].id }) && pickScene('song', 'fall', sceneForSong(null)) === 'fall');
+    t.inst.destroy();
+    check('it goes with the panel', !t.host.querySelector('.ls'));
+    const still = mount({ reducedMotion: true, saved: { backdrop: 'cozy', pieces: 'simple' }, extra: quick });
+    still.pub('select'); await until(() => still.probe().song?.playing);
+    check('*** less motion asked for: the scene is still ***', still.host.querySelector('.ls')?.classList.contains('ls-still'));
+    still.inst.destroy();
+  }
+
+  section('*** the game made of its theme ***');
+  {
+    const ids = Object.keys(PLAY_PIECES), sets = Object.entries(SETS);
+    check('every piece is a drawing that reads', ids.every((id) => !new DOMParser().parseFromString(pieceFile(id), 'image/svg+xml').querySelector('parsererror')));
+    check('...and is in the shared list of artwork', ids.every((id) => isArt(id.replace(/([A-Z])/g, '-$1').toLowerCase())), J(ids));
+    check('a piece takes a person\'s color, and nothing that is not one', pieceFile('cog', '#123456').includes('#123456') && !pieceFile('cog', '"><script>').includes('script') && pieceFile('nope') === '');
+    check('*** in every set, left is round and right comes to four points ***', sets.every(([, s]) => /<circle/.test(PLAY_PIECES[s.left].svg('#fff')) && !/<circle cx="50" cy="50" r="4/.test(PLAY_PIECES[s.right].svg('#fff')) && PLAY_PIECES[s.right].svg('#fff').includes('M50 2L98 50L50 98L2 50Z')));
+    check('a set is for a scene there is, and its pieces exist', sets.every(([id, s]) => listScenes().some((x) => x.value === id) && [s.button, s.left, s.right, ...s.turns, ...(s.behind || []).filter(Boolean)].every((x) => PLAY_PIECES[x])));
+    check('*** every scene there is has pieces of its own ***', listScenes().every((x) => SETS[x.value]), listScenes().filter((x) => !SETS[x.value]).map((x) => x.value).join());
+    check('...and no two pieces share a name', new Set([...ids, ...Object.keys(SCENERY)]).size === ids.length + Object.keys(SCENERY).length);
+    check('a menorah in a window has nine flames, the middle one higher', (() => { const f = [...new DOMParser().parseFromString(sceneryFile('candleHouse'), 'image/svg+xml').querySelectorAll('ellipse[fill="#e8602c"]')].map((e) => Number(e.getAttribute('cy'))); return f.length === 9 && f.every((y, i) => (i === 4 ? y < f[0] : y === f[0])); })());
+    check('a scene with none keeps the plain ones', withPieces(skinFor('plain'), 'no-such-scene').set === undefined && !!withPieces(skinFor('steampunk'), 'steampunk').set);
+    check('the picture with roads is made of the village\'s own pieces', BACKDROP_RECIPES.castleRoads.pieces.every((x) => PIECES[x.piece]));
+    const scene = BACKDROP_RECIPES.castleRoads.pieces, one = (id) => scene.find((x) => x.piece === id), foot = (x) => x.ground ?? x.y;
+    check('*** the moat is drawn over the grass, reaches out past the castle, and the bridge crosses to its far bank ***', foot(one('pond')) > foot(one('meadow')) && 300 * one('pond').scale > 420 * one('wall').scale * 1.5 && SETS.medieval.top.bridge < one('pond').y && SETS.medieval.top.bridge > one('gatehouse').y + 40);
+    check('...the grass reaches the bottom of the picture, and the gate stands open at the end of the road', one('meadow').y >= 940 && laneTop(stageLayout('four', 1280, 580)[0], SETS.medieval, 1280, 580).gate.w > 20 && Math.abs(SETS.medieval.top.y - one('gatehouse').y) < 5);
+    const read = (svg) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+    check('every bit of scenery is a drawing that reads, and is in the shared list', Object.keys(SCENERY).every((id) => !read(sceneryFile(id)).querySelector('parsererror') && isArt(id.replace(/([A-Z])/g, '-$1').toLowerCase())) && sceneryFile('nope') === '');
+    for (const [id, set] of sets.filter(([, x]) => PLACES[x.backdrop])) {
+      const place = PLACES[set.backdrop], svg = read(placeSvg(place));
+      check(`*** ${id}: its place is drawn, from pieces there are ***`, !svg.querySelector('parsererror') && place.pieces.every((x) => SCENERY[x.piece] || KIT[x.piece]));
+      // What the game draws over the picture, with eight lanes and with sixteen: the path, the street across, and the lanes. How far out it reaches at each height.
+      const sides = [['eight', 0], ['eight', 7], ['sixteen', 0], ['sixteen', 15]].map(([m, i]) => { const t = stageLayout(m, 1600, 900)[i], top = laneTop(t, set, 1600, 900); return { t, top, f: top.cross, deep: t.r * top.cross.small * 0.7 }; });
+      const wide = (y, { t, top, f, deep }) => { if (y < f.y - deep) return y < top.y ? 0 : t.r * f.small * 1.72; const q = onLane(t, top, ((t.y - Math.max(y, f.y)) / (t.y - f.y)) * (1 - f.walk - f.turn)); return Math.abs(q.x - 800) + t.r * q.k * 1.12; };
+      const door = place.pieces.find((x) => x.x === 800), size = (x) => (SCENERY[x.piece] || KIT[x.piece]).box.map((v) => v * x.scale);
+      const inWayOf = (pieces) => pieces.filter((x) => { if (x === door || x.y > 690) return false; const [bw, bh] = size(x); return [0, 0.25, 0.5, 0.75, 1].some((u) => Math.abs(x.x - 800) - bw * 0.42 < Math.max(...sides.filter((q) => (q.t.x < 800) === (x.x < 800)).map((q) => wide(x.y - bh * u, q)))); });
+      const inWay = inWayOf(place.pieces), seeds = Array.from({ length: 40 }, (_, i) => i * 7919 + 1);
+      check('...nothing stands on the path, and what is at the end of it has its foot there', !inWay.length && (!door || Math.abs(door.y - set.top.y) < 5), inWay.map((x) => `${x.piece} ${x.x},${x.y}`).join('; '));
+      check('*** ...and that holds however it is arranged, with as many things in it as before ***', seeds.every((n) => { const v = varied(place, n); return v.pieces.length === place.pieces.length && !inWayOf(v.pieces.filter((x) => x.x !== 800)).length; }));
+      check('...the same seed is the same place, and its later looks are drawings that read', J(varied(place, 5)) === J(varied(place, 5)) && hoursOf(place).length === 3 && hoursOf(place).every((x) => !read(placeSvg(x, '-1')).querySelector('parsererror')));
+    }
+    check('*** every scene has a path, but the concert (light from its lamps) ***', sets.filter(([, x]) => x.lane !== 'road' || !x.backdrop).map(([id]) => id).join() === 'concert', sets.filter(([, x]) => x.lane !== 'road' || !x.backdrop).map(([id]) => id).join());
+    check('bubbles go up, and snow comes down', /direction:reverse/.test(placeSvg(PLACES.shipwreck)) && !/direction:reverse/.test(placeSvg(PLACES.cabinPath)));
+    check('...arranged another way, the woods are not the same woods', new Set([1, 2, 3, 4, 5, 6].map((n) => J(varied(PLACES.woodsPath, n).pieces))).size > 4);
+    // The picture is wider than it is tall, and a panel usually is more so: about 80 off the top is not seen. What is in the sky is under that.
+    check('no moon or firework is cut off by the top of a wide panel', Object.values(PLACES).every((x) => hoursOf(x).every((y) => [...(y.moon ? [[0, y.moon.y, y.moon.r]] : []), ...(y.bursts || [])].every(([, at, r]) => at - r > 90))));
+    check('the day goes on by thirds of a song, and never past its last look', [0, 0.32, 0.34, 0.67, 1, 9, NaN].map((d) => hourAt(d, 3)).join() === '0,0,1,2,2,2,0');
+    check('*** a song turns twice, in order, where a section of its own starts ***', TRACKS.every((x) => { const t = turnsOf(x.id), { starts, long } = sectionsOf(x.id); return t.length === 2 && t[0] < t[1] && t.every((ms, i) => starts.includes(ms) && Math.abs(ms / long - (i + 1) / 3) < 0.12); }), J(TRACKS.map((x) => turnsOf(x.id).map((ms) => (ms / sectionsOf(x.id).long).toFixed(2)))));
+    check('...and which look it is in goes by them', lookAt(0, [10, 20]) === 0 && lookAt(10, [10, 20]) === 1 && lookAt(25, [10, 20]) === 2);
+    check('the band is the song\'s own to start with, and another after each turn', ['bell', 'square', 'saw'].every((v) => !bandFor(v, 0).tune && bandFor(v, 1).tune?.overtones && bandFor(v, 2).tune?.overtones && bandFor(v, 1).tune !== bandFor(v, 2).tune) && !bandFor('spoon', 2).tune && !bandFor('constructor', 1).tune);
+    check('rain falls in one look, and has stopped by the next', (() => { const [a, b, c] = hoursOf(PLACES.cloverHill).map((x) => placeSvg(x)); return !a.includes('rh-rain') && b.includes('rh-rain') && !c.includes('rh-rain'); })());
+    check('two looks up at once each have their own colors', placeSvg(PLACES.beachPath, '-1').includes('url(#pp-sea-1)') && !placeSvg(PLACES.beachPath, '-1').includes('url(#pp-sky)'));
+    for (const [w, h] of [[1280, 580], [390, 640], [640, 260]]) {
+      const lay = stageLayout('eight', w, h), tops = lay.map((t) => laneTop(t, SETS.medieval, w, h));
+      check(`${w} by ${h}: a note starts at the far end, small, and is on its button on its moment, full size`, lay.every((t, i) => { const a = alongLane(t, tops[i], -t.r), b = alongLane(t, tops[i], t.y); return Math.abs(a.x - tops[i].x) < 0.01 && Math.abs(a.y - tops[i].y) < 0.01 && a.k < 0.5 && Math.abs(b.x - t.x) < 0.01 && Math.abs(b.y - t.y) < 0.01 && b.k === 1; }));
+      check('*** every road comes from the one gate, and has parted from the next with 70% of the time still to go ***', tops.every((p) => p.x === w / 2 && p.y >= 0) && lay.every((t, i) => { if (!i) return true; const y = t.y - 0.7 * (t.y + t.r); return alongLane(t, tops[i], y).x > alongLane(lay[i - 1], tops[i - 1], y).x; }));
+      check('*** out, along the street, then down its own lane: one turn at a time ***', lay.every((t, i) => { const [near, corner, mid, far] = laneCorners(t, tops[i]); return mid.x === far.x && mid.y === corner.y && near.at === 0 && far.at === 1 && [0.75, 0.8, 0.85].every((v) => Math.abs(onLane(t, tops[i], v).y - corner.y) < 0.01); }));
+      check('...and leaning, every button stays on the stage and off its neighbor, with four, eight, and sixteen', ['four', 'eight', 'sixteen'].every((m) => { const l = stageLayout(m, w, h), lean = l.map((t) => leanOf(t, laneTop(t, SETS.medieval, w, h))), fit = leanFit(l, lean, w), wide = l.map((t, i) => t.r * 1.2 * fit * Math.hypot(1, lean[i] * 0.62)); return fit > (m === 'sixteen' ? 0.5 : 0.7) && l.every((t, i) => t.x - wide[i] > -0.01 && t.x + wide[i] < w + 0.01 && (!i || t.x - l[i - 1].x > wide[i] + wide[i - 1] - 0.01)); }));
+      check('...and the lanes do not touch where they leave the street', tops.every((p, i) => !i || p.cross.x - tops[i - 1].cross.x > lay[0].r * p.cross.small * 2.04));
+      check('...the bridge ends before the street, and the street leaves the lanes more than half the way', tops.every((p, i) => p.cross.y > p.y && p.bridge < p.cross.y && p.cross.y <= p.y + (lay[i].y - p.y) * 0.4 + 1.01));
+    }
+    const roads = (id, m = 'eight') => stageLayout(m, 1260, 581).map((t) => ({ t, top: laneTop(t, SETS[id], 1260, 581) }));
+    check('*** the places do not all have the same roads: straight, winding, from two streets, and with a long way out ***', roads('medieval').every((x) => laneCorners(x.t, x.top).length === 4) && roads('fall').every((x) => laneCorners(x.t, x.top).length > 8)
+      && new Set(roads('halloween').map((x) => x.top.cross.y)).size === 2 && new Set(roads('halloween').slice(0, 4).map((x) => x.top.cross.y)).size === 1 && roads('winter')[0].top.cross.y > roads('christmas')[0].top.cross.y);
+    check('*** no scene is shown another scene\'s roads ***', new Set(sets.map(([, set]) => lanesKey({ set, left: '#a', right: '#b' }, 'four', 1260, 581, 1))).size === sets.length);
+    check('...on a phone held upright a place has one street', new Set(stageLayout('eight', 370, 632).map((t) => laneTop(t, SETS.halloween, 370, 632).cross.y)).size === 1);
+    check('...and every lane, bent or not, ends on its button and is never out of order', Object.keys(SETS).filter((id) => SETS[id].top?.cross).every((id) => { const all = roads(id); return all.every(({ t, top }) => Math.abs(onLane(t, top, 0).x - t.x) < 0.01) && [0.1, 0.25, 0.4, 0.55].every((v) => all.every(({ t, top }, i) => !i || onLane(t, top, v).x > onLane(all[i - 1].t, all[i - 1].top, v).x)); }));
+    check('*** high, middle, and low: a high note flies higher, and all three leave from the ground and land on their button ***', [0.3, 0.6, 0.85].every((v) => liftOf(2, v) > liftOf(1, v) && liftOf(1, v) > liftOf(0, v)) && [0, 1, 2].every((k) => liftOf(k, 0) === 0 && liftOf(k, 1) === 0) && liftOf(undefined, 0.5) === 0);
+    check('...a song of ours has all three, from its tune, and its buttons are where they were', TRACKS.every((x) => { const c = chartOf(x.id, 'Hard'); return new Set(c.map((n) => n.high)).size === 3 && c.every((n) => n.row === 0); }));
+    check('two that land together cross the bridge side by side, left hand on the left; one alone keeps to the middle', J([...abreast([{ kind: 'note', i: 4, lane: 3, y: 50 }, { kind: 'note', i: 5, lane: 0, y: 50 }, { kind: 'note', i: 6, lane: 1, y: 80 }])]) === J([[5, -0.5], [4, 0.5]]));
+    for (const id of Object.keys(SETS)) {
+      const t = mount({ saved: { backdrop: id, playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      const skin = () => t.probe().stage.skin;
+      check(`${id}: its pieces arrive`, !!skin().set && await until(() => piecesReady(skin())) !== false && piecesReady(skin()));
+      if (id === 'medieval') {
+        check('the roads have their castle behind them', await until(() => t.host.querySelector('.rh-back .ls svg')) !== false && !!t.host.querySelector('.rh-back .ls svg') && t.probe().backdrop === 'medieval');
+        t.state.set({ backdropMotion: 'still' });
+        check('...which can be held still', t.host.querySelector('.rh-back').hasAttribute('data-still'));
+        t.state.set({ pieces: 'simple' });
+        check('plain shapes: the usual village, and the plain circles', !skin().set && t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().song?.playing === true);
+        t.state.set({ pieces: 'theme', backdrop: 'fall' });
+        check('the woods are drawn in its place', await until(() => t.host.querySelector('.rh-back .rh-drift')));
+        check('...and another scene takes its place, one at a time', t.host.querySelectorAll('.rh-back .ls').length === 1 && t.probe().backdrop === 'fall');
+        const end = t.probe().song && chartOf(TRACKS[0].id, 'Easy').at(-1).ms / 1000, svgs = () => t.host.querySelectorAll('.rh-back .ls > svg').length;
+        check('it starts as it was made', t.probe().place?.id === 'woodsPath' && t.probe().place.look === 0 && svgs() === 1, J(t.probe().place));
+        last().currentTime = end * 0.5; t.inst.impl.__tick();
+        check('held still, the day does not go on', t.probe().place.look === 0 && svgs() === 1);
+        t.state.set({ backdropMotion: 'gentle' }); t.inst.impl.__tick();
+        check('*** half way through, the next look is coming up over it, slowly ***', t.probe().place.look === 1 && svgs() === 2 && t.host.querySelector('.rh-back .ls > svg:last-child').classList.contains('rh-later'), J(t.probe().place));
+        t.host.querySelector('.rh-later').dispatchEvent(new Event('animationend'));
+        check('...and then there is one picture again', svgs() === 1 && !t.host.querySelector('.rh-later'));
+        t.state.set({ backdropShift: 'same' }); t.inst.impl.__tick();
+        check('"Not at all": the place as it was made, and it stays', t.probe().place.look === 0 && t.probe().song?.playing === true);
+      }
+      t.inst.destroy();
+    }
+  }
+
+  section('*** the tempo and the score, on signs in the place ***');
+  {
+    for (const [w, h] of [[1600, 738], [960, 540], [520, 300], [390, 560], [390, 420]]) {
+      const at = signsAt(w, h), k = Math.max(w / 1600, h / 900), half = w / 2 / k, wide = 115 * at.k;
+      check(`${w}x${h}: both are whole, clear of the way out of the house, and big enough to read`, at.left - wide >= 800 - half - 0.5 && at.right + wide <= 800 + half + 0.5 && at.left + wide <= 800 - 110 && at.right - wide >= 910
+        && at.foot - 146 * at.k >= (900 - h / k) / 2 - 0.5 && 58 * k * at.k >= 15 && at.small, J(at));
+    }
+    check('the castle\'s stand on the near bank of its moat, and not in it', signsAt(960, 540, 'castleRoads').foot > 382 && signsAt(960, 540, 'cabinPath').foot === signsAt(960, 540).foot);
+    check('no room: no signs', signsAt(200, 120) === null && signsAt(0, 0) === null);
+    const said = signWords({ bpm: 96, speed: 1.15, score: 12340, times: 2.88, run: 9 });
+    check('*** the tempo now, where it began, and how much faster; the score, and what it is multiplied by ***', said.left.big === '110' && said.left.under === 'from 96, +15%' && said.right.big === '12,340' && said.right.under === 'points, x2.9', J(said));
+    check('...and all of it in words for the screen', /12,340/.test(said.words) && /110 \(\+15%\)/.test(said.words) && /x2\.9/.test(said.words), said.words);
+    check('a song with no tempo to show has the run there', signWords({ run: 7 }).left.big === '7');
+    check('every place has a sign, and the castle, the snow, and the Christmas house have their own', Object.keys(PLACES).every((id) => signMade(id).face) && signMade('castleRoads').kind === 'banner' && signMade('cabinPath').kind === 'snow' && signMade('lightsStreet').kind === 'lights');
+    check('*** any game can write on them, in a place of its own: any words, any of the materials, as far down as it likes ***', SIGN_KINDS.every((kind) => signMade({ kind }).kind === kind && signSvg({ kind }, { x: 100, foot: 200, k: 1, small: true }, { big: '3', under: 'lives' }).includes('>lives<'))
+      && signsAt(960, 540, { kind: 'chalk', foot: 700 }).foot === 700 && signMade({ kind: 'nothing' }).kind === 'board' && (signsSvg('beachPath', signsAt(960, 540), { left: { big: 'A < B' } }).match(/<g /g) || []).length === 1 && signsSvg('beachPath', signsAt(960, 540), { left: { big: 'A < B' } }).includes('A &lt; B'));
+    check('...and a scene can be had for anything with a name', sceneForName('Level 3') === sceneForName('Level 3') && sceneForName('Level 3') === sceneForSong({ name: 'Level 3' }) && sceneForName('') === null);
+    const box = document.createElement('div'); box.innerHTML = signsSvg('cabinPath', signsAt(960, 540), said); document.body.append(box);
+    check('they are drawn', box.querySelectorAll('svg > g').length === 2 && box.textContent.includes('12,340'));
+    box.remove();
+  }
+
+  section('*** the tempo of a song, kept ***');
+  {
+    const tr = createTempoTrail({ starts: [0, 1000, 2000] });
+    [[0, 1], [500, 1], [1200, 1.05], [1800, 1.1], [2500, 1.05], [3000, 1.05]].forEach(([ms, x]) => tr.at(ms, x));
+    const run = tr.result();
+    check('start, end, fastest, and the middle over time', run.start === 100 && run.end === 105 && run.top === 110 && run.mean > 100 && run.mean < 110, J(run));
+    check('*** each change is in the part of the song it came in ***', J(run.parts) === J([{ up: 0, down: 0 }, { up: 2, down: 0 }, { up: 0, down: 1 }]), J(run.parts));
+    let rec = null; for (let i = 0; i < 2; i += 1) rec = addTempo(rec, run);
+    check('two plays say how fast, and not yet where', tempoSpots(rec).up === null && /120|110/.test(tempoWords(rec, { bpm: 100, starts: [0, 1000, 2000] })) && !/around/.test(tempoWords(rec, { bpm: 100, starts: [0, 1000, 2000] })));
+    rec = addTempo(rec, { ...run, top: 100 });
+    check('three do, and the fastest ever stays', rec.n === 3 && rec.top === 100 && rec.most === 110 && tempoSpots(rec).up === 1 && tempoSpots(rec).down === 2, J(rec));
+    check('two parts alike: no part is called the most', tempoSpots({ n: 5, up0: 2, up1: 2, down0: 0, down1: 0 }).up === null);
+    check('*** another copy of the numbers never takes a play away ***', keepStats({ t: rec }, { t: addTempo(null, run) }).t.n === 3 && keepStats({ t: addTempo(null, run) }, { t: rec }).t.n === 3);
+    check('nothing played says nothing', tempoWords(null, { bpm: 100 }) === '' && createTempoTrail().result() === null && addTempo(null, null) === null);
+  }
+
+  section('*** the list of songs ***');
+  {
+    const t = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    btn(t, '[data-rh-songs-open]').click();
+    const box = btn(t, '[data-rh-songs]');
+    check('Nimrod\'s songs, at each level', !box.hidden && box.querySelectorAll('[data-rh-own]').length === TRACKS.length * TRACK_LEVELS.length);
+    check('Start is out of the way, and it fits its panel', btn(t, '[data-start-host]').hidden && box.getBoundingClientRect().bottom <= t.host.getBoundingClientRect().bottom + 1 && box.scrollWidth <= box.clientWidth + 1, `${box.scrollWidth}/${box.clientWidth}`);
+    t.clock.run(1000);
+    check('the words under it are about the list', t.say() === 'Pick a song.', t.say());
+    btn(t, '[data-rh-way="four"]').click();
+    check('how to play is chosen here', t.state.get().playMode === 'four' && btn(t, '[data-rh-way="four"]').getAttribute('aria-pressed') === 'true');
+    btn(t, '[data-rh-folder]').click();
+    check('*** a folder is chosen, and its levels are listed ***', await until(() => t.probe().own.levels === 3 && !t.probe().own.busy) && /Banana/.test(box.textContent) && /The Pips/.test(box.textContent) && /Core/.test(box.textContent), box.textContent.slice(-300));
+    check('...the one that cannot play says why, with no button', /Noodle/.test(box.textContent) && [...box.querySelectorAll('[data-rh-play]')].length === 3, String(box.querySelectorAll('[data-rh-play]').length));
+    check('*** nothing of anybody\'s levels is kept in the panel\'s settings ***', !/Banana|Apple|Pips|levels"/.test(J(t.state.get())), J(t.state.get()));
+    btn(t, '[data-rh-play^="1:"]').click();
+    check('*** its button plays it: the song and its own notes ***', await until(() => t.probe().song?.playing) && t.probe().map.name === 'Banana' && t.probe().map.notes === 3 && !t.probe().songsOpen, J(t.probe().map));
+    last().currentTime = 2; t.pub('select');
+    last().fire('ended'); await sleep(0);
+    check('*** ...and playing it leaves no trace of its name ***', !/Banana/.test(J(t.state.get())) && t.probe().stats.songs === 1, J(t.state.get()));
+    t.inst.destroy();
+
+    const w = mount({ extra: { ...quick, rhythmLibrary: noFolder } });
+    btn(w, '[data-rh-songs-open]').click();
+    let lit = null;
+    for (let i = 0; i < 40 && !lit?.matches('[data-rh-own]'); i += 1) { w.pub('next'); lit = w.host.querySelector('.is-scan'); }
+    check('*** a switch walks the list ***', !!lit?.matches('[data-rh-own]'), lit?.outerHTML);
+    w.pub('select');
+    check('...and picks from it', await until(() => w.probe().song?.playing) && !w.probe().songsOpen, J(w.probe().song));
+    w.pub('back'); btn(w, '[data-rh-songs-open]').click(); w.pub('back');
+    check('Back closes the list', !w.probe().songsOpen);
+    w.inst.destroy();
+
+    const files = mount({ extra: { ...quick, rhythmLibrary: { ...noFolder, canKeepFolder: () => false } } });
+    btn(files, '[data-rh-songs-open]').click();
+    check('a browser that cannot keep a folder says so', /can't remember a folder/.test(btn(files, '[data-rh-songs]').textContent));
+    files.inst.destroy();
+    const ask = mount({ extra: { ...quick, rhythmLibrary: { ...noFolder, keptFolder: async () => ({ dir: shelf(), state: 'ask' }) } } });
+    btn(ask, '[data-rh-songs-open]').click(); await until(() => btn(ask, '[data-rh-allow]'));
+    btn(ask, '[data-rh-allow]')?.click();
+    check('*** a folder from last time needs one press ***', await until(() => ask.probe().own.levels === 3));
+    ask.inst.destroy();
+    const locked = mount({ saved: { mapButton: false }, extra: { ...quick, rhythmLibrary: noFolder } });
+    btn(locked, '[data-rh-songs-open]').click();
+    check('opening maps turned off: no folder offered', !btn(locked, '[data-rh-folder]') && !!btn(locked, '[data-rh-own]'));
+    btn(locked, '[data-rh-beat]').click();
+    check('"Just the beat" plays the beat', locked.probe().running && !locked.probe().songsOpen);
+    locked.inst.destroy();
+  }
+
+  section('it fits: a whole screen, a quarter of one, a small panel, a phone');
+  for (const [w, h] of [[1280, 720], [960, 540], [640, 400], [390, 760]]) {
+    const t = mount({ host: scratch(w, h), saved: { playMode: 'four' }, extra: { ...quick, rhythmLibrary: noFolder } });
+    await cssReady(t.host);
+    const panel = t.host.getBoundingClientRect(), at = `${w} by ${h}`;
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.left >= panel.left - 1 && r.right <= panel.right + 1 && r.top >= panel.top - 1 && r.bottom <= panel.bottom + 1; };
+    const box = btn(t, '[data-rh-songs]');
+    btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-folder]').click();
+    await until(() => t.probe().own.levels === 3 && !t.probe().own.busy);
+    const buttons = [...box.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    check(`${at}: the list stays in its panel, with room to read it`, inside(box) && box.clientHeight >= h * 0.4 && box.scrollWidth <= box.clientWidth + 1, `${box.clientHeight} high, ${box.scrollWidth}/${box.clientWidth} wide`);
+    check(`${at}: every button in it is big enough to touch, and inside`, buttons.every((r) => r.height >= 43 && r.left >= panel.left - 1 && r.right <= panel.right + 1), J(buttons.filter((r) => r.height < 43 || r.right > panel.right + 1).slice(0, 3)));
+    btn(t, `[data-rh-own="${TRACKS[0].id}:Easy"]`).click(); await until(() => t.probe().song?.playing);
+    const st = btn(t, '[data-rh-stage]');
+    last().currentTime = chartOf(TRACKS[0].id, 'Easy')[0].ms / 1000; t.pub('select'); t.clock.tick(16);
+    const lanes = stageLayout('four', st.getBoundingClientRect().width, st.getBoundingClientRect().height);
+    check(`${at}: the lanes have most of the panel, and their targets are on it`, inside(st) && st.clientHeight >= h * 0.5 && lanes.every((l) => l.x - l.r >= -1 && l.x + l.r <= st.clientWidth + 1 && l.y + l.r <= st.clientHeight + 1), `${st.clientWidth}x${st.clientHeight} ${J(lanes)}`);
+    last().fire('ended'); await sleep(0); t.clock.run(1000);
+    const res = btn(t, '[data-rh-result]');
+    check(`${at}: the results fit without scrolling`, !res.hidden && inside(res) && res.scrollHeight <= res.clientHeight + 1 && res.scrollWidth <= res.clientWidth + 1, `${res.scrollWidth}x${res.scrollHeight} in ${res.clientWidth}x${res.clientHeight}`);
+    t.inst.destroy();
+  }
+
+  section('*** the tap-along test on the panel ***');
+  {
+    const run = async (opts) => {
+      const t = mount({ extra: { ...quick, rhythmLibrary: noFolder }, ...opts });
+      btn(t, '[data-rh-songs-open]').click(); btn(t, '[data-rh-check]').click();
+      const tapAll = (late) => { const from = t.probe().check.from; for (let k = 0; k < CHECK_BEATS; k += 1) { t.clock.to(from + k * CHECK_BEAT_MS + late); t.pub('select'); } t.clock.to(from + CHECK_BEATS * CHECK_BEAT_MS + 40); };
+      return { t, tapAll };
+    };
+    const a = await run({});
+    check('it clicks', a.t.contexts.some((c) => c.made.oscillators.length >= CHECK_BEATS));
+    a.tapAll(200);
+    check('then it is watched, in silence', a.t.probe().check?.part === 'eye', J(a.t.probe().check));
+    a.tapAll(120);
+    check('*** both settings come from the taps ***', !a.t.probe().check && Math.abs(a.t.state.get().pressOffset - 200) <= 20 && Math.abs(a.t.state.get().showLate - 80) <= 20, J(a.t.state.get()));
+    a.t.inst.destroy();
+    const b = await run({}); b.t.clock.run(1500 + CHECK_BEATS * CHECK_BEAT_MS + 100);
+    check('nobody tapping changes nothing', !b.t.probe().check && b.t.state.get().pressOffset === undefined && /Nothing was changed/.test(b.t.say()), b.t.say());
+    b.t.inst.destroy();
+    const c = await run({ flashLimitPerSecond: 1 }); c.tapAll(100);
+    check('*** a flash limit slower than the test: the lit half is left out ***', !c.t.probe().check && Math.abs(c.t.state.get().pressOffset - 100) <= 20, J(c.t.probe().check));
+    c.t.inst.destroy();
+  }
+
+  section('the flash limit holds in the game\'s own songs');
+  {
+    const t = mount({ flashLimitPerSecond: 3, saved: { playMode: 'four', ownLevel: 'Hard', ownSong: 'night-train' }, extra: quick });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    const at = new Set();
+    for (let i = 0; i < 1500; i += 1) { last().currentTime = i * 0.016; t.clock.tick(16); t.inst.impl.__tick(); t.bus.publish(`${GAME}/select`); const l = t.probe().stage?.lit || []; l.forEach((x) => { if (x != null) at.add(x); }); }
+    check('*** the hardest song, mashed: never more than three lights in any second ***', at.size > 5 && worstInAnySecond([...at]) <= 3, `${at.size}, worst ${worstInAnySecond([...at])}`);
+    t.inst.destroy();
+  }
+
+  section('*** the player is part of the music ***');
+  {
+    // Six notes a second apart; the level asks for all but the third.
+    const tune = [1, 2, 3, 4, 5, 6].map((k) => ({ ms: k * 1000, long: 400, midi: 60 + k }));
+    const asked = tune.filter((n, i) => i !== 2);
+    const make = ({ notes = tune, ...o } = {}) => {
+      const log = [], opens = [];
+      let level = null;
+      const song = { notes, tuneLevel: (f) => { level = f; }, open: (v) => opens.push(Math.round(v * 100)), press: (n, how = {}) => { const e = { m: n.midi, missed: !!how.missed, stopped: false }; log.push(e); return { stop() { e.stopped = true; } }; } };
+      return { log, opens, part: createPart({ song, asked, ...o }), level: (k) => level(notes[k]) };
+    };
+    let g = make();
+    check('*** a note asked for sounds softly on the beat; one nobody is asked for plays itself in full ***', g.level(0) > 0 && g.level(0) < 0.5 && g.level(2) === 1);
+    g.part.press({ verdict: 'hit', i: 2 });
+    check('*** a press brings its note out in full, and the song does not play it as well ***', J(g.log) === '[{"m":64,"missed":false,"stopped":false}]' && g.level(3) === 0 && g.level(4) > 0, J(g.log));
+    g = make({ missedNote: 'silent' });
+    check('left out until pressed, for somebody who chose that; the one not asked for still plays', g.level(0) === 0 && g.level(2) === 1);
+    g = make(); g.part.press({ verdict: 'wrong', i: 1 });
+    check('a wrong, early, or late press is answered too: the right note, as a missed one', g.log[0].missed && g.log[0].m === 62);
+    g.part.step((i) => i <= 1);
+    check('...and counts once, though its window closes later as well', g.part.state().misses === 2);
+
+    check('*** the music dulls a step at a time after three misses in a row, down to a floor ***', J([0, 2, 3, 4, 5, 6, 40].map((n) => Math.round(openAfter(n) * 100))) === '[100,100,85,70,55,40,40]', J([0, 2, 3, 4, 5, 6, 40].map(openAfter)));
+    g = make(); for (const i of [0, 1, 2, 3]) g.part.press({ verdict: 'late', i });
+    check('...the player is told as it changes', J(g.opens) === '[85,70]', J(g.opens));
+    g.part.press({ verdict: 'hit', i: 4 }); g.part.press({ verdict: 'hit', i: 4 });
+    check('*** one hit brings back half of it, and a second the rest ***', J(g.opens) === '[85,70,85,100]', J(g.opens));
+    g = make({ dulls: false }); for (const i of [0, 1, 2, 3]) g.part.press({ verdict: 'late', i });
+    check('...or never, when that is turned off', !g.opens.length);
+
+    const many = Array.from({ length: 12 }, (_, k) => ({ ms: (k + 1) * 1000, long: 400, midi: 60 + k }));
+    g = make({ notes: many, asked: many });
+    g.part.step((i) => i < 7);
+    check('seven gone by: still soft', g.level(9) < 0.5 && g.opens.at(-1) === 40, J(g.opens));
+    g.part.step((i) => i < 8);
+    check('*** somebody who has stopped pressing gets the song whole and open again ***', g.part.state().listening && g.opens.at(-1) === 100 && g.level(9) === 1, J(g.opens));
+    g.part.press({ verdict: 'late', i: 8 });
+    check('...and comes back to it open, not dull', g.opens.at(-1) === 100 && !g.part.state().listening && g.level(9) < 0.5);
+
+    g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 0.4);
+    check('a long note stops when it is let go', g.log[0].stopped);
+    g = make(); g.part.press({ verdict: 'hit', i: 0, hold: true }); g.part.held(0, 1);
+    check('...and rings out when it was held to its end', !g.log[0].stopped);
+    const lost = [];
+    for (const { id } of TRACKS) {
+      const { events, stepMs } = partsOf(id);
+      const own = new Set(events.filter((e) => e.part === 'tune').map((e) => Math.round(e.step * stepMs)));
+      for (const level of TRACK_LEVELS) for (const n of chartOf(id, level)) if (!own.has(Math.round(n.ms))) lost.push(`${id} ${level} ${n.ms}`);
+    }
+    check('*** every note a level asks for is a note of the tune, in every song at every level ***', !lost.length, lost.slice(0, 3).join(', '));
+  }
+
+  section('*** a song that follows how somebody is doing ***');
+  {
+    const run = (o = {}) => { const said = []; const f = createFollow({ total: 200, set: (x) => said.push(x), ...o }); let i = 0;
+      return { f, said, hit(n) { for (let k = 0; k < n; k += 1) f.press({ i: i++, verdict: 'hit' }); }, off(n) { for (let k = 0; k < n; k += 1) f.press({ i: i++, verdict: 'late' }); },
+        gone(n) { const to = i + n; f.step((k) => k < to); i = to; } }; };
+    let a = run(); a.hit(LOOK_AT - 1);
+    check('nothing changes until there is enough to go on', !a.said.length);
+    a.hit(1); check('*** all of them hit: a little faster ***', J(a.said) === J([1.05]), J(a.said));
+    a.hit(200 - LOOK_AT); check('*** never past a quarter faster ***', a.said.at(-1) === FASTEST / 100 && a.f.state().top === 1.25, J(a.said));
+    a = run(); a.off(150); check('*** missing: slower, and never past a quarter slower ***', a.said[0] === 0.95 && a.said.at(-1) === SLOWEST / 100, J(a.said));
+    a = run(); for (let k = 0; k < 15; k += 1) { a.hit(4); a.off(1); } check('about four in five: the speed is right, so it stays', a.said.every((x) => Math.abs(x - 1) < 0.06), J(a.said));
+    a = run({ from: 0.8 }); check('the next song starts where the last one was', J(a.said) === J([0.8]));
+    a.hit(2); a.gone(40); check('*** nobody pressing is somebody listening: back to its own speed, and not held against them ***', a.f.state().speed === 1 && a.f.state().share === 1, J(a.f.state()));
+    a = run(); a.hit(24); a.f.ease(-1); a.f.ease(-1);
+    check('*** eased off: slower at once, and what was earned is remembered ***', a.f.state().speed === 1.05 && a.f.state().earned === 1.15 && a.f.state().eased, J(a.f.state()));
+    a.hit(40); check('...hitting everything at an easier speed earns nothing more', a.f.state().speed === 1.05 && a.f.state().earned === 1.15, J(a.f.state()));
+    a.off(8); check('...and missing still slows it', a.f.state().speed === 1 && a.f.state().earned === 1.1, J(a.f.state()));
+    a.f.ease(1); a.f.ease(1); check('...back up as far as was earned, and it follows them again', a.f.state().speed === 1.1 && !a.f.state().eased && a.f.ease(1) === false); a.hit(8); check('...so it can go up', a.f.state().speed === 1.15, J(a.f.state()));
+    a = run(); for (let k = 0; k < 9; k += 1) a.f.ease(-1); check('no slower than the slowest', a.f.state().speed === SLOWEST / 100, J(a.said));
+    a = run({ from: 0.6, home: 60, fastest: 80 }); a.hit(150); check('*** somebody\'s own start and top are kept to ***', a.said[0] === 0.6 && a.said.at(-1) === 0.8, J(a.said));
+    a = run({ moves: false }); a.hit(40); a.off(40); check('one that does not follow stays, and can still be eased', !a.said.length && a.f.ease(-1) && a.said.at(-1) === 0.95, J(a.said));
+    a = run({ set: null }); a.hit(30); check('a song that cannot change speed is still counted', a.f.state().speed === 1 && a.f.state().share === 1);
+    const next = (level, share, speed = 1) => levelAfter({ level, share, speed });
+    check('*** the next song: harder for hitting nearly all, easier for missing most ***', next(0, 0.92) === 1 && next(0, 0.8) === 0 && next(2, 0.45) === 1 && next(1, 0.6) === 1);
+    check('...or for keeping up at the fastest, or ending at the slowest', next(0, 0.8, 1.25) === 1 && next(1, 0.7, 0.75) === 0);
+    check('...inside the levels there are, and never from nothing', next(2, 1) === 2 && next(0, 0) === 0 && next(1, null) === 1);
+
+    // The song's clock at another speed: a hand's time is real time.
+    const ends = (speed, o = {}) => { const el = { currentTime: 0, paused: true, play() { el.paused = false; return Promise.resolve(); }, pause() { el.paused = true; } };
+      const r = createSongRun({ notes: [{ ms: 1000, colour: 0, lane: 0, row: 0 }, { ms: 9000, colour: 0, lane: 0, row: 0 }], window: 200, makeAudio: () => el, speed: () => speed, fastest: 1.25, ...o }); r.start(); return { r, el }; };
+    const at = (speed, real, o) => { const { r, el } = ends(speed, o); el.currentTime = (1000 + real * speed) / 1000; return r.press()?.verdict; };
+    check('*** a press is allowed the same real time at any speed ***', [0.75, 1, 1.25].every((s) => at(s, 195) === 'hit' && at(s, 210) === 'late' && at(s, -195) === 'hit' && at(s, -210) === 'early'));
+    check('...and somebody\'s own lateness is the same real time too', [0.75, 1.25].every((s) => at(s, 495, { offsetMs: 300 }) === 'hit' && at(s, 95, { offsetMs: 300 }) === 'early'));
+    const close = Array.from({ length: 60 }, (_, k) => ({ ms: 1000 + k * 250, colour: k % 2, lane: k % 4, row: 0 }));
+    const lit = createSongRun({ notes: close, mode: 'four', flashLimit: 3, fastest: 1.25, makeAudio: () => null }).view().lights;
+    check('*** at its fastest it still keeps to a flash limit of three a second ***', lit.length > 10 && worstInAnySecond(lit.map((l) => l.on / 1.25)) <= 3, `${lit.length} lit`);
+  }
+
+  section('*** a song of Nimrod\'s, played live, in the game ***');
+  {
+    // A live song that makes no sound: its clock is moved by hand.
+    const lives = [];
+    const liveSong = (can = true) => ({ id, song = partsOf(id) }) => {
+      const { events, stepMs } = song;
+      const notes = events.filter((e) => e.part === 'tune').map((e) => ({ i: e.i, ms: Math.round(e.step * stepMs), long: Math.round(e.steps * stepMs), midi: e.midi }));
+      const s = { id, notes, at: 0, going: false, gone: false, pressed: [], opens: [], ends: [], level: null,
+        ms: () => s.at, play: () => { s.going = can; return can; }, pause: () => { s.going = false; }, volume() {}, setSink() {},
+        parts: {}, played: [], part: (name, v) => { s.parts[name] = v; }, noteAt: (ms) => notes.reduce((b, n) => (Math.abs(n.ms - ms) < Math.abs(b.ms - ms) ? n : b)),
+        band: {}, instrument: (part, inst) => { s.band[part] = inst; if (part === 'tune') s.inst = inst?.play ? inst : null; }, heard: [],
+        press: (n, how = {}) => { s.pressed.push({ ms: n.ms, missed: !!how.missed }); s.played.push(n.midi);
+          if (s.inst) { const ac = new OfflineAudioContext(1, 3200, 32000); s.heard.push(!!s.inst.play(ac, ac.destination, { midi: n.midi, at: 0, long: null, level: 1, dull: !!how.missed })); }
+          return { stop() {} }; },
+        open: (v) => s.opens.push(v), tuneLevel: (f) => { s.level = f; }, speeds: [], speed: (x) => { s.speeds.push(x); return x; }, on: (what, fn) => { if (what === 'end') s.ends.push(fn); }, destroy: () => { s.gone = true; } };
+      lives.push(s); return s;
+    };
+    let mixed = 0;
+    const live = (can = true, o = {}) => ({ ...quick, renderTrack: async () => { mixed += 1; return new Float32Array(3200); }, makeLiveSong: liveSong(can), liveEnough: async () => ({ ok: true }), ...o });
+    // Every note of a song, pressed on its moment.
+    const play = (tt) => { const song = lives.at(-1);
+      for (const n of chartOf(song.id, 'Easy')) { song.at = n.ms; tt.pub('select'); tt.clock.tick(16); }
+      return song; };
+    let t = mount({ extra: live() });
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    let s = lives.at(-1);
+    check('*** Start plays it live, and nothing is mixed ***', !!s?.going && mixed === 0, `${lives.length} live, ${mixed} mixed`);
+    const first = chartOf(TRACKS[0].id, 'Easy')[0];
+    check('...its notes soft until they are pressed', s.level(s.notes.find((n) => n.ms === Math.round(first.ms))) < 0.5);
+    s.at = first.ms; t.pub('select');
+    check('*** a press on the beat plays that very note ***', J(s.pressed) === J([{ ms: Math.round(first.ms), missed: false }]), J(s.pressed));
+    s.at = 60000; t.clock.tick(16);
+    check('*** the rest of it gone by with no press: it dulled, then played itself, open ***', Math.min(...s.opens) < 0.5 && s.opens.at(-1) === 1, J(s.opens));
+    s.ends.forEach((f) => f()); await sleep(0);
+    check('its end is the song\'s end: the results, and the live song let go', s.gone && !btn(t, '[data-rh-result]').hidden && !t.probe().song);
+    t.inst.destroy();
+
+    t = mount({ extra: live(true, { liveEnough: async () => ({ ok: false }) }) }); let had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** a device that cannot keep up gets the mixed song ***', lives.length === had && mixed === 1);
+    t.inst.destroy();
+
+    t = mount({ extra: live(false) }); had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** a live song that gets no sound gives way to the mixed one, once ***', lives.length === had + 1 && lives.at(-1).gone && mixed === 2, `${lives.length - had} live, ${mixed} mixed`);
+    t.inst.destroy();
+
+    t = mount({ saved: { missedNote: 'whole' }, extra: live() }); had = lives.length;
+    t.pub('select'); await until(() => t.probe().song?.playing);
+    check('*** "keep the song whole" plays it as it always was ***', lives.length === had && mixed === 3);
+    t.inst.destroy();
+
+    // A SONG OF THEIR OWN, AS A MIDI FILE (midi_song.js)
+    {
+      const folder = { ...noFolder, keptFolder: async () => ({ dir: dirH('songs', [fileH('My tune.mid', smallSong())]), state: 'ready' }) };
+      t = mount({ saved: { playMode: 'four' }, extra: live(true, { rhythmLibrary: folder }) }); had = lives.length;
+      btn(t, '[data-rh-songs-open]').click();
+      check('*** a MIDI file in the folder is in the list, with its levels ***', await until(() => t.host.querySelectorAll('[data-rh-play]').length === 3) && /My tune/.test(btn(t, '[data-rh-list]').textContent), btn(t, '[data-rh-songs]').textContent.slice(-200));
+      check('...and says which part you play', /You play: Flute/.test(btn(t, '[data-rh-tune]').textContent));
+      btn(t, '[data-rh-tune]').click();
+      check('...which can be another', /You play: Bass/.test(btn(t, '[data-rh-tune]').textContent) && document.activeElement === btn(t, '[data-rh-tune]'));
+      btn(t, '[data-rh-tune]').click();
+      t.host.querySelectorAll('[data-rh-play]')[2].click();
+      check('*** it plays live, on our instruments, and nothing is mixed ***', await until(() => t.probe().song?.playing) && lives.length === had + 1 && lives.at(-1).notes.length === 8, `${lives.length - had}`);
+      s = lives.at(-1);
+      for (const { ms } of s.notes) { s.at = ms; t.pub('select'); t.clock.tick(16); }
+      check('*** a press is its own note, and hitting them speeds it up ***', J(s.played) === J([60, 62, 64, 65, 67, 69, 71, 72]) && s.speeds.at(-1) > 1 && t.probe().round.hits === 8, J([s.played, s.speeds]));
+      s.ends.forEach((f) => f()); await sleep(0);
+      check('the result has its tempo, and nothing about it is kept by name', /From 120 to/.test(btn(t, '[data-rh-result]').textContent) && !Object.keys(t.state.get().stats).some((k) => /^(best|tempo):/.test(k)), btn(t, '[data-rh-result]').textContent);
+      t.inst.destroy();
+
+      t = mount({ saved: { jam: true, playMode: 'four' }, extra: live(true, { rhythmLibrary: folder }) }); had = lives.length;
+      btn(t, '[data-rh-songs-open]').click(); await until(() => btn(t, '[data-rh-play]'));
+      btn(t, '[data-rh-play]').click(); await until(() => t.probe().song?.playing);
+      t.pub('select');
+      check('it can be played along with, too', t.probe().jam?.scale.length === 4 && lives.at(-1).played.length === 1 && lives.at(-1).parts.tune === 0, J(t.probe().jam));
+      t.inst.destroy();
+
+      t = mount({ extra: live(false, { rhythmLibrary: folder }) }); had = lives.length;
+      btn(t, '[data-rh-songs-open]').click(); await until(() => btn(t, '[data-rh-play]'));
+      btn(t, '[data-rh-play]').click();
+      check('*** no sound to be had live: all of it is made first, and played ***', await until(() => t.probe().song?.playing, 10000) && lives.length === had + 1 && lives.at(-1).gone && t.probe().map?.name === 'My tune', J([lives.length - had, t.probe().map]));
+      t.inst.destroy();
+    }
+
+    // PLAYING ALONG (rhythm_jam.js)
+    {
+      const id = TRACKS[0].id, parts = partsOf(id), made = (buttons) => { const song = liveSong()({ id }); return { song, jam: createJam({ song, parts, buttons }) }; };
+      check('*** every song gives 16 buttons 16 notes, low on the left, with most of its tune among them ***', TRACKS.every((x) => { const p = partsOf(x.id), n = scaleFor(p, 16), tune = p.events.filter((e) => e.part === 'tune');
+        return n.length === 16 && n.every((m, i) => !i || m > n[i - 1]) && tune.filter((e) => n.some((m) => (m - e.midi) % 12 === 0)).length > tune.length * 0.6; }));
+      const four = made(4);
+      four.jam.press(0); four.jam.press(3); four.song.at = 9000; four.jam.press(0);
+      check('*** a button is the same note all song long, and the tune is left out ***', four.song.played[0] === four.song.played[2] && four.song.played[1] > four.song.played[0] && four.song.parts.tune === 0, J(four.song.played));
+      const one = made(1), tune = one.song.notes;
+      one.song.at = tune[4].ms + 5; one.jam.press(0); one.song.at += 40; one.jam.press(null); one.jam.press(0);
+      check('*** one button plays the tune, a note a press ***', J(one.song.played) === J(tune.slice(4, 7).map((n) => n.midi)), J(one.song.played));
+      one.song.at = tune[30].ms; one.jam.press(0);
+      check('...and is back with the song after a rest', one.song.played.at(-1) === tune[30].midi);
+      const two = made(2); two.jam.press(0); two.jam.press(1);
+      check('two buttons: low on the left, the tune on the right', two.song.played[0] < two.song.played[1] && two.song.played[1] === tune[0].midi, J(two.song.played));
+      const any = four.jam.press(null);
+      check('a switch that is no button of its own plays the tune, on the button nearest it', any.midi === four.song.noteAt(9000).midi && any.tile >= 0 && any.tile < 4);
+      const near = (t) => four.jam.away(t)[0].ms - t;
+      check('a pressed note goes away up the path, and is gone', near(9100) < near(9900) && four.jam.away(12000).length === 0);
+
+      const saves = { stats: { songs: 3 } };
+      t = mount({ saved: { jam: true, playMode: 'four', missedNote: 'whole', roundPoints: 5, ...saves }, extra: live() }); had = lives.length;
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      s = lives.at(-1);
+      check('*** in the game: the song plays live, with no notes coming ***', lives.length === had + 1 && s.parts.tune === 0 && t.probe().song.total === 0 && t.probe().jam?.scale.length === 4, J(t.probe().jam));
+      s.at = 1000; t.pub('select'); t.clock.tick(16);
+      check('a press is heard, and seen leaving', s.played.length === 1 && t.probe().stage.frame.draw.some((d) => d.kind === 'note'));
+      check('*** and nothing anywhere counts ***', !/on the beat|in a row/.test(t.host.textContent), t.host.textContent.slice(0, 120));
+      s.ends.forEach((f) => f()); await until(() => lives.length === had + 2 && t.probe().song?.playing);
+      check('*** it goes round again, with no result, and nothing kept ***', lives.length === had + 2 && s.gone && btn(t, '[data-rh-result]').hidden && t.state.get().stats.songs === 3 && !!t.probe().jam);
+      lives.at(-1).ends.forEach((f) => f()); await sleep(0);
+      check('...until a time through with no press', !t.probe().song && !t.probe().started);
+      btn(t, '[data-rh-songs-open]').click();
+      check('playing along, a song is easy or hard as you make it: one button each', t.host.querySelectorAll('[data-rh-own]').length === TRACKS.length);
+      btn(t, '[data-rh-jam]').click();
+      check('...and three again with a score', t.host.querySelectorAll('[data-rh-own]').length === TRACKS.length * TRACK_LEVELS.length);
+      check('the list of songs turns it off and on', t.state.get().jam === false && btn(t, '[data-rh-jam]').getAttribute('aria-pressed') === 'false');
+      t.inst.destroy();
+      t = mount({ saved: { jam: true }, extra: live(true, { liveEnough: async () => ({ ok: false }) }) });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      check('a device that cannot play a song live gets the usual game', !t.probe().jam && t.probe().song.total > 0);
+      t.inst.destroy();
+    }
+
+    {
+      // Somebody who hits every note of a song, in the game.
+      t = mount({ extra: live() }); had = lives.length;
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      s = play(t);
+      check('*** in the game: hitting every note speeds the song up ***', s.speeds.at(-1) === 1.25 && s.speeds.every((x, k, all) => !k || x > all[k - 1]), J(s.speeds));
+      t.clock.tick(16);
+      const signs = t.host.querySelector('.rh-signs')?.textContent || '';
+      s.ends.forEach((f) => f()); await sleep(0);
+      check('the results say how fast it got', /125%/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+      {
+        const rec = t.state.get().stats[tempoKey(s.id, 'Easy')], bpm = TRACKS.find((x) => x.id === s.id).bpm;
+        check('*** the tempo is kept: where it began, its fastest, and where in the song it sped up ***', rec?.n === 1 && rec.start === 100 && rec.top === 125 && rec.most === 125 && rec.mean > 100 && Object.keys(rec).filter((k) => k.startsWith('up')).reduce((a, k) => a + rec[k], 0) === 5, J(rec));
+        check('*** the signs in the place said the tempo and the score while it played ***', /[1-9][\d,]*/.test(signs) && signs.includes(String(Math.round(bpm * 1.25))) && signs.includes('+25%'), signs);
+        check('...in beats a minute on the results', btn(t, '[data-rh-result]').textContent.includes(`From ${bpm} to ${Math.round(bpm * 1.25)}`), btn(t, '[data-rh-result]').textContent);
+        check('*** the speed earned some of the points, and it says how many ***', /The speed earned [\d,]+ of your points/.test(btn(t, '[data-rh-result]').textContent), btn(t, '[data-rh-result]').textContent);
+        check('...and the best score is still kept beside it', Object.keys(t.state.get().stats).some((k) => k.startsWith('best:')));
+        btn(t, '[data-rh-songs-open]').click();
+        check('...and the list says it', /Your fastest: \d+ beats a minute/.test(btn(t, '[data-rh-songs]').textContent));
+        btn(t, '[data-rh-close]').click();
+      }
+      t.pub('select'); await until(() => lives.length === had + 2 && t.probe().song?.playing);
+      check('the next song starts as fast, on the same level', lives.at(-1).speeds[0] === 1.25 && !t.probe().nextLevel);
+      t.inst.destroy();
+      t = mount({ saved: { follow: 'both' }, extra: live() }); had = lives.length;
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      play(t).ends.forEach((f) => f()); await sleep(0);
+      check('*** the next song is harder, where that is chosen, and it says so ***', t.probe().nextLevel === 'Normal' && /on Normal/.test(t.host.textContent), t.probe().status);
+      check('...without changing what somebody chose', (t.state.get().ownLevel || 'Easy') === 'Easy');
+      t.pub('select'); await until(() => lives.length === had + 2 && t.probe().song?.playing);
+      check('...from the song\'s own speed', !lives.at(-1).speeds.length && t.probe().map.picked === 1, J(t.probe().map));
+      t.inst.destroy();
+      for (const [saved, why] of [[{ follow: 'same' }, 'turned off'], [{ songWaits: true }, 'the song waits for each press']]) {
+        t = mount({ saved, extra: live() }); t.pub('select'); await until(() => t.probe().song?.playing);
+        check(`${why}: it keeps one speed`, (t.probe().follow?.speed ?? 1) === 1 && !lives.at(-1).speeds.length); play(t);
+        check(`${why}: ...whatever is hit`, !lives.at(-1).speeds.length); t.inst.destroy();
+      }
+    }
+
+    // ---- the tempo, eased, and the settings for it and the instruments ----
+    {
+      t = mount({ saved: { startTempo: 110, topTempo: 120, tuneSound: 'bell' }, extra: live() });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      const L = lives.at(-1), bpm = TRACKS.find((x) => x.id === L.id).bpm, was = chartOf(L.id, 'Easy');
+      check('*** it starts at the tempo somebody set ***', L.speeds.at(-1) === 1.1, J(L.speeds));
+      check('...with Slower and Faster in place of the buttons for choosing', !btn(t, '[data-rh-ease]').hidden && btn(t, '[data-rh-places-open]').hidden && btn(t, '[data-rh-open]').hidden);
+      play(t);
+      check('...and goes no faster than they set', Math.max(...L.speeds) === 1.2, J(L.speeds));
+      btn(t, '[data-rh-slower]').click(); t.pub('slower'); t.clock.run(1000);
+      check('*** Slower, by a button or a switch: a step each ***', Math.abs(L.speeds.at(-1) - 1.1) < 1e-9 && t.say().includes(String(Math.round(bpm * 1.1))), `${J(L.speeds)} ${t.say()}`);
+      for (let i = 0; i < 5; i += 1) btn(t, '[data-rh-faster]').click();
+      t.clock.run(1000);
+      check('*** Faster goes back up to what was earned, and no further ***', L.speeds.at(-1) === 1.2 && /earned so far/.test(t.say()), `${J(L.speeds)} ${t.say()}`);
+      L.ends.forEach((f) => f()); await sleep(0); t.clock.tick(16);
+      check('after the song the usual buttons are back', btn(t, '[data-rh-ease]').hidden && !btn(t, '[data-rh-places-open]').hidden && !btn(t, '[data-rh-open]').hidden && was.length > 0);
+      t.inst.destroy();
+    }
+
+    // ---- where a song turns ----
+    {
+      const [first, second] = turnsOf(TRACKS[0].id);
+      t = mount({ saved: { playMode: 'four', backdrop: 'fall' }, extra: live() });
+      t.pub('select'); await until(() => t.probe().song?.playing); s = lives.at(-1);
+      await until(() => t.host.querySelector('.rh-back .ls > svg'));
+      const go = (ms) => { s.at = ms; t.clock.tick(16); t.inst.impl.__tick(); };
+      go(first - 1000);
+      check('before the first turn: the song\'s own band, and the place as it was made', t.probe().band === 0 && !s.band.tune && t.probe().place.look === 0, J([t.probe().band, t.probe().place]));
+      go(first + 20);
+      const one = s.band.tune;
+      check('*** the light, the weather, and the band change where the song turns ***', t.probe().band === 1 && !!one?.overtones && t.probe().place.look === 1 && !!t.host.querySelector('.rh-later .rh-rain'), J([t.probe().band, t.probe().place]));
+      go(second + 20);
+      check('...and once more, the chords too', t.probe().band === 2 && s.band.tune !== one && !!s.band.chords?.overtones && t.probe().place.look === 2);
+      t.state.set({ bandShift: 'same' }); go(second + 60);
+      check('"Stay the same": the song\'s own band again, and the song goes on', t.probe().band === 0 && s.band.tune === null && s.band.chords === null && t.probe().song?.playing === true);
+      t.inst.destroy();
+    }
+    // ---- on a sampler ----
+    {
+      const has = [0, 1, 2, 5];
+      check('*** sixteen buttons are the sixteen pads, and fewer are the pads with a sound ***', padOfButton(9, 16, has) === 9 && [0, 1, 2, 3].map((i) => padOfButton(i, 4, has)).join() === '0,1,2,5');
+      check('real pads: four lanes are the four columns, two are the halves, one is any', [0, 5, 15].map((i) => buttonOfPad(i, 4)).join() === '0,1,3' && [0, 5, 6, 15].map((i) => buttonOfPad(i, 2)).join() === '0,0,1,1' && buttonOfPad(7, 1) === null && buttonOfPad(11, 16) === 11);
+      const some = [{ midi: 60 }, { midi: 72 }];
+      check('one button goes through the whole kit, low to high', padByHeight(60, some, has) === 0 && padByHeight(72, some, has) === 5 && padByHeight(66, some, has) === 2);
+      // The song itself: a pressed note is a pad, on the engine as it is.
+      const hits = [], kit = readyKit('drums');
+      const real = createLiveSong({ id: TRACKS[0].id, fx: null, makeContext: () => new OfflineAudioContext(1, 3200, 32000) });
+      const sam = createSampler({ song: real, lead: partsOf(TRACKS[0].id).lead, kit, buttons: 4, play: { play: (ac, to, n) => { hits.push(n); return { stop() {} }; } } });
+      sam.aim(2); real.press(real.notes[0], { missed: true }); sam.sound();
+      check('*** a press is its pad, once, at full strength though it was off the beat ***', J(hits.map((x) => [x.hit, x.level])) === J([['pad3', 1]]), J(hits));
+      sam.aim(1, { pad: 13, level: 0.4 }); sam.sound();
+      check('*** a press that answered no note is heard too: a real pad by its own sound, as hard as it was hit ***', J(hits.slice(1).map((x) => [x.hit, x.level])) === J([['pad14', 0.4]]), J(hits));
+      real.destroy();
+      check('a kit with nothing in it leaves the song its own notes', createSampler({ song: real, lead: 'bell', kit: readyKit('empty'), play: {} }) === null);
+      check('the recordings are the Drum pads panel\'s own', (await (await fetch('../modules/drum_pads.js')).text()).includes(`'${PAD_SOUNDS}'`));
+
+      {
+        const opts = {}, asked = [], subs = new Set(), kitWith = (more, at) => ({ kit_k: { id: 'k', name: 'K', updated: at, pads: readyKit('drums').pads.map((p, i) => ({ ...p, ...(more[i] || {}) })) } }); let polled = 0, now = kitWith({ 2: { key: 'KeyQ' } }, 1), gone = 0; const tellAll = (v) => { now = v; subs.forEach((f) => f()); };
+        const pads = createPads({ makeState: (k, o) => { opts[k] = o; return { load: async () => {}, get: () => structuredClone(now), startPolling() { polled += 1; }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, destroy() { gone += 1; } }; }, padSounds: { blob: async (f) => { asked.push(f); return null; } } });
+        await pads.loaded; check('*** the kits: it asks to hear of one made in another panel ***', polled === 1 && opts.synth?.pollMs === 15000, J([polled, opts])); await pads.ready('kit:k'); let inst = null; const stub = { notes: [], instrument: (_, i) => { inst = i; } }, begin = () => pads.sampler('kit:k', { song: stub, lead: 'bell', buttons: 16 });
+        const before = begin(); tellAll({ ...kitWith({ 2: { key: 'KeyW' }, 5: { hit: undefined, file: 'new.webm' } }, 2), kit_n: { id: 'n', name: 'New', updated: 2, pads: [{ hit: 'kick' }] } });
+        check('*** changed while a song is on: the song keeps the kit it began with, its keys too ***', pads.padOfKey('kit:k', 'KeyQ') === 2 && pads.padOfKey('kit:k', 'KeyW') === -1 && before.has.length === 16); check('a new kit is in the list at once', pads.list().some(([k, v]) => k === 'kit:n' && v === 'New')); await sleep(20); check('a new recording is read before the next song', asked.includes('new.webm'), J(asked));
+        const after = begin(); check('*** the next song has the kit as it is now ***', pads.padOfKey('kit:k', 'KeyW') === 2 && after.has.length === 15, J([pads.padOfKey('kit:k', 'KeyW'), after.has.length])); pads.destroy(); check('and it stops listening with the panel', !subs.size && gone === 1);
+      }
+      const mine = { id: 'k1abc', name: 'My kit 1', updated: 1, pads: readyKit('drums').pads.map((p, i) => (i === 3 ? { name: 'Recording', file: 'gone.webm' } : p)) };
+      const shelf = { makeState: () => ({ load: async () => {}, get: () => ({ kit_k1abc: mine }), destroy() {} }), padSounds: { blob: async () => null } };
+      let ear = null; const midi = { state: () => 'on', names: () => ['Pads'], turnOn: async () => 'on', resume: async () => 'on', listen: (e) => { ear = e; return () => { ear = null; }; } };
+      t = mount({ saved: { playMode: 'sixteen', pressSound: 'kit:drums', midi: true }, extra: live(true, { ...shelf, midi }) }); await until(() => !!ear);
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      s = lives.at(-1);
+      const one = chartOf(TRACKS[0].id, 'Easy')[0], pad = tileOfNote(one, 'sixteen');
+      s.at = one.ms; ear.message({ edge: 'press', note: 36 + pad, level: 0.7, channel: 9 }, 'a');
+      check('*** in the game: a MIDI pad is its button, and the kit is heard ***', t.probe().sampler?.has === 16 && t.probe().round.hits === 1 && J(s.heard) === J([true]), J([t.probe().sampler, t.probe().round, s.heard]));
+      check('its buttons wear the pads\' numbers', t.probe().labels?.join() === Array.from({ length: 16 }, (_, i) => i + 1).join(), J(t.probe().labels));
+      const mineStill = s.inst; s.at = turnsOf(TRACKS[0].id)[1] + 20; t.inst.impl.__tick();
+      check('a kit keeps the tune\'s place when the band changes', s.inst === mineStill && !!s.band.chords?.overtones);
+      s.at = one.ms + 700; ear.message({ edge: 'press', note: 38, level: 1, channel: 9 }, 'a');
+      check('...and is heard between the notes', s.heard.length === 2 && t.probe().round.hits === 1);
+      const was = t.probe().round.presses;
+      dispatchEvent(new KeyboardEvent('keydown', { key: '5', code: 'Numpad5' })); dispatchEvent(new KeyboardEvent('keyup', { key: '5', code: 'Numpad5' }));
+      check('the number pad is the pads too', t.probe().round.presses === was + 1 && s.heard.length === 3);
+      btn(t, '[data-rh-songs-open]').click(); await until(() => /Drums\. Change/.test(t.host.textContent));
+      const next = () => { btn(t, '[data-rh-kit-next]').click(); return t.state.get().pressSound; };
+      check('*** the list goes round the kits, somebody\'s own too ***', J([next(), next(), next(), next(), next()]) === J(['kit:junk', 'kit:marimba', 'kit:k1abc', 'song', 'kit:drums']), t.state.get().pressSound);
+      check('MIDI is turned off and on there', !!btn(t, '[data-rh-act="midi"]') && t.probe().midi);
+      t.inst.destroy(); check('...and let go with the panel', ear === null);
+      t = mount({ extra: live(true, { ...shelf, midi: { ...midi, state: () => 'refused', turnOn: async () => 'refused' } }) });
+      t.pub('select'); await until(() => t.probe().song?.playing);
+      btn(t, '[data-rh-songs-open]').click(); await until(() => t.probe().pads);
+      t.clock.tick(1000); t.clock.tick(16);
+      check('the list says to pick a song, not what was playing', t.say() === 'Pick a song.', t.say());
+      btn(t, '[data-rh-act="midi"]').click(); await until(() => /did not allow MIDI/.test(t.host.textContent), 2000);
+      check('*** a browser that will not allow MIDI is said, there in the list ***', /did not allow MIDI/.test(btn(t, '[data-rh-songs]').textContent));
+      t.inst.destroy();
+      t = mount({ saved: { pressSound: 'kit:k1abc', playMode: 'four' }, extra: live(true, shelf) }); t.pub('select'); await until(() => t.probe().song?.playing);
+      check('a recording that is not on this device leaves its pad out', t.probe().sampler?.has === 15, J(t.probe().sampler)); t.inst.destroy();
+    }
+
+    const el = asAudio(liveSong()({ id: TRACKS[0].id })); let ended = 0;
+    el.addEventListener('ended', () => { ended += 1; });
+    check('as an <audio>: stopped, playing, stopped', el.paused && (await el.play(), !el.paused) && (el.pause(), el.paused));
+    lives.at(-1).at = -80; check('...before its first bar it stands at 0', el.currentTime === 0);
+    lives.at(-1).ends.forEach((f) => f()); check('...and says when it ends', ended === 1);
+  }
+
+  section('one song, really made');
+  {
+    const s = await renderTrack(TRACKS[0].id, { rate: 8000 });
+    let peak = 0, bad = 0; for (const v of s) { if (!Number.isFinite(v)) bad += 1; peak = Math.max(peak, Math.abs(v)); }
+    check('it is the length it says, loud enough, and never clips', !bad && peak > 0.3 && peak <= 1 && Math.abs(s.length / 8000 - TRACKS[0].seconds) < 3, `${s.length / 8000}s peak ${peak}`);
+    const url = URL.createObjectURL(new Blob([encodeWav(s, 8000)], { type: 'audio/wav' }));
+    const a = new Audio(); const ok = await new Promise((r) => { a.onloadedmetadata = () => r(true); a.onerror = () => r(false); a.src = url; });
+    check('*** the browser opens it as a sound ***', ok && Math.abs(a.duration - TRACKS[0].seconds) < 3, String(a.duration));
+    URL.revokeObjectURL(url);
+    check('made at a rate a screen plays', TRACK_RATE >= 22050);
+  }
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

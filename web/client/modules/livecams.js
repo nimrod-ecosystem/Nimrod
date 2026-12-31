@@ -162,7 +162,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
 
 const STYLE_ID = 'livecams-style';
 const CSS = `
-.lc{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:var(--text);
+.lc{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--see-box,var(--bg));color:var(--text);
   font-family:var(--font);overflow:hidden}
 .lc-head{padding:.45em .8em .2em}
 .lc-name{display:block;font-size:1.3em;font-weight:700;line-height:1.2}
@@ -175,7 +175,7 @@ const CSS = `
 .lc-over .lc-skip{font-size:.85em;color:var(--text-soft);max-width:34em}
 .lc-body{padding:.3em .8em .5em}
 .lc-btns{display:flex;flex-wrap:wrap;gap:.4em;margin:.3em 0}
-.lc-btn{font:inherit;padding:.35em .9em;border-radius:.5em;border:2px solid var(--border);background:var(--surface,var(--bg));
+.lc-btn{font:inherit;padding:.35em .9em;border-radius:.5em;border:2px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface,var(--bg)));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);cursor:pointer}
 .lc-btn:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .lc-msg{margin:.3em 0;font-size:.92em}
@@ -196,7 +196,7 @@ registerModule(
     description: 'Live animal cams from explore.org: elephants, birds, puppies, kittens, an aquarium. One at a time, '
       + 'with a plain name; a cam that is off is skipped.',
     // Everything comes from YouTube: without the network there is nothing to show, so it is never a fallback.
-    dependsOn: 'network', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'network', importance: 'optional', showsVideo: true, settings: SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const instanceId = ctx.instanceId || TYPE;

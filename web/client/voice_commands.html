@@ -36,7 +36,8 @@ import { PHRASES, ROUTES, SPEECH_DEFAULTS, NOTE_PHRASES, FIX_PHRASES, ASK_WORD, 
 import { STOP_PHRASES as GAME_STOP } from './quiz_flow.js';
 import { STOP_PHRASES as MUSIC_STOP, DEFAULT_STARTERS as MUSIC_STARTERS } from './music_favourites.js';
 import { PREBUILT_ROUTES, NAV_ROUTES, DEFAULT_GO_STARTERS } from './dashboards.js';
-import { CATALOG } from './modules_catalog.js';
+import { CATALOG, isOffered } from './modules_catalog.js';
+import { loadAlpha } from './alpha.js';
 import { getManifest } from './module.js';
 
 const VERB_NAMES = {
@@ -57,7 +58,9 @@ const isGame = (r) => /\/play$/.test(r.topic || '');
 
 async function moduleVoices() {
   const rows = [];
+  await loadAlpha();
   for (const entry of CATALOG) {
+    if (!isOffered(entry.type)) continue;
     try { await import(`./modules/${entry.type}.js`); } catch { continue; }
     const voice = getManifest(entry.type)?.voice;
     if (!voice || typeof voice !== 'object') continue;
@@ -104,6 +107,10 @@ async function render() {
   out.push(section('Notes, questions and corrections', table([
     ['Make a note', NOTE_PHRASES.map((p) => `<q>${esc(p)} …</q>`).join(', '), 'The words after it are the note.'],
     ['Ask an AI character', `<q>${esc(ASK_WORD)} &lt;a name&gt; …</q>`, 'Only after the wake phrase.'],
+    ['Ask somebody to come (beta)', '<q>ask &lt;a name&gt; to come here when they have a minute</q>, <q>ask everybody to come</q>, <q>notify &lt;a name&gt;</q>, <q>let &lt;a name&gt; know</q>',
+      'Only after the wake phrase. Their screen shows it and says it, and their answer comes back to yours. For people on your account. It is not a way to call for help.'],
+    ['Ask somebody about Do not disturb', '<q>ask &lt;a name&gt; about do not disturb</q>, <q>ask about do not disturb</q>',
+      'Only after the wake phrase. Their screen asks them the question. With no name, it asks everybody, or whoever you chose.'],
     ['Correct the subtitles (your own words)', quoted(FIX_PHRASES['fix-self'].map((p) => `${p} …`)), 'While subtitles are on.'],
     ['Correct the subtitles (someone else\'s)', quoted(FIX_PHRASES['fix-other'].map((p) => `${p} …`))],
   ])));

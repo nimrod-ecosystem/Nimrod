@@ -12,12 +12,12 @@
 <script type="module">
 import { createBus } from '../bus.js';
 import { mountModule, registerModule } from '../module.js';
-import { applyTheme } from '../theme.js';
+import { applyTheme, themeOn } from '../theme.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { FURNITURE, FURNITURE_GROUPS, HOLDING_PIECES } from '../room_parts.js';
-import { presetRecipe, ROOM_PLACES } from '../room_presets.js';
+import { presetRecipe, listPresets, ROOM_PLACES, spotsOf } from '../room_presets.js';
 import { sceneChoices, applyScene } from '../home_profile.js';
-import { sceneItems } from '../library.js';
+import { libraryItems } from '../library.js';
 import { mountRoomScene, normalizeRole, applyRoomOptions, OBJECT_DEFAULTS } from '../room_scene.js';
 import { THINGS, heldBy, asThing, thingKey, holdsField, createRoomThings } from '../room_things.js';
 import { pieceFields, pieceValues, withPieceEdit } from '../room_edits.js';
@@ -108,10 +108,75 @@ try {
   section('the room editor');
   {
     const cab = { id: 'c', kind: 'furniture', part: 'cabinet', x: 50, y: 80 }, mb = { id: 'm', kind: 'furniture', part: 'musicBox', x: 50, y: 80 }, r = { shell: 'flat', items: [cab, mb] };
-    check('every piece has "What it holds"; a cat does not', pieceFields(cab).at(-1).key === 'holds' && !pieceFields({ kind: 'cat', x: 1, y: 1 }).some((f) => f.key === 'holds') && holdsField().options.length === Object.keys(THINGS).length + 1);
+    check('every piece has "What it holds"; a cat does not', pieceFields(cab).at(-1).key === 'holds' && !pieceFields({ kind: 'cat', x: 1, y: 1 }).some((f) => f.key === 'holds') && holdsField().options.length === Object.values(THINGS).filter((t) => t.offered !== false).length + 1);
     check('it shows what is in it now', pieceValues(cab).holds === '' && pieceValues(mb).holds === 'music_box');
     const a = withPieceEdit(r, 'c', { holds: 'weather' }), b = withPieceEdit(a, 'c', { holds: '' }), c = withPieceEdit(r, 'm', { holds: '' }), d = withPieceEdit(c, 'm', { holds: 'music_box' });
     check('put in, taken out, and back to what the piece came with', a.items[0].holds === 'weather' && !('holds' in b.items[0]) && c.items[1].holds === '' && !('holds' in d.items[1]));
+  }
+
+  section('Smudge\'s fridge, jar and music boxes');
+  {
+    const ids = (s) => [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    for (const part of ['mailbox', 'fridge', 'goodJar', 'musicBox', 'musicBoxTin', 'musicBoxHouse']) {
+      const f = FURNITURE[part], one = f.svg(f.color), two = f.svg('#123456');
+      const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${one}</svg>`, 'image/svg+xml');
+      const [, , w, h] = /viewBox="([^"]+)"/.exec(one)[1].split(' ').map(Number);
+      check(`${part}: a whole drawing, not stretched`, !doc.querySelector('parsererror') && Math.abs(w / h - f.box[0] / f.box[1]) < 0.01, `${w / h} ${f.box[0] / f.box[1]}`);
+      check(`${part}: takes a color, and two of them share no id`, two.includes('#123456') && !ids(one).some((i) => ids(two).includes(i)) && [...one.matchAll(/url\(#([^)]+)\)/g)].every((m) => ids(one).includes(m[1])), J(ids(one)));
+    }
+    check('the jar in a room is not colored by the jar panel\'s stylesheet', !/class="gj-/.test(FURNITURE.goodJar.svg('#c9963a')));
+    check('each music box is its own drawing', new Set(['musicBox', 'musicBoxTin', 'musicBoxHouse'].map((p) => FURNITURE[p].color)).size === 3);
+  }
+
+  section('the mailbox is the theme\'s');
+  {
+    const host = box(), panel = document.createElement('div'); host.append(panel);
+    const scene = (items) => mountRoomScene(panel, { shell: 'flat', items });
+    const at = (extra = {}) => ({ id: 'm', kind: 'furniture', part: 'mailbox', x: 50, y: 80, ...extra });
+    const art = () => panel.querySelector('[data-id="m"] [data-furniture]').innerHTML.replace(/rs\d+-/g, '');
+    applyTheme(host, 'default');
+    let s = scene([at()]); const plain = art(), piece = panel.querySelector('[data-id="m"]');
+    applyTheme(host, 'ocean');
+    check('*** a new theme draws its own mailbox, in the same piece ***', themeOn(panel)?.id === 'ocean' && art() !== plain && panel.querySelector('[data-id="m"]') === piece);
+    s.destroy(); s = scene([at({ style: 'own' })]); check('"The original" is the same in any theme', art() === plain);
+    applyTheme(host, 'medieval'); check('...and stays when the theme changes', art() === plain);
+    s.destroy(); s = scene([at({ style: 'clam' })]); const clam = art();
+    s.destroy(); s = scene([at({ theme: 'cyberpunk' })]); const street = art();
+    applyTheme(host, 'default'); check('a kind picked, and a place\'s own theme, are used', clam !== plain && street !== plain && art() === street);
+    s.destroy();
+    applyTheme(host, 'ocean'); check('a room taken down is left alone', !panel.querySelector('[data-id="m"]'));
+    const r = { shell: 'flat', items: [at()] }, a = withPieceEdit(r, 'm', { style: 'pillar' }), b = withPieceEdit(a, 'm', { style: '' });
+    check('the room editor offers its kinds, and a fridge has none', pieceFields(at()).find((f) => f.key === 'style')?.options.length === 8 && !pieceFields(at({ part: 'fridge' })).some((f) => f.key === 'style'));
+    check('picked, kept, and put back', a.items[0].style === 'pillar' && pieceValues(a.items[0]).style === 'pillar' && !('style' in b.items[0]) && !('style' in withPieceEdit(r, 'm', { style: 'nonsense' }).items[0]));
+    host.remove();
+  }
+
+  section('a tree is the theme\'s, asked for by name');
+  {
+    const host = box(), panel = document.createElement('div'); host.append(panel);
+    const at = (extra = {}) => ({ id: 't', kind: 'furniture', part: 'tree', x: 50, y: 95, ...extra }), art = () => panel.querySelector('[data-id="t"] [data-furniture]').innerHTML.replace(/rs\d+-/g, '');
+    const show = (extra) => { const s = mountRoomScene(panel, { shell: 'flat', items: [at(extra)] }), a = art(); s.destroy(); return a; };
+    applyTheme(host, 'default'); const s = mountRoomScene(panel, { shell: 'flat', items: [at()] }), plain = art(); applyTheme(host, 'winter');
+    check('*** a new theme draws its own tree, in the same piece ***', art() !== plain); s.destroy();
+    check('"The original" is the same in any theme', show({ style: 'own' }) === plain); check('a kind picked is used', show({ style: 'palm' }) !== show({}));
+    check('a color picked is used, on a bare tree too', show({ color: '#123456' }).includes('#123456') && show({ color: '#123456', style: 'bare' }).includes('#123456'));
+    const cut = FURNITURE.tree.styles.map((k) => k.value).filter((style) => { const b = document.createElement('div'); b.innerHTML = `<svg width="100" height="100">${FURNITURE.tree.svg('', { style }).replace(/^(<svg [^>]*>)(.*)(<\/svg>)$/s, '$1<g>$2</g>$3')}</svg>`; host.append(b);
+      const g = b.querySelector('g').getBBox(), v = b.querySelector('svg svg').viewBox.baseVal; b.remove(); return g.height < 100 || g.y < v.y || g.x < v.x || g.x + g.width > v.x + v.width; });
+    check('no kind is cut off at the top or the sides', !cut.length, cut.join());
+    check('the room editor offers its kinds, and "Add a piece" has it', pieceFields(at()).find((f) => f.key === 'style')?.options.length === 10 && FURNITURE_GROUPS.some(([, l]) => l.includes('tree')));
+    host.remove();
+  }
+
+  section('names that would cover each other');
+  {
+    const host = box(), it = (id, x, y) => ({ id, kind: 'furniture', part: 'goodJar', x, y });
+    const s = mountRoomScene(host, { shell: 'flat', items: [it('a', 40, 80), it('b', 52, 81), it('c', 80, 80)] });
+    const r = (id) => host.querySelector(`[data-chip-for="${id}"]`).getBoundingClientRect();
+    const over = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
+    const alone = r('c').top;
+    s.setThing('b', { note: '14 notes' });
+    check('*** both can be read, and one with room is not moved ***', !over(r('a'), r('b')) && !over(r('b'), r('c')) && r('c').top === alone, J([r('a'), r('b'), r('c')]));
+    s.destroy(); host.remove();
   }
 
   section('the window');
@@ -150,8 +215,35 @@ try {
   {
     check('every place draws only pieces there are, holding modules there are, and what a screen shows is in the place', Object.values(ROOM_PLACES).every(({ recipe }) => recipe.items.every((it) =>
       (it.kind !== 'furniture' || FURNITURE[it.part]) && (!heldBy(it, FURNITURE[it.part]) || THINGS[heldBy(it, FURNITURE[it.part])]) && (!it.shows || recipe.items.some((x) => x.id === it.shows)))));
-    check('the places are offered as backgrounds, and are not cards in the Modules list', Object.keys(ROOM_PLACES).every((k) => sceneChoices().some((c) => c.id === `room:${k}`) && !sceneItems().some((i) => i.id === `room:${k}`)));
+    check('the places are offered as backgrounds, and are not cards in the Modules list', Object.keys(ROOM_PLACES).every((k) => sceneChoices().some((c) => c.id === `room:${k}`) && !libraryItems().some((i) => i.key.endsWith(`room:${k}`))));
     check('a dashboard can wear one', applyScene(null, 'room:streetPlace').layout.scene.preset === 'streetPlace' && presetRecipe('streetPlace').backdrop.scene === 'cyberpunk');
+    {
+      const h = box(), sc = mountRoomScene(h, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
+      await until(() => h.querySelector('.rs-outside .cs'));
+      check('*** the concert stage is a place with nothing standing in it but its screen, dark behind a panel ***', !!h.querySelector('.rs-outside .ls-concert .cs-player') && J(spotsOf(sc.recipe())) === J([{ id: 'screen', label: 'The big screen' }]) && sc.recipe().items.length === 1 && sc.recipe().behind === 'dark');
+      const box2 = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+      const led = h.querySelector('.cs-led'), spot = h.querySelector('.rs-mount[data-spot="screen"]');
+      check('*** a panel there covers the drawn screen exactly ***', box2(led).every((n, i) => Math.abs(n - box2(spot)[i]) < 2), J([box2(led), box2(spot)]));
+      const shows = (el) => getComputedStyle(el).display !== 'none';
+      check('empty, it says nothing over the picture, and the screen has its bars', !shows(spot.querySelector('.rs-slot-card')) && shows(h.querySelector('.cs-bar')));
+      sc.slots().get('screen').el.append(document.createElement('i'));
+      check('with a panel there, the bars behind it are not drawn', !shows(h.querySelector('.cs-bar')));
+      sc.destroy(); check('...and closing it leaves nothing', h.innerHTML === '');
+      const own = mountRoomScene(h, presetRecipe('ownPictures'), { bus: createBus(), reducedMotion: true }), mount = h.querySelector('.rs-fill > .rs-mount[data-spot="behind"]');
+      check('*** your pictures behind the panels: one spot as big as the screen, and no room drawn ***', !!mount && box2(mount).every((n, i) => Math.abs(n - box2(h.querySelector('.rs'))[i]) < 2) && !h.querySelector('[data-wall], .rs-outside') && own.slots().get('behind').el.parentElement === mount, J([mount && box2(mount), box2(h.querySelector('.rs'))]));
+      own.slots().get('behind').el.append(document.createElement('i'));
+      const mr = mount.getBoundingClientRect(), hit = mr.width && mr.top >= 0 && mr.bottom <= innerHeight ? document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2) : null;
+      check('...and a press reaches the panel in it', !hit || mount.contains(hit), hit?.className);
+      own.destroy();
+      const wb = createBus(); let asked = 0; wb.subscribe('weather/ask', () => { asked++; });
+      const ws = mountRoomScene(h, presetRecipe('concertPlace'), { bus: wb, reducedMotion: true, signs: { shows: 'weather' } }), on = () => h.querySelector('.rs').dataset;
+      check('signs that show the weather ask for it, and keep the stage’s own words until it comes', asked === 1 && !on().signShows, J([asked, { ...on() }]));
+      wb.publish('weather/now', { icon: 'sun', words: 'Clear', temp: 72 });
+      check('*** then they show it, with the temperature alone for a still stage ***', on().signShows === 'words' && on().signWords === '72° Clear' && on().signShort === '72°', J({ ...on() }));
+      ws.setOptions({ signs: null });
+      check('chosen away, they are the stage’s own again', !on().signShows && !on().signWords && !on().signShort);
+      ws.destroy();
+    }
     const host = box(); const bus = createBus(); const { make } = rowsStore(); const inst = {};
     const things = createRoomThings({ owner: 's', mount: async ({ id, key, type, thing }, el) => { const state = make(key); const i = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); i.init(); inst[id] = { i, el, thing }; return { instance: i, state }; } });
     const recipe = presetRecipe('streetPlace');
@@ -181,14 +273,31 @@ try {
     const host = box('phone'); const scene = mountRoomScene(host, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
     const pan = host.querySelector('.rs-pan'); await until(() => getComputedStyle(pan).overflowX === 'auto');
     scene.fit();
-    check('*** the room is drawn at its own size, so its labels can be read, and moves sideways ***', scene.scale === 1 && pan.scrollWidth > pan.clientWidth * 2, `${scene.scale} ${pan.scrollWidth}/${pan.clientWidth}`);
-    check('it starts in the middle', Math.abs(pan.scrollLeft + pan.clientWidth / 2 - 480) < 3, String(pan.scrollLeft));
+    check('*** the room is as tall as the screen, so its labels can be read, and moves sideways ***', Math.abs(scene.scale - 640 / 540) < 0.001 && pan.scrollWidth > pan.clientWidth * 2, `${scene.scale} ${pan.scrollWidth}/${pan.clientWidth}`);
+    check('it starts in the middle', Math.abs(pan.scrollLeft + pan.clientWidth / 2 - 480 * scene.scale) < 3, String(pan.scrollLeft));
     const inView = scene.scanTargets().map(() => { const r = scene.focusNext().getBoundingClientRect(), h = host.getBoundingClientRect(); const mid = r.left + r.width / 2; return mid >= h.left && mid <= h.right; });
     check('*** a switch brings each thing onto the screen ***', inView.length > 4 && inView.every(Boolean), J(inView));
+    host.style.width = '120px'; scene.fit(); check('a very narrow strip keeps the room at its own size', scene.scale === 1, String(scene.scale));
     host.style.width = '960px'; host.style.height = '540px'; scene.fit();
     check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
     host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
     scene.destroy();
+    // The concert stage's middle is left empty, so it says where to start: with players in view (2026-12-27).
+    const front = box('phone'); const sc = mountRoomScene(front, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
+    await until(() => front.querySelector('.cs-player')); sc.fit();
+    const seen = [...front.querySelectorAll('.cs-player')].filter((el) => { const p = el.getBoundingClientRect(), f = front.getBoundingClientRect(), m = p.left + p.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
+    check('*** upright, the concert stage starts with players in view, not on its empty middle ***', J(seen) === J(['guitar', 'drums']), J(seen));
+    sc.showSpot('screen');
+    const sp = front.querySelector('.rs-mount[data-spot]').getBoundingClientRect(), fr = front.getBoundingClientRect();
+    check('*** ...and with a panel on its screen, it starts there, with all of the panel in view ***', sp.left >= fr.left - 1 && sp.right <= fr.right + 1, `${sp.left}..${sp.right} in ${fr.left}..${fr.right}`);
+    sc.destroy();
+    // The first light of a page is lit before the page has its size (seen on a phone: the door was lit, and off the screen).
+    const early = box('phone'); early.style.display = 'none';
+    const s2 = mountRoomScene(early, presetRecipe('livingPlace'), { bus: createBus(), reducedMotion: true });
+    const first = s2.scanTargets().find((el) => el.closest('[data-id="musicbox"]')); s2.focusTarget(first); early.style.display = ''; s2.fit();
+    const r = first.getBoundingClientRect(), h = early.getBoundingClientRect();
+    check('*** what is lit before the room has its size is on the screen once it does ***', r.left + r.width / 2 >= h.left && r.left + r.width / 2 <= h.right, `${r.left}..${r.right} in ${h.left}..${h.right}`);
+    s2.destroy();
   }
 
   section('on a dashboard');
@@ -217,6 +326,17 @@ try {
     await arr.applyModules(); await until(() => arr.roomScene()?.things?.().size === 4);
     check('*** a dashboard that is only a room shows its room, and does not say it is empty ***', !!root.querySelector('.k-room .rs-item[data-id="fridge"]') && !root.querySelector('[data-empty]'));
     check('...and a switch starts on something in it', arr.focusRing().length > 0);
+    // The rooms have no cards of their own on the Modules page now (row 2.832): a dashboard saved with one still opens it.
+    const bad = [];
+    for (const { value } of listPresets()) {
+      arr.setProfile({ id: 'p1', name: 'P', modules: [] });
+      arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: value } });
+      await arr.applyModules();
+      const want = presetRecipe(value).items.map((i) => i.id).filter(Boolean);
+      await until(() => want.every((id) => root.querySelector(`.k-room .rs-item[data-id="${id}"]`)));
+      if (!want.length || !want.every((id) => root.querySelector(`.k-room .rs-item[data-id="${id}"]`)) || root.querySelector('[data-empty]')) bad.push(value);
+    }
+    check('*** a saved dashboard opens with every one of the starting rooms ***', listPresets().length >= 6 && bad.length === 0, bad.join());
     arr.destroy(); check('closing the dashboard closes them', J([...gone].sort()) === J(made.map((d) => d.id).sort()), J(gone));
   }
 

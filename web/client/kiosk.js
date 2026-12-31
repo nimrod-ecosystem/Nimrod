@@ -25,7 +25,7 @@
 import { createBus } from './bus.js';
 import { createState } from './state.js';
 import { EDIT_STEP_FIELDS } from './edit_mode.js';   // (2026-11-26) Edit's key steps, the screen's settings
-import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY } from './shared_settings.js';   // row 2.189: settings are the module's
+import { shareableKeys, withSharedLayer, sharedRowKey, setupRowKey, setupFields, SETUP_FROM_KEY, SETUP_NAME_KEY, SAVE_AS_KEY, FORGET_SETUP_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY, startOnMySetup } from './shared_settings.js';   // row 2.189: settings are the module's
 import { createPresetLibrary } from './presets.js';   // row 2.90: a voice-opened module's time, from its default preset
 import { mergeSettingsDoc, mergeLayoutSave, mergeKioskSave, lostEditWords } from './doc_merge.js';
 import { createEvents } from './events.js';
@@ -34,8 +34,10 @@ import { createPush } from './push.js';
 import { createProfilesClient } from './profile.js';
 import { mountModule, extendCtx, getManifest } from './module.js';
 import { createAutomation } from './automation.js';
-import { createOutputBus } from './output.js';
-import { createAudioBus } from './audio_bus.js';
+import { createOutputBus, applyOutputRecord, OUTPUT_KEY } from './output.js';
+import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } from './audio_bus.js';
+import { createSoundSection } from './sound_section.js';
+import { createMusicSection } from './music_section.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
@@ -49,14 +51,15 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
   createBarScan, barScanModeOf, BAR_SCAN_FIELD, BAR_SCAN_KEY,
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
-import { PRESETS as LAYOUT_PRESETS, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
+import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
+import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
@@ -66,24 +69,25 @@ import {
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
 import {
-  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME, SHELL_MIRROR,
+  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MUTE_ON, SHELL_MUTE_OFF, SHELL_SOUND, muteLabel, muteTitle, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME, SHELL_MIRROR,
   SHELL_STATE, SHELL_HELP, SHELL_HOST, PLAIN_BAR_SHOW, PLAIN_BAR_RING, PLAIN_BAR_RING_END, PLAIN_BAR_MOUNT_GRACE_MS,
-  PLAIN_BAR_HOLD_DEFAULT_MS, SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV,
+  PLAIN_BAR_HOLD_DEFAULT_MS, SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV, SHELL_SHUFFLE, SHELL_SHUFFLE_CHANGED,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
   SHELL_GAME_BAR_CHANGED, SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from './shell_verbs.js';
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
-  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC,
+  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC,
 } from './actions.js';
+import { createBarNumbers } from './bar_numbers.js';
 // 2026-10-02: a call to a screen with no Call panel rings a notice here, and the call it answers is hosted
 // over the panels by the Call module (`openCallView`). `CALL_ENDED` is that module's own "the call is over".
 import { createCallNotice, callNoticeModeOf, CALL_NOTICE_FIELD, NOTICE_RING_MS } from './call_notice.js';
 import { createQuietHours, QUIET_FIELDS, quietRingAllows, quietDropInAnswers, quietSettings } from './quiet_hours.js';   // quiet hours (2026-11-07)
 // Mike, 2026-10-12: calls wait to be answered unless the caller may drop in; "may <name> see this screen?" on the
 // screen; a temporary "see this screen" lent during a call (screen_permissions.js, see_ask.js, server/screen_access.py).
-import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked } from './screen_permissions.js';
+import { dropInFor, dropInSecondsOf, lendLengthOf, checkInTicked, intercomTicked } from './screen_permissions.js';
 import { mountSeeAsk } from './see_ask.js';
 // call loadouts (2026-10-09): what the call view shows (call_loadouts.js) and captions of the person on the call.
 import { callViewPlan, boardPreset, CALL_OPENS_FIELD, CALL_CAPTIONS_FIELD, CALL_THEIR_CAPTIONS_FIELD, CALL_OWN_CAPTIONS_FIELD,
@@ -106,7 +110,7 @@ import {
   RELOCK_CHOICES, lockHelperFrom, createLockReporter, ensureLockCss, desktopHelperUrl, createDesktopExit,
 } from './screen_lock.js';
 // (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
-import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
+import { fullscreenKind, canEnterFullscreen, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
   isTouchFirst } from './fullscreen.js';
 import { isStandalone } from './push_notices.js';   // the installed app, or a browser tab
 // (2026-12-13) the account's dashboards kept together, or per person.
@@ -151,6 +155,8 @@ import { attachMixer, MIXER_FIELDS } from './mixer.js';
 // the hear half of mirroring (2026-10-12): during a call, other sound pauses - or plays quietly under the voices while
 // somebody watches along (call_sound.js argues the default).
 import { attachCallSound, CALL_SOUND_FIELDS } from './call_sound.js';
+// The screen's one "Music in games" row (game_music_setting.js): every game set to "The same as other games" follows it.
+import { GAME_MUSIC_SITE_FIELD, GAME_MUSIC_CHANGED, siteMusicOf } from './game_music_setting.js';
 import { attachListening, LISTENING_FIELDS } from './listening_cue.js';
 import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.290) "I have something to say"
 import {
@@ -191,20 +197,22 @@ import {
 import { VOICE_MODEL_FIELDS } from './voice_model.js';
 import { VOICE_ID_FIELDS, voiceIdOptionsFrom, createEnrolment, mountEnrolment } from './voice_id.js';
 import {
-  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, normalizeAllowed, INTERCOM_ACTIONS, INTERCOM_FIELDS,
+  createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, INTERCOM_ACTIONS, INTERCOM_FIELDS,
   createIntercomSender, INTERCOM_END_TOPIC,
 } from './intercom.js';
 // (note IB 2) asking for the intercom, screen to screen
+import { spokenComeAsk, COME_ASK_TOPIC } from './come_ask.js';
 import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
 import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
-import { haBridgeFrom, createHaClient } from './home_assistant.js';
+import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
+import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
@@ -212,16 +220,21 @@ import { playSound } from './room_notify.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
 import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
+import { mountCallSign } from './call_sign.js';
+import { remotePressNow } from './sender.js';
+import { moodDoor } from './moods.js';   // row 2.876: music in a mood, from game to game
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
 import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
+import { createLightRoom } from './bar_room.js';
 import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
-import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
+import { FLASH_ROW, FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
 import { createMyPlace, lookUpPlace, lookUpWords, typedPosition, MY_PLACE_FIELD, MY_PLACE_KEY } from './my_place.js';   // (row 2.814) one location for the whole site
+import { SIGN_KEY, SIGN_SAY_TOPIC, readSign } from './sign_words.js';
 import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
-import { MIC_KEY, micField, refreshMics, knownMics, openMicTester } from './mic_choice.js';   // 2026-10-26: which microphone
+import { MIC_KEY, micField, refreshMics, knownMics, openMicTester, micLadder, chosenMic, rememberMic, askForMics, micProblem } from './mic_choice.js';   // 2026-10-26: which microphone
 // Hiding a panel can mute or pause it (ad7dc49): a per-panel setting, asked once when a person hides one.
 import { createHideSound, WHEN_HIDDEN_FIELD, HIDE_ASK_TIMEOUT_FIELD, makesSound, whenHiddenDefault } from './hide_sound.js';
 import { createChoiceMemory } from './choice_card.js';
@@ -232,12 +245,15 @@ import { loadDeviceFonts } from './user_fonts.js';
 import { userFoldersPage, USER_FOLDER_ITEMS, USER_FOLDERS_PAGE, createDeviceLookRows } from './user_folders_page.js';
 // Where a person's history is kept (row 2.58, 2026-10-07): the host every player and game reaches as `ctx.history`,
 // and its page on the People tab.
+import { createControlWalk } from './control_walk.js';
 import { createHistoryHost, folderSink, serverSink, deviceSweep,   // deviceSweep: history to the drive
   agentSink, nimrodFolder, localAgentBases, deviceTag } from './history_place.js';   // agent history (2026-10-08)
 import { createMediaSourcesClient } from './media_sources.js';                   // agent history: finds the agent
 import { GAMEPLAY_STREAM } from './telemetry.js';
 import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
+import { attachPressFeel, PRESS_MOVE_FIELD, PRESS_SOUND_FIELD } from './press_feel.js';
+import { FIT_FIELD, FIT_KEY, fitNow } from './fit_box.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
 import { createPanelThemes, PANEL_THEME_KEY, panelThemeOf } from './panel_theme.js';   // (row 2.781) one panel's own theme
@@ -266,11 +282,13 @@ export const BAR_SIZE_FIELD = Object.freeze({ key: 'barSize', label: 'Size of th
 /** The bar's size from a screen's row: one of BAR_SIZES, else 1. Pure. */
 export const barSizeOf = (row) => { const n = Number(row && row.barSize); return BAR_SIZES.includes(n) ? n : 1; };
 import { LAYERS } from './layers.js';
-import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS } from './hold_to_talk.js';
-import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, showsAtLevel, keepFields } from './settings_fields.js';
+import { mountHoldToTalk, holdFields, holdOptionsFrom, canHoldToTalk, HOLD_WORDS, NOTE_LISTENING, NOTE_MIC } from './hold_to_talk.js';
+import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // shown once saved: voice recording, a person's word filter
+import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, sayChooseMode, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
-import { stageOf, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
+import { isOffered, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
+import { stageWords } from './alpha.js';
 // The person's usual starting level for question games, on the People tab (2026-10-06, adaptive_play.js openUsualStart).
 import { openUsualStart } from './adaptive_play.js';
 import { personStartField } from './person_start.js';
@@ -282,13 +300,15 @@ import { createPlayAs, PLAY_AS_FIELDS } from './play_as.js';
 import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 // (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
-import { authHeaders } from './auth.js';
+import { authHeaders, pageIsOver } from './auth.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
 import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
+import { createGameVoice, withGameVoice, GAMES_ALOUD_FIELD } from './game_voice.js';
 import { mountChoicePicker } from './choice_picker.js';
+import { replyWordsPage, REPLY_WORDS_KEY } from './reply_words.js';   // (rows 2.345, 2.899) a person's own words for things to say back
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
 import { openAskMore, ASK_LABEL, ASK_MENU_TYPES } from './ask_more.js';
@@ -297,10 +317,11 @@ import { browserVoiceMaker, browserHasVoiceTyping, browserVoiceLabel } from './n
 import { createHealthWatch } from './health.js';
 import { nextAction, applied, cleared, chooseFallback, DEFAULT_POLICY,
          RECOVERY_SETTINGS } from './recovery.js';
-import { listManifests } from './module.js';
+import { listManifests, offeredManifests } from './module.js';
 // (row 2.422) The screen's Dial brain, and the person's scenes it walks.
 import { createDialHost } from './dial_host.js';
 import { createButtonsHost } from './buttons_host.js';   // (rows 2.413, 2.424) Yes / No / Other
+import { createDialPopup, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
@@ -309,6 +330,8 @@ import { mountCursor, SETTINGS as CURSOR_SETTINGS } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
 import { DEFAULT_BINDINGS, isTyping, keyControl, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachDriveToBus, connectDrive } from './drive.js';
+import { attachScreenBar } from './screen_bar.js';
+import { createRemoteGuard } from './remote_guard.js';
 // watching along (row 2.79): what this screen plays, to the people following it - only when its owner turns it on.
 import {
   createPlaySender, PLAY_NOW_TOPIC, FOLLOW_FIELD, FOLLOW_BEAT_FIELD, followOf, beatOf, noticeWords,
@@ -322,17 +345,18 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
          RESTART_HEADING, restartField, restartValue, restartPatch, RESTART_KEY,
          isColdStart, hasBootParam, withoutBootParam, markTab, markKeepPlace, takeKeepPlace } from './restart.js';
 import { takePreviewLayout } from './preview.js';
-import { pageTheme, applyTheme, listThemes, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
-import { syncScene } from './livescene.js';
+import { pageTheme, applyTheme, listThemes, themeOptions, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
+import { syncScene, sceneLights, shownScene } from './livescene.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
-// "Best for this device" (2026-10-07): the default theme, and why it picked what it did on this device.
-import { setDeviceHints, startingTheme, settleStartingTheme, readDeviceSignals } from './theme_default.js';
+// The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
+import { setDeviceHints, startingTheme, BECAUSE_WORDS, settleStartingTheme, readDeviceSignals } from './theme_default.js';
 import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, holidayRowLabel, NIGHT_THEME_FIELD,
   NIGHT_THEME_KEY, nightThemeFor,
   SCENE_WEATHER_KEYS, sceneWeatherFields, sceneWeatherFrom } from './sky.js';
 import { sceneTakesSky, seasonsWhy, seasonContext, timeOfDay } from './seasons.js';
 import { cachedFetch } from './cache.js';
+import { createFirstBoardKeeper } from './first_board_note.js';   // row 2.836: the talking board, drawn first next time
 import { createPersonKnown, PERSON_KNOWN, PERSON_WAIT_MS } from './person_known.js';
 import './modules/clock.js';
 import './modules/keyboard.js';
@@ -379,17 +403,27 @@ import './modules/party_board.js';     // registers 'party_board' (row 2.774: th
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/history.js';      // registers 'history', 'history_map', and 'history_notes' (row 2.714)
+import './modules/readout.js';     // registers 'readout' (row 2.878: it shows what a wire brings)
+import './modules/dice.js';        // registers 'dice' (row 2.878: dice for any game or table)
+import './modules/hearts.js';      // registers 'hearts' (row 2.878: how many are left)
 import './modules/how_big.js';      // registers 'how_big' (row 2.772: How big is it?)
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
 import './modules/whodunit.js';        // registers 'whodunit' (Who Took the Pie?)
 import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam, 2026-12-24: The Lamplighter)
 import './modules/music_box.js';       // registers 'music_box' (round two of the jam, 2026-12-25: Peg Music Box)
+import './modules/band.js';            // registers 'band' (row 2.880: the Background band, music any signal can change)
 import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
 import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Escape room)
 import './modules/brick_adventure.js'; // registers 'brick_adventure' (row 2.803: Brick Adventure)
 import './modules/escape_maker.js';    // registers 'escape_maker' (row 2.786: Escape room maker)
+import './modules/puzzle_lock.js';   // row 2.838: Hidden behind a puzzle
 import './modules/game_maker.js';      // registers 'game_maker' (row 2.825: Game Maker)
+import './modules/made.js';           // registers 'made' (row 2.878: something built in the Module Maker)
+import './modules/module_maker.js';   // registers 'module_maker', 'maker_things', 'maker_numbers', 'maker_wires' (row 2.878: Module Maker)
+import './modules/world_builder.js';   // registers 'world_builder' (row 2.837: World Builder)
+import './modules/stranded.js';   // registers 'stranded' (row 2.881: Stranded in Time)
+import './modules/inventory.js';   // registers 'inventory' (row 2.896: one bag for what every game and shelf holds)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
@@ -400,12 +434,23 @@ import './modules/game_jam.js';        // registers 'game_jam' (row 2.767: the g
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)
 import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP32 on a breadboard
+import './modules/synth.js';   // row 2.873: the Synth bench, a sound wired up from blocks and cables
+import './modules/instruments.js';   // row 2.876: pick a sound, hear it, play it
+import './modules/drum_pads.js';   // row 2.876: sixteen pads, any sound on any of them
+import './modules/clips.js';   // row 2.876: loops to start and stop, and the notes in them
+import './modules/stems.js';   // row 2.876: a song taken apart, to mix while it plays
+import './modules/songs.js';   // row 2.878: a song made of clips placed at bars
+import './modules/video_maker.js';   // row 2.878: your own videos, cut and layered
+import './modules/studio.js';   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+import './modules/bedtime.js';   // row 2.876: a lullaby, and a house whose windows go dark one by one
+import './modules/mixing_board.js';   // row 2.876: a strip for each panel that makes a sound
 import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
 import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)
+import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
 import './modules/stackline.js';       // registers 'stackline' (brick games, 2026-10-10: Stack to the line)
 import './modules/brickmosaic.js';     // registers 'brickmosaic' (brick games, 2026-10-10: Brick mosaic)
 import './modules/fill_plate.js';      // registers 'fill_plate' (rows 2.699 and 2.713: a plate to cover, and its word games)
@@ -501,6 +546,12 @@ export const PANEL_GAP_FIELD = Object.freeze({ key: 'panelGap', label: 'Space be
   level: 'standard', default: PANEL_GAP_DEFAULT,
   options: [{ value: 'none', label: 'None: each panel takes its full share' }, { value: 'thin', label: 'Thin' },
     { value: 'roomy', label: 'Roomy' }] });
+// *** "LINES BETWEEN SEE-THROUGH PANELS" (Mike, 2026-12-27: "I don't need to see where the edge of the module is ... Maybe you
+// can have it as an option, but I would leave it off by default"). *** kiosk.css draws it and argues it. Solid panels keep
+// their line either way: with one ground behind them all, it is what says there are four.
+export const PANEL_LINES_KEY = 'panelLines';
+export const PANEL_LINES_FIELD = Object.freeze({ key: PANEL_LINES_KEY, label: 'Lines between see-through panels', kind: 'toggle',
+  level: 'standard', default: false, onLabel: 'Shown', offLabel: 'None, except while you arrange them' });
 // *** "MOVING THEME SCENE" (2026-11-02), the screen's: the motion ladder livescene.js already takes (gentle | calm | still). ***
 // Measured on a Pi 400 at 1920x1080 with the fall scene: Chromium at 238% CPU (of 400) moving, 27% with nothing in the
 // scene moving, and most of it is the few large layers that cross the whole screen (canopy, haze, light), not the leaves:
@@ -512,6 +563,9 @@ export const PANEL_GAP_FIELD = Object.freeze({ key: 'panelGap', label: 'Space be
 // for LESS movement than was chosen, so a fast screen looks exactly as before and "Moving, as designed" stays a choice.
 // A Code guess made while Mike was away, on the board's precedent: on the 11-02 list to undo.
 export const SCENE_MOTION_KEY = 'sceneMotion';
+// *** "PICK THE THEME FOR THIS DEVICE AUTOMATICALLY" (Mike, 2026-12-27; theme_default.js argues the rule). *** Nothing is saved under
+// this name: Yes is the theme value `device`, No is the theme that was showing, each written as a pick in the list is (`lookWrite`).
+export const THEME_AUTO_KEY = 'themeAuto';
 export const SCENE_MOTIONS = Object.freeze(['auto', 'gentle', 'calm', 'still']);
 export const SCENE_MOTION_FIELD = Object.freeze({ key: SCENE_MOTION_KEY, label: 'Moving theme scene', kind: 'choice',
   level: 'standard', default: 'auto',
@@ -644,6 +698,8 @@ export async function mountKiosk(root, {
   // The caller supplies `navigate`/`reloadPage`/`storage`/`session` seams; `reloadPage` here
   // means "rebuild this embed", not "reload the page".
   embedded = false,
+  // (row 2.836) Which note on this device keeps this page's talking board (first_board_note.js `pageKey`). '' : none kept.
+  firstBoardKey = '', firstBoardWhose = '',
   // `embedLayout` -- ONLY read when `embedded` is true; ignored otherwise, so no real screen can be
   // handed an arrangement this way. An embed normally shows one panel on the stage with no layout.
   // The camera, the clock and ambient modules are not panels on a stage (`partition()` turns them
@@ -723,8 +779,8 @@ export async function mountKiosk(root, {
   // the RANKED list (rows 2.46/2.47, speech_engines.js): a service on this machine ('local'), then the
   // other computers the person chose - it opens no microphone until one of them answers, and until then
   // the screen says "no recogniser on this screen". A seam for the suites, too.
-  makeRecognizer = ({ engine, lang, values, micOwner: mo, phoneStreams, actsOn, wakeSays, baseHints } = {}) => (engine === 'browser'
-    ? browserRecognizer({ lang })
+  makeRecognizer = ({ engine, lang, values, micOwner: mo, phoneStreams, actsOn, wakeSays, baseHints, browserMic = null } = {}) => (engine === 'browser'
+    ? browserRecognizer({ lang, mic: browserMic })
     : rankedRecognizer({ plan: enginePlanFrom({ ...(values || {}), speechEngine: engine }), micOwner: mo,
                          phoneStreams, actsOn, wakeSays, baseHints })),
   // Subtitles' ONLINE route (row 2.47, NOT approved - Mike said "maybe"): made only when a person's row
@@ -835,6 +891,11 @@ export async function mountKiosk(root, {
                while it is locked. See syncPages. -->
           <button data-act="pageprev" title="the board or view before this one" hidden>◂ Previous page</button>
           <button data-act="pagenext" title="the next board or view" hidden>Next page ▸</button>
+          <!-- SHUFFLE (row 2.714): only while the picked panel can (shell_verbs.js SHELL_SHUFFLE). See shuffleState. -->
+          <button data-act="shuffle" hidden>🔀 Shuffle</button>
+          <button data-act="shufflekeep0" hidden></button>
+          <button data-act="shufflekeep1" hidden></button>
+          <button data-act="shufflekeep2" hidden></button>
           <!-- Only on an arranged screen; hidden below when there is no layout. See panelNext. -->
           <button data-act="panel" title="move to the next panel" hidden>Panel ▸</button>
           <!-- SWITCH MODULE (2026-10-02): the Modules library in the selected panel's place - see openLibraryAt. -->
@@ -864,11 +925,9 @@ export async function mountKiosk(root, {
                switch already send. So Pause / Play (the button between Back and Next) sends the
                selected panel those verbs, and is DIMMED, never hidden, on a panel that answers
                neither. The whole argument is at playPauseSelected below. -->
-          <!-- HUSH. Not a mute: her voice and any cue still come through, only the media
-               stops. It is for the ordinary moment when somebody walks in to talk to her and
-               the music is in the way. -->
-          <button data-act="hush" data-on="0"
-            title="pause the music and video so you can talk (voices and speech are still heard)">Hush</button>
+          <!-- MUTE (2026-12-27; it was Hush, which stopped music and video and left every voice talking). Its words are
+               shell_verbs.js muteLabel and muteTitle; audio_bus.js argues what still sounds. "Sound" goes before it (sound_section.js). -->
+          <button data-act="hush" data-on="0">Mute</button>
           <button data-act="settings" title="settings (Esc or M)">⚙</button>
           <button data-act="fs" title="full screen (F)">⛶</button>
           <!-- ROW 2.171: the T key as a button, with its quiet period (bar_toggle.js). -->
@@ -1062,6 +1121,7 @@ export async function mountKiosk(root, {
     // adds to it while it falls back, e.g. Halloween's cat on Night. See theme.js.)
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
     panelThemes.repaint();
+    try { arr.syncPlaceMotion?.(); } catch { /* before the arrangement exists */ }
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
     soundScene = THEMES[resolved]?.scene || null;
     try { mixer?.setScene(soundScene); } catch (err) { console.error('kiosk: mixer scene', err); }
@@ -1110,6 +1170,8 @@ export async function mountKiosk(root, {
   // above all three - a module cannot know what else is making noise. Built before the output
   // bus because the speech channel registers with it.
   const audio = createAudioBus();
+  // Music in a mood (moods.js, row 2.876): the page's, so it goes on from one game to the next. Loads nothing until a mood is asked for.
+  const moodMusic = moodDoor(bus, { audio });
   // *** WHEN THIS SCREEN IS TALKING (screen_speech.js, 2026-10-04). *** The speech channel marks it; the voice
   // recorder keeps nothing heard while it talks, and the recogniser does not take its own words as a person's.
   const screenSpeech = createScreenSpeech();
@@ -1150,12 +1212,36 @@ export async function mountKiosk(root, {
   // after the first microphone opens (before permission a browser gives no device ids, so an earlier pick finds none).
   // A change of choice reopens speech's microphone (`reopenMic`, between utterances); a call in progress keeps its own.
   let micChoseOnce = false;
+  // The Microphone value in force: this screen's row, or what this browser was last told (the call page's tester writes
+  // that). An embed's row is another screen's, whose microphones are not this computer's, so there this browser goes first.
+  // `settings` is declared further down: read when asked, and '' until then.
+  function micValue() {
+    let row = '';
+    try { row = String((settings.get() || {})[MIC_KEY] || ''); } catch { row = ''; }
+    const here = chosenMic();
+    return embedded ? (here || row) : (row || here);
+  }
+  // THE BROWSER'S VOICE TYPING HEARS WITH THE CHOSEN MICROPHONE TOO (2026-12-27), as an audio track it is handed. Null
+  // when nothing was chosen: then it opens its own. Never on Android: MDN's table has no support there, and a phone gives the
+  // microphone to one of them at a time.
+  const BROWSER_MIC = 'speech-browser';
+  async function browserMicTrack() {
+    try { micOwner.release(BROWSER_MIC, true); } catch { /* not held */ }
+    if (/Android/i.test(navigator.userAgent || '')) return null;
+    const got = await micOwner.choose();
+    if (torn || !got || !['preferred', 'fallback'].includes(got.pick)) return null;
+    const s = await micOwner.acquire(BROWSER_MIC, null);
+    return s?.getAudioTracks?.()[0] || null;
+  }
   const micOwner = createMicOwner({
-    preferred: () => (deviceState?.get() || {}).microphonePreferred || [],
+    // The microphone chosen for this device first (Devices -> Microphone), then the person's list (2026-12-27, mic_choice.js).
+    preferred: (have) => micLadder(micValue(), (have || []).filter((d) => d.id !== 'default' && d.id !== 'communications'),
+      (deviceState?.get() || {}).microphonePreferred),
     onChosen: () => { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } },
     onChange: (st) => {
       if (micChoseOnce || !st?.listening) return;
       micChoseOnce = true;
+      refreshMics({ list: () => micOwner.list() }).catch(() => {});      // the names, now that there is permission
       micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
     },
   });
@@ -1197,10 +1283,32 @@ export async function mountKiosk(root, {
   let callView = null;
   let callScanHeld = false;
   let cursor = null;
+  let screenBar = null;          // screen_bar.js: this bar on somebody's phone, and the phone as its trackpad (row 2.795)
+  const remoteGuard = embedded ? null : createRemoteGuard();   // before any module opens a camera or a microphone
   let cursorDrive = null;        // cursor_drive.js: "cursor left", "click", "scroll down" move the aim
   let markerTracker = null;
   let markerState = null;
   let deviceState = null;      // the person's ordered microphone preference — see micOwner above
+  // WHAT THIS PERSON'S SIGNS SAY (sign_words.js, row 2.858): their own row, so a change from a Dial or another screen lands here. Read only
+  // once something here has a sign, or somebody changes the words: most dashboards have none, and a row that is read is asked for again and
+  // again. Null where there is no person's row to read (the suites' own store), and a place's signs then keep to themselves.
+  let signRow = null, signPid = '', signWanted = false, signReady = null;
+  function startSign() {
+    if (signRow || !signWanted || !signPid || torn) return;
+    signRow = createState({ url: profiles.personStateURL(signPid, SIGN_KEY), user, cacheKey: `person:${user}:${signPid}:${SIGN_KEY}`, push });
+    signRow.subscribe(() => { try { arr.syncSigns?.(); } catch { /* not up yet */ } });
+    signReady = signRow.load().then(() => true, () => false).then((ok) => { if (!torn) signRow?.startPolling(); return ok; });
+  }
+  const personSign = makeState || !user || !profiles?.personStateURL ? null : {
+    get: () => { signWanted = true; startSign(); return readSign(signRow?.get()); },
+    /** False when it was not saved: nobody's screen, or no answer. */
+    set: async (patch) => {
+      signWanted = true; startSign();
+      if (!signRow || !(await signReady) || torn) return false;
+      signRow.set(patch);
+      return true;
+    },
+  };
   // *** SET FIRST IN `destroy()`, AND READ AFTER EVERY AWAIT THAT BUILDS SOMETHING. ***
   //
   // The kiosk resolves its person in the background so a name lookup cannot stop the screen
@@ -1224,10 +1332,16 @@ export async function mountKiosk(root, {
   // effects through the audio bus handle below and a module can mount before the settings load.
   let master = null;             // master_volume.js: "louder"/"quieter" and the Volume row
   let mixer = null;              // mixer.js: faders and minimums on the bus, compressor/reverb on the effects
+  let gameMusicWas = null;       // the screen's "Music in games", as the games were last told
   let callSound = null;          // call_sound.js: during a call, pause other sound or keep it under the voices
   let soundScene = null;         // the theme's live scene id, which "sounds like: match the scene" follows
   let lastShownTheme;            // the theme id last applied (Stage 4: a swap re-applies only on a change)
   const bootProfileId = profileId;   // the screen this kiosk booted on (Stage 4: its doc is the one held open)
+  let inputsKnown = false;            // are the switches in force the person's own yet?
+  const firstBoard = firstBoardKey && !embedded ? createFirstBoardKeeper({ key: firstBoardKey, user: user || '', whose: firstBoardWhose,
+    now: () => profileId === bootProfileId && !pageIsOver(user), person: () => screenPersonNow(), profile: () => profileId,
+    inputs: () => (inputsKnown ? runtime?.record?.() : null) || null, steps: () => { try { return chooseModeNow() === 'step'; } catch { return false; } },
+    level: () => { try { return Number(audio.channelLevel('aac', { through: 'voice' })); } catch { return 1; } } }) : null;
   // Row 2.89 (screen_switch.js): a person's switch that RELOADED carried the trail and Home here. HOME is the dashboard
   // the screen started on before any switch - not the one this page happened to load - else Home after one switch would
   // be "where you are". Read once; only on a page that switches by reload (kiosk.html).
@@ -1314,7 +1428,8 @@ export async function mountKiosk(root, {
   let speechOffs = [];           // its status / caption subscriptions
   let onlineCap = null;          // subtitles' online route, only when a row chose it
   let speechSig = null;
-  let speechStatus = 'off';      // off | no-local | no-browser | no-mic | blocked | listening | subtitles-only | elsewhere
+  const heardFns = new Set();    // "Test the microphones" shows the last words heard while it is open; kept nowhere
+  let speechStatus = 'off';      // off | no-local | no-browser | no-mic | no-net | blocked | listening | subtitles-only | elsewhere
   let voiceLock = null;          // (note HZ 1) this computer's one listening page (voice_lock.js), made when speech is first wanted
   let speechWantRow = null;      // the person's row speech was last asked to run with, started when the lock is granted
   let offPersonLook = null;      // an embedded screen's watch on the person's main look (`personLook`)
@@ -1328,6 +1443,7 @@ export async function mountKiosk(root, {
   let subsSig = null;
   let phoneRx = null;            // phone_mic.js: the screen's half, once the drive socket exists
   let micPill = null;            // "Microphone on: <phone>" -- NO SETTING HIDES IT (see where it is mounted)
+  let outputRow = null;          // what the person chose on the Notifications page
   let personRow = null;          // the person's row as last seen; null = no person row on this screen
   // *** WHERE THE PERSON IS, ONCE FOR THE WHOLE SITE (row 2.814; my_place.js). *** On `choiceRow`, like the other choices that are a
   // person's own. Written only once this screen knows whose it is, so a place does not land on the wrong row. Made this early because
@@ -1368,6 +1484,19 @@ export async function mountKiosk(root, {
   let voiceStore = null;         // the pair store (this browser's IndexedDB; memory if there is none)
   let voiceRec = null;           // the recorder: follows the person's row and the running recogniser
   let recPill = null;            // "Recording voice for training"
+  // *** SHOWN ONCE IT IS SAVED (2026-12-30, access_save.js). *** Three rows about a person say what they are set to only when
+  // the site has it: voice recording, "This is a kid", and the words the games may use. The row's own hint says "Saving…"
+  // or why not. TURNING RECORDING OFF STOPS IT HERE AT THE PRESS, whatever the site answers: FOR going on until it is saved,
+  // the row still says On; AGAINST, and it decides it, somebody asked not to be recorded. So a refusal leaves the row On,
+  // since their other screens still record, and this one stopped, and says both.
+  const WAITED_ROWS = new Set(['voiceRecording', ...PERSON_WORD_FIELDS.map((f) => f.key)]);
+  const waitedSaid = new Map();
+  let waitedBusy = false;
+  const waitedField = (f) => (waitedSaid.has(f?.key) ? { ...f, status: waitedSaid.get(f.key) } : f);
+  function recordingPaused(on) {
+    if (!voiceRec || (voiceRec.state().held || []).includes('turned-off-here') === on) return;
+    try { voiceRec.hold('turned-off-here', on); } catch (err) { console.error('kiosk: voice recording hold', err); }
+  }
   let intercomRx = null;         // the room's half of the intercom, once the drive socket exists
   let intercomCaller = null;     // (note IB 2) this screen asking another person for the intercom, once its person is known
   let intercomNote = null;       // "Intercom opening / open: <name>", with End
@@ -1379,12 +1508,16 @@ export async function mountKiosk(root, {
   // through the Home Assistant bridge on this computer. Made with Do not disturb (startDnd), once the person is known;
   // with no bridge here it never sends anything.
   let statusLight = null;
+  // (2026-12-27, light_cues.js) the lights ticked for this screen that follow the background, a game, the time of day or a
+  // notification. Made once the screen is up; with no bridge here nothing is made, sent or offered.
+  let lightCues = null, cueLights = [];
   let notifyHost = null;         // what waits in this screen's person's mailbox (notify_host.js, notifications step 1)
   let notifyStop = null;         // ...its pop-up and corner notices as a stop in the switch lap (notify_stop.js, 2026-12-02)
   let notifyCameFrom = null;     // the stop before the notices, where focus goes back to when they go
   let checkInNote = null;        // "<name> is checking in (sound and picture)", with End - NO SETTING HIDES IT
   let seeAskNote = null;         // "<name> would like to see this screen" - Allow / Not now, gone by itself (see_ask.js)
   let statusIcons = null;        // status icons (2026-10-14, status_icons.js): what sees, hears, sends or controls
+  let callSign = null;           // "On a call with <name>. They can hear and see this room." (call_sign.js) - NO SETTING HIDES IT
   let statusStrip = null;        // ...and its strip, the first row of the notice column
   const lentNow = new Map();     // what this screen lent on a call: `${session}|${what}` -> { until } (drive.js lend-state)
   // A CALL AND THE ROOM (2026-09-30). The call transport reports a call going live and ending (its
@@ -1495,6 +1628,7 @@ export async function mountKiosk(root, {
   // Their routes join input_speech's own when speech attaches; their actions are registered and their
   // bindings added at runtime (never written into the person's bindings record).
   let musicFavs = null;
+  const playlistsNow = () => { try { return musicFavs?.list?.() || []; } catch { return []; } };      // the bar's Music (music_section.js)
   let myThemes = null;   // the person's own themes (watchOwnThemes)
   let musicRoutes = {};
   let offMusicActions = null;
@@ -1531,6 +1665,7 @@ export async function mountKiosk(root, {
     speech = null;
     speechActs = false;
     speechRec = null;
+    try { micOwner.release(BROWSER_MIC); } catch { /* not held */ }
     try { onlineCap?.stop(); } catch { /* already stopped */ }
     onlineCap = null;
     try { offMissSchedule?.(); } catch { /* already stopped */ }
@@ -1577,7 +1712,9 @@ export async function mountKiosk(root, {
     let own = null;
     try {
       const m = runtime?.router?.focused?.();
-      own = m ? moduleVoiceTable(getManifest(m.type)?.voice, { verbs: verbsFor(m.type) }) : null;
+      // (row 2.894) Something built with a Stop of its own: "stop" is that one there, where it means Pause everywhere else.
+      const built = m ? ownVerbsOf(m.id) : null;
+      own = m ? moduleVoiceTable({ ...getManifest(m.type)?.voice, ...(built?.stop ? { stop: 'stop' } : {}) }, { verbs: [...verbsFor(m.type), ...Object.keys(built || {})] }) : null;
     } catch { own = null; }
     // voice open (2026-10-12): while a module opened by voice shows, "go back", "back to the pictures" and the rest close
     // it (voice_open.js VOICE_BACK_PHRASES, each the `close` verb). Declared further down: read when heard.
@@ -1698,7 +1835,7 @@ export async function mountKiosk(root, {
     const routes = { ...ROUTES, ...musicRoutes, ...dashRoutes };
     try {
       const wakes = speechOptionsFrom(r).wake;
-      rec = makeRecognizer({ engine: sw.engine, lang: 'en-US', values: r, micOwner,
+      rec = makeRecognizer({ engine: sw.engine, lang: 'en-US', values: r, micOwner, browserMic: browserMicTrack,
                              phoneStreams: () => phoneRx?.streams?.() || [],
                              // Subtitles-only has no commands, so every sure guess is as good as any.
                              actsOn: sw.on ? (t) => meansSomething(t, wakes, PHRASES, routes, focusedVoice()) : null,
@@ -1720,8 +1857,10 @@ export async function mountKiosk(root, {
     // hello it has opened no microphone, and the menu says "no recogniser on this screen".
     const fromRec = (st) => {
       const s = st && st.state;
-      if (s === 'waiting' || s === 'stopped') return 'no-local';
+      if (s === 'waiting' || (s === 'stopped' && sw.engine !== 'browser')) return 'no-local';   // the browser's own is only resting
+      if (s === 'starting') return 'off';                // its microphone is still being chosen (input_speech.js browserRecognizer)
       if (s === 'no-mic') return 'no-mic';
+      if (s === 'no-net') return 'no-net';
       if (s === 'blocked') return 'blocked';
       return sw.on ? 'listening' : 'subtitles-only';
     };
@@ -1799,6 +1938,7 @@ export async function mountKiosk(root, {
         ...opts,
         routes,
         screenSpeech,
+        audio,
         scoped: sw.on ? focusedVoice : null,
         already: sw.on ? announcedNow : null,
         // open listening (row 2.228): commands only, so never while speech is subtitles-only.
@@ -1816,6 +1956,7 @@ export async function mountKiosk(root, {
         misses: sw.on ? missStore : null,
         onHeard: (h) => {
           if (h && h.verb) touchOpen();      // a command keeps open listening open (row 2.228)
+          for (const f of [...heardFns]) { try { f(h?.text); } catch { /* the tester's problem */ } }
           if (captions) return;
           try { subtitles?.heard(h); } catch (err) { console.error('kiosk: subtitles', err); }
         },
@@ -1848,6 +1989,7 @@ export async function mountKiosk(root, {
   // their actions and runtime bindings, and re-attaches speech (only if the spoken names changed - the
   // signature above). No person, no favourites: `watchFavourites` returns null and nothing is added.
   function applyMusic(list, extra = null) {
+    try { musicSection?.paint(); if (useDashboard) bus.publish(SHELL_STATE, { playlists: true }); } catch { /* the bar is not built yet: it reads them when it is */ }
     let made = {};
     // play on: "play on this screen" and "play on <Spotify speaker>" ride with the favourites (music_favourites.js).
     try { made = musicSpeechRoutes(list || [], { speakers: extra?.speakers || [] }).routes || {}; } catch (err) { console.error('kiosk: music routes', err); made = {}; }
@@ -1911,6 +2053,19 @@ export async function mountKiosk(root, {
   // (row 2.431, 2026-12-04) The person's own themes (custom_themes.js): registered beside the site's, so a screen set to
   // one paints it. A change made on another device repaints here when the theme showing (or the after-dark one) is one
   // of them; a theme that stops passing the contrast floors is taken out and the screen paints the default.
+  // WHAT THE PERSON CHOSE ON THE NOTIFICATIONS PAGE ("Read aloud: Spoken", "Spoken: Muted"). It says "shared by every screen", and until
+  // 2026-12-27 no screen read it: the page changed only itself.
+  function watchOutputChoices(personId) {
+    if (outputRow || torn || !personId) return;
+    try {
+      const row = childCtx({ id: 'output' }).makePersonState?.(personId, OUTPUT_KEY);
+      if (!row) return;
+      outputRow = row;
+      const apply = () => { if (torn) return; try { applyOutputRecord(output, (row.get() || {})[OUTPUT_KEY]); } catch (err) { console.error('kiosk: how this person is told things', err); } };
+      row.subscribe?.(apply);
+      Promise.resolve(row.load?.()).catch(() => {}).then(() => { if (!torn) { apply(); row.startPolling?.(); } });
+    } catch (err) { console.error('kiosk: how this person is told things', err); }
+  }
   function watchOwnThemes(personId) {
     if (myThemes || torn || !personId) return;
     try {
@@ -1927,6 +2082,7 @@ export async function mountKiosk(root, {
   function applyPerson(row) {
     const r = row || {};
     personRow = r;
+    gameVoice.sync();
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     // The person is a level of the chain (2026-10-02): a screen, dashboard and device that never picked
     // follow the person's colours and backgrounds.
@@ -1947,6 +2103,7 @@ export async function mountKiosk(root, {
     // Recording follows the row BEFORE speech (re)attaches, so a recogniser attached below is heard
     // with the row's own options. Its keys are not speech's: turning it on never restarts a recogniser.
     try { voiceRec?.update(r); } catch (err) { console.error('kiosk: voice recording', err); }
+    if (r.voiceRecording !== true) recordingPaused(false);      // off on the row itself: a stop made here is no longer needed
     // Somebody taken off the approved list while talking is cut off now, not at the next offer.
     try { intercomRx?.recheck(); } catch (err) { console.error('kiosk: intercom', err); }
     // ...and somebody unticked from "May check in quietly" while looking in.
@@ -2421,6 +2578,7 @@ export async function mountKiosk(root, {
     const sig = JSON.stringify(embedPerson?.get?.() || null);
     if (torn || sig === embedSig) return;
     embedSig = sig;
+    try { gameVoice.sync(); } catch { /* the row answered before this screen was put together: it reads the row when it is */ }
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
     try { menu.refresh(); } catch { /* no menu yet */ }
   }
@@ -2463,8 +2621,18 @@ export async function mountKiosk(root, {
   // words, keeps its place across a change of dashboard, and walks the screen's person's scenes. Every read is for the
   // person the screen is for at that moment (a screen that learns its person later reads theirs from then on).
   const dialScenesRows = new Map();
+  // (2026-12-27, beta; dial_popup.js argues it) With no Dial panel on the dashboard, the menu shows for a moment when the
+  // Dial is used. Held by the version watch's own list (`seasonCalm`), but not for 'input' or 'helping': somebody who has
+  // just touched this screen, or is helping from another one, is not in the middle of something a corner drawing spoils.
+  const DIAL_POPUP_OK = new Set([null, 'input', 'helping']);
+  const dialPopup = embedded ? null : createDialPopup({
+    host: kioskEl, bus,
+    choice: () => (choiceRow().get?.() || {})[DIAL_POPUP_KEY],
+    held: () => callOnNow() || !DIAL_POPUP_OK.has(seasonCalm ? seasonCalm() : null),
+  });
   const dialHost = createDialHost({
     bus,
+    onUsed: () => dialPopup?.used(),
     say: (text) => { try { output?.say?.(text); } catch { /* no voice yet */ } },
     readScenes: async () => {
       const pid = screenPersonNow();
@@ -2576,6 +2744,7 @@ export async function mountKiosk(root, {
         e.view.setSubject(id);
       } catch (err) { console.error('kiosk: settings panel, follow', err); }
     }
+    if (moved) { try { tellPicked(); } catch { /* the bar is not built yet */ } }
     if (moved) for (const fn of [...pickWatchers]) { try { fn(pickedPanels.get()); } catch (err) { console.error('kiosk: picked panel', err); } }
   }
 
@@ -2589,8 +2758,11 @@ export async function mountKiosk(root, {
     try { surface = shownPanelSurface(settings.get()); } catch { /* not yet */ }
     return { motion, sceneSettings, contrast, surface, flashLimit: flashLimitNow };
   } });
+  // DO GAMES READ ALOUD: the person's own setting, off until they turn it on (game_voice.js). An embed reads the main look's row.
+  const gameVoice = createGameVoice({ read: () => (embedded ? embedPerson?.get?.() || personLook?.get?.() : personRow) });
   const childCtx = (mod) => ({
-    bus, user, profileId,
+    bus, user, profileId, gameVoice,
+    ...(firstBoard ? { keepFirst: firstBoard.keep } : {}),
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
     history: historyHost,
     // *** THE SETTINGS PANEL (modules/settings.js) MOUNTS THIS SCREEN'S OWN MENU (2026-10-03). *** Mike: "The
@@ -2619,6 +2791,10 @@ export async function mountKiosk(root, {
     // returns its own off, `up()` is whether the line is open now (site_feed.js reads less often while it is).
     siteNews: push ? { on: (path, fn) => push.subscribe(path, fn), up: () => push.isConnected() } : null,
     rootBus: bus, instanceId: mod.id,
+    // The other panels here, by name, for one that wires things to them (row 2.878: maker_project.js).
+    screenPanels: () => (arr.profile()?.modules || []).filter((m) => m && m.id && m.id !== mod.id).map((m) => ({ id: m.id, type: m.type, name: arr.recFor?.(m.id)?.title || getManifest(m.type)?.title || m.type })),
+    // One of them, as the edit card has it: its settings are its own (maker_opened.js, which says so to whoever changes them).
+    panelRec: (id) => { const r = arr.recFor?.(id); return r ? { id, type: r.def?.type || r.type, title: r.title, state: r.state || null, instance: r.instance || null } : null; },
     // What a note made in Nimrod's notes says about where it was made (modules/nimrod.js noteContext).
     // `person` (2026-10-07, row 2.54): who this screen is for, when it knows (the people bar's name).
     noteContext: () => {
@@ -2659,6 +2835,8 @@ export async function mountKiosk(root, {
     // screen's settings row (a later `const`), and a read before then is null, not a ReferenceError.
     get hidePolicy() { try { return hideSound; } catch { return null; } },
     micOwner,
+    // Is this dashboard on somebody else's login, and shared with this one? A module that keeps something the site would not (a board) asks.
+    sharedHere: () => { try { return !!arr.profile()?.theirs; } catch { return false; } },
     // WHERE SOMEBODY IS POINTING, for a module that wants a position rather than a verb -
     // `comet.js` is the reason it exists. A getter for the same reason `output` is: the input
     // runtime is built further down, and a module mounted before it would capture undefined
@@ -2671,6 +2849,13 @@ export async function mountKiosk(root, {
     // when it needs it follows a changed setting. No limit unless somebody (or the starting-defaults
     // layer) chose one (8a89e31).
     get flashLimitPerSecond() { return flashLimitNow(); },
+    // When this screen warns about flashing (flash_warning.js), for the Module Maker, which asks before it plays something that can.
+    get flashWarning() { return String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default); },
+    // How moving scenes move here now (a dashboard's place with one of its own, modules/view.js).
+    sceneMotion: () => sceneMotion(),
+    personSign,
+    // THE SCREEN'S "MUSIC IN GAMES" (game_music_setting.js), read when a game asks.
+    gameMusic: () => siteMusicOf(readScreen()),
     // THE AVATARS' CONTEXT (avatarContextNow above): a module that draws people's faces (the call tile)
     // hands this to its avatar cache, so faces moving, the flash limit and "other people's avatars" reach it.
     avatarContext: () => avatarContextNow(),
@@ -2777,10 +2962,14 @@ export async function mountKiosk(root, {
     // Read when asked; `settings` is declared further down (nestLiveDepth's pattern).
     speakerRoute: (kind) => { try { return String((settings.get() || {})[speakerKey(kind)] || ''); } catch { return ''; } },
     // which microphone (2026-10-26, mic_choice.js): the screen's Devices -> Microphone ('' = the computer's default).
-    micRoute: () => { try { return String((settings.get() || {})[MIC_KEY] || ''); } catch { return ''; } },
+    micRoute: () => micValue(),
     // backup source (2026-10-08): the screen's "Backup folder for this screen" ('' = each panel's own default), read when
     // a panel's source fails; media_sources.js argues it. Read when asked, like `speakerRoute`.
     screenBackup: () => { try { return String((settings.get() || {})[BACKUP_KEY] || ''); } catch { return ''; } },
+    // Row 2.876, the Mixing board: the panels of this screen, the whole screen's sound, the volumes the bar's Sound section and Settings
+    // use, and a meter for one panel. The meter never makes the effects chain; until something has played there is nothing to measure.
+    soundBoard: { model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, audio, bus,
+      master: () => master, mixer: () => mixer, listen: (id) => fxReal?.listen(id) || null },
     // How long after the last press a game stops counting as being played (game_start.js gameIdleMsOf; a suite's seam).
     ...(Number.isFinite(gameIdleMs) && gameIdleMs > 0 ? { gameIdleMs } : {}),
     // HOW MANY PANELS SHARE THIS PANEL'S DASHBOARD (game_start.js `panelAlone`: "when it is the only thing on
@@ -2833,6 +3022,11 @@ export async function mountKiosk(root, {
     // login, kept up to date by the push. Null on a local backend (the suites, signed out): no account row there.
     makeNotifyGroups: () => (profiles.notifyGroupsURL && !makeState
       ? createState({ url: profiles.notifyGroupsURL(), user, cacheKey: `account:${user}:notify-groups`, push })
+      : null),
+    // (row 2.878) What was saved as a module in the Module Maker, for every dashboard on the login (maker_made.js createMadeRows).
+    // Null signed out and in the suites. A dashboard live on Home is given `makeState` and is still the site's, so it has it.
+    makeMadeRow: (opts = {}) => (user && profiles?.madeModulesURL && (!makeState || embedded)
+      ? createState({ url: profiles.madeModulesURL(), user, cacheKey: `account:${user}:made-modules`, push, ...opts })
       : null),
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
@@ -3001,7 +3195,8 @@ export async function mountKiosk(root, {
       let h = null;
       try {
         const key = setup ? setupRowKey(type, setup) : sharedRowKey(type);
-        h = createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push });
+        h = createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push,
+          onRefused: () => { sayNote('That setting was not saved. It will be back to how it was the next time this page is opened.'); } });
       } catch (err) { console.error('kiosk: a shared settings row', err); h = null; }
       if (!h) return null;
       e = { h, n: 0, pid };
@@ -3017,7 +3212,16 @@ export async function mountKiosk(root, {
     });
   }
 
+  /** (row 2.189) `st` (a panel's handle) with the person's settings for its module under it. For `mountInstance` and for a dashboard
+   *  module's own panels (`buildDashboard`), which had none until 2026-12-27: a setting made on one screen never reached them. */
+  function withMyShared(st, type) {
+    const keys = shareableKeys(getManifest(type));
+    return withSharedLayer(st, keys.size ? sharedModuleRow(type) : null,
+      { keys, dashboard: () => typeDefaults(type), openSetup: (id) => sharedModuleRow(type, id) });
+  }
+
   async function mountInstance(mod, host) {
+    if (host?.dataset) host.dataset.noteModule = mod.type;      // which module this is, for a comment left about it (talk_note.js)
     // `stateKey` (2026-10-02, "Switch module"): a panel switched to another type keeps the SAME instance
     // id (its place, its chip, its focus) but reads and writes ITS OWN row for that type, so the new
     // type starts fresh and the old one's settings are still there when it is switched back
@@ -3027,11 +3231,9 @@ export async function mountKiosk(root, {
     // Under the panel's own row and the dashboard's "every <module> panel", the PERSON'S settings for this module, one row
     // per type, shared by every panel of it on their screens (shared_settings.js argues what is never shared). A screen with
     // nobody's name on it has none, and is as before.
-    const sharedKeys = shareableKeys(getManifest(mod.type));
-    const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
-      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed), mod.type),
-      { manifest: getManifest(mod.type) });
+    const state = withGameVoice(automation.wrapState(mod.id, withMyTheme(withFixedLayer(withMyShared(withTypeLayer(stateFor(rowKey, mod.type === 'board' ? { onNotKept: (names) => sayBoardNotKept(names, mod.id) } : {}), mod.type), mod.type),
+      mod.fixed), mod.type),
+      { manifest: getManifest(mod.type) }), getManifest(mod.type), gameVoice);
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
     const events = mod.type === 'board'
@@ -3073,7 +3275,7 @@ export async function mountKiosk(root, {
       const setting = String((settings.get() || {})[FLASH_WARNING_KEY] || FLASH_WARNING_FIELD.default);
       if (!embedded && shouldWarn({ canFlash: !!man?.canFlash, setting, limit: flashLimitNow(), seen: flashSeen(mod.type) })) {
         markFlashSeen(mod.type);
-        showFlashWarning(host, { title: man.title, onSetting: () => { try { bus.publish(SYSTEM_TOPICS.settings); } catch { /* no menu */ } } });
+        showFlashWarning(host, { title: man.title, onSetting: () => { try { bus.publish(SYSTEM_TOPICS.settings, { row: FLASH_ROW }); } catch { /* no menu */ } } });
       }
     } catch (err) { console.error('kiosk: flash warning', err); }
     state.startPolling(); events.startPolling();
@@ -3114,6 +3316,18 @@ export async function mountKiosk(root, {
   const settings = stateFor('settings', {
     merge: (b, m, t) => mergeSettingsDoc(b, m, t, { prefer: CONFLICT_PREFER }),
     onLost: (lost) => sayLostEdit(bootProfileId, lost),
+  });
+  // The Microphone row changed: every microphone on this screen chooses again (spoken commands reopen, a call keeps its own),
+  // and this browser remembers it for its other pages. An embed's row is not this computer's to remember.
+  let micRowSeen = null;
+  settings.subscribe?.((s) => {
+    const v = String((s || {})[MIC_KEY] || '');
+    if (v === micRowSeen || torn) return;
+    const first = micRowSeen === null;
+    micRowSeen = v;
+    if (!embedded && (!first || v)) rememberMic(v);
+    if (first && !v) return;
+    micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
   });
   // HIDE = MUTE (ad7dc49): what hiding a sound-making panel does, asked once and remembered (choices row).
   // (The choices row is loaded in the background and closed on teardown: a handle never loaded reads
@@ -3245,6 +3459,8 @@ export async function mountKiosk(root, {
     // Row 2.110: the room editor's short notices ("This room is full", "Nothing to undo").
     notify: (text) => { try { output?.notify?.(text, { source: 'room' }); } catch { /* said nothing */ } },
     pieceLock: (id) => pieceLockWords(id),
+    sceneMotion: () => sceneMotion(),
+    sign: personSign,
     // (B1/B3, 2026-11-26; Mike: "The backgrounds should really be just another type of module") The rows of the
     // dashboard's background for edit mode's card: WHAT IS IN IT, from Home's one list of backdrops (home_profile.js
     // sceneChoices: a still theme, a moving one, a room, a 3D room), chosen the way Home chooses (applyScene); then the
@@ -3279,10 +3495,10 @@ export async function mountKiosk(root, {
     if (homeSceneLib) {
       try {
         const kinds = homeSceneLib.SCENE_KINDS || {};
-        slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true,
+        slotField = { key: BACKGROUND_KEY, label: 'Background', kind: 'choice', level: 'essential', picker: true, acts: true,
           default: homeSceneLib.currentScene(L, shownTheme()),
           options: homeSceneLib.sceneChoices().map((c) => ({ value: c.id, label: `${kinds[c.kind] || c.kind}: ${String(c.label).split(' — ')[0]}` })),
-          note: 'a theme brings its colours with it; a room takes the panels onto its walls' };
+          note: 'a theme brings its colours with it; a room takes the panels onto its walls; a stage, your pictures, or a video leaves them in front' };
       } catch (err) { console.error('kiosk: the backdrop list', err); slotField = null; }
     }
     const fields = [
@@ -3318,23 +3534,56 @@ export async function mountKiosk(root, {
       },
     };
   }
+  /** The versions of a named setup are looked up when a panel's settings are first opened: the open menu is drawn again when they have come. */
+  const setupsLooked = new WeakMap(), menuAgain = () => { try { if (menu?.isOpen?.()) menu.refresh(); } catch { /* not up */ } };
+  /** A new panel somebody put here themself: on their setup for new ones, when they chose one (shared_settings.js). Before it is shown, so it is not seen to change. */
+  async function addMine(type) {
+    const mod = await profiles.addModule(profileId, type);
+    // `makeState` given: no person rows, as sharedModuleRow says.
+    const pid = screenPersonNow(), open = (url) => createState({ url, user });
+    if (mod?.id && pid && !makeState && profiles.personStateURL) await startOnMySetup({ manifest: getManifest(type), main: () => open(profiles.personStateURL(pid, sharedRowKey(type))), own: () => open(profiles.stateURL(profileId, mod.id)) });
+    return mod;
+  }
+  /** A new panel to go behind the others. Photos fill the screen there: whole, they would have bars at the sides. */
+  async function addBehind(type) {
+    const mod = await addMine(type);
+    if (type === 'photos') {
+      const st = createState({ url: profiles.stateURL(profileId, mod.id), user });
+      try { await st.load(); st.set({ fit: 'cover' }); await st.flush(); } catch (err) { console.error('kiosk: how the pictures fit', err); } finally { st.destroy(); }
+    }
+    return mod;
+  }
   /** (B1/B3) Put Home's backdrop `id` behind this dashboard's panels: what Home's scene tray does (applyScene), here. A
    *  theme is written as the menu's Colours row writes it (lookWrite); a room changes the layout, which is rebuilt as
    *  the menu's Layout list rebuilds it (`applyLayoutPreset`). */
   async function chooseBackground(id) {
     if (!homeSceneLib || !canChangeLayout() || typeof id !== 'string') return false;
     const doc = layoutDoc();
-    const cur = (doc.get?.() || {}).kiosk || {};
     const mods = arr.profile()?.modules || [];
-    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id) });
+    // Your pictures or a video (`sceneWants`): a panel of that kind already here, one that is not showing first; else a new one.
+    const wants = homeSceneLib.sceneWants(id);
+    let behind = null, added = false;
+    if (wants) {
+      const used = new Set(homeSceneLib.layoutIds((doc.get?.() || {}).kiosk?.layout));
+      const have = mods.filter((m) => m.type === wants);
+      behind = (have.find((m) => !used.has(m.id)) || have[0])?.id || null;
+      if (!behind && canAddHere()) {
+        try { behind = (await addBehind(wants)).id; added = true; } catch (err) { console.error('kiosk: a panel for the background', err); return false; }
+      }
+    }
+    const cur = (doc.get?.() || {}).kiosk || {};      // (as it is after the wait)
+    const r = homeSceneLib.applyScene(cur.layout ?? null, id, { theme: shownTheme(), ids: mods.map((m) => m.id), behind });
     if (!r) return false;
     if (r.theme !== undefined && r.theme !== shownTheme()) lookWrite('theme', r.theme);
     if (JSON.stringify(r.layout ?? null) === JSON.stringify(cur.layout ?? null)) return true;
-    // Told FIRST, as applyLayoutPreset says: the 09-12 watch hears this write synchronously.
-    expectLayoutSig = JSON.stringify(r.layout);
-    doc.set({ kiosk: { ...cur, layout: r.layout } });
     const was = arr.editing?.()?.id || null;
-    if (useDashboard && dash) {
+    // Told FIRST, as applyLayoutPreset says: the 09-12 watch hears this write synchronously. (`rebuildHere` tells it itself.)
+    if (!added) {
+      expectLayoutSig = JSON.stringify(r.layout);
+      doc.set({ kiosk: { ...cur, layout: r.layout } });
+    }
+    if (added) await rebuildHere(doc, { ...cur, layout: r.layout }, cur);
+    else if (useDashboard && dash) {
       await doc.flush?.().catch?.(() => {});
       await swapDashboard(profileId, { remember: false });
     } else {
@@ -3506,7 +3755,7 @@ export async function mountKiosk(root, {
     if (key === 'theme' && keptTheme()) { themeDoc().set({ theme: value }); return; }
     const from = resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
     const mine = lookRow();
-    if ((from === 'person' || key === 'panelSurface') && typeof mine?.set === 'function') {
+    if ((from === 'person' || key === 'panelSurface' || key === PANEL_LINES_KEY) && typeof mine?.set === 'function') {
       try { mine.set({ [key]: value }); }
       catch (err) { console.error('kiosk: person look', err); themeDoc().set({ [key]: value }); }
       return;
@@ -3555,6 +3804,7 @@ export async function mountKiosk(root, {
     // that re-applies the look after a swap or a change calls this).
     const g = shownPanelGap(s);
     kioskEl.dataset.panelGap = PANEL_GAPS.includes(g) ? g : PANEL_GAP_DEFAULT;
+    kioskEl.dataset.panelLines = shownPanelLines(s) ? 'on' : 'off';
   }
   // *** SPACE BETWEEN PANELS (Mike, 2026-10-02 evening: "Why are there always gaps between the modules? Can't
   // they each take up a quarter?"). *** `panelGap`: 'none' (the default: the panels meet, each exactly its share
@@ -3569,6 +3819,16 @@ export async function mountKiosk(root, {
       if (PANEL_GAPS.includes(v)) return v;
     }
     return PANEL_GAP_DEFAULT;
+  }
+  /** "Lines between see-through panels": the same chain, and a main setting like the backgrounds it goes with. */
+  function shownPanelLines(s) {
+    const L = levelLayers();
+    if (s && typeof s === 'object') L.screen = s;
+    for (const lv of LOOK_ORDER) {
+      const v = L[lv] && L[lv][PANEL_LINES_KEY];
+      if (typeof v === 'boolean') return v;
+    }
+    return PANEL_LINES_FIELD.default;
   }
   // *** STAGE 4: THE THEME IS THE SHOWING DASHBOARD'S (row 2.34, ruled; the plan's R3). *** On a real
   // screen on the dashboard path, a swap brings in another dashboard and its own Colours; going back
@@ -3670,7 +3930,7 @@ export async function mountKiosk(root, {
   }
   await settings.load().catch(() => {});
   if (embedded && personLook) {
-    offPersonLook = personLook.subscribe?.(() => { if (torn) return; try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
+    offPersonLook = personLook.subscribe?.(() => { if (torn) return; gameVoice.sync(); try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
   }
   // (row 2.94) the settings somebody kept on this screen's menu after a search: shown at every level.
   const syncKept = (s) => { try { keepFields(Array.isArray(s?.menuKept) ? s.menuKept : []); } catch { /* none kept */ } };
@@ -3783,6 +4043,14 @@ export async function mountKiosk(root, {
   offDeviceRow = deviceRow?.subscribe?.(() => { if (!torn) { syncShownTheme(); syncHoldButton(); } }) || null;
   // ZOOM ON FOCUS (row 2.37 item 6): the focused panel grows a little. Off unless the screen's row says.
   applyZoomFocus(kioskEl, settings.get()?.zoomFocus);
+  // A button moves, and clicks if the screen says so, when it is pressed (press_feel.js). The screen's row, read at each press.
+  const pressFeel = attachPressFeel(kioskEl, { settings: () => settings.get() || {}, level: () => shortSoundLevel(audio) });
+  const applyFit = (s) => {
+    const v = s?.[FIT_KEY] === false ? 'off' : 'on', was = kioskEl.dataset.fitPanels;
+    kioskEl.dataset.fitPanels = v;
+    if (was && was !== v) for (const m of kioskEl.querySelectorAll('.mod-host')) { try { fitNow(m); } catch (err) { console.error('kiosk: fit', err); } }
+  };
+  applyFit(settings.get());
   // panel ring (2026-10-09; panel_ring.js argues the setting, its default and what brings the ring back): "Show
   // which panel is selected". Keys on the window for a real screen (a key with nothing focused lands on the body),
   // inside the box for an embed (a host page's keys are not ours). Guarded: never worth the screen not coming up.
@@ -3801,13 +4069,17 @@ export async function mountKiosk(root, {
     applyLayout(s);
     applyPanelSurface(s);
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
+    applyFit(s);
+    syncCarried();
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
     try { paintGroups(); if (useDashboard) bus.publish(SHELL_STATE, { arrangeAlways: arrangeOpenFrom(s || {}, arrangeOpenDefault) }); } catch { /* not built yet */ }
+    try { const was = audio.mutesAlarms(); if (audio.setMuteAlarms((s || {})[MUTE_ALARMS_KEY]) !== was) renderHush(); } catch { /* the default stands */ }
     // A volume or a mix changed from the menu, or from another device, is heard now.
     try { master?.sync(); } catch (err) { console.error('kiosk: master volume', err); }
     try { mixer?.sync(); } catch (err) { console.error('kiosk: mixer', err); }
+    if (siteMusicOf(s) !== gameMusicWas) { gameMusicWas = siteMusicOf(s); try { bus.publish(GAME_MUSIC_CHANGED, {}); } catch (err) { console.error('kiosk: music in games', err); } }
     // ...and the call's effect on other sound (the setting, or "Let people follow" switched off mid-call).
     try { callSound?.sync(); } catch (err) { console.error('kiosk: call sound', err); }
     // A change made through the menu (turning burn-in protection on, off, or switching mode)
@@ -3984,6 +4256,7 @@ export async function mountKiosk(root, {
     const piece = focusedPiece();
     try { paintSave(); paintSwap(); paintNotifySpace(); } catch { /* declared later; harmless before first render */ }
     drawChips(modsEl, barModel(arr, runtime, { audio }));
+    try { soundSection?.paint(); } catch { /* declared later; harmless before first render */ }
     try { paintPieceInert(controlsEl, piece); } catch { /* not drawn yet */ }
     // Switch module: dimmed with no panel to switch (D16: never hidden) -- and while a piece of the room is
     // selected, since a piece is not a panel; its title says which. A LOCKED panel's stays pressable and
@@ -4707,6 +4980,7 @@ export async function mountKiosk(root, {
         if (m.lost.length) sayLostEdit(edId, m.lost);
         return { layout: m.layout };
       } : null,
+      watch: (fn) => doc.subscribe?.((s) => fn(((s || {}).kiosk || {}).layout || null)) || null,
       listDashboards: async () => (await listDashboards()) || [],
       createDashboard: !embedded && typeof profiles?.create === 'function'
         ? (name) => profiles.create(name, personId || arr.profile()?.person_id || '') : null,
@@ -4716,6 +4990,20 @@ export async function mountKiosk(root, {
       hidePolicy: { personHid: (id) => { try { hideSound?.personHid?.(id); } catch { /* not load-bearing */ } } },
       onChange: () => { renderMods(); },
       automation,
+      // Row 2.878: this dashboard's wires (wires_panel.js). Links are kept in the doc this editor saves into; rules through the engine, as ever.
+      wiring: embedded || previewLayout ? null : {
+        bus, automation,
+        panels: () => (arr.profile()?.modules || []).filter((m) => m && m.id).map((m) => {
+          const rec = arr.recFor?.(m.id) || null, manifest = getManifest(m.type) || null;
+          return { id: m.id, type: m.type, name: rec?.title || manifest?.title || m.type, manifest, instance: rec?.instance || null };
+        }),
+        read: () => ({ links: (doc.get?.() || {}).kiosk?.links || [], automations: automation.list() }),
+        setLinks: (links) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), links } }); arr.screenLinks?.sync(); },
+        status: () => arr.screenLinks?.status() || [],
+        rec: (id) => arr.recFor?.(id) || null,         // for a look inside one (module_inside.js)
+        // The picture of them (node_graph.js): which are in a group together, and where a box was put.
+        notes: { get: () => (doc.get?.() || {}).kiosk?.wireNotes || {}, set: (wireNotes) => { doc.set({ kiosk: { ...((doc.get?.() || {}).kiosk || {}), wireNotes } }); } },
+      },
       // 2026-10-04: how a switch walks the Automation window follows the person's "How you choose things".
       chooseMode: () => { try { return chooseModeNow(); } catch { return chooseModeOf(null); } },
       // (row 2.145 step 5) The doc as it is now: the one editor reads its ready-made stamp (dashboards.js) from it.
@@ -4980,7 +5268,7 @@ export async function mountKiosk(root, {
   }
   controlsEl.querySelector('[data-act="mirror"]').addEventListener('click', toggleMirrorFull);
 
-  // *** THE HUSH BUTTON. *** Cici has had one; this is its twin.
+  // *** THE MUTE BUTTON *** (Hush until 2026-12-27; it keeps that name in the topic and in `data-act`).
   //
   // IT IS A TOGGLE THAT SAYS WHAT IT IS DOING, and that matters more than it sounds: silence
   // with no visible cause reads as "the screen broke", and somebody who did not press it -
@@ -4988,22 +5276,41 @@ export async function mountKiosk(root, {
   // So the label changes and the button stays lit while it is on.
   const hushBtn = controlsEl.querySelector('[data-act="hush"]');
   function renderHush() {
-    const on = !!audio?.isHushed?.();
+    const on = !!audio?.isMuted?.();
     hushBtn.dataset.on = on ? '1' : '0';
-    hushBtn.textContent = on ? 'Sound off' : 'Hush';
+    hushBtn.textContent = muteLabel(on, !!audio?.mutesAlarms?.());
+    hushBtn.setAttribute('aria-label', 'Mute');
     hushBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    hushBtn.title = on
-      ? 'the music and video are paused — press to bring them back'
-      : 'pause the music and video so you can talk (voices and speech are still heard)';
+    hushBtn.title = muteTitle(on, !!audio?.mutesAlarms?.());
     // A placed transport bar shows the same state (Stage 3b): told, whichever bar was pressed.
     if (useDashboard) bus.publish(SHELL_STATE, { hushed: on });
   }
-  hushBtn.addEventListener('click', () => { audio?.hush?.(!audio.isHushed()); renderHush(); });
+  // KEPT ON THIS DEVICE, so a screen that restarts by itself in the night does not come back loud. FOR forgetting it: nobody finds a
+  // silent screen days later. AGAINST, and it wins: the lit button says why it is silent. Not on the dashboard's row: the same
+  // dashboard on another screen is in another room.
+  const MUTE_STORE = 'nimrod.mute';
+  const muteStore = () => { try { return storage || window.localStorage; } catch { return null; } };
+  function setMute(on) {
+    audio?.mute?.(on);
+    try { if (on) muteStore()?.setItem(MUTE_STORE, '1'); else muteStore()?.removeItem(MUTE_STORE); } catch { /* it still mutes, until a reload */ }
+    renderHush();
+  }
+  try { if (muteStore()?.getItem(MUTE_STORE) === '1') audio?.mute?.(true); } catch { /* starts with its sound on */ }
+  hushBtn.addEventListener('click', () => { setMute(!audio?.isMuted?.()); });
   renderHush();
+  // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
+  let soundSection = null, musicSection = null;
+  soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) musicSection?.fold(); } });
+  // "Music ▸": the person's playlists, or a mood (music_section.js).
+  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) soundSection?.fold(); },
+    hold: (on) => { if (on || !barScan?.held?.()) holdBar(on); } });      // a switch on the bar is holding it up as well
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
   controlsEl.querySelector('[data-act="pagenext"]')?.addEventListener('click', () => { turnPagePanel(1); });
+  controlsEl.querySelector('[data-act="shuffle"]')?.addEventListener('click', () => { shufflePress(); });
+  for (const n of [0, 1, 2]) controlsEl.querySelector(`[data-act="shufflekeep${n}"]`)?.addEventListener('click', () => { shufflePress(n); });
   // (2026-11-08) Stop, Rewind and Fast forward, for the picked panel.
   for (const [act, verb] of [['mediastop', 'stop'], ['mediarewind', 'rewind'], ['mediaforward', 'forward'],
     ['mediatrackprev', 'track-prev'], ['mediatracknext', 'track-next']]) {   // (2026-11-10) Previous track, Next track
@@ -5145,6 +5452,13 @@ export async function mountKiosk(root, {
   // pick from and no way to save a pick, so the row is not offered rather than offered and
   // broken.
   const canPickPerson = () => !!(profiles.people && profiles.moveToPerson);
+  // ON A PAGE (2026-12-27): a dashboard shown inside Home cannot be handed to somebody (`moveToPerson` is withheld there),
+  // but who the PAGE is for can change, as in the sidebar. `host.people()`: { list, personId, pick(id) }, or null.
+  const pagePeople = () => {
+    if (!hostPage || typeof hostPage.people !== 'function') return null;
+    try { const p = hostPage.people(); return p && (p.list || []).length > 1 ? p : null; }
+    catch (err) { console.error('kiosk: host people', err); return null; }
+  };
 
   // THE PERSON BUTTON, BOTH BARS (ruling 34; transport_bar.js argues the row). Offered where the menu's "who" page can be: not on a
   // preview, not with no people to pick from, not on a locked screen (LOCK_PAGE_DROPS), and only once the lookup has an answer, so it
@@ -5186,6 +5500,27 @@ export async function mountKiosk(root, {
     if (torn) return;
     if (got || !p) systemAudioNow = got;
     try { menu.refresh(); } catch { /* not up yet */ }
+  }
+  // WHAT IS ON THE STAGE'S SCREEN (arrangement.js SPOTS), a row for each spot of the place behind this dashboard: the way to choose
+  // it with a switch or a keyboard, which edit mode (presses) is not. No spots, no rows.
+  function spotItems() {
+    // (Not `canChangeLayout`: nothing is rebuilt, so a dashboard switched to on this screen has it too, saved to its own row.)
+    if (embedded || previewLayout) return [];
+    let list = [];
+    try { list = arr.spots?.() || []; } catch { list = []; }
+    return fieldItems(list.map((s) => normalizeField(s.field)).filter(Boolean), {
+      values: () => Object.fromEntries((arr.spots?.() || []).map((s) => [s.id, s.holds || ''])),
+      level: complexity(), idPrefix: 'spot:',
+      onStep: (k, v) => { arr.putInSpot(k, String(v)).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }).concat(signItems()).map((it) => ({ ...it, ...MENU_TAB.display(0) }));
+  }
+  // ...and what its scrolling signs show.
+  function signItems() {
+    const s = arr.signs?.();
+    return s ? fieldItems(s.fields.map((f) => normalizeField(f)).filter(Boolean), {
+      values: () => arr.signs?.()?.values || {}, level: complexity(), idPrefix: 'signs:',
+      onStep: (k, v) => { arr.setSigns({ [k]: String(v) }).then(() => { try { menu.refresh(); } catch { /* closed */ } }); },
+    }) : [];
   }
   function allSoundRows() {
     const a = systemAudioNow;
@@ -5274,7 +5609,7 @@ export async function mountKiosk(root, {
   ];
   // Which tab (and section) each of the screen's own rows is on.
   const SCREEN_FIELD_TABS = {
-    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0],   // themes: theme on Theme
+    theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0], [FIT_KEY]: ['display', 0],   // themes: theme on Theme
     ...Object.fromEntries(QUIET_FIELDS.map((f) => [f.key, ['display', 0]])),   // quiet hours: beside burn-in's dim
     [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
@@ -5282,6 +5617,7 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(SCENE_WEATHER_KEYS.map((k) => [k, ['theme', 0]])),   // (row 2.781) with the sky's
     [HOLIDAYS_KEY]: ['theme', 0], [SKY_FOLLOW_KEY]: ['theme', 0],   // seasons and the sky (sky.js); themes: on Theme
     [NIGHT_THEME_KEY]: ['theme', 0],   // (2026-11-28) the after-dark theme, with the sky's
+    [THEME_AUTO_KEY]: ['theme', 0],   // beside the scene's movement: both are about what this device can run
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
     [VILLAGE_LOOK_KEY]: ['theme', 0], [VILLAGE_PEOPLE_KEY]: ['theme', 0],   // (2026-11-03) the village's own, with it
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
@@ -5296,6 +5632,7 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(SPEAKER_KINDS.map((k) => [k.key, ['devices', 4]])),
     // which microphone (2026-10-26, notes CW/CX): under "Microphone", after Speakers.
     [MIC_KEY]: ['devices', 5],
+    [LIGHT_BRIGHT_KEY]: ['devices', 6], [LIGHT_GAP_KEY]: ['devices', 6],   // real lights: under "Lights", after Microphone
   };
   const tagged = (rows, tab, rank = 0) => rows.map((it) => ({ ...it, tab, rank }));
   // THE SUBJECT: the panel the menu's panel rows are about. The focused one unless "Settings for" was
@@ -5479,13 +5816,13 @@ export async function mountKiosk(root, {
   const DEVICE_ROW_IDS = new Set(['restart-open', `set:${ALL_SOUND_ROW}`, 'speaker-test', 'mic-test', 'user-folders', 'go-desktop',
     'screen-lock', 'screen-lock-pin', 'screen-lock-state', 'set:screenRelockHours']);
   const ACCOUNT_ROW_IDS = new Set(['claude-page', 'search-page', 'reviews-page']);
-  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
+  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity', REPLY_WORDS_KEY]);
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
-  const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
+  const CHOICE_ROW_IDS = new Set([`set:${MY_PLACE_KEY}`, 'place-find', `set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`, `set:${DIAL_POPUP_KEY}`]);
   const ACCOUNT_THEME_ID = 'account:theme';   // (row 2.781)
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
-  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', ...SCENE_KEYS.map((k) => `set:${k}`)]);
+  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, `set:${THEME_AUTO_KEY}`, 'set:panelGap', `set:${PANEL_LINES_KEY}`, ...SCENE_KEYS.map((k) => `set:${k}`)]);
   function rowScope(slot, it) {
     const id = String(it.id || '');
     if (id === ACCOUNT_THEME_ID) return 'account';
@@ -5512,8 +5849,9 @@ export async function mountKiosk(root, {
     if (ACCOUNT_ROW_IDS.has(id)) return 'account';
     if (PERSON_ROW_IDS.has(id)) return 'person';
     if (LOOK_ROW_IDS.has(id)) {   // `lookWrite`'s own rule
-      const from = id === 'set:theme' && keptTheme() ? 'dashboard' : resolveLevel(id.slice(4), levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
-      if ((from === 'person' || id === 'set:panelSurface') && typeof lookRow()?.set === 'function') return 'person';
+      const key = id === `set:${THEME_AUTO_KEY}` ? 'theme' : id.slice(4);   // the automatic row is a view of the theme
+      const from = key === 'theme' && keptTheme() ? 'dashboard' : resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
+      if ((from === 'person' || id === 'set:panelSurface' || id === `set:${PANEL_LINES_KEY}`) && typeof lookRow()?.set === 'function') return 'person';
       return dashDistinct() ? 'dashboard' : 'screen';
     }
     if (dashDistinct() && ['edit-view', 'scene-editor', 'edit-room', 'edit-background', `set:${BAR_PLACE_FIELD.key}`].includes(id)) return 'dashboard';
@@ -5537,7 +5875,8 @@ export async function mountKiosk(root, {
     ],
     people: [
       { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
-      { rank: 0.5, has: /^(games-start-head|person:(start|kid|wordLevel))$/ },
+      { rank: 0.5, has: /^(games-start-head|person:(start|gamesReadAloud|kid|wordLevel))$/ },
+      { rank: 0.6, id: 'replies-head', label: 'Things to say back', has: /^reply-words$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
     ],
   };
@@ -5567,19 +5906,19 @@ export async function mountKiosk(root, {
   // comes next (seasons.js seasonsWhy: "Halloween is on, and it wins over the fall scene." / "Coming up: Fall on
   // Nov 1."). Design: "People trust a theme change more when it says why." Disabled, so it is read, never a
   // stop on the switch walk (the "This screen: <name>" row's shape). For the look SHOWING (seasons.js `at`).
-  // (2026-10-07) "Best for this device" says what it picked here and why, first ("Chosen because this device …",
-  // theme_default.js), the same disabled shape; when what it picked is "With the seasons", the seasons' own row follows.
+  // (2026-12-27) What the automatic choice picked and why is on its own row now (`themeAutoField`), not here.
+  const themeIsAuto = () => isDeviceTheme(shownTheme() ?? DEVICE_THEME);
+  function themeAutoField() {
+    let p = null;
+    try { p = startingTheme(); } catch { /* it says Yes without the name */ }
+    const name = p ? String(listThemes().find((t) => t.id === p.theme)?.label || p.theme).split(' — ')[0] : '';
+    return { key: THEME_AUTO_KEY, label: 'Pick the theme for this device automatically', kind: 'toggle', level: 'standard', default: true,
+      onLabel: name ? `Yes: ${name}` : 'Yes', offLabel: 'No, use the theme I picked',
+      status: themeIsAuto() && p ? `because ${BECAUSE_WORDS[p.because] || BECAUSE_WORDS.able}` : undefined };
+  }
   const seasonsWhyItems = () => {
     const out = [];
     const shown = shownTheme();
-    if (isDeviceTheme(shown)) {
-      try {
-        const p = startingTheme();
-        const name = String(listThemes().find((t) => t.id === p.theme)?.label || p.theme).split(' — ')[0];
-        out.push({ kind: 'item', id: 'device-why', disabled: true, label: `Best for this device: ${name}`,
-          hint: `${p.words} Pick any theme to change it.` });
-      } catch { /* nothing to say */ }
-    }
     if (!followsSeasons(shown)) return out;
     try {
       const c = seasonContext();
@@ -5591,7 +5930,7 @@ export async function mountKiosk(root, {
   // real choice, for the one that should match the screen when every other of its kind does not.
   const panelThemeField = (kind = false) => ({ key: PANEL_THEME_KEY, kind: 'choice', level: 'standard', preview: 'theme', default: '',
     themed: '', label: kind ? 'Theme for these panels' : 'This panel’s theme',
-    options: [...(kind ? [] : [{ value: '', label: 'The theme around it' }]), ...listThemes().map((t) => ({ value: t.id, label: t.label }))],
+    options: [...(kind ? [] : [{ value: '', label: 'The theme around it' }]), ...themeOptions()],
     status: (() => { try { return contrastFirst() ? 'High contrast is on, and it comes first' : undefined; } catch { return undefined; } })() });
   // The Theme tab's two rows under Theme: this dashboard keeps it, and the account's own. Neither at "Just the essentials".
   function themeWhoRows() {
@@ -5609,7 +5948,7 @@ export async function mountKiosk(root, {
     if (accountLook) {
       // Not a theme somebody made for themself: the others on the login do not have it.
       rows.push(...levelFieldItems([{ key: 'theme', label: 'Theme for the whole account', kind: 'choice', level: 'standard', preview: 'theme',
-        default: DEVICE_THEME, options: listThemes().filter((t) => !THEMES[t.id]?.custom).map((t) => ({ value: t.id, label: t.label })) }], {
+        default: DEVICE_THEME, options: themeOptions().filter((t) => !THEMES[t.value]?.custom) }], {
         level: 'account', order: ['account'], layers: () => ({ account: accountLook.get() || {} }), complexity: complexity(),
         labels: levelLabels(), idPrefix: 'account:', defaultLabel: 'the usual',
         write: (k, v) => { accountLook.set({ [k]: v }); try { syncShownTheme(); } catch { /* its own subscribe re-applies it */ } } })
@@ -5622,7 +5961,7 @@ export async function mountKiosk(root, {
     // (2026-10-07) Each with its default, so the top level's "Following: the default — …" names what is in force:
     // "Best for this device" and clear panels (theme_default.js; PANEL_SURFACE_DEFAULT above).
     { key: 'theme', label: 'Theme', kind: 'choice', level: 'essential', default: DEVICE_THEME,
-      options: listThemes().map((t) => ({ value: t.id, label: t.label })) },
+      options: themeOptions() },
     { key: 'panelSurface', label: 'Panel backgrounds', kind: 'choice', level: 'standard', default: PANEL_SURFACE_DEFAULT,
       options: [{ value: 'solid', label: 'Solid' }, { value: 'veil', label: 'See-through' }, { value: 'clear', label: 'Fully clear' }] },
   ];
@@ -5961,7 +6300,44 @@ export async function mountKiosk(root, {
       ...LAYOUT_PRESETS.map((p) => ({ kind: 'item', id: `layout:${p.id}`, label: p.label, ...t,
         hint: `${p.slots} panel${p.slots === 1 ? '' : 's'}${cur && cur.id === p.id ? ' · now' : ''}`,
         run: () => { applyLayoutPreset(p.id).catch((err) => console.error('kiosk: layout', err)); } })),
+      ...sizeRows(t),
+      ...tabRows(t),
     ];
+  }
+  // (row 2.878) PANELS IN ONE PLACE, AS TABS: which go behind the panel that is picked now. One switch can walk these, and once they are
+  // there the bar's chips bring each forward.
+  function tabRows(t) {
+    const l = arr.layout(), front = arr.focusedRec?.()?.id;
+    if (!arr.canSize?.() || !front || !l.slots.includes(front)) return [];
+    const mods = arr.profile()?.modules || [], name = (id) => { const d = mods.find((m) => m.id === id); return d ? arr.instanceTitle(d) : id; };
+    const mine = tabsOf(l, front), placed = new Set((l.placed || []).map((e) => e.id));
+    const others = mods.filter((m) => m.id !== front && !mine.includes(m.id) && !placed.has(m.id) && getManifest(m.type)?.mount !== 'ambient');
+    const row = (id, label, hint, run) => ({ kind: 'item', id, label, hint, ...t,
+      run: () => { Promise.resolve(run()).catch((err) => console.error('kiosk: tabs', err)).then(() => { try { const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } catch { /* closed */ } }); } });
+    const rows = [...mine.filter((id) => id !== front).map((id) => row(`tab-out:${id}`, `Take ${name(id)} out from behind ${name(front)}`, 'it stays on this dashboard, with its button on the bar', () => arr.takeFromTabs(id))),
+      ...others.map((m) => row(`tab-in:${m.id}`, `Put ${name(m.id)} behind ${name(front)}`, l.slots.includes(m.id) ? 'as a tab; its own place is left empty' : tabInFront(l, m.id) ? `as a tab; now behind ${name(tabInFront(l, m.id))}` : 'as a tab', () => arr.putBehind(m.id, front)))];
+    return rows.length ? [{ kind: 'heading', id: 'tabs-head', label: 'Panels in one place, as tabs', ...t }, ...rows] : [];
+  }
+  // (row 2.878) THE EDGES BETWEEN THE PANELS, for one switch and for a finger: the same change a mouse makes by dragging one.
+  function sizeRows(t) {
+    if (!arr.canSize?.()) return [];
+    const seen = new Set();
+    const rows = [];
+    for (const { axis, at } of linesOf(arr.layout().preset)) {
+      if (seen.has(`${axis}${at}`)) continue;        // one edge drawn in two pieces is one edge
+      seen.add(`${axis}${at}`);
+      const words = () => lineWords(axis, at, gridSizes(arr.layout())[axis === 'col' ? 'cols' : 'rows']);
+      for (const way of [1, -1]) {
+        const id = `size:${axis}${at}:${way}`;
+        rows.push({ kind: 'item', id, ...t, hint: words(),
+          label: `Move ${axis === 'col' ? 'the upright' : 'the level'} edge${at > 1 ? ` ${at}` : ''} ${axis === 'col' ? (way > 0 ? 'right' : 'left') : (way > 0 ? 'down' : 'up')}`,
+          run: () => { arr.keepSizes(movedSizes(arr.layout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
+      }
+    }
+    if (!rows.length) return [];
+    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t }, ...rows,
+      ...(arr.layout().sizes ? [{ kind: 'item', id: 'size-back', label: 'Put the sizes back', hint: 'as this layout comes', ...t,
+        run: () => { arr.keepSizes(null); const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } }] : [])];
   }
   async function applyLayoutPreset(id) {
     if (!canChangeLayout()) return false;
@@ -6006,7 +6382,7 @@ export async function mountKiosk(root, {
     // picked here and why.)
     { key: 'theme', label: 'Theme', kind: 'choice', level: 'essential',
       default: DEVICE_THEME,
-      options: listThemes().map((t) => ({ value: t.id, label: t.label })),
+      options: themeOptions(),
       // (row 2.164, PERSON FIRST) when the person this screen is for has chosen, a pick here does not show; said so.
       status: (() => { try { return personLookNote('theme'); } catch { return undefined; } })() },
     // *** HOW MUCH THIS MENU SHOWS — the switch, and its escape, in the same commit. ***
@@ -6081,6 +6457,7 @@ export async function mountKiosk(root, {
     // (2026-11-28, row 2.361) "After dark, change the theme to": on every theme, since it is the one way the time of day
     // reaches a theme with no scene. Off by default (sky.js argues it).
     { ...NIGHT_THEME_FIELD, options: NIGHT_THEME_FIELD.options.map((o) => ({ ...o })) },
+    themeAutoField(),
     // (2026-11-02) "Moving theme scene": only while the theme on screen has a scene to move.
     ...(paintedTheme(shownTheme())?.scene ? [{ ...SCENE_MOTION_FIELD, options: SCENE_MOTION_FIELD.options.map((o) => ({ ...o })) }] : []),
     // (2026-11-03) The village's look and people: only while the village is the scene on screen.
@@ -6088,6 +6465,8 @@ export async function mountKiosk(root, {
       { ...VILLAGE_PEOPLE_FIELD }] : []),
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
+    { ...PANEL_LINES_FIELD },
+    { ...FIT_FIELD },   // (fit_box.js) a panel a little too tall is drawn a little smaller
     // panel ring (2026-10-09; panel_ring.js argues it): "Show which panel is selected" -- always, for a while after a
     // press (the default), or never. Beside "Space between panels": both are about how the panels are framed. The
     // SCREEN's, as "Grow the panel the cursor is on" is: what a room's screen shows is the place's to choose.
@@ -6123,6 +6502,7 @@ export async function mountKiosk(root, {
     // play on (row 2.68; speakers.js argues the rows): where this screen's music goes. Its first choice is the computer's
     // own default speaker, so nothing needs setting up; the choices are read fresh each time the menu draws.
     ...speakerFields(),
+    ...lightFields(cueLights, thingName),   // (2026-12-27) real lights, only where this screen has some
     // which microphone (2026-10-26): offered once this computer has two or more named ones (mic_choice.js micField).
     ...(micField() ? [micField()] : []),
     // Hide = mute (ad7dc49): how long the "hidden panel: keep playing / mute / pause?" card waits.
@@ -6184,6 +6564,9 @@ export async function mountKiosk(root, {
   //     line here once somebody has used them. On Mike's list.
   const SOUND_FIELDS = () => [
     ...MASTER_FIELDS,
+    { ...GAME_MUSIC_SITE_FIELD, options: GAME_MUSIC_SITE_FIELD.options.map((o) => ({ ...o })) },
+    { ...PRESS_SOUND_FIELD },                    // off to begin with (press_feel.js argues it)
+    { ...MUTE_ALARMS_FIELD },                    // what the bar's Mute leaves sounding (audio_bus.js argues it)
     ...MIXER_FIELDS.map((f) => ({ ...f, level: 'advanced' })),
     // the hear half of mirroring (2026-10-12; call_sound.js argues both): during a call, other sound pauses, or
     // plays quietly under the voices while somebody watches along (the default), or always; and how quiet. Not on
@@ -6207,7 +6590,7 @@ export async function mountKiosk(root, {
   //     copy is the place's choice and WINS over the person's (avatar_display.js argues the precedence).
   //   * "Warn before games that can flash" (row 2.124, 2026-10-25) sits under the flash limit: the same question, and
   //     the note is how somebody who never opened this tab learns the limit is there (flash_warning.js argues it).
-  const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, AVATAR_MOTION_FIELD,
+  const MOTION_FIELDS = () => [ZOOM_FOCUS_FIELD, flashLimitFieldWith(startingLayer()), FLASH_WARNING_FIELD, PRESS_MOVE_FIELD, AVATAR_MOTION_FIELD,
     ...OTHERS_AVATAR_FIELDS];
 
   // THE ROOM ON THIS SCREEN, if any: the focused panel when it is a room, else the first room mounted.
@@ -6259,7 +6642,9 @@ export async function mountKiosk(root, {
   const QUICK_SWAP_KEY = 'quickSwaps';
   const QUICK_SWAP_FIELD_KEY = 'quickSwapWith';
   const quickSwapOptions = () => (MODULE_CATALOG || [])
-    .filter((c) => c && c.type && getManifest(c.type) && c.type !== 'library')
+    // In alpha (alpha.js): only for a login that is shown those, or where it is already a panel's pair.
+    .filter((c) => c && c.type && getManifest(c.type) && c.type !== 'library'
+      && (isOffered(c.type) || Object.values(quickSwaps()).includes(c.type)))
     .map((c) => ({ value: c.type, label: c.title || getManifest(c.type)?.title || c.type }))
     .sort((a, b) => a.label.localeCompare(b.label));
   function quickSwaps() { try { const q = (layoutDoc().get?.() || {})[QUICK_SWAP_KEY]; return q && typeof q === 'object' && !Array.isArray(q) ? q : {}; } catch { return {}; } }
@@ -6269,7 +6654,7 @@ export async function mountKiosk(root, {
     const next = { ...quickSwaps() };
     if (type) next[id] = String(type); else delete next[id];
     try { layoutDoc().set?.({ [QUICK_SWAP_KEY]: next }); } catch (err) { console.error('kiosk: quick swap', err); }
-    try { paintSwap(); } catch { /* not drawn yet */ }
+    try { paintSwap(); renderMods(); } catch { /* not drawn yet */ }   // renderMods: the panel's own swap button too
   }
   /** Swap panel `id` (else the selected one) between its own module and its quick-swap partner. */
   async function quickSwap(id = null) {
@@ -6512,7 +6897,11 @@ export async function mountKiosk(root, {
     // (note HZ 1, voice_lock.js) one Nimrod page listens on a computer: the one clicked into last.
     if (speechStatus === 'elsewhere') return row('Not listening here: another Nimrod page on this computer is listening',
       hints('click into this page to listen here instead', 'it listens again here by itself when the other page closes'));
-    if (speechStatus === 'no-mic') return row('Not listening: the microphone could not be opened');
+    if (speechStatus === 'no-mic') {
+      const p = micProblem(st?.micError || '');
+      return row(`Not listening: ${p.line}`, hints(p.fix, '“Test the microphones” in Settings, Devices, shows which one hears you'));
+    }
+    if (speechStatus === 'no-net') return row('Not listening: the browser’s voice typing did not answer', 'it needs the internet; it is tried again every few seconds');
     if (speechStatus === 'blocked') return row('Not listening yet: the browser is holding sound until the screen is touched');
     // THE MICROPHONE CHECK (row 2.400, speech_engines.js `hearingFrom`): "Listening" while no sound reaches the page,
     // or only the exact silence of a muted microphone, is the failure Mike's desktop showed - said, with what to try.
@@ -6520,9 +6909,9 @@ export async function mountKiosk(root, {
     // virtual, does not say which one to look at.
     const which = st?.opened ? `: ${st.opened}` : '';
     const deaf = st?.hearing === 'nothing'
-      ? { line: `no sound is reaching it from the microphone${which}`, hint: 'try another microphone in Voice, or reload the page' }
+      ? { line: `no sound is reaching it from the microphone${which}`, hint: 'choose another one with “Test the microphones” in Settings, Devices, or reload the page' }
       : st?.hearing === 'silent'
-        ? { line: `the microphone sends only silence${which}`, hint: 'it may be muted in this computer’s sound settings or on the microphone itself, or another microphone is the usual one' }
+        ? { line: `the microphone sends only silence${which}`, hint: 'it may be muted in this computer’s sound settings or on the microphone itself; “Test the microphones” in Settings, Devices, shows which one hears you' }
         : null;
     // WORDS IN THE WAKE PROGRAM'S ADDRESS BOX (HL addendum 3): ignored by the plan (not ws:// or wss://), so said here.
     const wakeAddr = String(r.speechWakeUrl || '').trim();
@@ -6684,6 +7073,23 @@ export async function mountKiosk(root, {
     const status = set && ownNote ? [{ kind: 'item', id: 'speech-checker-own', disabled: true, label: 'For this person: their own choice', hint: ownNote }] : [];
     return [head, ...items, ...status];
   }
+  async function setWaited(key, value) {
+    if (waitedBusy) return;
+    const recording = key === 'voiceRecording';
+    const stopping = recording && value !== true;
+    waitedBusy = true;
+    waitedSaid.clear();
+    waitedSaid.set(key, SAVE_WORDS.saving);
+    if (stopping) recordingPaused(true);
+    menu.refresh();
+    const r = await saveAccess(menuPerson(), () => ({ [key]: value }));
+    waitedBusy = false;
+    if (torn) return;
+    waitedSaid.clear();
+    if (!r.ok) waitedSaid.set(key, `${notSavedLine(r)}${stopping ? ' This screen has stopped recording until this page is opened again.' : ''}`);
+    else if (recording) recordingPaused(false);
+    menu.refresh();
+  }
   function voiceItems() {
     const mine = menuPerson();
     if (!mine) return [];
@@ -6716,11 +7122,9 @@ export async function mountKiosk(root, {
       // THE INTERCOM'S rows only once somebody is on its approved list (edited on the home page, where
       // the grants are): with nobody approved there is no intercom to tune.
       // (2026-10-14: the owner's own devices may announce by default, which ticks nobody; these rows still wait for a
-      // tick - on the list, or "May use the intercom" / the guardian set on the people list - so a screen nobody set up
+      // tick - screen_permissions.js `intercomTicked`: Auto answer, or an older tick - so a screen nobody set up
       // an intercom for keeps a short menu. The defaults then apply, auto answer on and sound only.)
-      ...(normalizeAllowed(r.intercomAllowed).length
-        || (Array.isArray(r.screenPeople) && r.screenPeople.some((e) => e && (e.intercom === true || e.guardian === true)))
-        ? INTERCOM_FIELDS : []),
+      ...(intercomTicked(r) ? INTERCOM_FIELDS : []),
       // THE QUIET CHECK-IN'S rows (Mike, 2026-10-14: its settings "also go in the screen's own menu" - "Probably"):
       // the same three as the Remote page (checkin_options.js CHECKIN_FIELDS, each argued in checkin.js), editing the
       // same keys on the same row. On the intercom's rule, only once somebody is ticked to check in (screen_permissions.js
@@ -6735,10 +7139,10 @@ export async function mountKiosk(root, {
       // screens, which is what the tab is for, beside who may talk in on the intercom.
       ...OTHERS_AVATAR_FIELDS,
     ];
-    const items = fieldItems(fields.map(normalizeField).filter(Boolean), {
+    const items = fieldItems(fields.map(normalizeField).filter(Boolean).map(waitedField), {
       values: () => menuPerson()?.get?.() || {},
       level: complexity(),
-      onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value }); } catch (err) { console.error('kiosk: voice setting', err); } },
+      onStep: (key, value) => { if (WAITED_ROWS.has(key)) { setWaited(key, value); return; } try { menuPerson()?.set?.({ [key]: value }); } catch (err) { console.error('kiosk: voice setting', err); } },
     });
     if (!items.length) return [];
     const listensHere = !embedded || realRow;   // a module that is only tried does not listen, so nothing is said about how it is going
@@ -6791,13 +7195,17 @@ export async function mountKiosk(root, {
   // the People tab, under its own heading. Opened the first time the menu is built for this person.
   let usualStart = null;
   // "This is a kid", and the words the games may use for them (word_filter.js "AND PER PERSON"): on the person's own row.
-  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems(PERSON_WORD_FIELDS.map(normalizeField).filter(Boolean), {
+  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems([GAMES_ALOUD_FIELD, ...PERSON_WORD_FIELDS].map(normalizeField).filter(Boolean).map(waitedField), {
     values: () => menuPerson()?.get?.() || {},
     level: complexity(),
-    onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
+    onStep: (key, value) => { if (WAITED_ROWS.has(key)) { setWaited(key, value || null); return; } try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
   }));
   const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: whoState?.name ? `Games: for ${whoState.name} only` : 'Games: for the person this screen is for', ...MENU_TAB.people(3) },
     ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);
+  // (rows 2.345, 2.899, beta) THEIR OWN WORDS FOR THINGS TO SAY BACK, a page: nineteen boxes would bury the rest of the tab.
+  const replyWordsCtx = () => (embedded ? { get personId() { return menuPid(); }, makePersonState: embedPersonState } : childCtx({ id: REPLY_WORDS_KEY }));
+  const replyWordsItems = () => (!menuPerson()?.set || !menuPid() ? [] : [{ kind: 'item', id: REPLY_WORDS_KEY, page: REPLY_WORDS_KEY, label: 'Whose words to offer (beta)',
+    hint: 'your own words for each kind of message, for the communication boards', ...MENU_TAB.people(3) }]);
   function usualStartItems() {
     const pid = menuPid();
     if (!pid || torn) return [];
@@ -7041,6 +7449,14 @@ export async function mountKiosk(root, {
     lockNoteT = setTimeout(() => { if (lockNoteEl) lockNoteEl.hidden = true; }, ms);
     return text;
   }
+  // A board somebody made on a dashboard shared with them, and the site did not keep. The board says so before it is edited
+  // (board.js `theirs`), so this is for a page opened before that, or before the dashboard was shared. Boards only: a game's
+  // row leaves things out of an ordinary save too, and nobody there has lost any work.
+  const BOARD_WORK = ['board', 'moreBoards', 'boardDraft'];
+  function sayBoardNotKept(names, id) {
+    try { bus.publish('board/not-kept', { id, names }); } catch (err) { console.error('kiosk: board not kept', err); }      // its editor said "Saved"
+    if (names.some((n) => BOARD_WORK.includes(n))) sayNote('That board was not saved. This dashboard is shared with you, and its boards can only be changed on the login it is on.');
+  }
   function hostSwitch() {
     if (!hostPage || typeof hostPage.press !== 'function' || typeof hostPage.barItems !== 'function') return false;
     try { return (hostPage.barItems() || []).some((it) => it && it.act === 'switch'); } catch { return false; }
@@ -7248,7 +7664,7 @@ export async function mountKiosk(root, {
         await rebuildHere(doc, { ...next }, cur);      // (the base: read before the wait, merged in `rebuildHere`)
         return true;
       }
-      const mod = await profiles.addModule(profileId, type);
+      const mod = await addMine(type);
       // *** PLACED ON THE KEY AS IT IS AFTER THE WAIT (2026-10-04, later), not the one read before it. *** "Put W
       // over the dashboard" is a choice that can be made again on whatever the layout now is (`addAsOverlay` is
       // pure), so it is: a panel moved elsewhere meanwhile stays moved, and W takes a corner that is free NOW.
@@ -7360,7 +7776,7 @@ export async function mountKiosk(root, {
         .catch(() => fin({ ok: false, why: EDITOR_ADD_WORDS.failed }));
     });
   }
-  /** `settings` (stage 2): a scene is a module with one choice made (library.js `sceneItems`), made on the new panel's
+  /** `settings` (stage 2): some cards are a module with choices made (library.js `presetItems`), made on the new panel's
    *  row as a switch does (`doSwitch`). A pick counts toward the library's Recent and Most used, as a switch's does. */
   async function addFromEditor(type, { settings = null } = {}) {
     const r = await addFromEditorNow(type);
@@ -7388,7 +7804,7 @@ export async function mountKiosk(root, {
         await rebuildHere(doc, { ...next }, cur);
         return { ok: true, id: mod.id, where: 'corner' };
       }
-      const mod = await profiles.addModule(profileId, type);
+      const mod = await addMine(type);
       // Placed on the key as it is AFTER the wait, as `overlayHere` does (its reasoning holds: a placement is a choice
       // that can be made again on whatever the layout now is).
       const now = (doc.get?.() || {}).kiosk || {};
@@ -7476,7 +7892,7 @@ export async function mountKiosk(root, {
     try { ok = !!(await arr.switchPanel(id, type)); } catch (err) { console.error('kiosk: switch module', err); ok = false; }
     if (ok) {
       rememberSwitch(type);
-      // A scene is a module with one choice made (library.js `sceneItems`): made on the panel's new row.
+      // Some cards are a module with choices made (library.js `presetItems`): made on the panel's new row.
       if (apply && typeof apply === 'object') {
         try { menuPanelRecs().find((r) => r.id === id)?.state?.set?.(apply); } catch (err) { console.error('kiosk: a scene’s setting', err); }
       }
@@ -7562,7 +7978,7 @@ export async function mountKiosk(root, {
   const pausedPanels = new Set();
   const canPausePanel = (rec) => {
     if (!rec) return false;
-    try { return !!verbTarget(rec.type, 'pause') && !!verbTarget(rec.type, 'play'); } catch { return false; }
+    try { const own = ownVerbsOf(rec.id); return ['pause', 'play'].every((v) => !!verbTarget(rec.type, v) || !!own?.[v]); } catch { return false; }
   };
   function playPauseState() {
     let rec = null;
@@ -7584,18 +8000,31 @@ export async function mountKiosk(root, {
     let rec = null;
     try { rec = voiceOpen.rec() || panelSubject(); } catch { rec = null; }
     const m = mediaOf(rec);
-    return m ? { ...m, id: rec.id, name: panelName(rec) } : null;
+    if (m) return { ...m, id: rec.id, name: panelName(rec) };
+    // (row 2.894) Something somebody built answers the ones it has a name for. One of its own buttons on the bar that calls the
+    // same name is that button already: two that do one thing would be two stops for a switch.
+    const all = rec ? ownVerbsOf(rec.id) : null, own = {};
+    for (const v of OWN_MEDIA_VERBS) if (all?.[v] && !all[v].onBar) own[v] = { label: all[v].label, ...(all[v].near ? { near: true } : {}) };
+    return Object.keys(own).length ? { own, id: rec.id, name: panelName(rec) } : null;
+  }
+  // *** WHAT A PANEL SAYS SOME OF NIMROD'S VERBS DO IN IT (row 2.894; Mike, 2026-12-29: "this function is called rewind, and then
+  // anything ... that calls rewind in that ends up being that function"). *** `ownVerbs()` is { verb: { label, onBar?, near? } }, and
+  // `pressVerb(verb)` does it, both on the module (modules/made.js, from maker_play.js). ASKED OF THE PANEL each time, and not kept
+  // in MODULE_VERBS: every made thing is one type, and two of them may mean different things by Rewind.
+  function ownVerbsOf(id) { try { return barPanelImpl(id)?.ownVerbs?.() || null; } catch { return null; } }
+  function pressOwnVerb(id, verb) {
+    try { return !!barPanelImpl(id)?.pressVerb?.(verb); } catch (err) { console.error('kiosk: a verb of its own', err); return false; }
   }
   function mediaPress(verb) {
     if (torn) return false;
     let rec = null;
     try { rec = voiceOpen.rec() || panelSubject(); } catch { rec = null; }
-    if (!rec || !mediaOf(rec)) return false;
+    if (!rec || !(mediaOf(rec) || ownVerbsOf(rec.id))) return false;
     return sendPanelVerb(rec, verb);
   }
   function sendPanelVerb(rec, verb) {
     const t = verbTarget(rec.type, verb);
-    if (!t) return false;
+    if (!t) return pressOwnVerb(rec.id, verb);
     const topic = typeof bus.instanceTopic === 'function' ? bus.instanceTopic(rec.id, t.topic) : t.topic;
     bus.publish(topic, t.payload, { from: 'transport' });
     return true;
@@ -7623,33 +8052,89 @@ export async function mountKiosk(root, {
     try { over = voiceOpen.current(); } catch { over = null; }
     try { rec = voiceOpen.rec() || (over ? null : panelSubject()); } catch { rec = null; }
     if (!rec || !(over ? over.place === 'full' : panelFillsScreen(rec.id))) return null;
+    if (!over && rec.instance?.impl?.barWith === 'picked') return null;     // it joins the usual bar (pickedBarState, below)
     let items = null;
     try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
-    if (!Array.isArray(items)) items = [];
+    // Plain words and yes or no, and nothing else a game has on its own list: another screen can be sent this (a phone that shows the bar).
+    items = (Array.isArray(items) ? items : []).map(({ key, label, on, off, chosen, near }) => ({ key, label, on: !!on, off: !!off, ...(chosen == null ? {} : { chosen: !!chosen }), ...(near ? { near: true } : {}) }));
     if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
     // The menu, one press away in every game, not behind "More" (Mike: "there is no settings menu", with it there).
-    if (items.length) items = [...items, { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
+    if (items.length) items = [...items, ...fullScreenItem(), { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
     return items.length ? { id: rec.id, name: over?.name || panelName(rec), items, over: rec.instance?.impl?.barOver === true } : null;
   }
-  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings';     // the shell's own among a game's: never handed to the game
+  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings', BAR_FULL_KEY = 'shell-full';     // the shell's own among a game's: never handed to the game
+  // FULL SCREEN BESIDE IT (Mike, 2026-12-27: with the word games "the full screen button isn't on the transport bar. There's like a
+  // separate full screen button for some reason"). It was on the bar, behind More, so the Modules page's own was the only one to be seen.
+  // Not where the browser itself was started full screen (a Pi's launcher): it is full already, and a press would close the window under
+  // the game. There it stays behind More. Nor in a browser that has none to give (an iPhone's).
+  function fullScreenItem() {
+    const kind = fullscreenKind(fsOpts());
+    if (kind === 'browser' || (kind === 'none' && !canEnterFullscreen(root))) return [];
+    return [{ key: BAR_FULL_KEY, label: kind === 'page' ? '\u26F6 Leave full screen' : '\u26F6 Full screen' }];
+  }
   const barPanelImpl = (id) => {
     try {
       const over = voiceOpen.rec();
       return (over?.id === id ? over : menuPanelRecs().find((r) => r.id === id))?.instance?.impl || null;
     } catch { return null; }
   };
+  // *** THE PICKED PANEL'S OWN FEW BUTTONS, ON EITHER BAR (panel_buttons.js has the hand-over, and the argument). ***
+  // PICKED as the Settings panel means it (`notePicked`): the panel last pressed, or the one a switch or its name on the bar moved to.
+  // Not `panelSubject()` alone: a press inside a panel does not move that one, so a finger on the weather would never have brought them up.
+  function pickedBarState() {
+    let rec = null, subject = null;
+    try { subject = panelSubject(); } catch { subject = null; }
+    try { rec = voiceOpen.rec() || menuPanelRecs().find((r) => r.id === pickedId) || subject; } catch { rec = subject; }
+    const lent = (r) => {
+      const impl = r?.instance?.impl;
+      if (impl?.barWith !== 'picked') return null;
+      let list = null;
+      try { list = impl.barButtons?.() || null; } catch { list = null; }
+      return Array.isArray(list) && list.length ? list : null;
+    };
+    // A PRESS ON A PANEL WITH NOTHING FOR THE BAR LEAVES THE LIT TAB'S BUTTONS THERE (2026-12-29). The tab is `panelSubject()`, and a
+    // press does not move it. The buttons went, the tab still said the panel they belong to, and that panel had put its own away for
+    // the bar, so they were nowhere. ARGUED against moving the tab with the press: it says what a switch works, and somebody else's
+    // touch on another panel would change that. Touch a panel with buttons of its own and those come up, under its own name.
+    let items = lent(rec);
+    if (!items && subject && subject.id !== rec?.id) { rec = subject; items = lent(rec); }
+    if (!items) return null;
+    // Back and Next are put away only when they would do the same thing to the same panel.
+    const nav = subject?.id === rec.id && ['prev', 'next'].every((d) => items.some((it) => it.does === d));
+    return { id: rec.id, name: panelName(rec), items, nav };
+  }
+  let pickedCarried = null;       // whether panels were last told that a bar can come up with their buttons on it
+  // A bar that is away for a moment can still come up at a touch. One put away by its key, or that waits to be asked, cannot: then
+  // the panels draw their own, so there is no screen where the buttons are nowhere.
+  const barCanCarry = () => barMayPopUp() || (embedded && barShowing());
+  function tellPicked() {
+    if (torn) return;
+    const s = pickedBarState();
+    paintPickedBar(controlsEl.querySelector('.k-actions'), s, (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'kiosk' }));
+    if (useDashboard) bus.publish(SHELL_STATE, { pickedBar: s });
+    const on = barCanCarry();
+    pickedCarried = on;
+    for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) {
+      const impl = r?.instance?.impl;
+      if (impl?.barWith === 'picked') { try { impl.barCarries?.(on); } catch (err) { console.error('kiosk: picked panel', err); } }
+    }
+  }
+  function syncCarried() { try { if (barCanCarry() !== pickedCarried) tellPicked(); } catch { /* not built yet */ } }
   function tellGameBar() {
-    if (!useDashboard || torn) return;
+    try { tellPicked(); } catch { /* not built yet: the next repaint says it */ }
+    if (!useDashboard || torn) { barNumbers?.sync(); return; }
     let gb = null;
     try { gb = gameBarState(); } catch { gb = null; }
     try { bus.publish(SHELL_STATE, { gameBar: gb }); } catch { /* not load-bearing */ }
+    try { barNumbers?.sync(); } catch (err) { console.error('kiosk: bar numbers', err); }
   }
+  let barNumbers = null;           // hardware buttons 1 to 8, for what is on the bar (made below, once there is a bar)
   let gameBarOn = null;            // the panel whose buttons the bar is showing now
   function gameBarShown(id) {
     if (id === gameBarOn) return;
     const was = gameBarOn; gameBarOn = id || null;
     for (const [who, on] of [[was, false], [gameBarOn, true]]) {
-      if (who) { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
+      if (who && barPanelImpl(who)?.barWith !== 'picked') { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
     }
     try { voiceOpen.barCarries(!!gameBarOn && gameBarOn === voiceOpen.current()?.id); } catch { /* nothing is open */ }
   }
@@ -7682,15 +8167,43 @@ export async function mountKiosk(root, {
       b.title = s ? (s.locked ? 'locked: unlock it to change its page' : `${say} (now: ${s.label}, ${s.at + 1} of ${s.count})`) : say;
     }
   }
+  // *** SHUFFLE (row 2.714). *** The picked panel's own, read like its pages: shell_verbs.js SHELL_SHUFFLE has the hand-over.
+  function shuffleOf() {
+    try { return (voiceOpen.rec() || panelSubject())?.instance?.impl?.shuffle?.() || null; } catch { return null; }
+  }
+  function shuffleState() {
+    const s = shuffleOf();
+    return s ? { others: s.others, keep: s.keep.map(({ key, label, on }) => ({ key, label, on: !!on })) } : null;
+  }
+  function shufflePress(n = null) {
+    if (torn) return false;
+    const s = shuffleOf();
+    if (!s) return false;
+    const ok = n === null ? s.go() : (s.keep[n] ? s.set(s.keep[n].key) : false);
+    try { syncPlayPause(); } catch { /* gone */ }
+    return ok;
+  }
+  // (row 2.894) What the bar last said about a made panel's own verbs. Panels say "my buttons changed" at every step of a light, so
+  // the whole bar is painted again only when these differ.
+  let ownSaid = '';
+  function syncOwnVerbs() {
+    let now = '';
+    try { now = JSON.stringify([mediaState()?.own || null, playPauseState().can]); } catch { return; }
+    if (now !== ownSaid) syncPlayPause();
+  }
   function syncPlayPause() {
     const s = playPauseState();
     try { paintPlayPause(controlsEl.querySelector('[data-act="playpause"]'), s); } catch { /* not drawn yet */ }
     let pg = null;
     try { pg = pagesState(); paintPages(pg); } catch { pg = null; /* not drawn yet */ }
     if (useDashboard) { try { bus.publish(SHELL_STATE, { pages: pg }); } catch { /* not load-bearing */ } }
+    let sh = null;
+    try { sh = shuffleState(); paintShuffle(controlsEl, sh); } catch { sh = null; /* not drawn yet */ }
+    if (useDashboard) { try { bus.publish(SHELL_STATE, { shuffle: sh }); } catch { /* not load-bearing */ } }
     // (2026-11-08) Stop, Rewind and Fast forward follow the same selection.
     let md = null;
     try { md = mediaState(); paintMediaButtons(controlsEl, md); } catch { md = null; /* not drawn yet */ }
+    try { ownSaid = JSON.stringify([md?.own || null, s.can]); } catch { /* asked before this panel is built */ }
     if (useDashboard) { try { bus.publish(SHELL_STATE, { media: md }); } catch { /* not load-bearing */ } }
     // (row 2.191) Mirror: dimmed on a dashboard with no camera panel, where it used to look live and do nothing.
     let mi = null;
@@ -7722,13 +8235,15 @@ export async function mountKiosk(root, {
       drawArrangeToggle(actionsEl, () => { arrangeOpen = !arrangeOpen; paintGroups(); });
       let b = null;
       try { b = biggerState(); } catch { b = null; }
-      paintBarGroups(actionsEl, { open: arrangeOpen || arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault), waiting: arrangeWaiting(saveState(), b) });
+      paintBarGroups(actionsEl, { open: arrangeOpen || arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault), byHand: arrangeOpen, waiting: arrangeWaiting(saveState(), b) });
     } catch { /* not built yet: the next repaint draws it */ }
   }
   // `both`: the switch scan let go, which is about whichever bar it held, so a placed bar is told too. The plain bar's own
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
+      soundSection?.fold(); musicSection?.fold();
+      for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
     } catch { /* not built yet: nothing is open */ }
@@ -7853,6 +8368,7 @@ export async function mountKiosk(root, {
   const onFsChange = () => {
     if (!fullscreenElement() && promotedScreen && fsByPromote) { fsByPromote = false; promotedScreen = null; syncPromote(); }
     embedSceneInFull();
+    tellGameBar();                            // a game's bar says which way its full screen button goes
   };
   // *** THE THEME BEHIND A MODULE IN FULL SCREEN (Mike, 2026-12-23: "I don't know why it always has a solid background
   // ... I was hoping to see the theme behind it"). *** An embed that wears no theme of its own shows the PAGE's scene
@@ -8124,6 +8640,12 @@ export async function mountKiosk(root, {
       }
     } catch { /* no router yet */ }
   }
+  // LET GO AFTER THE PRESS THAT ENDED IT (2026-12-29). The panels' router hears every verb after this does, so giving the
+  // scan back at once let the same press through: turning a call away with a switch also pressed whatever panel was
+  // underneath (or, with Back, could go back a dashboard), and so did hanging up. A microtask runs once the whole press has been handled, and before the next one can arrive.
+  function letGoCallScan() {
+    queueMicrotask(() => { if (!torn && !callView && !callNotice?.showing?.()) holdCallScan(false); });
+  }
   // While the call view shows: one stop, Hang up. Nothing is lit at first (a stray select does nothing);
   // `back` hangs up, as it does on a Call panel (actions.js `call: { back: 'call/back' }`, which hangs up there too).
   // call loadouts (2026-10-09): WITH A TALK BOARD in the call view, next / prev / select are the BOARD's (its own
@@ -8260,7 +8782,7 @@ export async function mountKiosk(root, {
         transport: t, host: kioskEl, bus,
         mode: () => callNoticeModeOf(settings.get() || {}),
         output: () => output,
-        holdScan: (on) => { if (on) holdCallScan(true); else if (!callView) holdCallScan(false); },
+        holdScan: (on) => { if (on) holdCallScan(true); else letGoCallScan(); },
         openCall: (from, opts) => openCallView(from, opts),
         // Mike, 2026-10-12: a caller on the person's "May drop in" list is answered by itself after the person's own
         // countdown (`dropInSeconds`, 10 s by default); everybody else waits for Answer. null = wait.
@@ -8582,7 +9104,7 @@ export async function mountKiosk(root, {
     else { try { cv.state?.destroy?.(); } catch { /* gone */ } }
     try { cv.events?.destroy?.(); } catch { /* gone */ }
     try { cv.box.remove(); } catch { /* gone */ }
-    if (!torn && !callNotice?.showing?.()) holdCallScan(false);
+    letGoCallScan();
     void why;
     return true;
   }
@@ -8615,11 +9137,13 @@ export async function mountKiosk(root, {
     return chooseModeFrom(mine ?? (row === settings ? null : (settings.get?.() || {})[CHOOSE_MODE_KEY]), { switchSetUp: switchSetUpNow() });
   };
   const chooseModeNow = () => chooseModeOf(chooseModeInForce().mode);
+  if (!embedded) sayChooseMode(chooseModeNow);
   function chooseModeItems() {
     // (2026-10-02: and how a switch walks the transport bar, which follows it by default -- transport_bar.js.)
     // (row 2.159 step 2) The row shows the mode IN FORCE - the inferred one too, never a "Point and click" the menu is
     // not obeying - and says why when the setup chose it.
-    const rows = fieldItems([normalizeField(CHOOSE_MODE_FIELD), normalizeField(BAR_SCAN_FIELD)], {
+    const rows = fieldItems([normalizeField(CHOOSE_MODE_FIELD), normalizeField(BAR_SCAN_FIELD),
+      ...(dialPopup ? [normalizeField(DIAL_POPUP_FIELD)] : [])], {
       values: () => ({ ...(choiceRow().get?.() || {}), [CHOOSE_MODE_KEY]: chooseModeInForce().mode }),
       level: complexity(),
       onStep: (k, v) => {
@@ -8698,6 +9222,11 @@ export async function mountKiosk(root, {
     // The row under the who heading. It says what is true and, where the account has people
     // to choose between, opens the picker. Then the person's Voice section (voiceItems, above).
     whoItems: () => [...((() => {
+      const onPage = pagePeople();
+      if (onPage) {
+        const now = onPage.list.find((p) => p.id === onPage.personId);
+        return [{ kind: 'item', id: 'who-pick', page: 'who', label: 'Someone else is using this page', hint: `now: ${now?.name || '…'}` }];
+      }
       if (!canPickPerson()) {
         // Nothing to pick from and nowhere to save it. Say which, rather than showing a
         // control that cannot do what it says — the rule `settings_fields.js` states for
@@ -8715,7 +9244,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...usualStartItems(), ...replyWordsItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy
@@ -8741,6 +9270,7 @@ export async function mountKiosk(root, {
           try { menu.close(); } catch { /* already closed */ }
           bus.publish('shell/edit-panel', { id: ROOM_PANEL_ID, on: true, from: 'menu' });
         } }] : []),
+      ...spotItems(),
       // (B1, 2026-11-26) THE BACKGROUND, EDITED LIKE A MODULE: the way in that is not "press on nothing while editing".
       // At Everything only: edit mode takes pointer presses, so on a switch walk this row would be a stop that opens
       // something the switch cannot use (kiosk_test counts the walk).
@@ -8768,13 +9298,14 @@ export async function mountKiosk(root, {
       { kind: 'heading', id: 'mics-head', label: 'Microphone', ...MENU_TAB.devices(5) },
       { kind: 'item', id: 'mic-test', label: 'Test the microphones…', hint: 'see which one hears you, and use it', ...MENU_TAB.devices(5),
         run: () => { openMicChooser(); } },
+      ...(cueLights.length ? [{ kind: 'heading', id: 'lights-head', label: 'Lights', ...MENU_TAB.devices(6) }] : []),
       { kind: 'heading', id: 'hide-head', label: 'Hidden panels', ...MENU_TAB.audio(2) },
       ...fieldItems(SCREEN_FIELDS().map(normalizeField).filter(Boolean), {
         // (Stage 4: Colours shows -- and sets -- the theme of the dashboard that is SHOWING, `themeDoc`.
         // Everywhere but a real screen's dashboard path that is this screen's own row, as it always was.)
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
-          panelGap: shownPanelGap(settings.get()), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
+          panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [THEME_AUTO_KEY]: themeIsAuto(), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
           ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
@@ -8783,7 +9314,9 @@ export async function mountKiosk(root, {
         onStep: (key, value) => {
           // (row 2.94) the search is this menu's, this visit: never written to the screen's row.
           if (key === 'menuSearch') { menuQuery = String(value == null ? '' : value).trim(); return; }
-          if (key === 'theme' || key === 'panelSurface' || key === 'panelGap') lookWrite(key, value);
+          // Yes and No are both a theme picked: `device`, or the one it was showing, so nothing on screen changes on No.
+          if (key === THEME_AUTO_KEY) { let now = DEFAULT_THEME; try { now = startingTheme().theme; } catch { /* the plain one */ } value = value ? DEVICE_THEME : now; key = 'theme'; }
+          if (key === 'theme' || key === 'panelSurface' || key === 'panelGap' || key === PANEL_LINES_KEY) lookWrite(key, value);
           // (2026-11-26) the scene's own settings: the person's, as the theme is (`sceneSetting`).
           else if (SCENE_KEYS.includes(key)) { lookWrite(key, value); try { syncShownTheme(); } catch { /* painted on the next change */ } }
           // (2026-10-03: not a key of its own -- the corner clock's corner, or a clock added; `smallClockHere`.)
@@ -8798,7 +9331,8 @@ export async function mountKiosk(root, {
           if (key === 'theme') bus.publish('screen/theme-picked', { theme: value });
         },
       }).map((it) => {
-        const [tab, rank] = SCREEN_FIELD_TABS[String(it.id || '').replace(/^set:/, '')] || ['screen', 0];
+        const fid = String(it.id || '').replace(/^set:/, '');
+        const [tab, rank] = SCREEN_FIELD_TABS[fid] || (fid.startsWith(FOLLOW_PREFIX) || fid.startsWith(NOTICE_PREFIX) ? ['devices', 6] : ['screen', 0]);
         return { ...it, tab, rank };
       }).flatMap((it) => (it.id === 'set:theme' ? [it, ...seasonsWhyItems().map((w) => ({ ...w, tab: it.tab, rank: it.rank })), ...themeWhoRows()] : [it])),   // seasons; then who it is for (row 2.781)
       // MOVEMENT AND FLASHING (argued at MOTION_FIELDS): written to the screen's row, seen at once (the
@@ -9000,7 +9534,7 @@ export async function mountKiosk(root, {
           if (key === QUICK_SWAP_FIELD_KEY) { setQuickSwap(rec.id, value); return; }
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
-          if (!taken) rec.state.set({ [key]: value });
+          if (!taken) { const r = rec.state.set({ [key]: value }); if (key === SETUP_VERSION_KEY) r?.then?.(menuAgain); }      // how it was is kept first, which takes a moment
           if (key === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme yet */ } }
         },
       };
@@ -9014,6 +9548,8 @@ export async function mountKiosk(root, {
           // "The usual" (standard), not "Just the essentials": it is chosen once, by whoever sets the screen up, and every
           // row at the essentials level is a stop on a switch user's walk through the panel's tab.
           // (Save as, 2026-11-26) The choice is the main setup, each named setup, or just this panel (setupFields).
+          const looking = rec.state.setupVersions?.()?.ready;       // the versions of a named setup, looked up the first time it is opened here
+          if (looking && setupsLooked.get(rec.state) !== looking) { setupsLooked.set(rec.state, looking); looking.then(menuAgain); }
           return setupFields(rec.state, title).map(normalizeField);
         } catch { return []; }
       })();
@@ -9030,6 +9566,10 @@ export async function mountKiosk(root, {
           const rows = [{ kind: 'item', id: 'setup-save-as', level: 'advanced', label: 'Save these settings as a new setup',
             hint: 'a new setup with what this panel shows now; this panel uses it from now on, and you can name it',
             run: () => { rec.state.set({ [SAVE_AS_KEY]: '' }); } }];
+          if (cur && typeof rec.state.saveSetupVersion === 'function') {
+            rows.push({ kind: 'item', id: 'setup-version', level: 'advanced', label: `Keep a version of “${cur.name}”`, hint: 'how it is now, to go back to later',
+              run: () => { rec.state.saveSetupVersion().then(menuAgain); } });
+          }
           // (plan A5) This panel still has its own values for some shared settings: said, with one press to follow them.
           const differs = (() => { try { return rec.state.ownDiffers?.() || []; } catch { return []; } })();
           if (differs.length) {
@@ -9053,13 +9593,14 @@ export async function mountKiosk(root, {
         // (row 2.781) A look the person's theme stands in for now would be a row that does nothing: left out until the switch is off.
       ].filter((f) => f.themed === undefined || !themeEverywhere()), fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
       // The setup rows right after the choice they belong to (the choice and its name are the first rows when present).
-      if (setupRows.length) items.splice(items.filter((it) => it.key === SETUP_FROM_KEY || it.key === SETUP_NAME_KEY).length, 0, ...setupRows);
+      if (setupRows.length) items.splice(items.filter((it) => [SETUP_FROM_KEY, SETUP_NAME_KEY, FOR_NEW_KEY, SETUP_VERSION_KEY].includes(it.key)).length, 0, ...setupRows);
       // LIVE AND BETA (2026-10-14): a beta panel says so HERE, in its own settings (and in edit mode), never on the
       // panel while it is used. A row that says, not a control: it costs a switch nothing to pass.
       try {
-        if (stageOf(rec.type) === 'beta') {
+        const sw = stageWords(rec.type);     // beta's words, or alpha's (alpha.js)
+        if (sw) {
           items.unshift({ kind: 'item', id: 'beta-note', disabled: true, ...MENU_TAB.module(0),
-            label: BETA_WORDS.panel, hint: BETA_WORDS.panelHint });
+            label: sw.panel, hint: sw.panelHint });
         }
       } catch { /* the rows without it */ }
       // *** "FOLLOWING: EVERY <MODULE> PANEL" (2026-10-02; the module level, `withTypeLayer`). *** Only where
@@ -9241,6 +9782,7 @@ export async function mountKiosk(root, {
       // LESSON TOPICS (moved here from the Settings panel's own list, 2026-10-03; its id 'sc-mode' kept, so the
       // guide's "Show the lesson-topic setting" still finds it). `lessonTopicsPage` argues it.
       get 'sc-mode'() { return lessonTopicsPage(); },
+      get [REPLY_WORDS_KEY]() { const owner = menuView(); return replyWordsPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
       get 'holiday-looks'() { return holidayLooksPage(); },   // (row 2.241) `holidayLooksPage` argues it
       // A PAGE SET UP SOMEWHERE ELSE, ON A SCREEN (2026-10-04; page_links.js): the address and a code to scan,
       // instead of opening /claude.html or /reviews.html over the dashboard. Back is the menu's own.
@@ -9274,14 +9816,22 @@ export async function mountKiosk(root, {
         };
       },
       get who() {
+        const onPage = pagePeople();
         return {
-          title: 'Who this screen is for',
+          title: onPage ? 'Who this page is for' : 'Who this screen is for',
+          // THE FOUR MOVES REACH THE LIST (2026-12-27). This page handed none back, so a switch that opened it could only
+          // press Back: the people were for a finger. The one walk (control_walk.js) goes over them and Back, lit the way
+          // the menu lights its rows. A press while the list is still loading lights Back and does not press it.
           render(el) {
+            const box = el.parentElement || el;
+            for (const b of box.querySelectorAll('.st-item.on')) b.classList.remove('on');
+            const walk = createControlWalk(box, { lit: 'on' });
             el.innerHTML = '<div class="st-hint">Loading…</div>';
             // The list is fetched here rather than at boot: it is a moderator action nobody
             // takes at the bedside, and a screen must not wait on it to come up.
-            Promise.resolve(peopleList || profiles.people()).then((list) => {
+            Promise.resolve(onPage ? onPage.list : peopleList || profiles.people()).then((list) => {
               peopleList = list || [];
+              const current = onPage ? onPage.personId : personId;
               if (!peopleList.length) {
                 el.innerHTML = '<div class="st-hint">No people on this account yet. '
                   + 'Add one on the home page.</div>';
@@ -9294,12 +9844,13 @@ export async function mountKiosk(root, {
               const av = whoAvatars();
               const face = (id) => (av ? avatarHtml(av.get(id), { personId: id }) : '');
               el.innerHTML = peopleList.map((who) => {
-                const on = personId && who.id === personId;
+                const on = current && who.id === current;
                 return `<button class="st-item" type="button" data-person="${esc(who.id)}">
                   <span class="st-label"><span data-avatar-slot>${face(who.id)}</span>${esc(who.name)}</span>
-                  ${on ? '<span class="st-hint">this screen is theirs</span>' : ''}
+                  ${on ? `<span class="st-hint">this ${onPage ? 'page' : 'screen'} is theirs</span>` : ''}
                 </button>`;
               }).join('');
+              if (el.isConnected) walk.light(el.querySelector('[data-person]'));
               // A face that arrives (or changes) later rewrites ONLY that person's slot; a picture that
               // will not decode falls back (bindErrors). Both let go when this page is gone - the next
               // change after the menu closes finds the page detached and unsubscribes, and closing the
@@ -9318,8 +9869,8 @@ export async function mountKiosk(root, {
               el.querySelectorAll('[data-person]').forEach((b) => {
                 b.addEventListener('click', async () => {
                   const id = b.dataset.person;
-                  if (id === personId) return;
-                  const note = el.querySelector('.st-hint') || el;
+                  if (id === current) return;
+                  if (onPage) { menu.close(); onPage.pick(id); return; }
                   try {
                     await profiles.moveToPerson(profileId, id);
                     personId = id;
@@ -9340,6 +9891,7 @@ export async function mountKiosk(root, {
             }).catch((err) => {
               el.innerHTML = `<div class="st-hint">could not load the list: ${esc(err.message || err)}</div>`;
             });
+            return walk;
           },
         };
       },
@@ -9587,7 +10139,7 @@ export async function mountKiosk(root, {
   function plainMenu() { return !viewNow && !menuAll && hostAsksPlain(); }
   const PLAIN_PART = 'This panel';
   const PLAIN_MENU_DROPS = new Set(['switch-module', 'edit-panel', 'promote', 'demote', 'play-pause', 'scan-lap', 'piece-edit',
-    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${ZOOM_FOCUS_FIELD.key}`,
+    'set:instancePanelSurface', 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${FIT_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
     `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
     `set:${PANEL_RING_FIELD.key}`]);   // panel ring: acts only on the panels, like Grow the panel the cursor is on
   const PLAIN_MENU_WORDS = {
@@ -9925,9 +10477,27 @@ export async function mountKiosk(root, {
   // nobody's Do not disturb and was never asked. Now a screen with no person still shows everybody's, and says on it
   // why it is not asked (dnd_host.js `noPerson`): whose screen it is decides who answers there.
   let dndStarted = false;
+  async function startLights() {
+    const base = !torn && !makeState && !embedded ? haBridgeFrom() : null;
+    if (!base) return;
+    const client = createHaClient({ base });
+    const [st, now] = await Promise.all([client.states(), client.status()]);
+    if (torn || !st.ok) return;
+    cueLights = (st.states || []).filter((t) => t.domain === 'light');
+    if (!cueLights.length) return;
+    lightCues = createLightCues({ send: client.light, row: () => settings.get() || {}, flashLimit: flashLimitNow,
+      sources: { scene: () => sceneLights(shownScene()), daylight: () => DAYLIGHT[nightTimeNow()], indoor: () => INDOOR } });
+    lightCues.lights(cueLights.map((t) => ({ id: t.entity_id, on: (now.lit || []).includes(t.entity_id) })));
+    offsScreen.push(settings.subscribe(() => lightCues?.refresh()));
+    // A module speaks as a game or as the background. Never as a notification: those come from the notices below, which
+    // already keep to the person's choices and Do not disturb.
+    offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (CUE_SOURCES.includes(p?.source)) lightCues?.cue(p.source, p); }));
+    offsScreen.push(bus.subscribe(BEDTIME_TOPIC, (p) => { lightCues?.bedtime(p); }));   // a bedtime song's end: lights set to the music go off
+  }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
+    startLights().catch((err) => console.error('kiosk: lights', err));
     if (viewer && !statusLight) {
       try {
         const base = haBridgeFrom();
@@ -9985,6 +10555,8 @@ export async function mountKiosk(root, {
     } catch (err) { console.error('kiosk: do not disturb', err); }
   }
   let personOff = null;
+  let inputsIn = null;
+  const inputsReady = new Promise((res) => { inputsIn = res; });   // row 2.836: an early board waits for it before it goes
   // `drive` and `callTransport` are declared UP TOP with the rest of the early state, and
   // the reason is a bug this file has now had twice — see there.
   (async () => {
@@ -9998,6 +10570,7 @@ export async function mountKiosk(root, {
       if (!p?.person_id) {
         themeLayerIn('person');   // (row 2.164) nobody's screen: no person row will decide its theme
         startDnd('');   // (IA 1) nobody's screen still shows everybody's Do not disturb, and says why it is not asked
+        inputsKnown = true;   // the shipped keys are this screen's (row 2.836)
         whoState = false; menu.refresh(); paintWhoBar(); if (!torn) personKnown.settle(null, 'none'); return;
       }
       personId = p.person_id;
@@ -10061,6 +10634,18 @@ export async function mountKiosk(root, {
             try { statusIcons?.poke(); } catch { /* not built yet */ }   // helping / sharing glyphs
           },
         });
+        // THIS SCREEN'S BAR ON A PHONE (row 2.795): what it shows is read from the bar itself, and a press is looked up there.
+        try {
+          if (!torn && remoteGuard) screenBar = attachScreenBar({
+            link: drive, bus, guard: remoteGuard,
+            barEl: () => theBar(),
+            gameBar: () => gameBarState(), pickedBar: () => pickedBarState(),
+            boards: async () => ((await listDashboards()) || []).filter((d) => !d.person_id || !personId || d.person_id === personId),
+            board: () => profileId,
+            openBoard: (id) => { if (!lockRefuses('changing dashboards')) { toggleScreens(false); switchScreen(id).catch(() => {}); } },
+            pad: (m) => cursorDrive?.pad(m),
+          });
+        } catch (err) { console.error('kiosk: the bar on a phone', err); }
         // WATCHING ALONG (row 2.79, play_sync.js): the panels say what they are playing on this screen's bus; this
         // sends it to the people following - only while "Let people follow what this screen is playing" is on AND
         // somebody is following. Since 2026-10-12 the server lets only "Who may see this screen" follow, and asks the
@@ -10186,12 +10771,18 @@ export async function mountKiosk(root, {
                 makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
                 makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
                   cacheKey: `person:${user}:${pid}:${key}`, push }),
-                say: (text) => output?.say?.(text, { source: 'notify' }),
+                // `through`: a notice said aloud is a person asking for this one ("come here when you have a minute"), so Mute leaves it.
+                say: (text) => output?.say?.(text, { source: 'notify', through: 'alarm' }),
                 // (step 5) an urgent kind (emergency): the person's own "Urgent" route, not the ordinary one
                 alert: (text) => output?.alert?.(text, { source: 'notify' }),
+                // (row 2.831) one from another login: the person's own "Worth knowing" choice (a sound, unless they changed
+                // it). Not its "On screen" part: the notice is already there.
+                quiet: (text) => output?.notify?.(text, { source: 'notify', exclude: ['screen'], through: 'alarm' }),
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
-                // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
-                chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },
+                // Heard while the screen is muted, like an alarm, unless the setting says otherwise (audio_bus.js THROUGH).
+                chime: () => { playSound('chime-soft', { level: shortSoundLevel(audio, { through: 'alarm' }) }); },
+                // (light_cues.js) a light the person picked shows a new notice; in quiet hours only an urgent one.
+                onShown: ({ urgent }) => { if (urgent || !quietNow()) lightCues?.notice({ urgent }); },
                 // (status_light.js) the status light shows the emergency while it waits for an answer.
                 onUrgent: (up) => { try { statusLight?.set('emergency', up); } catch { /* not load-bearing */ } },
                 dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
@@ -10275,12 +10866,13 @@ export async function mountKiosk(root, {
         try {
           const voiceRow = createState({ url: profiles.personStateURL(p.person_id, INPUTS_KEY), user,
             cacheKey: `person:${user}:${p.person_id}:${INPUTS_KEY}`, push });
-          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); embedRowSeen(); } }) || null;
+          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); gameVoice.sync(); embedRowSeen(); } }) || null;
           offEmbedVoice = () => { try { offSub?.(); } catch { /* gone */ } try { voiceRow.destroy?.(); } catch { /* gone */ } };
           await voiceRow.load?.().catch?.(() => {});
-          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; embedRowSeen(); openSpeechChecker(); }
+          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; gameVoice.sync(); embedRowSeen(); openSpeechChecker(); }
         } catch (err) { console.error('kiosk: voice on an embedded screen', err); }
       }
+      if (!makeState && p.person_id && !torn) { signPid = p.person_id; startSign(); }
       if (makeState || embedded || !profiles.personStateURL || torn) { themeLayerIn('person'); return; }   // (row 2.164)
       personInputs = createState({
         url: profiles.personStateURL(p.person_id, INPUTS_KEY),
@@ -10292,6 +10884,7 @@ export async function mountKiosk(root, {
         push,
       });
       personOff = await runtime.useState(withSpeechBindings(personInputs));
+      inputsKnown = true; inputsIn();
       // `useState` guards itself too (see `input_runtime.js`), so this is belt and braces on
       // purpose: the unsubscribe it hands back is the thing `destroy()` would have called, and
       // `destroy()` is already past that line.
@@ -10314,6 +10907,7 @@ export async function mountKiosk(root, {
       watchMusic(p.person_id);
       // The person's own themes (row 2.431): a screen set to one paints it.
       watchOwnThemes(p.person_id);
+      watchOutputChoices(p.person_id);
       await startMarkerTracking(p.person_id);
       await startDevicePreference(p.person_id);
     } catch {
@@ -10325,7 +10919,7 @@ export async function mountKiosk(root, {
       // standing at an offline screen can act on.
       if (whoState === null) { whoState = false; menu.refresh(); paintWhoBar(); }
     }
-  })();
+  })().finally(() => inputsIn());
 
   // ---- THE INPUT BUS, at the bedside ---------------------------------------
   //
@@ -10376,6 +10970,7 @@ export async function mountKiosk(root, {
     });
   } catch (err) { console.error('kiosk: notices stop', err); notifyStop = null; }
   runtime = mountInputRuntime({
+    onBindings: () => { barNumbers?.sync(); firstBoard?.soon(); },       // a number bound or let go: drawn on the bar, or taken off it
     bus,
     // quiet hours: a switch (or any device the input bus hears) is a press too, and lifts the night for a while.
     onActivation: () => pokeQuiet(),
@@ -10404,6 +10999,8 @@ export async function mountKiosk(root, {
     moduleNow: () => { try { return panelSubject()?.type || ''; } catch { return ''; } },
     // Row 2.38: an unanswered `back` goes back a dashboard when there is one to go back to (`backUnhandled`).
     onUnhandled: (info) => backUnhandled(info),
+    own: (m, verb) => pressOwnVerb(m.id, verb),       // (row 2.894) a name in something somebody built
+    stepping: () => chooseModeNow() === 'step',   // row 2.843: Space is Next while they step through choices
     onFocus: (m) => {
       // (2026-12-02) The notices stop wears its own ring; any other stop takes it off, and is where focus goes back to.
       try { notifyStop?.focus(m?.id); } catch (err) { console.error('kiosk: notices stop', err); }
@@ -10436,6 +11033,18 @@ export async function mountKiosk(root, {
     },
   });
   syncHoldButton();
+  // Somebody is saying a comment on this page (talk_note.js, row 2.856): quiet, and this screen's own listening rests, as for hold-to-talk.
+  const onNoteListening = (e) => {
+    const on = e?.detail?.on === true;
+    if (on) { try { output?.silence?.(); } catch { /* quiet already */ } }
+    speech?.rest(on);
+  };
+  window.addEventListener(NOTE_LISTENING, onNoteListening);
+  offsScreen.push(() => window.removeEventListener(NOTE_LISTENING, onNoteListening));
+  // ...and hears with the microphone chosen for this screen, or chooses it (row 2.856).
+  const onNoteMic = (e) => { if (e?.detail) Object.assign(e.detail, { value: micValue(), pick: pickMic }); };
+  window.addEventListener(NOTE_MIC, onNoteMic);
+  offsScreen.push(() => window.removeEventListener(NOTE_MIC, onNoteMic));
   // THE SPEECH LAYER'S ACTIONS: the spoken routes ("play opposites" -> word_games/play) and the
   // switch answers to "Did you mean that?". An input bus refuses an unregistered action, so without
   // these a route phrase or a Yes switch would be logged as unknown and do nothing.
@@ -10543,7 +11152,7 @@ export async function mountKiosk(root, {
   function fallbackFor(faultType) {
     const onScreen = new Set([arr.stageRec()?.type, ...arr.slotRecs.map((r) => r.type),
       ...(arr.placedRecs || []).map((r) => r.type)].filter(Boolean));
-    return chooseFallback(recoveryCfg().fallbacks, listManifests(),
+    return chooseFallback(recoveryCfg().fallbacks, offeredManifests(),
                           { exclude: [faultType, ...onScreen] });
   }
 
@@ -10746,6 +11355,7 @@ export async function mountKiosk(root, {
         offsScreen.push(() => { window.removeEventListener('online', pokeNet); window.removeEventListener('offline', pokeNet); });
       }
       statusStrip = mountStatusStrip(kioskEl, si);
+      callSign = mountCallSign(kioskEl, { bus });
     } catch (err) { console.error('kiosk: status icons', err); }
   }
 
@@ -10777,6 +11387,7 @@ export async function mountKiosk(root, {
     // so the key's quiet period is over. (`barQuiet` is declared below; a poke during boot, before it is, has none.)
     controlsEl.classList.remove('k-bar-hidden');
     try { barQuiet.show(); } catch { /* not declared yet: nothing to end */ }
+    syncCarried();
     try { syncHelp(); } catch { /* declared above; never a reason for the bar not to come up */ }
     try { liftCorners(); } catch { /* a panel's corner above the bar; not load-bearing */ }
     armBarHide();
@@ -10819,6 +11430,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(PLAY_STATE_TOPIC, (p) => {
     if (!p || !p.id) return;
     if (p.playing && playKindOf(p) === 'game') barGames.set(p.id, true); else barGames.delete(p.id);
+    syncCarried();
   }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
@@ -10879,6 +11491,7 @@ export async function mountKiosk(root, {
     // This file's own bar, unless a placed bar carries the bar -- then the plain bar is left alone, so it still comes
     // up by itself if that bar fails (the plain bar's own rule, `syncPlainBar`). Read AFTER a summoned one is let go.
     if (!placedBarEl()) controlsEl.classList.add('hidden', 'k-bar-hidden');
+    syncCarried();
     try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
   }
   function showBarByKey() {
@@ -10886,6 +11499,7 @@ export async function mountKiosk(root, {
     controlsEl.classList.remove('k-bar-hidden');
     if (useDashboard) bus.publish(SHELL_STATE, { [BAR_KEY_HIDDEN]: false });
     if (!placedBarEl()) poke();
+    syncCarried();     // a placed bar is not poked, and it can carry the panels' buttons again
   }
   function toggleBarByKey() {
     if (torn) return;
@@ -11069,6 +11683,7 @@ export async function mountKiosk(root, {
     try { if ((checkInRx?.sessions?.() || []).length > 0) return true; } catch { /* none */ }
     return false;
   };
+  function quietNow() { try { const q = quiet?.state(); return !!q?.quiet && !q.lifted; } catch { return false; } }
   function pokeQuiet() { try { quiet?.poke(); } catch { /* none */ } }   // a declaration: the input runtime, above, calls it
   const QUIET_PRESS_EVENTS = ['pointerdown', 'keydown'];
   if (!embedded) {
@@ -11102,6 +11717,13 @@ export async function mountKiosk(root, {
   };
   // bar toggle: the toggle's own key does not wake the bar on its way to toggling it.
   const pokeOnKey = (e) => { if (!isBarToggleKey(e)) autoPoke(); };
+  // The bar those presses bring up is not over the lit button (bar_room.js createLightRoom). A switch's press is told by EDGE_TOPIC, which has no keydown.
+  const lightRoom = createLightRoom(kioskEl, { comes: () => barShowing() || barMayPopUp(), restMs: BAR_HIDE_MS });
+  root.addEventListener('keydown', lightRoom.press, { passive: true });
+  root.addEventListener('pointerdown', lightRoom.touch, { passive: true, capture: true });
+  offsScreen.push(bus.subscribe(EDGE_TOPIC, (e) => { if (e?.phase === 'down') lightRoom.press(); }), () => {
+    root.removeEventListener('keydown', lightRoom.press); root.removeEventListener('pointerdown', lightRoom.touch, { capture: true }); lightRoom.destroy();
+  });
   root.addEventListener('pointerdown', pokeOnPress, { passive: true });
   root.addEventListener('keydown', pokeOnKey, { passive: true });
   // Starts hidden, deliberately — it pops up on the first real interaction (a touch, a key)
@@ -11275,6 +11897,7 @@ export async function mountKiosk(root, {
     plainBarState = auto ? 'auto' : plainSummoned ? 'summoned' : 'off';
     controlsEl.classList.toggle('k-plain-off', plainBarState === 'off');
     kioskEl.dataset.plainBar = plainBarState;
+    if (!torn) barNumbers?.sync();           // the numbers go with whichever bar is up
   }
   function summonPlainBar() {
     if (!useDashboard || torn) return;
@@ -11355,7 +11978,27 @@ export async function mountKiosk(root, {
   // switch, a key or the Dial can be bound to. Nothing happens on a screen with no person yet (`dndHost` is null).
   try {
     const dndAct = (act, extra = {}) => { dndHost?.command(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
-    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => { if (m && m.act) dndAct(m.act, { minutes: m.minutes }); }));
+    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => {
+      if (m && m.act && m.to) dndAskOne(m.act, m.to).catch((err) => console.error('kiosk: do not disturb', err));
+      else if (m && m.act) dndAct(m.act, { minutes: m.minutes });
+    }));
+    // "Ask <name> about do not disturb": that person only. Who is being asked is said by dnd_host; nobody asked is said here.
+    const dndAskOne = async (act, name) => {
+      const no = (t) => { try { output?.say?.(t, { source: 'dnd' }); } catch { /* none */ } };
+      const me = personId || '';
+      if (!me || !dndHost) { no('This screen is nobody’s, so it cannot ask about do not disturb.'); return; }
+      let who;
+      try { who = whomToAsk(name, { owner: me, people: (await profiles.people(me)) || [] }); }
+      catch (err) { console.error('kiosk: do not disturb, the people', err); no('I could not read who is on this account just now, so nobody was asked.'); return; }
+      if (who.why) { no(who.why); return; }
+      if (!(await dndHost.command(act, { ask: [who.id] }))) no('That could not be saved, so nobody was asked. Check the connection.');
+    };
+    // "Make the sign say welcome home" (sign_words.js), and the screen says what it did: the sign may be out of sight.
+    offsShell.push(bus.subscribe(SIGN_SAY_TOPIC, (m) => {
+      if (!personSign || !m?.words) return;
+      personSign.set({ words: m.words }).then((ok) => { output?.say?.(ok ? `The sign says: ${m.words}` : 'The sign could not be changed just now', { source: 'sign' }); })
+        .catch((err) => console.error('kiosk: the sign', err));
+    }));
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
     offsShell.push(bus.subscribe(DND_ASK_TOPIC, () => { try { dndHost?.tell(); } catch { /* not load-bearing */ } }));
     // (note IB 2) "request intercom with <name>": the ask goes to that person's own mailbox (notify.js kind 'intercom'),
@@ -11363,6 +12006,7 @@ export async function mountKiosk(root, {
     // "end intercom": this screen's own intercom ends, whichever half it is (the caller's here, the room's via its topic).
     const icSay = (t) => { try { output?.say?.(t, { source: 'intercom' }); } catch { /* none */ } };
     offsShell.push(bus.subscribe(INTERCOM_ASK_TOPIC, async (m) => {
+      if (remotePressNow()) return;      // their Yes opens THIS room's microphone, so somebody here asks (sender.js)
       const me = personId || '';
       if (!me || !user || !profiles.personEventsURL) { icSay('This screen is nobody’s, so it cannot ask for the intercom.'); return; }
       let ppl = [];
@@ -11382,6 +12026,21 @@ export async function mountKiosk(root, {
         icSay(`That did not reach ${to.name || 'them'}. Check the connection.`);
       } finally { try { box?.destroy?.(); } catch { /* gone */ } }
     }));
+    // "ask Robin to come" (come_ask.js), whatever is showing: into their mailbox, and what happened said back here.
+    const comeSay = (t) => { try { output?.say?.(t, { source: 'come-ask' }); } catch { /* none */ } };
+    // With no connection it is kept trying, as a board's card is.
+    const comeAsk = spokenComeAsk({
+      get signedIn() { return !!user && !!profiles.personEventsURL; },
+      personId: () => personId || '',
+      personName: () => (whoState && whoState.name) || '',
+      profiles,
+      people: () => profiles.people(personId || undefined),
+      makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
+    }, { say: comeSay });
+    offsShell.push(() => comeAsk.stop());
+    offsShell.push(bus.subscribe(COME_ASK_TOPIC, (m) => {
+      comeAsk({ name: m?.name || '' }).catch((err) => console.error('kiosk: asking somebody to come', err));
+    }));
     offsShell.push(bus.subscribe(INTERCOM_CALLER_END_TOPIC, () => {
       try { intercomCaller?.end('stopped'); } catch (err) { console.error('kiosk: ending the intercom', err); }
       try { bus.publish(INTERCOM_END_TOPIC, { source: 'spoken' }); } catch { /* none */ }
@@ -11393,7 +12052,6 @@ export async function mountKiosk(root, {
     on(SHELL_NEXT, () => { nextInPrimary(); });
     on(SHELL_PREV, () => { prevInPrimary(); });
     on(SHELL_PANEL, () => { panelNext(); });
-    on(SHELL_HUSH, () => { audio?.hush?.(!audio.isHushed()); renderHush(); });
     on(SHELL_MENU, () => { menu.toggle(); });
     on(SHELL_FULLSCREEN, () => { toggleFs(); });
     // (On a real screen the picker gets the plain bar's own "what if nobody answers": it puts itself
@@ -11475,14 +12133,22 @@ export async function mountKiosk(root, {
     const rec = panelSubject() || menuPanelRecs()[0];
     if (rec) bus.publish(PLACE_MODULE_TOPIC, { id: rec.id, type: p.module, from: 'voice' });
   }));
-  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); }));
+  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); if (typeof p?.row === 'string') { try { menu.focusRow(p.row); } catch (err) { console.error('kiosk: settings at a row', err); } } }));       // `row`: the one to open at
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.modules, (p) => { claimed(p); revealBar(); }));
   // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan` argues the groups and the default). ***
   // `shell/bar-scan` hands THE bar (the placed one when it carries the bar, else this plain one) the switch.
   // It is one more holder of the scan, and it lets go by itself the moment any of the others takes it.
+  // Mute, and the sound of each panel, from a placed bar, a switch, the Dial, or said aloud. On every path: a switch bound to Mute did
+  // nothing on a screen without a dashboard when these were only listened for on one.
+  const theBar = () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null) || controlsEl;
+  offsScreen.push(bus.subscribe(SHELL_HUSH, (p) => { claimed(p); setMute(!audio?.isMuted?.()); }));
+  offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
+  offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
+  offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
+  offsScreen.push(() => { soundSection?.destroy(); musicSection?.destroy(); });
   const barScan = createBarScan({
     bus,
-    barRoot: () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null) || controlsEl,
+    barRoot: theBar,
     mode: () => barScanModeOf((choiceRow().get?.() || {})[BAR_SCAN_KEY], chooseModeNow()),
     othersHold: () => torn || screensOpen || !!menu?.isOpen?.() || editScanHeld || hostScanHeld || libScanHeld || callScanHeld,
     pause: (on) => { try { runtime?.router?.setPaused?.(!!on); } catch { /* no router yet */ } },
@@ -11491,6 +12157,12 @@ export async function mountKiosk(root, {
     idleMs: () => { try { return editIdleMsFrom(settings.get() || {}); } catch { return 0; } },
   });
   offsScreen.push(() => barScan.destroy());
+  barNumbers = createBarNumbers({ barRoot: theBar, showing: barShowing, bindings: toggleBindings, game: gameBarState,
+    reveal: () => { if (plainBarState === 'summoned') summonPlainBar(); else showBarByKey(); },       // the bar that is there: a summoned one stays up a while longer
+    press: (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'bar-number' }) });
+  offsScreen.push(bus.subscribe(BAR_BUTTON_TOPIC, (p) => { claimed(p); barNumbers.pressNumber(p?.n); }));
+  offsScreen.push(bus.subscribe(BAR_TURN_TOPIC, (p) => { claimed(p); barNumbers.turn(); }));
+  offsScreen.push(() => barNumbers.destroy());
   // "Switch module" (2026-10-02): the bar's button (both bars), a bound switch and "switch module" said
   // aloud all arrive here (shell_verbs.js SHELL_SWITCH_MODULE is the same topic). Every path.
   offsScreen.push(bus.subscribe(SWITCH_MODULE_TOPIC, (p) => { claimed(p); openSwitch(null, p); }));
@@ -11522,6 +12194,9 @@ export async function mountKiosk(root, {
   // Previous page / Next page from a placed bar (row 2.190).
   offsScreen.push(bus.subscribe(SHELL_PAGE_NEXT, (p) => { claimed(p); turnPagePanel(1); }));
   offsScreen.push(bus.subscribe(SHELL_PAGE_PREV, (p) => { claimed(p); turnPagePanel(-1); }));
+  // Shuffle, and what it keeps the same, from a placed bar, a switch, or the voice (row 2.714).
+  offsScreen.push(bus.subscribe(SHELL_SHUFFLE, (p) => { claimed(p); shufflePress(Number.isInteger(p?.n) ? p.n : null); }));
+  offsScreen.push(bus.subscribe(SHELL_SHUFFLE_CHANGED, () => { try { syncPlayPause(); } catch { /* not drawn yet */ } }));
   // Stop, Rewind and Fast forward from a placed bar (2026-11-08); and the bars follow what Music says about itself, whichever
   // way it changed (the panel's own buttons, voice, a song ending).
   offsScreen.push(bus.subscribe(SHELL_MEDIA_STOP, (p) => { claimed(p); mediaPress('stop'); }));
@@ -11530,11 +12205,15 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MEDIA_TRACK_PREV, (p) => { claimed(p); mediaPress('track-prev'); }));
   offsScreen.push(bus.subscribe(SHELL_MEDIA_TRACK_NEXT, (p) => { claimed(p); mediaPress('track-next'); }));
   // A game's own buttons on the placed bar (row 2.718): they changed, one was pressed, the bar shows them or stopped.
-  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => tellGameBar()));
+  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => { tellGameBar(); syncOwnVerbs(); }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => {
     claimed(p);
+    // `near`: only somebody at the screen may press it (it opens a microphone or a camera, or answers a call). What brings a press here from
+    // another screen says `far`, and is refused.
+    if (p?.far && [gameBarState(), pickedBarState()].some((s) => s?.id === p.id && s.items.some((it) => it.key === p.key && it.near))) return;
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
+    if (p?.key === BAR_FULL_KEY) { toggleFs(); return; }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
@@ -11697,15 +12376,28 @@ export async function mountKiosk(root, {
       onPick: (key, value) => { try { settings.set({ [key]: value }); } catch (err) { console.error('kiosk: speaker', err); } } });
     return speakerTester;
   }
+  const wakeSpeech = () => { if (speechStatus === 'no-mic') { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } } };
+  function pickMic(value) {
+    rememberMic(value);
+    try { if (!embedded) settings.set({ [MIC_KEY]: value }); } catch (err) { console.error('kiosk: microphone', err); }
+    micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err)).then(wakeSpeech);
+  }
   async function openMicChooser() {
     try { micTester?.close(); } catch { /* gone */ }
-    try { await refreshMics({ list: typeof micOwner?.list === 'function' ? () => micOwner.list() : null }); } catch { /* the last list */ }
+    // Voice settings can name a microphone for spoken commands alone: said here, so "all use it" is not a wrong promise.
+    const vr = menuPersonRow() || {};
+    const own = ['chosen', 'both'].includes(vr.speechMic) && vr.speechMicName && speechSwitchFrom(vr).engine !== 'browser';
     try { menuView()?.close?.(); } catch { /* no menu */ }
     micTester = openMicTester(document.body, {
-      list: knownMics(), current: String((settings.get() || {})[MIC_KEY] || ''),
+      ask: async () => { const got = await askForMics({ list: () => micOwner.list() }); if (!got.error) wakeSpeech(); return got; },
+      current: micValue(),
+      also: own ? `Spoken commands also have a microphone of their own in Settings, Voice: “${vr.speechMicName}”.` : '',
+      voice: embedded && !realRow ? null : {
+        line: () => { const l = speechStatus === 'off' ? '' : voiceStatusItem()?.label; return l ? `${l[0].toLowerCase()}${l.slice(1)}` : 'off (turn them on in Settings, Voice)'; },
+        onHeard: (f) => { heardFns.add(f); return () => heardFns.delete(f); } },
       open: (id) => micOwner.acquire(`mic-test-${id}`, null, id),
       close: (id) => { try { micOwner.release(`mic-test-${id}`); } catch { /* gone */ } },
-      onPick: (value) => { try { settings.set({ [MIC_KEY]: value }); } catch (err) { console.error('kiosk: microphone', err); } },
+      onPick: pickMic,
     });
     return micTester;
   }
@@ -11750,7 +12442,7 @@ export async function mountKiosk(root, {
       if (fsUrl) {
         fsHelper = createFullscreenHelper({ url: fsUrl });
         // An older helper says 404: `way` is null, and the browser's own full screen is left by F11, as before.
-        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; try { menu.refresh(); } catch { /* not up yet */ } });
+        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; tellGameBar(); try { menu.refresh(); } catch { /* not up yet */ } });
       }
     }
     // A password box somebody is in when it locks is put down (the guards refuse it from then on).
@@ -11967,8 +12659,8 @@ export async function mountKiosk(root, {
           // and a change that gave way is said on this screen's quiet line.
           conflictPrefer: CONFLICT_PREFER,
           note: (text) => sayNote(text),
-          // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`.)
-          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withTypeLayer(st, type), type), { manifest: getManifest(type) }),
+          // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`; then the person's own.)
+          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withMyShared(withTypeLayer(st, type), type), type), { manifest: getManifest(type) }),
           // Row 2.62 step 4: the dashboard's room objects, registered with the same engine (room_drive.js).
           wrapTarget: (id, st, fields) => automation.wrapState(id, st, { fields }),
           ...(id === bootProfileId ? {
@@ -11991,8 +12683,11 @@ export async function mountKiosk(root, {
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,
+          shuffle: () => shuffleState(),   // row 2.714: Shuffle and what it keeps, at mount (then SHELL_STATE `shuffle`)
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
+          playlists: () => playlistsNow(),     // the bar's Music (then SHELL_STATE `playlists`: they changed)
+          pickedBar: () => pickedBarState(),   // the picked panel's own few buttons (then SHELL_STATE `pickedBar`)
           gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)
           who: () => whoBarState(),    // ruling 34: the person button at mount (then SHELL_STATE `who`)
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)
@@ -12171,7 +12866,11 @@ export async function mountKiosk(root, {
     offLinks = settings.subscribe(() => { if (!torn) screenLinks.sync(); });
   }
 
+  firstBoard?.settled();
+  inputsReady.then(() => { if (!torn) firstBoard?.soon(); });
   return {
+    /** (row 2.836) Resolves once the person's own switches are in force here, or it is known that none are coming. */
+    inputsReady,
     // The speaker arbiter, so a test (and a future call handler) can reach hush and the
     // call mode without going through a module.
     audio: () => audio,
@@ -12221,6 +12920,7 @@ export async function mountKiosk(root, {
     hostScanHeld: () => hostScanHeld,
     // 2026-10-02: the bar's own switch scan (transport_bar.js createBarScan) -- `.probe()` says where it is.
     barScan: () => barScan,
+    barNumbers: () => barNumbers,
     // "How you choose things" as this screen has it now, and WHOSE row it came from: 'person' once the person's own row
     // has arrived (it loads after the screen's, so until then the screen's row answers) - for the suites, which must
     // wait for the row they mean to test rather than read whichever has arrived (2026-11-28, transport_test).
@@ -12321,6 +13021,7 @@ export async function mountKiosk(root, {
     // 2026-10-02: the cursor by command, the effects chain (null until something asked for it), the
     // menu's Switch list (which panel it is open for, or null) and the switch itself.
     cursorDrive: () => cursorDrive,
+    screenBar: () => screenBar,
     // (The Switch list is the Modules library in the panel's place now: `switchOpen` says which panel it
     // stands in for; `library()` is its state, for a suite; `openLibrary` is the way a host page -- Home --
     // opens it with its own pick: `kiosk.openLibrary(id, { onPick(item), onCancel(why), focus, autoPlace })`.)
@@ -12429,6 +13130,7 @@ export async function mountKiosk(root, {
     checkInNotice: () => checkInNote,
     statusIcons: () => statusIcons,   // status icons (2026-10-14)
     statusStrip: () => statusStrip,
+    callSign: () => callSign,
     // The call transport (built when the drive socket attaches; the intercom's busy check reads it).
     callTransport: () => callTransport,
     // 2026-10-02 (call_notice.js), for the suites: the incoming-call notice (null until the drive socket),
@@ -12464,7 +13166,10 @@ export async function mountKiosk(root, {
     dodgeClock: () => dodgeClock(),
     routerFocus: () => { try { return runtime?.router?.focused?.()?.id || null; } catch { return null; } },
     destroy() {
+      moodMusic.destroy();
       torn = true;                 // before anything else — see the flag's declaration
+      firstBoard?.destroy();
+      try { pressFeel.destroy(); } catch { /* already gone */ }
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90
       try { voiceGate?.destroy?.(); pieceGate?.destroy?.(); } catch { /* already gone */ }
@@ -12570,10 +13275,12 @@ export async function mountKiosk(root, {
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
       try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
       try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
+    try { lightCues?.destroy(); } catch { /* already gone */ } lightCues = null;
     try { statusLight?.destroy(); } catch { /* already gone */ } statusLight = null;
       try { notifyStop?.destroy(); } catch { /* already gone */ } notifyStop = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;
       try { statusStrip?.destroy(); } catch { /* already gone */ } statusStrip = null;
+      try { callSign?.destroy(); } catch { /* already gone */ } callSign = null;
       try { statusIcons?.destroy(); } catch { /* already gone */ } statusIcons = null;
       try { seeAskNote?.destroy(); } catch { /* already gone */ } seeAskNote = null;     // who may see (2026-10-12)
       // Voice recording: detached already (stopSpeech, above); its notice goes and its store closes.
@@ -12610,6 +13317,7 @@ export async function mountKiosk(root, {
       try { subtitles?.destroy(); } catch { /* already gone */ } subtitles = null;
       // The music favourites' watch (its poll) and the actions it registered.
       try { offMusicActions?.(); } catch { /* already gone */ } offMusicActions = null;
+      try { outputRow?.destroy?.(); } catch { /* already gone */ } outputRow = null;
       try { myThemes?.destroy(); } catch { /* already gone */ } myThemes = null;   // the person's own themes' poll
       // ...and the dashboards' spoken actions, and the picker's own listener (row 2.34).
       try { offDashActions?.(); } catch { /* already gone */ } offDashActions = null;
@@ -12619,14 +13327,18 @@ export async function mountKiosk(root, {
       try { audio?.destroy(); } catch { /* already gone */ }
       try { cameraOwner?.destroy(); } catch { /* already gone */ }
       try { cursor?.destroy(); } catch { /* already gone */ }
+      try { screenBar?.destroy(); } catch { /* already gone */ } screenBar = null;
+      try { remoteGuard?.destroy(); } catch { /* already gone */ }
       try { cursorDrive?.destroy?.(); } catch { /* already gone */ } cursorDrive = null;
       try { markerTracker?.destroy(); } catch { /* already gone */ }
       try { micOwner.destroy(); } catch { /* already gone */ }
       try { markerState?.destroy?.(); } catch { /* already gone */ }
       try { deviceState?.destroy?.(); } catch { /* already gone */ }
+      try { signRow?.destroy?.(); } catch { /* already gone */ } signRow = null;
       driveNotesGone = true; try { driveNotes?.stop(); } catch { /* already gone */ } driveNotes = null;   // drive status
       try { historyHost.destroy(); } catch { /* already gone */ }
       try { dashScopeK?.destroy?.(); } catch { /* already gone */ }
+  try { dialPopup?.destroy(); } catch { /* already gone */ }
   try { dialHost.destroy(); } catch { /* already gone */ }   // (row 2.422) the Dial's brain
   try { buttonsHost.destroy(); } catch { /* already gone */ }   // (row 2.424) the Yes / No / Other buttons
   try { unitHost.destroy(); } catch { /* already gone */ }   // (2026-12-21) the units on a Dial

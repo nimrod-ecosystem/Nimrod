@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>handles3d — handles on a thing in a 3D picture</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  #host{position:relative;width:600px;height:400px;background:#fff}
+</style>
+</head>
+<body>
+<h1>handles3d — handles on a thing in a 3D picture (row 2.884)</h1>
+<div id="results"></div><div id="summary">running…</div><div id="host"></div>
+<script type="module">
+import { linesAt, alongLine, followLine, groundTurn, layHandles, fitHandles, attachHandles3d, HANDLES3D } from '../handles3d.js';
+import { flatView, CORNER_TILT } from '../orbit3d.js';
+const out = document.getElementById('results'); let done = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? done++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d); }
+const J = (v) => JSON.stringify(v), near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+try {
+  const from = (turn, tilt, scale = 2) => { const v = flatView(turn, tilt, scale); return (p) => { const [x, y] = v.project(...p); return [300 + x, 200 + y]; }; };
+  const bad = []; for (const turn of [0, 30, 45, 130, 250]) for (const tilt of [20, 45, 80]) {
+    const see = from(turn, tilt), at = [10, 5, -3], lines = linesAt(see, at), mid = see(at);
+    for (const [i, k] of ['x', 'y', 'z'].entries()) { const to = see(at.map((v, j) => (j === i ? v + 7 : v))), long = Math.hypot(...lines[k]); if (long > 0.1 && !near(alongLine(lines[k], to[0] - mid[0], to[1] - mid[1]), 7, 1e-6)) bad.push([turn, tilt, k]); }
+    for (const deg of [0, 40, 90, 170, -100]) { const a = (deg * Math.PI) / 180, to = see([at[0] + 9 * Math.sin(a), at[1], at[2] + 9 * Math.cos(a)]); if (!near(groundTurn(lines, to[0] - mid[0], to[1] - mid[1]), deg, 1e-6)) bad.push([turn, tilt, deg]); }
+  }
+  check('*** a drag along a line is as far in the world, and a turn as many degrees, from any angle ***', !bad.length, J(bad.slice(0, 5)));
+  // Where far things are smaller: an eye 1.5 m up, 2 m in front of the thing.
+  const room = ([x, y, z]) => (4 - z < 0.05 ? null : [300 + (x * 400) / (4 - z), 200 - ((y - 1.5) * 400) / (4 - z)]), off3 = [];
+  for (const [axis, far] of [[0, 1.5], [0, -1], [1, 0.8], [2, 1.2], [2, -3]]) { const p0 = [0.7, 0.4, 2], a = room(p0), b = room(p0.map((v, i) => (i === axis ? v + far : v))), got = followLine(room, p0, axis, a, b[0] - a[0], b[1] - a[1], 0.1); if (!near(got, far, 0.01)) off3.push([axis, far, got]); }
+  check('*** in a room, where far is small, the thing stays under the finger ***', !off3.length, J(off3));
+  check('dragged up past where the floor ends: a number, and not a jump', Number.isFinite(followLine(room, [0.7, 0.4, 2], 2, room([0.7, 0.4, 2]), 0, -900, 0.1)));
+  const all = { move: 'xyz', turn: true, scale: true }, ids = (l) => l.map((h) => h.id).join();
+  const lay = layHandles(linesAt(from(45, CORNER_TILT), [0, 0, 0]), all);
+  check('from the corner: six arrows, and three knobs', ids(lay) === 'x+,x-,y+,y-,z+,z-,turn,scale+,scale-', ids(lay));
+  const apart = []; for (const turn of [0, 20, 45, 100, 200]) for (const tilt of [0, 35, 60, 90]) { const l = layHandles(linesAt(from(turn, tilt), [0, 0, 0]), { move: 'xz', turn: true, scale: true }); l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (Math.hypot(a.x - b.x, a.y - b.y) < 40) apart.push([turn, tilt, a.id, b.id]); })); }
+  check('no handle is on another, with the four ground arrows', !apart.length, J(apart.slice(0, 6)));
+  check('from straight above there is no arrow for up; from the front none for toward you, and no turning', !/y/.test(ids(layHandles(linesAt(from(0, 90), [0, 0, 0]), all))) && !/z|turn/.test(ids(layHandles(linesAt(from(0, 0), [0, 0, 0]), all))));
+  {
+    const l = layHandles(linesAt(from(0, 0), [0, 0, 0]), { move: 'xyz', scale: true }), far = (q) => Math.hypot(q.x, q.y), within = (list, m, w, h) => list.every((q) => m[0] + q.x >= 21.9 && m[0] + q.x <= w - 21.9 && m[1] + q.y >= 21.9 && m[1] + q.y <= h - 21.9);
+    check('with room for them all, they are where they were', J(fitHandles(l, [300, 300], 600, 600)) === J(l));
+    const low = fitHandles(l, [300, 170], 600, 230), clear = low.every((a, i) => low.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.y - b.y) >= 40));
+    check('*** near the edge of a small picture all of them can still be reached, and none is on another ***', !within(l, [300, 170], 600, 230) && within(low, [300, 170], 600, 230) && clear, J(low));
+    check('... an arrow is still on its own line', low.filter((q) => q.kind === 'move').every((q, i) => Math.abs(q.x * l.find((o) => o.id === q.id).y - q.y * l.find((o) => o.id === q.id).x) < 1e-6));
+    check('right at the edge, none is pulled onto the middle', fitHandles(l, [300, 225], 600, 230).every((q) => far(q) >= 30));
+  }
+  {
+    const deg = (l, id) => { const q = l.find((o) => o.id === id); return Math.atan2(q.y, q.x); }, can = { move: 'xyz', scale: true }, one = layHandles(linesAt(from(0, 0), [0, 0, 0]), can), two = linesAt(from(6, 4), [0, 0, 0]);
+    const was = { 'scale+': deg(one, 'scale-'), 'scale-': deg(one, 'scale+') }, kept = layHandles(two, can, was);
+    check('*** the same thing seen a little differently: the knobs stay in their corners ***', near(deg(kept, 'scale+'), was['scale+'], 1e-6) && near(deg(kept, 'scale-'), was['scale-'], 1e-6), J(kept));
+    const onArrow = layHandles(two, can, { 'scale+': deg(one, 'x+') }); check('... but not where an arrow is now', onArrow.every((a, i) => onArrow.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.y - b.y) >= 40)), J(onArrow));
+  }
+  check('only what it can do', ids(layHandles(linesAt(from(45, 35), [0, 0, 0]), { move: 'x' })) === 'x+,x-' && !layHandles(linesAt(from(45, 35), [0, 0, 0]), {}).length);
+  check('each says the way it goes', lay.find((h) => h.id === 'x+').label === 'Move it down and right' && lay.find((h) => h.id === 'y+').label === 'Move it higher', J(lay.map((h) => h.label)));
+
+  document.body.prepend(document.getElementById('host'));      // over the results: each new line of those would push it down in the middle of a drag
+  const host = document.getElementById('host'), see = from(0, 90); let seen = [], got = [], off = 0, at = [0, 0, 0];
+  const h = attachHandles3d({ host, project: see, unit: 10, step: { turn: 90 }, onPreview: (c) => { seen.push(c); return c.move ? { at: at.map((v, i) => v + c.move[i]) } : null; }, onCommit: (c) => { got.push(c); if (c.move) { at = at.map((v, i) => v + c.move[i]); h.show({ id: 'a', name: 'the chair', at }); } }, onCancel: () => off++ });
+  const q = (id) => h.el.querySelector(`[data-h3="${id}"]`), mid = (b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const poke = (el, type, [x, y]) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 3, clientX: x, clientY: y }));
+  check('nothing chosen, nothing shown', h.el.hidden && h.el.className === HANDLES3D);
+  h.show({ id: 'a', name: 'the chair', at });
+  check('shown, every one is a button with a name, big enough for a finger', !h.el.hidden && [...h.el.querySelectorAll('button')].length === 7 && [...h.el.querySelectorAll('button')].every((b) => b.getAttribute('aria-label') && b.offsetWidth >= 44 && b.offsetHeight >= 44));
+  let heard = 0; host.addEventListener('pointerdown', () => heard++); host.addEventListener('click', () => heard++);
+  const a = q('x+'), p = mid(a); poke(a, 'pointerdown', p); poke(a, 'pointermove', [p[0] + 60, p[1] + 25]);
+  check('*** dragged along its line, and only that: 60 px is 30 here ***', near(seen.at(-1).move[0], 30) && !seen.at(-1).move[2] && h.busy(), J(seen.at(-1)));
+  check('the handles go with it', near(mid(q('x+'))[0], p[0] + 60, 1), J([mid(q('x+')), p]));
+  poke(a, 'pointerup', [p[0] + 60, p[1] + 25]); a.click();
+  check('*** let go: one change, and the click with it is not another ***', got.length === 1 && got[0].by === 'drag' && near(got[0].move[0], 30) && !heard, J([got, heard]));
+  check('...and they are where it went', near(mid(q('x+'))[0], p[0] + 60, 1));
+  await new Promise((r) => setTimeout(r, 5)); got = []; q('z-').click();
+  check('*** pressed: one step ***', got.length === 1 && got[0].by === 'press' && J(got[0].move) === '[0,0,-10]', J(got));
+  got = []; q('turn').click(); q('scale+').click(); q('scale-').click();
+  check('...a turn, bigger, and smaller too', got[0].turn === 90 && got[1].scale > 1 && near(got[1].scale * got[2].scale, 1), J(got));
+  got = []; const c = see(at), r = host.getBoundingClientRect(), t = q('turn'), s0 = mid(t), dx = s0[0] - r.left - c[0], dy = s0[1] - r.top - c[1], round = (d) => { const k = (d * Math.PI) / 180; return [r.left + c[0] + dx * Math.cos(k) + dy * Math.sin(k), r.top + c[1] - dx * Math.sin(k) + dy * Math.cos(k)]; };
+  poke(t, 'pointerdown', s0); for (let d = 20; d <= 260; d += 20) poke(t, 'pointermove', round(d)); poke(t, 'pointerup', round(260));
+  check('*** turned past half way round it goes on ***', got.length === 1 && near(got[0].turn, 260, 0.01), J(got));
+  got = []; const b = q('scale+'), b0 = mid(b), twice = [b0[0] + (b0[0] - r.left - c[0]), b0[1] + (b0[1] - r.top - c[1])];
+  poke(b, 'pointerdown', b0); poke(b, 'pointermove', twice); poke(b, 'pointerup', twice); check('twice as far out is twice as big', near(got[0].scale, 2, 0.01), J(got));
+  got = []; const w = mid(q('x-')); poke(q('x-'), 'pointerdown', w); poke(q('x-'), 'pointermove', [w[0] - 50, w[1]]); poke(q('x-'), 'pointercancel', w);
+  check('called off: nothing changed, and they are back', !got.length && off === 1 && near(mid(q('x-'))[0], w[0], 1) && !h.busy(), J([got, off]));
+  h.show(null); check('let go of, they are gone', h.el.hidden); h.destroy(); check('destroyed, nothing is left', !host.querySelector(`.${HANDLES3D}`));
+} catch (e) { check('nothing thrown', false, e.stack || String(e)); }
+const sum = document.getElementById('summary'); sum.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`; sum.className = failed ? 'fail' : 'pass'; document.title = sum.textContent;
+</script>
+</body>
+</html>

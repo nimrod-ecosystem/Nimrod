@@ -7,24 +7,31 @@
 //     somebody can be allowed to call without being allowed to control the screen (a CALL-ONLY grant, made here), and
 //     anybody's calling can be switched off. An existing drive grant keeps calling by default, so nobody is cut off.
 //   * BRINGING OTHER PEOPLE INTO A CALL IS A PERMISSION (2026-10-13): "May bring others into a call".
-//   * THE INTERCOM is its own permission, separate from calls (2026-10-13): "May use the intercom".
-//   * THE QUIET CHECK-IN is its own permission too (2026-10-14, checkin.js): "May check in quietly" - the owner and the
-//     guardian set by default, nobody else until ticked. Its three settings are offered here, beside it.
+//   * AUTO ANSWER IS ONE PERMISSION (Mike, 2026-12-29): `autoAnswer` covers a call that answers by itself, the intercom, and
+//     the quiet check-in (whose three settings are offered here too, checkin.js). Given to one named person at a time, off
+//     until ticked; being a guardian doesn't give it. The older separate ticks count until it is set, and the older rule
+//     (OLDER_RULE) until the owner has had time to tick it.
 //   * "WHO MAY SEE THIS SCREEN" is its own tick, EMPTY TO START, with "ASK FIRST" ON by default.
-//   * THE GUARDIAN SET is a bundle of the separate permissions - see without asking, drop in, call, bring others in, the
-//     intercom, and drive - each still changeable per person. Drive is a real drive grant, made when the set is given.
+//   * THE GUARDIAN SET is a bundle of the separate permissions - see without asking, call, bring others in, and drive
+//     (Auto answer left it on 2026-12-29) - each still changeable per person. Drive is a real drive grant, made when the set is given.
 //   * THE OWNER controls every screen on their own account by default (2026-10-14), drop-in included; each untickable.
 //   * DURING A CALL the screen can lend "see" and "drive" to the caller: until the call ends (the default), a set time
-//     that still ends with the call, or "always" for a caller with the guardian set (a real grant, shown here).
+//     that still ends with the call, not for longer ("always" left the call on 2026-12-29: it is given here, signed in).
 //
 // THE LIST lives on the person's own row (`screenPeople`, beside the intercom's older `intercomAllowed` and the note
 // writers' `noteWriters`) - only the person's owner can write that row, which is what lets the server and the screen
 // read it as a permission. A switch not set takes its default; the table is in screen_access.py and `permsFor` below
 // mirrors it (screen_permissions_test.html checks the two agree on every case the server's test names).
 
+import { isoWords } from './date_words.js';
 import { CHECKIN_FIELDS, checkInOptionsFrom } from './checkin_options.js';
+import { accessSaver } from './access_save.js';     // nothing is said to be done until the site has answered
 
 export const LIST_FIELD = 'screenPeople';
+// Said in place of the ticks and forms on a screen in a room, where the server refuses a change to these lists (app.py
+// _lists_checked). Without it a tick there said "Auto answer is on" while nothing had been saved.
+export const LISTS_NOT_READ = 'Who is on this list could not be read just now, so it is not shown. Open this page again in a little while.';
+export const LISTS_SIGNED_IN = 'To change this, open Remote on your own phone or computer, signed in.';
 export const INTERCOM_LIST_FIELD = 'intercomAllowed';
 export const MAX_PEOPLE = 50;
 const MAX_NAME = 60;
@@ -41,7 +48,7 @@ export const LEND_CHOICES = Object.freeze([15, 30, 60, 120]);
 export const LEND_DEFAULT_MIN = 60;
 // HOW LONG WHAT THE SCREEN LENDS DURING A CALL LASTS, offered first (Mike, 2026-10-13: "options, default the length of
 // the call, plus 'always' for parents/guardians"). 'call' = until the call ends; a number = that many minutes, and it
-// still ends with the call; 'always' = a real grant, for a caller with the guardian set only (never a default here).
+// still ends with the call. 'always' left the list on 2026-12-29 (Mike): what lasts is given on this page, signed in.
 export const LENGTH_FIELD = 'lendLength';
 export const LENGTH_DEFAULT = 'call';
 export const LENGTH_CHOICES = Object.freeze(['call', 15, 30, 60, 120]);
@@ -53,7 +60,13 @@ export const DROP_IN_FIELD = 'dropInSeconds';
 export const DROP_IN_CHOICES = Object.freeze([0, 10, 20]);
 export const DROP_IN_DEFAULT_S = 10;
 
-const SWITCHES = ['guardian', 'see', 'seeAsk', 'dropIn', 'call', 'bringOthers', 'intercom', 'checkIn'];
+const SWITCHES = ['guardian', 'see', 'seeAsk', 'autoAnswer', 'dropIn', 'call', 'bringOthers', 'intercom', 'checkIn'];
+
+// What Auto answer covers, by the older separate tick for each (what one of those still gives, in words).
+const OLDER_TICKS = Object.freeze({ dropIn: 'calls that answer by themselves', intercom: 'the intercom', checkIn: 'quiet check-ins' });
+// The older rule: the owner and the guardian set have all three without a tick. server/screen_access.py argues it and has
+// the same line; the two change together.
+export const OLDER_RULE = true;
 
 const clean = (s) => String(s == null ? '' : s).replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, MAX_NAME);
 const shortName = (account) => String(account || '').split('@')[0] || String(account || '');
@@ -85,24 +98,45 @@ export function permsFor(row, account, owner = null, { reach = false } = {}) {
   const ent = normalizePeople(row && row[LIST_FIELD]).find((x) => x.account === account);
   const isOwner = !!owner && account === owner;
   if (!ent) {
-    if (isOwner) return { guardian: false, see: true, askFirst: false, dropIn: true, call: true, bringOthers: true,
-                          intercom: true, checkIn: true, listed: false };
+    if (isOwner) return { guardian: false, see: true, askFirst: false, dropIn: OLDER_RULE, call: true, bringOthers: true,
+                          intercom: OLDER_RULE || onIntercomList(row, account), checkIn: OLDER_RULE, listed: false };
     return { ...none, call: !!reach, intercom: onIntercomList(row, account) };
   }
   const g = ent.guardian === true;
+  // Auto answer, else the older tick for that one thing, else the older rule (screen_access.py `_auto`).
+  const older = OLDER_RULE && (g || isOwner);
+  const auto = (key, d) => ('autoAnswer' in ent ? ent.autoAnswer : key in ent ? ent[key] : d);
   return {
     guardian: g,
     see: 'see' in ent ? ent.see : (g || isOwner),
     askFirst: 'seeAsk' in ent ? ent.seeAsk : !(g || isOwner),
-    dropIn: 'dropIn' in ent ? ent.dropIn : (g || isOwner),
+    dropIn: auto('dropIn', older),
     call: 'call' in ent ? ent.call : (g || isOwner || !!reach),
     bringOthers: 'bringOthers' in ent ? ent.bringOthers : (g || isOwner),
-    intercom: 'intercom' in ent ? ent.intercom : (g || isOwner || onIntercomList(row, account)),
-    // THE SILENT CHECK-IN (2026-10-14, checkin.js; screen_access.may_check_in argues it): the owner and the guardian set
-    // by default, nobody else until ticked.
-    checkIn: 'checkIn' in ent ? ent.checkIn : (g || isOwner),
+    intercom: auto('intercom', older || onIntercomList(row, account)),
+    checkIn: auto('checkIn', older),
     listed: true,
   };
+}
+
+/** Auto answer for one person, for the Remote page. Pure. `on`: ticked. `older`: what they still have without the tick, in
+ *  words, or ''; `byRule`: they have it from the older rule, with nothing ticked for them. */
+export function autoAnswerOf(row, account, owner = null) {
+  const ent = normalizePeople(row && row[LIST_FIELD]).find((x) => x.account === account) || {};
+  if ('autoAnswer' in ent) return { on: ent.autoAnswer, older: '', byRule: false };
+  const p = permsFor(row, account, owner);
+  const has = Object.keys(OLDER_TICKS).filter((k) => p[k]);
+  const named = has.some((k) => ent[k] === true || (k === 'intercom' && onIntercomList(row, account)));
+  return { on: false, older: has.map((k) => OLDER_TICKS[k]).join(', '), byRule: has.length > 0 && !named };
+}
+
+/** HAS ANYBODY BEEN TICKED FOR THE INTERCOM? The screen's menu shows its rows only then (kiosk.js). The owner, who has it
+ *  from the older rule with nothing ticked, is not counted. Pure. */
+export function intercomTicked(row) {
+  const people = normalizePeople(row && row[LIST_FIELD]);
+  const list = Array.isArray(row && row[INTERCOM_LIST_FIELD]) ? row[INTERCOM_LIST_FIELD] : [];
+  return [...people.map((e) => e.account), ...list.map((e) => e && e.account)]
+    .some((a) => typeof a === 'string' && permsFor(row, a).intercom);
 }
 
 /** HAS ANYBODY BEEN TICKED TO CHECK IN QUIETLY? (2026-10-14, the screen's own menu.) Somebody on the list with "May
@@ -110,7 +144,7 @@ export function permsFor(row, account, owner = null, { reach = false } = {}) {
  *  intercom rows' rule (kiosk.js voiceItems): the owner may check in by default, which would put the check-in's rows on
  *  every screen's menu; they wait for a tick so a screen nobody set a check-in up for keeps a short menu. Pure. */
 export function checkInTicked(row) {
-  return normalizePeople(row && row[LIST_FIELD]).some((e) => e.checkIn === true || (e.guardian === true && e.checkIn !== false));
+  return normalizePeople(row && row[LIST_FIELD]).some((e) => permsFor(row, e.account).checkIn);
 }
 
 /** May a call from `account` answer by itself on this screen? `account` is the SERVER-STAMPED caller (`by`, drive.py
@@ -135,7 +169,6 @@ export function lendLengthOf(row) {
 /** Words for a length. Pure. */
 export function lengthWords(v) {
   if (v === 'call') return 'until the call ends';
-  if (v === 'always') return 'always';
   if (v === 60) return 'for 1 hour';
   if (v === 120) return 'for 2 hours';
   if (Number.isInteger(v)) return `for ${v} minutes`;
@@ -143,16 +176,18 @@ export function lengthWords(v) {
 }
 
 /** Turn one switch for one person; returns the new list. `guardian` resets that person's own ticks so the set's
- *  defaults show (giving or taking the set is a fresh start for them); the others set one explicit value. Pure. */
+ *  defaults show (giving or taking the set is a fresh start for them), except Auto answer, which is not part of the set:
+ *  it and the older ticks it replaced stay as they were. `autoAnswer` takes the place of those older ticks. Pure. */
 export function withSwitch(list, account, key, value, { name = '' } = {}) {
   const people = normalizePeople(list);
   let ent = people.find((x) => x.account === account);
   if (!ent) { ent = { account, name: clean(name) || shortName(account) }; people.push(ent); }
   if (key === 'guardian') {
-    for (const k of SWITCHES) delete ent[k];
+    for (const k of SWITCHES) if (k !== 'autoAnswer' && !(k in OLDER_TICKS)) delete ent[k];
     if (value) ent.guardian = true;
   } else if (SWITCHES.includes(key)) {
     ent[key] = !!value;
+    if (key === 'autoAnswer') for (const k of Object.keys(OLDER_TICKS)) delete ent[k];
   } else if (key === 'name') {
     ent.name = clean(value) || shortName(account);
   }
@@ -163,10 +198,12 @@ export function withSwitch(list, account, key, value, { name = '' } = {}) {
 // Mike, 2026-10-13: auto answer is described as an option designed with people who can't answer their own calls in
 // mind, not as the point ("I don't expect the average user to be in a care facility").
 export const CALLS_WAIT_HEAD = 'Calls wait to be answered.';
-export const CALLS_WAIT_REST = 'A call rings until somebody at the screen presses Answer or Decline. “May drop in” '
-  + 'lets someone’s calls answer by themselves. It is an option, designed with people who can’t answer their own calls '
-  + 'in mind: tick it for someone below, or give them the guardian set.';
+export const CALLS_WAIT_REST = 'A call rings until somebody at the screen presses Answer or Decline. “Auto answer” '
+  + 'is separate, and off unless you tick it. It is for a person who can’t answer their own calls, or a baby monitor. '
+  + 'Anyone you tick it for can start a call, the intercom, or a quiet check-in here with nobody answering.';
 export const CALLS_WAIT_LINE = `${CALLS_WAIT_HEAD} ${CALLS_WAIT_REST}`;
+
+const AUTO_OFF_LINE = 'Auto answer is off. Their calls will wait to be answered, and they can’t use the intercom or check in quietly.';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -186,7 +223,7 @@ export function peopleCandidates({ owner = null, grants = [], list = [], now = n
     const account = String(g.subject_id || '');
     if (!account) continue;
     const live = !g.expires_at || String(g.expires_at) > now;
-    const until = g.expires_at ? ` until ${String(g.expires_at).slice(0, 10)}` : '';
+    const until = g.expires_at ? ` until ${isoWords(g.expires_at)}` : '';
     const have = out.find((x) => x.account === account);
     const drive = !isCallOnly(g);
     if (have) {
@@ -232,6 +269,8 @@ export function mountScreenPermissions(root, {
   grantDrive = null,
   grantCall = null,
   now = () => new Date().toISOString(),
+  known = () => true,           // false: the lists could not be read, so nothing is said about who is on them
+  fixed = false,                // a screen in a room: the lists are shown, and changed somewhere else
 } = {}) {
   if (!root) throw new Error('mountScreenPermissions: a root element is required');
   if (!state) throw new Error('mountScreenPermissions: the person’s row is required');
@@ -276,38 +315,42 @@ export function mountScreenPermissions(root, {
     const cands = peopleCandidates({ owner, grants, list: people, now: now() });
     root.innerHTML = `
       <div class="sp" data-screen-people-block>
-        <h2 class="r-h2">Who may call, see and drop in on ${whose}</h2>
+        <h2 class="r-h2">Who may call and see ${whose}, and Auto answer</h2>
         <p class="sp-wait" data-calls-wait role="note"><b>${esc(CALLS_WAIT_HEAD)}</b> ${esc(CALLS_WAIT_REST)}</p>
         <p class="h-hint">A call is only a call: being able to call doesn’t let anyone control or see these screens.
           During a call, the screen can let the caller see it or control it, until the call ends unless it chooses a
           shorter time. “May see” lets them watch along with what the screen is playing, from their own device. With
           “Ask first”, the screen asks each time, and if nobody there answers, nothing is shared. While anyone sees it,
-          the screen says “Sharing your screen with” their name. “May check in quietly” lets them look in and listen
-          without the room hearing anything, to see if someone is asleep before they call; the screen shows who is
-          checking in the whole time. The guardian set is everything at once (the intercom, below, too), and each part
-          can still be changed. Anyone you have added may call unless you untick it; apart from that, nobody but you has
-          any of these until you tick them.</p>
-        ${cands.length ? `<ul class="r-list sp-list">${cands.map((c) => {
+          the screen says “Sharing your screen with” their name. With “Auto answer”, their calls answer by themselves,
+          they can use the intercom, and they can check in quietly, which is looking in and listening without the room
+          hearing anything. The screen shows who it is the whole time, and either side can end it. Tick it for one
+          person at a time. The guardian set is the other ticks at once, without Auto answer. Anyone you have added may
+          call unless you untick it.</p>
+        ${!known() ? `<p class="h-hint" data-not-read>${esc(LISTS_NOT_READ)}</p>` : cands.length ? `<ul class="r-list sp-list">${cands.map((c) => {
           const p = permsFor(row, c.account, owner, { reach: c.reach });
           const ent = people.find((x) => x.account === c.account);
-          const dis = !c.current && !ent ? ' disabled' : '';
+          const auto = autoAnswerOf(row, c.account, owner);
+          const dis = fixed || (!c.current && !ent) ? ' disabled' : '';
           return `<li data-account="${esc(c.account)}"${c.owner ? ' data-owner' : ''}>
             <b>${esc(c.owner ? 'You' : (ent?.name || c.suggested))}</b> <span class="h-hint">(${esc(c.account)}) — ${esc(c.note)}</span>
             <div class="sp-ticks">
               ${c.owner ? '' : tick('guardian', 'Guardian set', p.guardian, dis)}
               ${tick('call', 'May call', p.call, c.reach || c.owner ? dis : ' disabled')}
-              ${tick('dropIn', 'May drop in (their calls answer by themselves)', p.dropIn, dis)}
+              ${tick('autoAnswer', 'Auto answer', auto.on, dis)}
               ${tick('bringOthers', 'May bring others into a call', p.bringOthers, dis)}
               ${tick('see', 'May see this screen', p.see, dis)}
               <label><input type="checkbox" data-switch="seeAsk"${p.see && p.askFirst ? ' checked' : ''}${!p.see ? ' disabled' : dis}> Ask first</label>
-              ${tick('checkIn', 'May check in quietly', p.checkIn, dis)}
             </div>
-            ${ent && !c.owner ? `<label class="sp-name">The screen shows them as
+            ${auto.older ? `<p class="h-hint" data-older-auto>${auto.byRule
+              ? `Without a tick, an older rule still allows: ${esc(auto.older)}. That rule is going away. To keep them, tick Auto answer.`
+              : `Allowed earlier: ${esc(auto.older)}. Tick Auto answer to allow all three.`}
+              ${fixed ? '' : '<button type="button" class="h-btn p-small" data-older-off>Turn off now</button>'}</p>` : ''}
+            ${ent && !c.owner && !fixed ? `<label class="sp-name">The screen shows them as
               <input type="text" data-name maxlength="60" value="${esc(ent.name)}"></label>` : ''}
           </li>`;
         }).join('')}</ul>`
         : '<p class="h-hint">Nobody may use these screens yet.</p>'}
-        ${typeof grantCall === 'function' ? `<form class="h-new sp-add" data-call-form>
+        ${fixed ? `<p class="h-hint" data-signed-in-only>${esc(LISTS_SIGNED_IN)}</p>` : typeof grantCall === 'function' ? `<form class="h-new sp-add" data-call-form>
           <span class="r-lead">Add someone who may call, but not control these screens</span>
           <input type="email" data-call-subject placeholder="their sign-in email" aria-label="who may call" required>
           <select data-call-days aria-label="for how long">
@@ -317,24 +360,23 @@ export function mountScreenPermissions(root, {
         </form>` : ''}
         <div class="sp-choices">
           ${choiceRow(ASK_FIELD, 'A question to see the screen stays up for', ASK_CHOICES, askSecondsOf(row), (v) => `${v} seconds`)}
-          ${choiceRow(DROP_IN_FIELD, 'When someone who may drop in calls a screen with no Call panel, answer', DROP_IN_CHOICES, dropInSecondsOf(row),
+          ${choiceRow(DROP_IN_FIELD, 'When someone with Auto answer calls a screen with no Call panel, answer', DROP_IN_CHOICES, dropInSecondsOf(row),
             (v) => (v === 0 ? 'straight away' : `${v} seconds after ringing`))}
           ${choiceRow(LENGTH_FIELD, 'On a call, what the screen lets the caller see or control lasts', LENGTH_CHOICES, lendLengthOf(row), lengthWords)}
           ${checkInRows(row)}
         </div>
-        <p class="h-hint">“Always” is offered on the screen during a call only for someone with the guardian set. It ticks
-          “May see” or adds a permission to control these screens, here, where you can take it back.</p>
+        <p class="h-hint">A call can’t give anyone lasting access. To let someone see or control these screens any time,
+          do it here, signed in, where you can take it back.</p>
         <p class="r-msg" data-msg role="status"></p>
       </div>`;
+    saver.drawn();
   }
   const say = (t) => { const m = root.querySelector('[data-msg]'); if (m) m.textContent = t || ''; };
 
-  function write(patch, msg) {
-    try {
-      const r = state.set(patch);
-      Promise.resolve(r).then(() => { render(); say(msg); }, (err) => { console.error('screen permissions', err); say('Could not save that.'); });
-    } catch (err) { console.error('screen permissions', err); say('Could not save that.'); }
-  }
+  const saver = accessSaver({ root, state, render, say, gone: () => destroyed });
+  const { write } = saver;
+  // One person's line, changed from the list as the site has it.
+  const lineOf = (account, key, value, opts) => (row) => ({ [LIST_FIELD]: withSwitch(normalizePeople(row[LIST_FIELD]), account, key, value, opts) });
 
   async function reloadGrants() {
     try { grants = (await loadGrants()) || []; } catch { /* keep what we had */ }
@@ -359,13 +401,13 @@ export function mountScreenPermissions(root, {
     if (t.matches('[data-checkin]')) {
       const key = t.dataset.checkin;
       const v = t.type === 'checkbox' ? !!t.checked : (key === 'checkInMaxMs' ? Number(t.value) : t.value);
-      write({ [key]: v }, 'Saved.');
+      write(() => ({ [key]: v }));
       return;
     }
     if (t.matches('[data-choice]')) {
       const key = t.dataset.choice;
       const v = t.value;
-      write({ [key]: key === LENGTH_FIELD && v === 'call' ? 'call' : Number(v) }, 'Saved.');
+      write(() => ({ [key]: key === LENGTH_FIELD && v === 'call' ? 'call' : Number(v) }));
       return;
     }
     const li = t.closest('[data-account]');
@@ -374,37 +416,49 @@ export function mountScreenPermissions(root, {
     const cand = peopleCandidates({ owner, grants, list: list(), now: now() }).find((x) => x.account === account);
     const name = cand?.owner ? 'You' : (cand?.suggested || shortName(account));
     if (t.matches('[data-name]')) {
-      write({ [LIST_FIELD]: withSwitch(list(), account, 'name', t.value, { name }) }, 'Saved.');
+      write(lineOf(account, 'name', t.value, { name }));
       return;
     }
     if (!t.matches('[data-switch]')) return;
     const key = t.dataset.switch;
     const on = !!t.checked;
-    const next = withSwitch(list(), account, key, on, { name });
+    const next = lineOf(account, key, on, { name });
     if (key === 'guardian' && on) {
-      // The set's drive part is a real drive grant. Made only if there is no live one; one that exists is left alone.
-      let drove = liveDriveGrant(account);
-      if (!drove && typeof grantDrive === 'function') {
-        try { await grantDrive(account); drove = true; await reloadGrants(); } catch (err) { console.error('screen permissions: drive', err); }
-      }
-      write({ [LIST_FIELD]: next }, drove
-        ? 'Guardian set given. They can call, drop in, bring others in, use the intercom, check in quietly, see without asking, and drive.'
-        : 'Guardian set given, except driving: their permission to drive could not be added. Add it under “Who may drive”.');
+      // The set's drive part is a real drive grant. Made only if there is no live one; one that exists is left alone. After
+      // the list is saved, not before: a list that was refused leaves nothing given.
+      write(next, async () => {
+        let drove = liveDriveGrant(account);
+        if (!drove && typeof grantDrive === 'function') {
+          try { await grantDrive(account); drove = true; await reloadGrants(); } catch (err) { console.error('screen permissions: drive', err); }
+        }
+        return drove
+          ? 'Guardian set given. They can call, bring others in, see without asking, and drive. Auto answer is separate.'
+          : 'Guardian set given, except driving: their permission to drive could not be added. Add it under “Who may drive”.';
+      });
       return;
     }
     if (key === 'guardian') {
-      write({ [LIST_FIELD]: next }, 'Guardian set taken away. Their permission to drive stays until you take it back above.');
+      write(next, 'Guardian set taken away. Their permission to drive stays until you take it back above. Auto answer is separate, and has not changed.');
       return;
     }
     const words = {
       call: on ? 'They may call these screens.' : 'They can no longer call these screens.',
       see: on ? 'They may see this screen now.' : 'They can no longer see this screen.',
       seeAsk: on ? 'The screen will ask first.' : 'They can see without the screen asking.',
-      dropIn: on ? 'Their calls will answer by themselves.' : 'Their calls will wait to be answered.',
+      autoAnswer: on ? 'Auto answer is on. Their calls, the intercom, and quiet check-ins start here with nobody answering.'
+        : AUTO_OFF_LINE,
       bringOthers: on ? 'They may bring others into a call with these screens.' : 'They can no longer bring others into a call.',
-      checkIn: on ? 'They may check in quietly. The screen shows who is checking in.' : 'They can no longer check in quietly.',
     };
-    write({ [LIST_FIELD]: next }, words[key] || 'Saved.');
+    write(next, words[key] || 'Saved.');
+  }, { signal: ac.signal });
+
+  // What somebody still has from before, turned off: Auto answer set to no, which wins over the older ticks and the rule.
+  root.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-older-off]')) return;
+    const account = e.target.closest('[data-account]')?.dataset.account;
+    if (!account) return;
+    const cand = peopleCandidates({ owner, grants, list: list(), now: now() }).find((x) => x.account === account);
+    write(lineOf(account, 'autoAnswer', false, { name: cand?.owner ? 'You' : (cand?.suggested || '') }), AUTO_OFF_LINE);
   }, { signal: ac.signal });
 
   const offSub = typeof state.subscribe === 'function' ? state.subscribe(() => render()) : null;

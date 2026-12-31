@@ -18,6 +18,7 @@
 // inside what home printers can reach; cards with a 2 mm gap and a 1.2 mm border, so a pointing finger lands on one card.
 // The word is a third of the card's height at most, so it stays readable from arm's length on a 6-by-6 board.
 
+import { dateLocale } from './date_words.js';
 import { gridOf, normalizeBoard } from './aac_vocab.js';
 import { symbolSvg } from './aac_symbols.js';
 
@@ -53,7 +54,7 @@ function cardHtml(cell, { colour }) {
 export function printBoardBody(raw, { colour = true, printed = new Date() } = {}) {
   const L = printLayout(raw);
   const pics = L.slots.filter((c) => c && c.image).length;
-  const day = printed.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = printed.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
   return `<section class="pb-page" data-pb-page style="--cols:${L.cols};--rows:${L.rows}">
     <h1 class="pb-name">${esc(L.name)}</h1>
     <div class="pb-grid" data-pb-grid>${L.slots.map((c) => cardHtml(c, { colour })).join('')}</div>

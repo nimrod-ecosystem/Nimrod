@@ -1140,7 +1140,7 @@ export function mountSettings(root, {
   // menu closing all close it; nothing else in the menu waits on it.
   // ---------------------------------------------------------------------------------
   const same = (a, b) => a === b || (a != null && b != null && String(a) === String(b));
-  const choiceOpts = (it) => (it && (it.choice?.options || it.field?.options)) || [];
+  const choiceOpts = (it) => ((it && (it.choice?.options || it.field?.options)) || []).filter((o) => !o.offList);
   function pointerHTML(it, n) {
     if (!it || it.disabled || !it.field || typeof it.commit !== 'function') return '';
     if (it.edit || it.color || it.picture || it.players) return '';
@@ -1935,6 +1935,7 @@ export function mountSettings(root, {
       setOutright(n, want);
       return true;
     }
+    if (f.acts) return false;                      // not nudged: each one on the way would be done (settings_fields.js `acts`)
     if (f.kind === 'choice' || f.kind === 'color') {
       const opts = f.kind === 'color' ? (f.options || []) : choiceOpts(it);
       if (!opts.length) return false;
@@ -2092,6 +2093,7 @@ export function mountSettings(root, {
     // Would a press on row `id` open the choice picker right now?
     opensList: (id) => opensList(items.find((it) => it.id === id) || allItems.find((it) => it.id === id)),
     // The open picker's own probe (a choice or a picture picker), or null.
+    pickerUnlight: () => picker?.unlight?.(),
     pickerProbe: () => (picker && typeof picker.__probe === 'function' ? picker.__probe() : null),
     // EVERY row (with tabs: every tab's, each tagged with its `tab`, after the rows above the tabs).
     // What the cursor walks right now is `visibleItems()`.

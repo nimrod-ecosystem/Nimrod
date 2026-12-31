@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a module's face, piece by piece</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .cell{position:relative;width:400px;height:300px}
+  .cell>div{width:100%;height:100%}
+</style>
+</head>
+<body>
+<h1>a module's face, piece by piece</h1>
+<p>No server needed. Row 2.878: face.js by itself, then a real clock taken apart through edit mode.</p>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { memoryState, noEvents } from '../memory_state.js';
+import { mountModule, registerModule, getManifest } from '../module.js';
+import { createEditMode, targetsOf } from '../edit_mode.js';
+import { attachHandles } from '../room_handles.js';
+import { FACE_FIELDS, FACE_KEY, FACE_LIMITS, asDrawn, canUndoFace, cleanPiece, faceOf, findPieces, hasFace, keepFace, selectorFor, undoFace, withPiece } from '../face.js';
+import '../modules/clock.js';
+
+const out = document.getElementById('results'), stage = document.getElementById('stage'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function boxed(html = '') { const cell = document.createElement('div'); cell.className = 'cell'; const el = document.createElement('div'); el.innerHTML = html; cell.append(el); stage.append(cell); return { cell, el }; }
+function mountOne(type, id, row = {}) {
+  const { cell, el } = boxed(), bus = createBus(), state = memoryState(row, { tellNow: true });
+  const instance = mountModule(type, { mount: el, bus, rootBus: bus, state, events: noEvents(), user: 'u', personId: null, instanceId: id, profileId: 'p', output: { say() {} }, sources: { list: async () => [] } });
+  instance.init();
+  return { id, type, title: getManifest(type)?.title, instance, state, el, cell, bus };
+}
+const editing = (rec) => createEditMode({ bus: rec.bus, recs: () => [rec], boxOf: () => rec.cell });
+
+try {
+  section('one piece, as it is kept');
+  {
+    check('nothing said is a piece as the module draws it', asDrawn({}) && asDrawn(null) && J(cleanPiece({})) === J({ sel: '', x: 0, y: 0, size: 1, turn: 0, hide: false }));
+    const wild = cleanPiece({ x: 9999, y: -9999, size: 99, turn: 190, hide: 'yes' });
+    check('too far, too big, and turned past halfway are brought back in range', wild.x === FACE_LIMITS.move && wild.y === -FACE_LIMITS.move && wild.size === FACE_LIMITS.big && wild.turn === -170 && wild.hide === false, J(wild));
+    const f = withPiece({}, 'time', '[data-time]', { x: 10 });
+    check('a moved piece is kept with the name that finds it', J(faceOf({ [FACE_KEY]: f })) === J({ time: { sel: '[data-time]', x: 10, y: 0, size: 1, turn: 0, hide: false } }), J(f));
+    check('put back where it was, it is off the list', J(withPiece(f, 'time', '[data-time]', { x: 0 })) === '{}');
+    check('a settings row with rubbish in it is a face with nothing moved', J(faceOf({ face: 'x' })) === '{}' && J(faceOf(null)) === '{}' && J(faceOf({ face: { a: 4, b: { x: 3 } } })) === '{}');
+  }
+
+  section('finding the pieces of a module that says nothing');
+  {
+    const { el } = boxed('<div class="wrap"><h3 class="head">Tea time</h3><ul class="list"><li>One</li><li>Two</li></ul><button data-act="start">Start</button>'
+      + '<svg class="pic" width="40" height="40"></svg><span class="gone" style="display:none">Not here</span><div class="other mod-host"><b class="deep">Another panel</b></div></div>');
+    const got = findPieces(el), names = got.map((p) => p.sel);
+    check('the heading, the list, the button, and the drawing', ['.head', '.list', '[data-act]', '.pic'].every((s) => names.includes(s)), J(names));
+    check('a list’s lines have no names of their own, so the list is one piece', !got.some((p) => p.el.localName === 'li'));
+    check('what is not showing, and what is in another panel, is left out', !names.includes('.gone') && !names.includes('.deep'), J(names));
+    check('each is called by its words, or by what it is', got.find((p) => p.sel === '.head').label === '“Tea time”' && got.find((p) => p.sel === '.pic').label === 'A drawing', J(got.map((p) => p.label)));
+    check('no two have the same id', new Set(got.map((p) => p.id)).size === got.length);
+    check('a name two things answer to is not a name', selectorFor(el.querySelector('li'), el) === '');
+    const full = boxed('<canvas class="big" style="width:100%;height:100%;display:block"></canvas>');
+    check('a picture that fills the panel is the panel', findPieces(full.el).length === 0);
+  }
+
+  section('drawn where the settings say');
+  {
+    const { el } = boxed('<b class="a">Word</b> <i class="b" style="display:block;transform:rotate(3deg)">Own transform</i>');
+    const state = memoryState({ face: { a: { sel: '.a', x: 10, y: 20, size: 2, turn: 30 }, b: { sel: '.b', x: 5 } } });
+    const keep = keepFace(el, state);
+    keep.again();
+    const a = () => el.querySelector('.a'), b = el.querySelector('.b');
+    check('moved by percents of the panel, sized, and turned', a().style.translate === '40px 60px' && a().style.scale === '2' && a().style.rotate === '30deg', a().getAttribute('style'));
+    check('a word in a line can be moved', getComputedStyle(a()).display === 'inline-block');
+    check('a module’s own transform is left alone', b.style.transform === 'rotate(3deg)' && b.style.translate === '20px', b.getAttribute('style'));
+    a().replaceWith(Object.assign(document.createElement('b'), { className: 'a', textContent: 'Again' }));
+    await sleep(0);
+    check('*** a module that draws a piece again: it is back in its place ***', a().textContent === 'Again' && a().style.translate === '40px 60px', a().getAttribute('style'));
+    state.set({ face: {} });
+    check('put back: nothing of it is left on the piece', !a().style.translate && !a().style.scale && !a().style.rotate && getComputedStyle(a()).display === 'inline', a().outerHTML);
+    state.set({ face: { a: { sel: '.a', hide: true } } });
+    check('hidden: not seen, and its room is kept', getComputedStyle(a()).visibility === 'hidden' && a().getBoundingClientRect().width > 0);
+    el.parentElement.dataset.editing = '1';
+    check('while the panel is edited it can be seen and pressed', getComputedStyle(a()).visibility === 'visible' && Number(getComputedStyle(a()).opacity) < 1);
+    keep.stop();
+    state.set({ face: {} });
+    check('stopped, it does nothing more', a().hasAttribute('data-face-hidden'));
+  }
+
+  section('*** a real clock, taken apart ***');
+  {
+    const rec = mountOne('clock', 'c1'), em = editing(rec);
+    const ids = () => targetsOf(rec).map((t) => t.id);
+    check('the time, the date, and the part of the day are three pieces', ['time', 'date', 'when'].every((x) => ids().includes(x)), J(ids()));
+    em.enter('c1');
+    const acts = () => em.selection().actions;
+    check('the whole panel lists what is on its face', ['piece:time', 'piece:date', 'piece:when'].every((x) => acts().some((a) => a.id === x)), J(acts().map((a) => a.id)));
+    acts().find((a) => a.id === 'piece:time').run();
+    await sleep(20);
+    check('*** one press on its name chooses the time ***', em.selection().target?.id === 'time');
+    const time = rec.el.querySelector('[data-time]');
+    check('its rows: the clock’s own first, then where it is', FACE_FIELDS.every((f) => em.selection().fields.some((x) => x.key === f.key)) && em.selection().fields[0].key === 'hour12');
+    em.selection().set('faceX', 25);
+    check('*** moved a quarter across: kept on the panel, and drawn there ***', rec.state.get().face.time.x === 25 && time.style.translate === '100px', `${J(rec.state.get().face)} ${time.style.translate}`);
+    check('the date did not move', !rec.el.querySelector('[data-date]').style.translate);
+    em.selection().set('hour12', false);
+    check('the clock’s own row still goes to the clock', rec.state.get().hour12 === false && !('hour12' in rec.state.get().face.time) && !('faceX' in rec.state.get()));
+    em.selection().set('faceShow', false);
+    check('hidden, and still there to choose', rec.state.get().face.time.hide === true && ids().includes('time'));
+    em.selection().actions.find((a) => a.id === 'undo').run();
+    check('Undo shows it again', rec.state.get().face.time.hide === false && canUndoFace(rec.state));
+    undoFace(rec.state);
+    check('...and Undo again puts it back where it was', J(rec.state.get().face) === '{}' && !time.style.translate && !undoFace(rec.state), J(rec.state.get().face));
+    em.leave();
+    rec.instance.destroy();
+  }
+
+  section('*** dragged, with the handles every other thing has ***');
+  {
+    const rec = mountOne('clock', 'c2');
+    const t = () => targetsOf(rec).find((x) => x.id === 'date');
+    const h = t().handles;
+    const hs = attachHandles({ ...h, host: rec.cell });
+    const press = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, clientX: x, clientY: y }));
+    const box = hs.el.querySelector('[data-emh="move"]');
+    press(box, 'pointerdown', 100, 100); press(box, 'pointermove', 140, 70);
+    check('it follows the finger, and nothing is kept yet', t().el.style.translate === '40px -30px' && !rec.state.get().face, `${t().el.style.translate}`);
+    press(box, 'pointerup', 140, 70);
+    check('*** let go: kept as percents of the panel ***', rec.state.get().face?.date?.x === 10 && rec.state.get().face.date.y === -10, J(rec.state.get().face));
+    hs.destroy();
+    const again = attachHandles({ ...t().handles, host: rec.cell });
+    again.nudge({ x: 0.05 });
+    check('a key moves it on from there', rec.state.get().face.date.x === 15, J(rec.state.get().face));
+    again.nudge({ k: 1.1 });
+    check('...and makes it bigger', rec.state.get().face.date.size === 1.1 && rec.state.get().face.date.x === 15, J(rec.state.get().face));
+    again.destroy();
+    rec.instance.destroy();
+  }
+
+  section('the cities of a world clock');
+  {
+    const rec = mountOne('clock', 'c3', { mode: 'world', world1: 'Europe/Paris', world2: 'Asia/Tokyo', world3: '' });
+    const ts = targetsOf(rec);
+    check('*** each city’s name and time can be moved ***', ['world1-name', 'world1-time', 'world1', 'world2-name'].every((id) => ts.find((t) => t.id === id)?.handles), J(ts.map((t) => t.id)));
+    ts.find((t) => t.id === 'world2-name').handles.onCommit({ x: 12, y: 0 });
+    check('one city’s name moved: the other stays', rec.el.querySelector('[data-city-name="world2"]').style.translate === '48px' && !rec.el.querySelector('[data-city-name="world1"]').style.translate);
+    rec.instance.destroy();
+  }
+
+  section('a module that says nothing about itself');
+  {
+    registerModule({ type: 'face_plain', title: 'Plain', description: 'For this page only.', settings: [] }, ({ mount }) => ({
+      init() { mount.innerHTML = '<h3 class="fp-head">Hello there</h3><button class="fp-go">Go</button>'; }, destroy() {} }));
+    const rec = mountOne('face_plain', 'p1'), em = editing(rec);
+    em.enter('p1');
+    rec.el.querySelector('.fp-head').click();
+    const s = em.selection();
+    check('*** its heading can be pressed, moved, and reworded ***', s.target?.id === 'piece-fp-head' && s.fields.some((f) => f.key === 'words') && s.fields.some((f) => f.key === 'faceX') && s.values().words === 'Hello there', J({ t: s.target, f: s.fields.map((f) => f.key) }));
+    s.set('faceY', 10);
+    check('moved', rec.el.querySelector('.fp-head').style.translate === '0px 30px', rec.el.querySelector('.fp-head').style.translate);
+    em.leave();
+    check('a room, a board, and what has its own handles are left to their own editors', !hasFace({ ...rec, type: 'room' }) && !hasFace(rec, [{ id: 'a', handles: {} }]) && !hasFace(rec, [{ id: 'a', whole: true }]) && hasFace(rec, []));
+    rec.instance.destroy();
+  }
+} catch (err) { check('the page ran to the end', false, err?.stack || String(err)); }
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

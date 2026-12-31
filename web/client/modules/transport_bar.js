@@ -41,16 +41,18 @@
 
 import { registerModule } from '../module.js';
 import {
-  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, paintShuffle, paintPickedBar, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
   sitOutWakePress, paintSave, paintSwap, paintNotifySpace, paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeWaiting, paintMediaButtons, paintWho, WHO_ACT,
 } from '../transport_bar.js';
 import {
-  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME,
+  SHELL_NEXT, SHELL_PREV, SHELL_PANEL, SHELL_HUSH, muteLabel, muteTitle, SHELL_MENU, SHELL_FULLSCREEN, SHELL_HOME, SHELL_GO_HOME,
   SHELL_MIRROR, SHELL_STATE, SHELL_HELP, SHELL_HOST, FULLSCREEN_BAR_HIDE_DEFAULT_MS, SHELL_SWITCH_MODULE,
-  SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV,
+  SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV, SHELL_SHUFFLE,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
   SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from '../shell_verbs.js';
+import { createSoundSection } from '../sound_section.js';
+import { createMusicSection } from '../music_section.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -86,6 +88,9 @@ const BUTTONS = [
   // Previous page / Next page (row 2.190): only while the picked panel has more than one page (SHELL_STATE `pages`).
   { act: 'pageprev', verb: SHELL_PAGE_PREV, label: '◂ Previous page', title: 'the board or view before this one' },
   { act: 'pagenext', verb: SHELL_PAGE_NEXT, label: 'Next page ▸', title: 'the next board or view' },
+  // Shuffle, and what it keeps the same (row 2.714): only while the picked panel can (SHELL_STATE `shuffle`).
+  { act: 'shuffle', verb: SHELL_SHUFFLE, label: '🔀 Shuffle', title: 'one at random', hidden: true },
+  ...[0, 1, 2].map((n) => ({ act: `shufflekeep${n}`, verb: SHELL_SHUFFLE, say: { n }, label: '', title: '', hidden: true })),
   { act: 'panel', verb: SHELL_PANEL, label: 'Panel ▸', title: 'move to the next panel' },
   // "Switch module" (2026-10-02, Mike: "Maybe a switch module button on the transport bar for the
   // selected module"): the Modules library in the selected panel's place (kiosk.js `openLibraryAt`). Dimmed,
@@ -107,8 +112,7 @@ const BUTTONS = [
   { act: 'editpanel', verb: EDIT_PANEL_TOPIC, label: '✎ Edit panel', title: 'no panel is picked' },
   // Mirror is off the bar (row 2.191): the settings menu, the C key and a switch still reach it. Drawn hidden, for the editable bar.
   { act: 'mirror', verb: SHELL_MIRROR, label: 'Mirror', title: 'the camera, full screen', embed: false, hidden: true },
-  { act: 'hush', verb: SHELL_HUSH, label: 'Hush',
-    title: 'pause the music and video so you can talk (voices and speech are still heard)' },
+  { act: 'hush', verb: SHELL_HUSH, label: muteLabel(false), title: muteTitle(false) },
   { act: 'settings', verb: SHELL_MENU, label: '⚙', title: 'settings' },
   { act: 'fs', verb: SHELL_FULLSCREEN, label: '⛶', title: 'full screen' },
   // ▾ Hide (row 2.171, Mike 2026-11-01: "a hide button/hotkey for when it get's in the way of other UI"): the same
@@ -124,7 +128,9 @@ registerModule(
     const { mount } = ctx;
     const say = ctx.rootBus || ctx.bus;
     let root = null, modsEl = null;
-    let hushed = !!ctx.audio?.isHushed?.();
+    let hushed = !!ctx.audio?.isMuted?.();        // the bar's Mute (the shell's word is still `hushed`)
+    let sound = null;                             // "Sound ▸" (sound_section.js)
+    let music = null;                             // "Music ▸" (music_section.js), where a shell has the person's playlists
     // Whether the Nimrod button is offered: the shell's reading of the person's "Cat help" when there
     // is a shell (it re-reads and says so on SHELL_STATE), else this device's own.
     let helpShown = (() => {
@@ -136,6 +142,7 @@ registerModule(
     // Pause / Play: the shell's word on the selected panel (its getter at mount, then SHELL_STATE).
     let playPause = (() => { try { return ctx.shell?.playPause?.() || null; } catch { return null; } })();
     // (row 2.190) the picked panel's pages, or null (the shell's getter at mount, then SHELL_STATE `pages`).
+    let shuffleS = (() => { try { return ctx.shell?.shuffle?.() || null; } catch { return null; } })();   // (row 2.714)
     let pages = (() => { try { return ctx.shell?.pages?.() || null; } catch { return null; } })();
     // (2026-11-08) the picked panel's Stop, Rewind and Fast forward, or null (the same way: getter, then SHELL_STATE `media`).
     let media = (() => { try { return ctx.shell?.media?.() || null; } catch { return null; } })();
@@ -167,6 +174,8 @@ registerModule(
     //   A game that is one large picture may say `barOver`: then the bar lies over it, and the game keeps its words clear (row 2.786).
     let gameBar = (() => { try { return ctx.shell?.gameBar?.() || null; } catch { return null; } })();
     let gameEl = null;
+    // The picked panel's own few buttons (transport_bar.js paintPickedBar), or null: the shell's getter, then SHELL_STATE `pickedBar`.
+    let pickedS = (() => { try { return ctx.shell?.pickedBar?.() || null; } catch { return null; } })();
     let moreOpen = false;
     let roomWatch = null;      // the height of a bar that lies over the game's picture
     let shownFor = null;       // whose buttons this bar last said can be seen on it
@@ -196,7 +205,7 @@ registerModule(
     // HIDDEN, not dimmed, ARGUED against D16's "dimmed, never hidden": that rule is about a control that can act on
     // this screen and cannot right now; these never act on this page, and a row of grey panel words is exactly the
     // building vocabulary the page is meant to keep out of the way. Edit (the host's first button) brings all of it back.
-    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange']);
+    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange', 'music', 'sound']);
     const plainHost = () => { try { return typeof host?.plainBar === 'function' && !!host.plainBar(); } catch { return false; } };
 
     // THE HOST PAGE FLOATS THIS BAR OVER THE PANELS (Home's dashboard filling the window, 2026-10-02 late:
@@ -220,6 +229,9 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
+      if (tucked) { sound?.fold(); music?.fold(); }
+      const fold = tucked && pickedS?.items?.find((it) => it.expanded);      // the picked panel's own (panel_buttons.js data-bar-fold)
+      if (fold) say?.publish(SHELL_GAME_BAR_PRESS, { id: pickedS.id, key: fold.key, from: 'transport_bar' });
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
       syncGame();
     }
@@ -264,7 +276,8 @@ registerModule(
           return el;
         };
         for (const it of gameBar.items) {
-          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' }));
+          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' })).disabled = !!it.off;
+          if (it.chosen != null) gameEl.lastElementChild.setAttribute('aria-pressed', String(!!it.chosen));     // one of several, and which it is now
         }
         if (!callState) {
           const m = add('more', moreOpen ? '◂ Less' : 'More ▸', false, () => { moreOpen = !moreOpen; draw(); });
@@ -377,6 +390,11 @@ registerModule(
       }
     }
 
+    function drawPicked() {
+      paintPickedBar(root?.querySelector('.tb-actions:not(.tb-host):not(.tb-game)'), pickedS,
+        (id, key) => say?.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'transport_bar' }));
+    }
+
     function draw() {
       if (!root) return;
       const a = arrangement();
@@ -405,7 +423,9 @@ registerModule(
       const h = root.querySelector('[data-act="hush"]');
       if (h) {
         h.dataset.on = hushed ? '1' : '0';
-        h.textContent = hushed ? 'Sound off' : 'Hush';
+        h.textContent = muteLabel(hushed, !!ctx.audio?.mutesAlarms?.());
+        h.setAttribute('aria-label', 'Mute');
+        h.title = muteTitle(hushed, !!ctx.audio?.mutesAlarms?.());
         h.setAttribute('aria-pressed', hushed ? 'true' : 'false');
       }
       if (helpEl) helpEl.hidden = !helpShown;
@@ -417,6 +437,7 @@ registerModule(
         pb.hidden = !pages;
         pb.disabled = !!pages?.locked;
       }
+      paintShuffle(shell, shuffleS);
       paintMediaButtons(shell, media);   // (2026-11-08) Stop, Rewind and Fast forward
       paintWho(shell?.querySelector(`[data-act="${WHO_ACT}"]`), whoS);   // the person button
       paintBigger(root.querySelector('.tb-actions:not(.tb-host) [data-act="bigger"]'), bigger || {});
@@ -451,7 +472,10 @@ registerModule(
       drawHost();
       wordShell();
       // (row 2.191) The groups, seen, and "Arrange ▸" folded or open. Last, so it reads what every rule above hid.
-      paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, waiting: arrangeWaiting(saveS, bigger) });
+      sound?.paint();
+      music?.paint();
+      drawPicked();
+      paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
     }
 
@@ -479,7 +503,7 @@ registerModule(
           el.textContent = b.label;
           el.title = b.title;
           if (b.hidden) el.hidden = true;
-          el.addEventListener('click', () => say?.publish(b.verb, { from: 'transport_bar' }));
+          el.addEventListener('click', () => say?.publish(b.verb, { ...(b.say || {}), from: 'transport_bar' }));
           actions.append(el);
         }
         // Nimrod: the same button the plain bar has (transport_bar.js), just before the gear. It says
@@ -499,6 +523,9 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
+        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) music?.fold(); reveal(); },
+          model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
+        if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) sound?.fold(); reveal(); } });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');
         gameEl.className = 'tb-actions tb-game';
@@ -516,6 +543,7 @@ registerModule(
           if ('swap' in s) swapS = s.swap || null;
           if ('notifySpace' in s) notifySpaceS = s.notifySpace || null;
           if ('pages' in s) pages = s.pages || null;
+          if ('shuffle' in s) shuffleS = s.shuffle || null;
           if ('media' in s) media = s.media || null;
           if ('who' in s) whoS = s.who || null;
           if ('mirror' in s) mirrorS = s.mirror || null;
@@ -526,10 +554,12 @@ registerModule(
             if (was !== gameOn()) { draw(); if (!tucked) reveal(); }   // becoming a row, or going back to tucking
             else if (gameOn()) drawGame();
           }
+          if ('pickedBar' in s) { pickedS = s.pickedBar || null; drawPicked(); }
+          if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
-            || 'notifySpace' in s || 'pages' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
+            || 'notifySpace' in s || 'pages' in s || 'shuffle' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
           if ('barHeld' in s) { held = !!s.barHeld; reveal(); }
           // bar toggle: the key put the bar away (tucked, whether or not in full screen) or brought it back.
           if (BAR_KEY_HIDDEN in s) {
@@ -606,6 +636,7 @@ registerModule(
       onResize() {},
       onHide() {},
       destroy() {
+        sound?.destroy(); sound = null; music?.destroy(); music = null;      // each listens on the screen's bus
         clearTimeout(hideT); hideT = null;
         try { endWakePress(); } catch { /* none under way */ }
         gameBar = null;

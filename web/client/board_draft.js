@@ -13,7 +13,7 @@
 //   * A HOLE STAYS A HOLE: removing a word leaves its slot empty, so no other card moves (aac_vocab.js).
 
 import { normalizeBoard, gridOf, firstFree } from './aac_vocab.js';
-import { cleanName, suggestNames } from './home_dashboard.js';   // Home's own Save as: the same names, tidied the same way
+import { cleanName, suggestNames, sameName, freeName as freeNameOf } from './home_dashboard.js';   // Home's own Save as: the same names, tidied the same way
 
 export const MAX_DIM = 12;               // aac_vocab.js's bound on a stored board (board_editor.js MAX_DIM)
 // How many steps Undo remembers. 50, argued: more than a person makes in one sitting on one board, and a draft of a 12 × 12
@@ -132,8 +132,9 @@ export function ownBoards(row) {
 /** Put `board` on the row: over the one at `key`, or as a new one when `key` is null or gone. Nothing else of the person's
  *  is touched. Returns { key, patch }: where it is now, and what to write. */
 export function putBoard(row, key, board) {
-  const b = normalizeBoard(board);
   const own = ownBoards(row);
+  // Its versions' own id. Not its key: 'custom' is used again after a delete, and the next board would get the last one's versions.
+  const b = normalizeBoard({ ...board, kept: board?.kept || own.find((x) => x.key === key)?.board.kept || newKept() });
   const more = own.filter((x) => x.key !== CUSTOM_KEY);
   if (key && own.some((x) => x.key === key)) {
     if (key === CUSTOM_KEY) return { key, patch: { board: b } };
@@ -144,8 +145,13 @@ export function putBoard(row, key, board) {
   return { key: OWN_PREFIX + made.id, patch: { moreBoards: [...more.map((x) => x.board), made] } };
 }
 
-export const sameName = (a, b) => cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
-const nameless = (b) => JSON.stringify({ ...normalizeBoard(b), name: '', id: '' });
+/** An id for a board's list of versions: the time, and a bit of chance for two devices at once. */
+const newKept = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+/** What a version of a board holds: all of it but the two ids, so going back keeps the board where it is. PURE. */
+export function boardThing(board) { const { id, kept, ...thing } = normalizeBoard(board); return thing; }
+
+export { sameName };
+const nameless = (b) => JSON.stringify({ ...normalizeBoard(b), name: '', id: '', kept: '' });
 
 /**
  * What pressing Save does:
@@ -170,13 +176,40 @@ export function saveStep({ draft, saved = null, builtIn = null, names = [] } = {
   return cards ? 'ask' : 'rename';
 }
 
-/** `name`, or `name 2`, `name 3`... when one of `names` has it. */
-export function freeName(name, names = []) {
-  const base = cleanName(name) || 'My board';
-  let out = base;
-  for (let n = 2; names.some((x) => sameName(x, out)); n++) out = `${base} ${n}`;
-  return out;
+/** The question Save asks, the same in the editor and the old board maker. */
+export const overWords = (was, name) => `This will save over your board “${was}”.${sameName(was, name) ? '' : ` It will be called “${name}”.`} To keep “${was}” as it is, choose Save as.`;
+
+/**
+ * DELETING A BOARD OF YOUR OWN. The last one deleted is kept on the row (`deletedBoard`), so it can be put back: at once, or on
+ * another day. One, not a list: a list of everything ever deleted would be a second place boards pile up. The panel then shows
+ * the board next to it in the list, or Yes / No / Other when there is none. Returns { board, next, patch }, or null for
+ * anything that is not a board of their own (the ones that came with Nimrod stay).
+ */
+export function dropBoard(row, key) {
+  const own = ownBoards(row);
+  const i = own.findIndex((x) => x.key === key);
+  if (i < 0) return null;
+  const left = own.filter((x) => x.key !== key);
+  const board = own[i].board;
+  const next = left.length ? left[Math.min(i, left.length - 1)].key : 'yesno';
+  return { board, next, patch: { boardId: next, deletedBoard: { key, board },
+    ...(key === CUSTOM_KEY ? { board: null } : { moreBoards: left.filter((x) => x.key !== CUSTOM_KEY).map((x) => x.board) }) } };
 }
+
+/** Put back the board last deleted, under its own name (or with a number, if another has it now). { key, name, patch } or null. */
+export function undropBoard(row) {
+  const was = row?.deletedBoard;
+  if (!was || !was.board?.cells) return null;
+  const own = ownBoards(row);
+  const board = normalizeBoard({ ...was.board, name: freeName(was.board.name, own.map((x) => x.board.name)) });
+  const more = own.filter((x) => x.key !== CUSTOM_KEY).map((x) => x.board);
+  const put = was.key !== CUSTOM_KEY && !own.some((x) => x.key === was.key)
+    ? { key: was.key, patch: { moreBoards: [...more, board] } } : putBoard(row, null, board);
+  return { key: put.key, name: board.name, patch: { ...put.patch, boardId: put.key, deletedBoard: null } };
+}
+
+/** `name`, or `name 2`, `name 3`... when one of `names` has it. */
+export const freeName = (name, names = []) => freeNameOf(name, names, 'My board');
 
 /** Ready names for Save as, each one free: a switch cannot type, so a name has to be one press. */
 export function boardNames(name, names = []) {
@@ -191,6 +224,13 @@ export function createUndo(max = DRAFT_UNDO_MAX) {
     push(board) { stack.push(JSON.stringify(board)); while (stack.length > max) stack.shift(); },
     back() { const s = stack.pop(); return s ? normalizeBoard(JSON.parse(s)) : null; },
     size: () => stack.length,
+    boards: () => stack.map((s) => JSON.parse(s)),      // what Undo could still bring back
     clear() { stack.length = 0; },
   };
+}
+
+/** A blank board of the shape somebody asked for. Named, because an unnamed board is one more
+ *  thing to work out later from a switcher that says "board". */
+export function blankBoard({ cols = 3, rows = 2, name = 'My board' } = {}) {
+  return normalizeBoard({ id: `own-${Date.now().toString(36)}`, name, cols, rows, cells: [] });
 }

@@ -176,6 +176,40 @@ got = req("GET", MAK, f"/api/profiles/{d}").json()
 kinds = {m["id"]: m["type"] for m in got["modules"]}
 check("*** a health panel is a place, and no more ***", kinds[BR] == "kept_private" and "brief" not in str(got) and st(MAK, BR) == {"data": {}, "version": 0}
       and sput(MAK, BR, {"rows": []}, 1).status_code == 403 and req("DELETE", MAK, f"/api/profiles/{d}/modules/{BR}").status_code == 403, got)
+# A board asks which recordings are still in use (app.py /api/board-sounds/used). A helper learns nothing from it that state_view hides.
+aac = req("POST", NEW, f"/api/profiles/{d}/modules", {"type": "board"}).json()["id"]
+BOARD = {"cols": 3, "board": {"cells": [{"word": "Tea", "sound": {"file": "tea-shared1.webm", "from": "recorded"}}]}}
+sput(NEW, aac, BOARD)
+sput(NEW, NO, {"text": "secretword and note-hidden1.webm", "file": "note-hidden2.webm"})
+kin = req("POST", NEW, "/api/people", {"name": "Kin"}).json()["id"]
+kd = req("POST", NEW, "/api/profiles", {"name": "Not shared", "person_id": kin}).json()["id"]
+store.put_state(NEW, kd, "k-board", {"board": {"cells": [{"word": "Kin", "sound": {"file": "kin-other1.webm"}}]}}, 0)
+asked = lambda u, *f: req("POST", u, "/api/board-sounds/used", {"files": list(f)}).json()["used"]  # noqa: E731
+check("*** a shared dashboard's own recording is in use for the login it is on ***", asked(NEW, "tea-shared1.webm", "kin-other1.webm") == ["tea-shared1.webm", "kin-other1.webm"])
+check("a helper is not shown the board that names it (if that changes, the question has to look at shared dashboards too)",
+      st(MAK, aac)["data"] == {"cols": 3}, st(MAK, aac))
+put = sput(MAK, aac, {"cols": 3, "board": {"cells": [{"word": "Milk", "sound": {"file": "milk-helper1.webm", "from": "recorded"}}]}})
+check("*** ...and the answer to that save names what was left out, and nothing that is hidden there ***",
+      put.status_code == 200 and put.json().get("not_kept") == ["board"] and "Tea" not in put.text and "tea-shared1" not in put.text, put.text)
+sput(NEW, aac, {**BOARD, "boardId": "custom"})
+sput(MAK, aac, {"cols": 4, "boardId": "own-x", "moreBoards": [{"name": "Evening"}]})
+check("*** a helper's save that drops a board leaves which board shows as it was; the rest of it is kept ***",
+      st(NEW, aac)["data"] == {**BOARD, "cols": 4, "boardId": "custom"}, st(NEW, aac)["data"])
+sput(MAK, aac, {"cols": 4, "boardId": "care"})
+check("...choosing another board on purpose is kept", st(NEW, aac)["data"] == {**BOARD, "cols": 4, "boardId": "care"}, st(NEW, aac)["data"])
+sput(NEW, aac, BOARD)
+sput(MAK, aac, {"cols": 3, "boardId": "own-x", "board": {"name": "Evening"}})
+check("...and where nobody has chosen one, a dropped board chooses none", st(NEW, aac)["data"] == BOARD, st(NEW, aac)["data"])
+check("...a save that is kept whole says nothing of it, a helper's or the person's own",
+      "not_kept" not in sput(MAK, aac, {"cols": 3}).json() and "not_kept" not in sput(NEW, aac, BOARD).json())
+check("*** a board a helper saves there is not kept, so no shared board can use a helper's recording (if that changes, the question has to look there too) ***",
+      st(NEW, aac)["data"] == BOARD and asked(NEW, "milk-helper1.webm") == [], st(NEW, aac)["data"])
+check("*** a helper asking about a word in a hidden note gets the same answer as for one that is not there ***",
+      asked(MAK, "secretword", "s") == ["secretword", "s"] and asked(MAK, "notinthere", "q") == ["notinthere", "q"]
+      and asked(MAK, "note-hidden1.webm", "note-hidden2.webm") == asked(MAK, "note-absent1.webm", "note-absent2.webm") == [])
+check("*** ...and about another person's dashboard, and this one's, the same ***",
+      asked(MAK, "kin-other1.webm", "tea-shared1.webm") == asked(MAK, "kin-absent1.webm", "tea-absent1.webm") == [], asked(MAK, "kin-other1.webm", "tea-shared1.webm"))
+check("a stranger too", asked(STR, "tea-shared1.webm") == [])
 check("...and he cannot add one", req("POST", MAK, f"/api/profiles/{d}/modules", {"type": "brief"}).status_code == 403)
 s = st(MAK, "settings")["data"]
 check("*** a panel switched to a health one says so and no more, and switching to one shows nothing of it ***",

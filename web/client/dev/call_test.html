@@ -34,6 +34,8 @@ import { createBus } from '../bus.js';
 import { createAudioBus, MUSIC_GROUP, GAME_MUSIC_PRIORITY } from '../audio_bus.js';
 import { CALL_INCOMING, CALL_ENDED, CALL_ANSWER, CALL_HANGUP, CALL_DECLINE, ANSWER_KIND }
   from '../modules/call.js';
+import { asRemotePress } from '../sender.js';
+import { callSignText, mountCallSign } from '../call_sign.js';
 import { createMachine } from '../statemachine.js';
 import { withCallRule } from '../rules.js';
 import '../modules/call.js';
@@ -214,6 +216,39 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
         && r.host.querySelector('.call-their-hidden, [data-their-card]') != null && bar().hidden === true, r.host.innerHTML.slice(0, 300));
       r.impl.__end();
       await sleep(10);
+
+      {
+        // WITH A SWITCH (row 2.851): in a call that may also lend this screen, so both bars are up.
+        dnd = false;
+        const calls = [];
+        const s = rig({ declineSeconds: 0 }, { lendScreen: async (o) => { calls.push(o); return { on: true, length: 'call' }; }, extraCtx: { dndSoundOnly: () => dnd } });
+        await s.impl.__incoming({ name: 'Mike', by: 'mike@x', session: 's1', video: true });
+        await sleep(20);
+        const lit = () => s.host.querySelector('[data-lit]');
+        const ask = () => s.host.querySelector('[data-dnd-ask]');
+        const next = () => s.bus.publish(CALL_NEXT_TOPIC);
+        const press = async () => { s.bus.publish(CALL_SELECT_TOPIC); await sleep(20); };
+        next();
+        check('(setup) the light is on the lending bar', !!lit()?.closest('[data-lend]'), lit()?.outerHTML);
+        dnd = true; s.bus.publish('dnd/state', {});
+        check('*** the question puts the light out ***', ask().hidden === false && !lit(), lit()?.outerHTML);
+        await press();
+        check('*** ...so a press meant for the bar answers nothing and lends nothing ***', ask().hidden === false && !calls.length, JSON.stringify(calls));
+        next();
+        check('*** a turn lights "End the video" ***', lit()?.dataset.dndVideo === 'end', lit()?.outerHTML);
+        next();
+        check('*** ...then "Keep the video" ***', lit()?.dataset.dndVideo === 'keep', lit()?.outerHTML);
+        next();
+        check('...and round again: the lending bar waits', lit()?.dataset.dndVideo === 'end', lit()?.outerHTML);
+        next(); await press();
+        check('*** a press keeps the video ***', s.track.enabled === true && ask().hidden === true);
+        await press();
+        check('*** a second press by accident lends nothing ***', !calls.length && !lit(), JSON.stringify(calls));
+        next();
+        check('the lending bar can be reached again', !!lit()?.closest('[data-lend]'), lit()?.outerHTML);
+        s.impl.__end();
+        await sleep(10);
+      }
 
       dnd = false;
       const n = rig({ declineSeconds: 0 }, { extraCtx: { dndSoundOnly: () => dnd } });
@@ -445,6 +480,20 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
         r.impl.__probe().counting === false && r.impl.__probe().phase === 'ringing');
       r.impl.__end('hangup');
     }
+    for (const [who, press] of [['this room', (r) => r.bus.publish(CALL_HANGUP)], ['a remote for this room', (r) => asRemotePress(() => r.bus.publish(CALL_HANGUP))],
+      ['the caller', (r, ended) => ended('remote')]]) {
+      let ended = null;
+      const callTransport = { onIncoming() {}, onEnded(cb) { ended = cb; }, answer: async () => true, hangup() {} };
+      const r = rig({ declineSeconds: 0 }, { dropIn: () => true, callTransport });
+      await r.impl.__incoming({ name: 'Mike', by: 'mike@x' });
+      await sleep(20);
+      const was = r.impl.__probe().phase;
+      press(r, ended);
+      await sleep(10);
+      check(`*** a call that answered by itself can be ended by ${who} (Mike, 2026-12-29: either side can hang up) ***`,
+        was === 'connected' && r.impl.__probe().phase === 'idle', `${was} ${r.impl.__probe().phase}`);
+      r.inst.destroy();
+    }
     {
       const r = rig({ declineSeconds: null }, { dropIn: () => true });
       await r.impl.__incoming({ name: 'Mike', by: 'mike@x' });
@@ -481,8 +530,8 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       check('the bar goes with the call', bar().hidden === true);
     }
     {
-      // 2026-10-13/14: "see" and "control" lent separately (a call grants neither), each for a length; "always" only
-      // offered for a caller with the guardian set.
+      // 2026-10-13/14: "see" and "control" lent separately (a call grants neither), each for a length; "always"
+      // came off the call on 2026-12-29.
       const calls = [];
       const lendScreen = async (o) => { calls.push(o); return o.on ? { on: true, until: 1, length: o.length === 'always' ? 'always' : (Number.isInteger(o.length) ? 'time' : 'call'), minutes: Number.isInteger(o.length) ? o.length : 240 } : { on: false }; };
       const r = rig({ declineSeconds: 0 }, { lendScreen });
@@ -504,20 +553,42 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       r.impl.__end('hangup');
     }
     {
+      // WITH A SWITCH (2026-12-27): lending was a finger's only. The panel's own verbs and nothing else.
+      const calls = [];
+      const lendScreen = async (o) => { calls.push(o); return o.on ? { on: true, until: 1, length: Number.isInteger(o.length) ? 'time' : 'call', minutes: Number.isInteger(o.length) ? o.length : null } : { on: false }; };
+      const r = rig({ declineSeconds: 0 }, { lendScreen });
+      await r.impl.__incoming({ name: 'Mike', by: 'mike@x', session: 's1' });
+      await sleep(20);
+      const lit = () => r.host.querySelector('[data-lit]');
+      const next = () => r.bus.publish(CALL_NEXT_TOPIC);
+      const press = async () => { r.bus.publish(CALL_SELECT_TOPIC); await sleep(20); };
+      await press(); await press();
+      check('*** nothing lit: a stray press in a call lends nothing ***', !calls.length && !lit());
+      next();
+      check('*** a turn lights "Let Mike see this screen" ***', lit()?.dataset.lendStart === 'see', lit()?.outerHTML);
+      next(); next();
+      check('...then control, then for how long', lit()?.matches('[data-lend-length]'), lit()?.outerHTML);
+      await press();
+      check('*** a press lists the lengths, the light on the one it is now ***', lit()?.getAttribute('aria-current') === 'true' && !!lit().closest('[data-ask-in-place="list"]'), lit()?.outerHTML);
+      next(); await press();
+      check('*** a turn and a press choose the next one, and the light is back on it ***', r.host.querySelector('[data-lend-length]')?.value === '15' && lit()?.matches('[data-lend-length]') && !calls.length, lit()?.outerHTML);
+      next(); next(); await press();
+      check('*** ...and it lends control for 15 minutes ***', calls.length === 1 && calls[0].what === 'drive' && calls[0].length === 15, JSON.stringify(calls));
+      await press();
+      check('*** a second press by accident lends nothing more ***', calls.length === 1 && !lit(), JSON.stringify(calls));
+      r.impl.__end('hangup');
+    }
+    {
       const calls = [];
       const lendScreen = async (o) => { calls.push(o); return o.on ? { on: true, length: o.length === 'always' ? 'always' : 'call' } : { on: false }; };
       const r = rig({ declineSeconds: 0 }, { lendScreen, personRow: { screenPeople: [{ account: 'gran@x', name: 'Gran', guardian: true }] } });
       await r.impl.__incoming({ name: 'Gran', by: 'gran@x', session: 'g1' });
       await sleep(20);
       const sel = r.host.querySelector('[data-lend-length]');
-      check('*** a caller WITH the guardian set is offered "always" too ***', [...(sel?.options || [])].some((o) => o.value === 'always'));
+      check('*** nor for a caller WITH the guardian set: a call gives nothing that outlasts it ***',
+        sel && [...sel.options].map((o) => o.value).join() === 'call,15,30,60,120', [...(sel?.options || [])].map((o) => o.value).join());
       await r.impl.__lend(true, 'see', 'always');
-      check('*** "always": the screen asks the server for it, and says so, with Take back ***',
-        calls.at(-1)?.length === 'always' && /Gran can see this screen always/.test(r.host.querySelector('[data-lend]').textContent)
-        && r.host.querySelector('[data-lend-stop="see"]')?.textContent === 'Take back', r.host.querySelector('[data-lend]').textContent);
-      r.host.querySelector('[data-lend-stop="see"]').click();
-      await sleep(20);
-      check('Take back asks the server to take back the "always" itself', calls.at(-1)?.on === false && calls.at(-1)?.length === 'always', JSON.stringify(calls.at(-1)));
+      check('...and "always" asked for anyway goes out as until the call ends', calls.at(-1)?.length === 'call', JSON.stringify(calls.at(-1)));
       r.impl.__end('hangup');
     }
     {
@@ -535,6 +606,56 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       check('a lend the server did not confirm is not shown as given', !r.impl.__probe().lent
         && /did not work/.test(r.host.querySelector('[data-lend]').textContent));
       r.impl.__end('hangup');
+    }
+
+    section('*** a press from another screen opens no microphone and no camera here (sender.js asRemotePress) ***');
+    {
+      const calls = [];
+      const r = rig({ declineSeconds: null }, { lendScreen: async (o) => { calls.push(o); return { on: true, length: 'call' }; } });
+      await r.impl.__incoming({ name: 'Mike', by: 'mike@x', session: 'r1' });
+      asRemotePress(() => { r.bus.publish(CALL_SELECT_TOPIC); r.bus.publish(CALL_ANSWER); });
+      asRemotePress(() => r.host.querySelector('[data-call-answer]')?.click());
+      await sleep(20);
+      check('*** a remote press cannot answer a ringing call, by a verb, the topic, or the button ***',
+        r.impl.__probe().phase === 'ringing' && !r.camLog.length && !r.micLog.length, `${r.impl.__probe().phase} ${JSON.stringify([r.camLog, r.micLog])}`);
+      r.bus.publish(CALL_SELECT_TOPIC);
+      await sleep(20);
+      check('*** the same press in the room does ***', r.impl.__probe().phase === 'connected', r.impl.__probe().phase);
+      asRemotePress(() => r.host.querySelector('[data-lend-start="drive"]').click());
+      await sleep(20);
+      check('*** a caller in control cannot lend this screen to themselves ***', !calls.length, JSON.stringify(calls));
+      asRemotePress(() => r.impl.control({ mic: 'off', myVideo: 'off' }));
+      check('a remote press may mute the microphone and hide the camera', r.impl.controls().mic === false && r.impl.controls().myVideo === false);
+      asRemotePress(() => r.impl.control({ mic: 'toggle', myVideo: 'on' }));
+      check('*** ...and cannot turn either back on ***', r.impl.controls().mic === false && r.impl.controls().myVideo === false);
+      r.impl.control({ mic: 'toggle', myVideo: 'on' });
+      check('the room can', r.impl.controls().mic === true && r.impl.controls().myVideo === true && r.impl.controls().name === 'Mike');
+      asRemotePress(() => r.bus.publish(CALL_HANGUP));
+      check('a remote press may hang up', r.impl.__probe().phase !== 'connected');
+    }
+
+    section('*** a call says so on the screen, in words (call_sign.js) ***');
+    {
+      const say = (o) => callSignText({ live: true, name: 'Ann', hasMic: true, sending: true, mic: true, myVideo: true, ...o });
+      check('who, and what is going out', say({}) === 'On a call with Ann. They can hear and see this room.', say({}));
+      check('*** muted, camera off, neither: the words follow ***', /can see this room, not hear it/.test(say({ mic: false }))
+        && /can hear this room/.test(say({ myVideo: false })) && !/see/.test(say({ sending: false }))
+        && /can’t hear or see/.test(say({ hasMic: false, sending: false })));
+      check('no call: nothing', callSignText({ live: false }) === '' && callSignText(null) === '');
+      const r = rig({ declineSeconds: null });
+      const host = document.createElement('div');
+      document.body.append(host);
+      const sign = mountCallSign(host, { bus: r.bus });
+      await r.impl.__incoming({ name: 'Ann', video: true });
+      check('ringing is not on a call', !sign.shown());
+      r.bus.publish(CALL_ANSWER);
+      await sleep(20);
+      check('*** answered: the sign is up, with the name ***', sign.shown() && /^On a call with Ann\./.test(sign.text()), sign.text());
+      r.impl.__end('hangup');
+      check('*** hung up: it goes ***', !sign.shown() && sign.text() === '', sign.text());
+      sign.destroy();
+      check('destroyed: nothing left', !host.querySelector('[data-call-sign]'));
+      host.remove();
     }
 
     section('*** the module, the topic and the rule all agree ***');
@@ -1159,6 +1280,14 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       await sleep(30);
       check('nothing chosen: the computer\'s default, as before (no device named)', asked.length > 0 && asked.every((d) => d == null), JSON.stringify(asked));
       n.impl.__end('hangup'); n.inst.destroy();
+      asked.length = 0;
+      const stuck = { ...micOwner, acquire: (id, want, deviceId) => { asked.push(deviceId); return deviceId ? Promise.reject(Object.assign(new Error('busy'), { name: 'NotReadableError' }))
+        : Promise.resolve({ getAudioTracks: () => [{ kind: 'audio', id: 'm' }] }); } };
+      const b = mountMixed({ audio: createAudioBus(), extra: { micOwner: stuck, micRoute: () => 'in:HD Camera Mono' } });
+      b.t.ring({ name: 'Mike' });
+      await sleep(30);
+      check('*** the chosen one will not open: the call takes the usual one, never silence ***', JSON.stringify(asked.slice(0, 2)) === '["cam1",null]', JSON.stringify(asked));
+      b.impl.__end('hangup'); b.inst.destroy();
       setMicsForTest([]);
     }
     // 2026-10-26 (note CY): the bench's camera microphone opened and sent exact zeros; nothing said so.
@@ -1524,6 +1653,7 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       check('read as the screen’s own person (their own names for people first)', h.log.viewer === 'p-self', String(h.log.viewer));
       check('each face is named for a screen reader', r.host.querySelector('[data-dial="p-dad"]')?.getAttribute('aria-label') === 'Call Dad');
       check('nothing was dialled by showing them', h.log.dialed.length === 0);
+      check('it says, where a call starts, what two different networks need', /Tailscale/.test(r.host.querySelector('[data-dial-networks]')?.textContent || ''));
       // THE SWITCH: nothing lit at first, so a stray press calls nobody.
       r.bus.publish(CALL_SELECT_TOPIC);
       await sleep(10);

@@ -34,6 +34,7 @@
 
 import { CLAUDE_PAGE, REVIEWS_PAGE } from './page_links.js';
 import { writeLastPerson } from './people.js';
+import { pickInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -159,7 +160,9 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
       + `<a class="s-signout s-acct" data-acct="claude" href="${esc(CLAUDE_PAGE)}">Claude on this account</a>`
       + `<a class="s-signout s-acct" data-acct="reviews" href="${esc(REVIEWS_PAGE)}">Review questions</a>`
       + '<a class="s-signout s-acct" data-acct="handoffs" href="/handoffs.html">Hand-over list</a>'
-      + (owner ? '<a class="s-signout s-acct" data-acct="accounts" href="/site_accounts.html">Accounts on this site</a>' : '')
+      + (owner ? '<a class="s-signout s-acct" data-acct="accounts" href="/site_accounts.html">Accounts on this site</a>'
+        // (row 2.856) The team room, which was only a long way down Home. The Modules page opens with it beside the module.
+        + `<a class="s-signout s-acct" data-acct="team" href="${link('/library.html?team=1')}">Team room</a>` : '')
       + footExtra
       // TRY AS A GUEST: ?demo=1 boots the kiosk on a local throwaway backend that touches no account.
       + '<a class="s-signout" href="/kiosk.html?demo=1">Try as a guest</a>'
@@ -174,7 +177,7 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
   return `<nav class="s-side" aria-label="Pages">
         ${brand}
         <ul class="s-nav s-out">${pages}</ul>
-        <ul class="s-nav">${tabs}</ul>
+        <ul class="s-nav" data-walk-section>${tabs}</ul>
         <div class="s-foot">${foot}</div>
       </nav>`;
 }
@@ -198,38 +201,44 @@ export function mountSiteSide(el, opts = {}) {
  * to change it. This puts the same choice under the brand: "For" and a list of the account's people.
  *   ONLY WITH TWO PEOPLE OR MORE, as the people bar (people.js: "nobody meets the concept until they need it"). With one
  *     there is nothing to choose; Switch account (a different login) stays in the foot, where it was.
- *   A NATIVE LIST (<select>): a keyboard, a screen reader and a phone each get their own way to choose, for nothing.
- *     Against it: it does not look like the rest of the sidebar. For a choice made now and then, it is the right trade.
+ *   A BUTTON THAT OPENS A LIST OF BUTTONS (2026-12-27; it was a native list). A switch could land on the native one and
+ *     not open it: a press only put the keyboard there. Now the button says who, a press
+ *     asks "Who is this page for?" right under it (ask_in_place.js), and each person is a press. AGAINST: the native list
+ *     scrolled a long list of people in a box of its own; here the sidebar grows and scrolls.
  *   PICKING SOMEBODY saves the pick (writeLastPerson, what the people bar writes) and reloads the page as theirs, the
  *     way a pick on the people bar already reloads Home (modules.html `followPicked` argues the reload over a swap).
- *   `onPick(id)` may refuse (Home with unsaved changes): return false and the list goes back to who it was.
+ *   `onPick(id)` may refuse (Home with unsaved changes): return false and it stays who it was.
  * Markup only in the DOM, after the brand; `siteSideHTML` is unchanged, so a page that never calls this is as it was.
- * Returns the <select>, or null when there is nothing to choose.
+ * Returns the button, or null when there is nothing to choose.
  */
 export function mountPersonSwitch(nav, { people = [], personId = '', onPick = null, write = null, reload = null } = {}) {
   if (!nav) return null;
-  try { nav.querySelector('.s-person')?.remove(); } catch { /* none */ }
+  try { nav.querySelector('.s-person + .aip')?.remove(); nav.querySelector('.s-person')?.remove(); } catch { /* none */ }
   const list = (Array.isArray(people) ? people : []).filter((p) => p && p.id);
   if (list.length < 2) return null;
   const doc = nav.ownerDocument || document;
-  const wrap = doc.createElement('label');
+  const wrap = doc.createElement('div');
   wrap.className = 's-person';
-  const cur = list.some((p) => p.id === personId) ? personId : list[0].id;
-  wrap.innerHTML = '<span class="s-person-lab">For</span><select class="s-person-pick" aria-label="Who this page is for">'
-    + list.map((p) => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.name || p.profile_name || 'Somebody')}</option>`).join('')
-    + '</select>';
-  const sel = wrap.querySelector('select');
-  sel.addEventListener('change', () => {
-    const id = sel.value;
-    if (id === cur) return;
+  const cur = list.find((p) => p.id === personId) || list[0];
+  const nameOf = (p) => p.name || p.profile_name || 'Somebody';
+  wrap.innerHTML = `<span class="s-person-lab">For</span><button type="button" class="n-btn is-left s-person-pick" data-person="${esc(cur.id)}"
+    aria-expanded="false" aria-label="This page is for ${esc(nameOf(cur))}. Change who">${esc(nameOf(cur))}</button>`;
+  const btn = wrap.querySelector('button');
+  btn.addEventListener('click', async () => {
+    const others = list.filter((p) => p.id !== cur.id);
+    btn.setAttribute('aria-expanded', 'true');
+    const at = await pickInPlace(btn, { label: 'Who is this page for?', options: others.map(nameOf), cancel: `Keep ${nameOf(cur)}`, cls: 'n-btn is-left' });
+    btn.setAttribute('aria-expanded', 'false');
+    if (at == null) return;
+    const id = others[at].id;
     let ok = true;
     try { ok = typeof onPick === 'function' ? onPick(id) !== false : true; } catch (err) { console.error('site nav: person', err); ok = false; }
-    if (!ok) { sel.value = cur; return; }
+    if (!ok) return;
     if (typeof write === 'function') write(id);
     else writeLastPerson(id);
     if (typeof reload === 'function') reload(id); else { try { location.reload(); } catch { /* no page */ } }
   });
   const brand = nav.querySelector('.s-brand');
   if (brand) brand.after(wrap); else nav.prepend(wrap);
-  return sel;
+  return btn;
 }
