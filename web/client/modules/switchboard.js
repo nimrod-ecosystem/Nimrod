@@ -17,6 +17,10 @@
 //     one switch IS the screen can turn on `tapAnywhere` (off by default), and then a touch anywhere is the press.
 //   * NO TIME PRESSURE: waiting loses nothing, the highlight only loops. Being wrong costs nothing: flip it back.
 //   * HINT (setting, on): after two whole passes with no bulb gained, a switch from the shortest way gets a soft marker.
+//   * ANOTHER WAY (setting `otherWay`, on; row 2.818): solved in the fewest flips, and there was another way just as short?
+//     The line says so and a button offers it. With one switch the press IS that button while it is offered, and the next
+//     press goes on; by hand, a touch anywhere else goes on, as on any solved board. Nobody has to answer: the next board
+//     comes by itself. Never offered in a round of another game, whose time is not ours to spend.
 //   * NOBODY PRESSING: after `idleMs` the stepping stops and the board rests, dimmed. Any press wakes it. Being stranded
 //     is not possible: a resting board is a still picture, and the screen's own pause and menu work as always.
 //   * PROGRESS (which board, which sign, how many finished) is kept on the PERSON when the host gives `personId` and
@@ -33,7 +37,7 @@ import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES
 import { roundOf, ROUND_STARS } from '../mini_games.js';
 import {
   SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
-  bulbsLine, countLine, SIGNS, PIECE_LABELS, signAt, normalizeProgress, solvedProgress,
+  bulbsLine, countLine, showOther, otherLine, SIGNS, PIECE_LABELS, signAt, normalizeProgress, solvedProgress,
 } from '../switchboard.js';
 import { forWhoever } from '../person_known.js';
 
@@ -60,6 +64,7 @@ export const DEFAULTS = Object.freeze({
   dwellMs: 3000,      // 'press' only: a little longer than a step, so a pause between two presses is not taken as "this one"
   idleMs: 60000,      // a minute with no press, then it rests: about four laps of six, so a slow player is never cut off
   hint: true,         // on: a stuck player gets help without asking; it only shows after two passes with nothing gained
+  otherWay: true,     // on: finding there was a second way is half the fun; it is a line and a button, and waiting skips it
   size: 'grow',       // 3 switches, then bigger every few boards up to 6; a fixed size is there for whoever wants one
   sounds: true,
   reach: 'near',      // a touch within half a switch's width of one flips it: a near miss is not a wrong switch
@@ -85,6 +90,8 @@ const SETTINGS = [
     level: 'standard' },
   { key: 'hint', label: 'Hint', default: DEFAULTS.hint, level: 'standard',
     onLabel: 'After two passes with no bulb gained, a soft marker', offLabel: 'No hints' },
+  { key: 'otherWay', label: 'When there was another way just as short', default: DEFAULTS.otherWay, level: 'standard',
+    onLabel: 'Say so, and offer to show it', offLabel: 'Go on to the next board' },
   { key: 'size', label: 'Board size', kind: 'choice', default: DEFAULTS.size, level: 'standard',
     options: SIZES.map((s) => ({ value: s, label: s === 'grow' ? 'Starts small and grows' : `${s} switches, ${s} bulbs` })),
     note: 'Starts with the next board.' },
@@ -100,12 +107,13 @@ const SETTINGS = [
   { key: 'tapAnywhere', label: 'A touch away from the switches', default: DEFAULTS.tapAnywhere, level: 'advanced',
     onLabel: 'Is the press, for somebody whose one switch is the screen', offLabel: 'Changes no switch' },
 ];
-const TONES = { flip: [392, 80, 'triangle'], gain: [523, 90, 'sine'], solved: [659, 360, 'triangle'] };
+const TONES = { flip: [392, 80, 'triangle'], replay: [392, 80, 'triangle'], gain: [523, 90, 'sine'], solved: [659, 360, 'triangle'] };
 
 /** The line when a board is done: "All 4 bulbs on! 5 flips, best: 3. The moon lights up." */
 export function solvedLine(g, lit, finished) {
   return `All ${g.bulbs} bulbs on! ${g.flips} ${g.flips === 1 ? 'flip' : 'flips'}, best: ${g.best}. `
-    + `${PIECE_LABELS[lit] || 'The sign'} lights up.${finished ? ' The sign is finished!' : ''}`;
+    + `${PIECE_LABELS[lit] || 'The sign'} lights up.${finished ? ' The sign is finished!' : ''}`
+    + (g.other ? ' There was another way, just as short.' : '');
 }
 export const startLine = (g) => `${countLine(g)} Light every bulb.`;
 
@@ -175,6 +183,12 @@ const CSS = `
 .sb-sw:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:5px}
 .sb-sw[data-hint="1"]::after{content:'';position:absolute;left:50%;top:-30%;width:34%;aspect-ratio:1;translate:-50% 0;
   border-radius:50%;border:2px dashed var(--accent);background:color-mix(in srgb, var(--accent) 15%, transparent)}
+/* Over the wires, between the bulbs and the switches: a solved board needs neither, and nothing moves to make room for it. */
+.sb-other{position:absolute;left:50%;top:47%;translate:-50% -50%;min-height:44px;padding:.4em 1em;border-radius:10px;
+  border:3px solid var(--border);background:var(--surface, Canvas);color:var(--text-strong, var(--text));
+  font:700 clamp(15px, 6cqh, 26px)/1.2 var(--font);cursor:pointer;touch-action:manipulation}
+.sb-other[data-lit="1"]{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:3px;box-shadow:0 0 0 3px var(--surface, Canvas)}
+.sb-other:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:5px}
 .sb-wrap[data-rest="1"] .sb-cell,.sb-wrap[data-rest="1"] .sb-sign,.sb-wrap[data-paused="1"] .sb-cell{opacity:.5}
 .sb-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .sb-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
@@ -213,7 +227,7 @@ registerModule(
     let started = false, paused = false, resting = false, armed = false, dead = false, hidden = false;
     let quietMs = 0, line = '', timer = null, last = null, solvedHere = 0;
     let row = null, kept = null, looking = false;      // `looking`: whose progress it is, or the progress itself, is still being read
-    let rootEl = null, signEl = null, cellEl = null, boardEl = null, svgEl = null, sayEl = null, scoreEl = null, startEl = null;
+    let rootEl = null, signEl = null, cellEl = null, boardEl = null, svgEl = null, sayEl = null, scoreEl = null, startEl = null, otherEl = null;
     let score = null, tones = null;
     const drawn = { board: null, sign: null, say: null, score: null };
     const plays = createPlayWatch(bus, ctx);
@@ -225,7 +239,7 @@ registerModule(
     const mode = () => (cfg.step === 'press' ? 'press' : whenScanning(ctx, cfg.step) ? 'auto' : 'hand');
     const shown = () => hand || mode() !== 'hand';
     const opts = () => ({ mode: mode(), stepMs: Number(cfg.stepMs) || DEFAULTS.stepMs, dwellMs: Number(cfg.dwellMs) || DEFAULTS.dwellMs,
-      hint: cfg.hint !== false });
+      hint: cfg.hint !== false, other: cfg.otherWay !== false && !round });
     const idleMs = () => Math.max(1000, Number(cfg.idleMs) || DEFAULTS.idleMs);
 
     // ---- sound: only after the first press, only through the audio bus ----------------------------------------------
@@ -330,18 +344,21 @@ registerModule(
       return true;
     }
     function after() { syncAudio(); render(); reschedule(); }
-    /** THE press: a switch's select, a touch on the board, the Start. */
-    function onePress() {
+    /** THE press: a switch's select, a touch on the board, the Start. While another way is offered it shows it, except a touch
+     *  beside the button (`goOn`): that person can touch the button itself. */
+    function onePress(goOn = false) {
       if (dead || !g || start()) return;
       catchUp();
-      if (!wake()) { if (!shown() && g.phase === 'play') hand = true; else handle(pressBoard(g, opts())); }      // nothing is lit yet: show it first
+      if (!wake()) { if (g.phase === 'solved' && g.other && !goOn) showIt(); else if (!shown() && g.phase === 'play') hand = true; else handle(pressBoard(g, opts())); }      // nothing is lit yet: show it first
       after();
     }
+    function showIt() { line = otherLine(g); handle(showOther(g)); }
+    function onOther() { if (dead || !g?.other || g.phase !== 'solved') return; catchUp(); wake(); if (g.phase === 'solved' && g.other) showIt(); after(); }
     /** A switch chosen directly: a click, a touch, Enter or Space. */
     function flipDirect(i) {
       if (dead || !g || start()) return;
       catchUp(); wake();
-      handle(g.phase === 'solved' ? pressBoard(g, opts()) : flipAt(g, i, opts()));
+      handle(g.phase !== 'play' ? pressBoard(g, opts()) : flipAt(g, i, opts()));
       after();
     }
     function moveBy(d) {
@@ -380,7 +397,7 @@ registerModule(
     }
     function onPointer(e) {
       if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
-      if (switchOf(e.target)) return;                       // the switch's own click flips it
+      if (switchOf(e.target) || e.target.closest('[data-other]')) return;      // the switch's own click flips it, the button's own shows
       const playing = started && !paused && !resting && g?.phase === 'play';
       const i = playing ? nearSwitch(e.clientX, e.clientY) : -1;
       if (i >= 0) { e.preventDefault(); hand = false; flipDirect(i); return; }      // a near miss flips the switch it nearly hit
@@ -388,11 +405,13 @@ registerModule(
       if (playing && !cfg.tapAnywhere) { quietMs = 0; return; }
       e.preventDefault();
       try { rootEl?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
-      onePress();
+      onePress(!cfg.tapAnywhere);
     }
     function onClick(e) {
+      if (e.target instanceof Element && e.target.closest('[data-other]')) { onOther(); return; }
       const b = switchOf(e.target);
       if (!b || dead || !mount.contains(b)) return;
+      if (!e.detail && g?.phase === 'solved' && mode() !== 'hand') { onePress(); return; }      // their one switch, on a focused switch
       if (e.detail) hand = false;                           // detail 0 is a key on a focused switch
       flipDirect(Number(b.dataset.sw));
     }
@@ -424,9 +443,9 @@ registerModule(
       }
       if (e.key === 'Enter' || e.key === ' ') {
         e.stopPropagation();                                  // not also the screen's select or Pause / Play
-        if (onSwitch) return;                                 // a focused switch is a button: its own click flips it
+        if (onSwitch || e.target === otherEl) return;         // a focused switch is a button: its own click flips it
         e.preventDefault();
-        if (!started) start(); else if (shown() || g.phase !== 'play') flipDirect(g.at); else onePress();
+        if (!started) start(); else if (g.phase === 'play' ? shown() : mode() === 'hand') flipDirect(g.at); else onePress();
       }
     }
 
@@ -484,7 +503,7 @@ registerModule(
 
       // The board.
       if (drawn.board !== g) buildBoard();
-      const at = g.phase !== 'play' ? -1 : shown() ? g.at : over;      // the switch whose wires show
+      const at = g.phase === 'show' ? (g.shown ? g.at : -1) : g.phase !== 'play' ? -1 : shown() ? g.at : over;      // the switch whose wires show
       const hot = new Set(at >= 0 && at < g.switches ? wiresOf(g, at) : []);
       for (const el of svgEl.querySelectorAll('[data-from]')) el.dataset.hot = Number(el.dataset.from) === at ? '1' : '0';
       for (const el of svgEl.querySelectorAll('[data-bulb]')) {
@@ -504,6 +523,12 @@ registerModule(
         if (lever.dataset.up !== up) { lever.dataset.up = up; lever.innerHTML = leverSvg(g.levers[i] === 1); }
       }
       cellEl.setAttribute('aria-label', `Bulbs: ${bulbsLine(g)}.`);
+      const offered = started && !paused && !resting && g.phase === 'solved' && !!g.other;
+      if (!offered && otherEl.ownerDocument.activeElement === otherEl) {      // a keyboard player's focus stays in the game
+        try { rootEl.focus({ preventScroll: true }); } catch { /* not focusable */ }
+      }
+      otherEl.hidden = !offered;
+      otherEl.dataset.lit = offered && mode() !== 'hand' ? '1' : '0';         // the ring says where the one press goes
 
       // The words: the live line changes only when something happened, never with each step of the highlight.
       const words = !started ? START_LINES.still : paused ? 'Paused. Press to go on.' : resting ? 'Resting. Press to wake.' : line;
@@ -530,12 +555,13 @@ registerModule(
         ensureStyle(doc);
         mount.innerHTML = `<div class="sb-wrap gs-host" data-sb tabindex="0" aria-label="${TITLE}"><div class="sb">`
           + '<svg class="sb-sign" data-sign viewBox="0 0 340 80" role="img" aria-label="Neon sign"></svg>'
-          + '<div class="sb-cell" data-cell role="group"><div class="sb-board" data-board></div></div>'
+          + '<div class="sb-cell" data-cell role="group"><div class="sb-board" data-board></div>'
+          + '<button type="button" class="sb-other" data-other hidden>Show the other way</button></div>'
           + '<div class="sb-bar"><p class="sb-say" role="status" aria-live="polite"></p><p class="sb-score" data-score hidden></p></div>'
           + '</div><div data-start-host></div></div>';
         const q = (s) => mount.querySelector(s);
         rootEl = q('[data-sb]'); signEl = q('[data-sign]'); cellEl = q('[data-cell]'); boardEl = q('[data-board]');
-        sayEl = q('.sb-say'); scoreEl = q('[data-score]'); startEl = q('[data-start-host]');
+        sayEl = q('.sb-say'); scoreEl = q('[data-score]'); startEl = q('[data-start-host]'); otherEl = q('[data-other]');
         mount.addEventListener('pointerdown', onPointer);
         mount.addEventListener('click', onClick);
         mount.addEventListener('keydown', onKey);
@@ -559,6 +585,7 @@ registerModule(
           if (g && next.step !== cfg.step) { g.sinceMs = 0; g.armed = false; }
           cfg = next;
           if (g && cfg.hint === false) g.hint = null;
+          if (g && cfg.otherWay === false && g.phase === 'solved') g.other = null;
         };
         apply(state?.get?.() || {});
 

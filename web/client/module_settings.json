@@ -1569,6 +1569,7 @@
   {"key":"stepMs","label":"The highlight stays on each switch for","kind":"number","default":2500,"min":1000,"max":10000},
   {"key":"dwellMs","label":"When each press moves it, the lit switch flips after no press for","kind":"number","default":3000,"min":1000,"max":10000},
   {"key":"hint","label":"Hint","kind":"toggle","default":true,"on":"After two passes with no bulb gained, a soft marker","off":"No hints"},
+  {"key":"otherWay","label":"When there was another way just as short","kind":"toggle","default":true,"on":"Say so, and offer to show it","off":"Go on to the next board"},
   {"key":"size","label":"Board size","kind":"choice","default":"grow","options":[{"value":"grow","label":"Starts small and grows"},{"value":3,"label":"3 switches, 3 bulbs"},{"value":4,"label":"4 switches, 4 bulbs"},{"value":5,"label":"5 switches, 5 bulbs"},{"value":6,"label":"6 switches, 6 bulbs"}]},
   {"key":"idleMs","label":"Rests by itself when nobody has pressed for","kind":"number","default":60000,"min":15000,"max":600000},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"},
