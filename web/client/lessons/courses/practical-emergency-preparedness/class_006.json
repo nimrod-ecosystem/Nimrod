@@ -119,6 +119,28 @@
  "beats": [
   {
    "say": {
+    "who": "B",
+    "text": "Before we start: no medical person has checked this class, and it doesn't replace a real class with a teacher. In an emergency, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Not checked by a medical person | Doesn't replace a real class | In an emergency, call 911"
+   },
+   "cite": [],
+   "links": [
+    {
+     "words": "Find a Red Cross class",
+     "url": "https://www.redcross.org/take-a-class"
+    },
+    {
+     "words": "Find a Heart Association class",
+     "url": "https://cpr.heart.org/en/course-catalog-search"
+    }
+   ],
+   "move": "fade"
+  },
+  {
+   "say": {
     "who": "A",
     "text": "Welcome. This class covers one first-aid skill: the side position, also called the recovery position. We teach it the way first-aid courses teach it. This is not medical advice. It does not replace a hands-on class or the person's own doctors."
    },
@@ -274,7 +296,13 @@
      "It stops vomiting."
     ],
     "why": "Both the Red Cross and the AHA describe bending the legs to stabilize the body once the person is on their side."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -289,7 +317,13 @@
     "s2",
     "s4"
    ],
-   "move": "fade"
+   "move": "fade",
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -304,7 +338,13 @@
     "s1",
     "s13"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -329,7 +369,13 @@
      "Hang up so you can concentrate."
     ],
     "why": "The position is only one part of care. You keep checking for changes until help arrives."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -353,7 +399,13 @@
      "Roll Sam onto their stomach."
     ],
     "why": "The Red Cross teaches leaving a person in the position found when a head, neck or back injury is suspected."
-   }
+   },
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {
@@ -367,7 +419,13 @@
    "cite": [
     "s1"
    ],
-   "move": "light-in-turn"
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: these steps",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person"
+    }
+   ]
   },
   {
    "say": {

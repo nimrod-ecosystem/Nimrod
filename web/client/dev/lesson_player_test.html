@@ -327,6 +327,11 @@ try {
     const h = readHTML(L);
     return /<sup class="lp-fn">1<\/sup>/.test(h) && /Repair group, 2024/.test(h);
   })());
+  check('*** a beat\'s links: they open off a screen, and are words with the address on one ***', (() => {
+    const L = checkLesson({ about: { title: 'T' }, sources: [], classes: [{ title: 'One', beats: [{ say: 'Step.', links: [{ words: 'The <page>', url: 'https://www.example.org/a' }] }] }] }).lesson;
+    const off = readHTML(L), on = readHTML(L, 'child', { onScreen: true });
+    return /<a href="https:\/\/www\.example\.org\/a" target="_blank" rel="noopener noreferrer">The &lt;page&gt;<\/a>/.test(off) && !/<a /.test(on) && /The &lt;page&gt; \(example\.org\)/.test(on);
+  })());
   section('*** the person\'s own lesson files: the Lessons folder (row 2.111, chat\'s note CJ item 3) ***');
   {
     const own = { about: { title: 'My street' }, sources: [{ id: 's1', title: 'The council', author: 'Town council', date: '2025' }],
