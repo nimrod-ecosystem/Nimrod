@@ -461,6 +461,18 @@
   var q = null;
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
   if (q && q.get('all') === '1') return;   // the audit (`?all=1`) runs the parts page itself
+  // *** A LINK TO A MODULE OPENS IT ON THE MODULES PAGE, NOT HERE (2026-12-31). *** Mike: "I don't know why everything keeps wanting to
+  // push itself onto the home page. These things should just be modules." What Home keeps is what it is for: your profile, the people
+  // you can talk to, and your avatar. Any other `?m=` goes on to /modules with all it came with, so an old link still works. Here, before
+  // anything is drawn; the veil stays up until the page is gone.
+  var HOME_KEEPS = ['profile', 'page_you', 'avatar', 'people', 'page_people', 'page_messages', 'page_connect', 'page_ais'];
+  var m = q && q.get('m');
+  if (m && HOME_KEEPS.indexOf(m) < 0) {
+    root.classList.add('home-boot');
+    root.dataset.boot = 'away';
+    location.replace('/modules' + location.search);
+    return;
+  }
   var SLOW_MS = 15000;
   var wantWait = q && q.get('boot_wait');
   var wait = wantWait && /^\d{1,6}$/.test(wantWait) ? Math.min(+wantWait, 120000) : SLOW_MS;
