@@ -4968,7 +4968,7 @@ export async function mountKiosk(root, {
     // (2026-10-04, later: a swapped-in screen's OWN doc, `swapDoc`, when it is open -- the doc that screen polls and
     // applies, so the save and the screen read one copy. A fresh handle only when there is none.)
     const swapRec = !own && swapDoc && swapDoc.id === profileId ? swapDoc : null;
-    const doc = own ? settings : (swapRec ? swapRec.doc : stateForProfile('settings', { cacheKey: null }, profileId));
+    const doc = own ? settings : (swapRec ? swapRec.doc : stateForProfile('settings', { cacheKey: null, ...SETTINGS_ROW, onLost: (lost) => sayLostEdit(edId, lost) }, profileId));
     if (!own && !swapRec) { kEditorDoc = doc; doc.load?.().catch?.(() => {}); }
     const savable = !embedded && !previewLayout;
     return {
