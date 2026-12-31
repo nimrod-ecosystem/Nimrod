@@ -20,6 +20,9 @@ import { artSource, artName } from '../artwork.js';
 import { openPictureDialog } from '../picture_picker.js';
 import { openChoiceDialog } from '../choice_picker.js';
 import { swatchesHTML, describeColor, normalizeHex } from '../color_picker.js';
+import { createShades, shadeStill, SHADES, LIVE_MOST } from '../drawing_shade.js';
+import { material, materialNames, hued } from '../materials.js';
+import { flashLimit } from '../flash_limit.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { confirmInPlace, promptInPlace } from '../ask_in_place.js';
@@ -36,6 +39,8 @@ const STEPS = Object.freeze({ little: [0.005, 1.02, 1, 'a little'], some: [0.03,
 const SHAPE_WORDS = Object.freeze({ square: 'Square', wide: 'Wide, as a television', tall: 'Tall, as a phone', round: 'Just around what is drawn' });
 const FONT_WORDS = Object.freeze({ plain: 'Plain', book: 'As in a book', typed: 'Typed', hand: 'Handwriting' });
 const EVEN = Object.freeze([['3', 'A triangle'], ['5', 'Five sides'], ['6', 'Six sides'], ['8', 'Eight sides'], ['star', 'A star']]);
+/** Which way two colors go over into each other, as parts of the shape's own box. */
+const WAYS = Object.freeze({ across: ['Across', 'linear', [0, 0, 1, 0]], down: ['From top to bottom', 'linear', [0, 0, 0, 1]], corner: ['From corner to corner', 'linear', [0, 0, 1, 1]], round: ['From the middle out', 'radial', [0.5, 0.5, 0.5, 0.5, 0.5, 0]] });
 const LISTED = 40;                       // things in the list before "Show all of them": more is a long way round for a switch. A guess
 const DRAG_PX = 4;                       // a finger that presses wobbles by about this much
 const NEW_FILL = '#2f6fe0', MARGIN = 0.04;
@@ -77,6 +82,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     let kept = null, mine = null, root = null, walk = null, saves = null, choosing = null, dead = false;
     let picks = [], inside = null, many = false, step = 'some', said = '', drawn = '', pictured = '', fileSaid = '', allListed = false, drag = null, busy = false;
+    let shades = null, stopAt = 0;
     let mode = 'pick', spot = null, pen = null;       // `spot`: the point that is worked on. `pen`: { id: its shape once there are two points, first, out: what the last one pulls with, at: where its mark is }
     const offs = [], uid = `dr${Math.random().toString(36).slice(2, 8)}`;
     const $ = (q) => root.querySelector(q);
@@ -89,7 +95,9 @@ registerModule(
     const percent = (v) => `${Math.round(v * 100)}%`;
     /** The first shape that is picked, or the first in a group: what the color buttons say. */
     const sample = () => { for (const x of picked()) { const s = D.shapesOf(x)[0]; if (s) return s; } return null; };
-    const colorWord = (p) => (p === 'none' ? 'none' : typeof p === 'string' ? describeColor(p) : 'colors that go over into each other');
+    const colorWord = (p) => (p === 'none' ? 'none' : typeof p === 'string' ? describeColor(p) : p.kind === 'stuff' ? (material(p.of)?.label || 'plain paint') : p.kind === 'shader' ? `${SHADES[p.of] || 'a shader'}, moving` : 'colors that go over into each other');
+    const reduced = () => { try { const a = typeof ctx.avatarContext === 'function' ? ctx.avatarContext() : null; if (a && (a.reduceMotion || a.deviceReduced)) return true; } catch { /* no host */ } try { return !!mount.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+    const still = (of) => shadeStill(of, root.ownerDocument);
 
     // ---- the picture ----
     const elOf = (id) => $(`[data-pic] [data-n="${id}"]`);
@@ -209,8 +217,8 @@ registerModule(
         drag ? '' : `<line class="o" x1="${top[0]}" y1="${top[1]}" x2="${turn[0]}" y2="${turn[1]}"/><circle class="h" cx="${turn[0]}" cy="${turn[1]}" r="6"/><circle class="t" data-h="turn" cx="${turn[0]}" cy="${turn[1]}" r="16"/>`}`;
     }
     function picture() {
-      const d = now(), svg = D.drawingSvg(d, { uid, mark: true, dims: false }), see = $('[data-see]'); see.style.aspectRatio = `${d.box[2]} / ${d.box[3]}`;
-      if (svg !== pictured) { pictured = svg; $('[data-pic]').innerHTML = svg; }
+      const d = now(), moves = d.items.flatMap(D.shapesOf).filter((x) => x.fill?.kind === 'shader' && x.kind !== 'text' && !x.hidden).slice(0, LIVE_MOST).map((x) => x.id), live = mode === 'points' || reduced() ? null : new Set(moves), svg = D.drawingSvg(d, { uid, mark: true, dims: false, live, still }), see = $('[data-see]'); see.style.aspectRatio = `${d.box[2]} / ${d.box[3]}`;
+      if (svg !== pictured) { pictured = svg; $('[data-pic]').innerHTML = svg; shades.sync($('[data-pic]')); }
       marks();
     }
     const spotIn = (e) => { const r = $('[data-see]').getBoundingClientRect(), p = D.back(toDots() || D.SAME); return p ? D.put(p, [e.clientX - r.left, e.clientY - r.top]) : null; };
@@ -270,9 +278,18 @@ registerModule(
         + (x?.kind === 'text' ? part('The words', `${btn('words', 'Change the words')}${btn('font', `Letters: ${FONT_WORDS[x.font || 'plain']}`, ' aria-haspopup="dialog"')}${btn('bold', 'Bold', ` aria-pressed="${!!x.bold}"`)}${btn('slant', 'Slanted', ` aria-pressed="${!!x.slant}"`)}`) : '')
         + (x?.kind === 'rect' ? part('Its corners', `${btn('c:more', 'Rounder corners')}${btn('c:less', 'Sharper corners', x.round ? '' : ' disabled')}`) : '');
     }
+    /** Under the color in it: two colors or more, what it is made of, and a shader. */
+    function moreHtml(s) {
+      const f = s.fill, mix = Array.isArray(f?.stops) ? f : null; if (mix) stopAt = Math.min(stopAt, mix.stops.length - 1);
+      const way = mix && Object.keys(WAYS).find((k) => WAYS[k][1] === mix.kind && !mix.m && mix.own && WAYS[k][2].every((v, i) => v === mix.at[i]));
+      return `${part('More for the inside', `<h4>Or put this in it</h4>${mix ? '' : btn('mix', 'Two colors that go over into each other')}${btn('stuff', f?.kind === 'stuff' ? `Made of: ${esc(colorWord(f))}` : 'Something to be made of', ' aria-haspopup="dialog"')}${btn('shader', f?.kind === 'shader' ? `A shader: ${esc(SHADES[f.of] || '')}` : 'A shader', ' aria-haspopup="dialog"')}`)}${
+        mix ? part('Its colors', `<h4>Its colors, one after another</h4>${mix.stops.map((x, i) => btn(`stop:${i}`, `${i + 1}: ${esc(describeColor(x[1]))}`, ` aria-pressed="${i === stopAt}"`)).join('')}${swatchesHTML({ value: mix.stops[stopAt][1], label: `Color ${stopAt + 1}`, attrs: 'data-for="stop"' })}${btn('stopadd', 'One more color', mix.stops.length > 7 ? ' disabled' : '')}${btn('stopout', 'Take this color out', mix.stops.length < 3 ? ' disabled' : '')}${Object.entries(WAYS).map(([k, w]) => btn(`way:${k}`, w[0], ` aria-pressed="${k === way}"`)).join('')}${btn('turnmix', 'The other way round')}`) : ''}${
+        f?.kind === 'stuff' ? part('Its pattern', `<h4>The color of it: ${f.color ? esc(describeColor(f.color)) : 'its own'}</h4>${swatchesHTML({ value: f.color || null, label: 'The color of it', attrs: 'data-for="stuff"' })}${f.color ? btn('stuffown', 'Its own color') : ''}${btn('big:more', 'Bigger pattern')}${btn('big:less', 'Smaller pattern')}`) : ''}${
+        f?.kind === 'shader' ? '<p>It moves here. An .svg can’t carry a shader, so the picture you save has a still of it.</p>' : ''}`;
+    }
     function colorHtml() {
       const s = sample(); if (!s) return '<p>Pick something first.</p>';
-      return `${part('The color in it', `<h4>In it: ${esc(colorWord(s.fill))}</h4>${swatchesHTML({ value: typeof s.fill === 'string' ? s.fill : null, label: 'The color in it', attrs: 'data-for="fill"' })}${btn('paint:fill', 'No color in it', s.fill === 'none' ? ' disabled' : '')}`)}${
+      return `${part('The color in it', `<h4>In it: ${esc(colorWord(s.fill))}</h4>${swatchesHTML({ value: typeof s.fill === 'string' ? s.fill : null, label: 'The color in it', attrs: 'data-for="fill"' })}${btn('paint:fill', 'No color in it', s.fill === 'none' ? ' disabled' : '')}`)}${moreHtml(s)}${
         part('Its line', `<h4>Its line: ${esc(colorWord(s.line))}</h4>${swatchesHTML({ value: typeof s.line === 'string' ? s.line : null, label: 'Its line', attrs: 'data-for="line"' })}${btn('paint:line', 'No line', s.line === 'none' ? ' disabled' : '')}${s.line === 'none' ? '' : `${btn('t:more', 'Thicker line')}${btn('t:less', 'Thinner line')}${btn('dash', s.dash ? 'A whole line' : 'A dashed line')}`}`)}${
         part('How much it is seen', `<h4>It is seen ${percent(picked()[0].see ?? 1)}</h4>${btn('see:less', 'See through it more')}${btn('see:more', 'See through it less')}`)}`;
     }
@@ -340,8 +357,13 @@ registerModule(
     function paint(what, hex) {
       if (what === 'paper') return make({ ...now(), paper: hex }, hex === 'none' ? 'Nothing is behind it.' : `Behind it: ${describeColor(hex)}.`, '');
       if (!picks.length) return false;
+      const f = sample()?.fill;
+      if (what === 'stop') return Array.isArray(f?.stops) && mixed((x) => ({ ...x, stops: x.stops.map((s, i) => (i === stopAt ? [s[0], hex, 1] : s)) }), `Color ${stopAt + 1}: ${describeColor(hex)}.`);
+      if (what === 'stuff') return f?.kind === 'stuff' && make(D.dress(now(), picks, { fill: { ...f, color: hex } }), `The color of it: ${describeColor(hex)}.`, 'It has that color already.');
       return make(D.dress(now(), picks, what === 'fill' ? { fill: hex } : { line: hex }), hex === 'none' ? (what === 'fill' ? 'No color in it.' : 'No line.') : `${what === 'fill' ? 'In it' : 'Its line'}: ${describeColor(hex)}.`, 'It has that color already.');
     }
+    /** The colors of what is picked, changed: every shape gets the first one's. */
+    const mixed = (f, words, full) => make(D.dress(now(), picks, { fill: f(sample().fill) }), words, full);
     const thick = (sign) => { const least = short() / 400; return make(D.dress(now(), picks, (x) => ({ thick: Math.round(Math.max(least, sign > 0 ? Math.max(x.thick * 1.4, x.thick + least) : x.thick / 1.4) * 100) / 100 })), sign > 0 ? 'Thicker.' : 'Thinner.'); };
     const see = (d) => { const v = Math.round(Math.max(0.1, Math.min(1, (picked()[0].see ?? 1) + d)) * 10) / 10; return make(D.changeItems(now(), picks, (x) => { const { see: _, ...rest } = x; return v < 1 ? { ...rest, see: v } : rest; }), `It is seen ${percent(v)}.`); };
     function fresh() { mode = 'pick'; pen = null; spot = null; picks = []; inside = null; allListed = false; pictured = ''; saves?.load(); }
@@ -398,6 +420,13 @@ registerModule(
       ungroup() { const x = one(); if (x?.cut) { tell('This group is cut to a shape, so taking it apart would change how it looks. Open the group to change what is in it.'); return false; } return x?.kind === 'group' && bring(D.ungroupItem(now(), inside, x.id), 'They are on their own again.'); },
       hide() { const off = !picked().every((x) => x.hidden); return make(D.changeItems(now(), picks, (x) => { const { hidden: _, ...rest } = x; return off ? { ...rest, hidden: true } : rest; }), off ? 'It is hidden, and not in the picture you save.' : 'It is seen again.'); },
       pen: () => penStart(), points: () => points(),
+      mix() { const f = sample().fill, a = typeof f === 'string' && f !== 'none' ? f : f?.color || NEW_FILL, gray = /^#(..)\1\1$/.test(a); stopAt = 1; return make(D.dress(now(), picks, { fill: { kind: 'linear', at: [...WAYS.down[2]], own: true, stops: [[0, a, 1], [1, gray ? NEW_FILL : hued(a, hueOf(a) + 60), 1]] } }), 'Two colors. Pick one of them to change it.'); },
+      stopadd() { const f = sample().fill, s = f.stops, i = Math.min(stopAt, s.length - 2), n = [(s[i][0] + s[i + 1][0]) / 2, s[i][1], 1]; stopAt = i + 1; return mixed((x) => ({ ...x, stops: [...s.slice(0, i + 1), n, ...s.slice(i + 1)] }), 'One more color, between two. Pick what it is.'); },
+      stopout() { const i = stopAt; stopAt = Math.max(0, i - 1); return mixed((x) => ({ ...x, stops: x.stops.filter((_, k) => k !== i) }), 'That color is out.'); },
+      turnmix: () => mixed((x) => ({ ...x, stops: x.stops.map((s) => [1 - s[0], s[1], s[2]]).reverse() }), 'The other way round.', 'It looks the same both ways.'),
+      stuff: () => choose('What is it made of?', sample().fill?.of || '', materialNames().map((n) => [n, material(n).label]), (v) => make(D.dress(now(), picks, { fill: { kind: 'stuff', of: v, ...(short() < 250 ? { big: Math.round((short() / 500) * 100) / 100 || 0.01 } : {}) } }), `Made of: ${material(v)?.label || v}.`, 'It is that already.')),
+      stuffown: () => { const { color: _, ...rest } = sample().fill; return make(D.dress(now(), picks, { fill: rest }), 'Its own color.'); },
+      shader: () => choose('Which shader?', sample().fill?.of || '', Object.entries(SHADES), (v) => make(D.dress(now(), picks, { fill: { kind: 'shader', of: v } }), `${SHADES[v]}.${reduced() ? ' Nothing moves on this screen, so it is a still picture.' : ''}`, 'It is that already.')),
       art: () => art(), file: () => openFile(),
       font: () => choose('Which letters?', one().font || 'plain', Object.entries(FONT_WORDS), (v) => make(D.dress(now(), picks, { font: v }), `${FONT_WORDS[v]}.`, '')),
       bold: () => make(D.dress(now(), picks, (x) => ({ bold: !x.bold })), one().bold ? 'Not bold.' : 'Bold.'), slant: () => make(D.dress(now(), picks, (x) => ({ slant: !x.slant })), one().slant ? 'Straight.' : 'Slanted.'),
@@ -407,16 +436,21 @@ registerModule(
         const b = D.boxRound(d.items.filter((x) => !x.hidden).map((x) => [x.m || D.SAME, boxOf(x.id)]).filter(([, y]) => y)); if (!b) { tell('There is nothing to go around.'); return; }
         const edge = Math.max(b[2], b[3], 1) * MARGIN; make({ ...d, box: [b[0] - edge, b[1] - edge, b[2] + edge * 2, b[3] + edge * 2].map((v) => Math.round(v * 100) / 100) }, 'The page is just around what is drawn.', 'It is that shape already.');
       }),
-      svg() { const d = now(); (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(d.name)}.svg`, D.drawingSvg(d), 'image/svg+xml'); fileSaid = `${fileWords(d.name)}.svg is saved.`; draw(); tell(fileSaid); return true; },
+      svg() { const d = now(); (ctx.handOver || handOver)(root.ownerDocument, `${fileWords(d.name)}.svg`, D.drawingSvg(d, { still }), 'image/svg+xml'); fileSaid = `${fileWords(d.name)}.svg is saved.`; draw(); tell(fileSaid); return true; },
       new: () => { if (!kept.start(freeOf('A new drawing'))) { tell(kept.note()); return false; } fresh(); draw(); tell('A new drawing. The other one is kept.'); return true; },
     };
-    const NEEDS_PICK = new Set(['m', 'o', 'c', 't', 'see', 'copy', 'out', 'group', 'ungroup', 'enter', 'hide', 'name', 'words', 'font', 'bold', 'slant', 'dash']), NEEDS_ONE = new Set(['name', 'words', 'font', 'bold', 'slant', 'c']);
+    const hueOf = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b); return !d ? 0 : 60 * (hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d); };
+    const NEEDS_PICK = new Set(['mix', 'stop', 'stopadd', 'stopout', 'turnmix', 'way', 'stuff', 'stuffown', 'big', 'shader', 'm', 'o', 'c', 't', 'see', 'copy', 'out', 'group', 'ungroup', 'enter', 'hide', 'name', 'words', 'font', 'bold', 'slant', 'dash']), NEEDS_ONE = new Set(['name', 'words', 'font', 'bold', 'slant', 'c']);
     function press(act, el = null) {
       if (dead || !root || drag) return false;
       const [verb, arg] = act.split(/:(.*)/);
       if (verb === 'sv') { const [what, id] = arg.split(':'); saves.act(what, id); return true; }
       if ((NEEDS_PICK.has(verb) && !picked().length) || (NEEDS_ONE.has(verb) && !one())) return false;
       if (verb === 'pick') { if (!list().some((x) => x.id === arg)) return false; picks = many ? (picks.includes(arg) ? picks.filter((x) => x !== arg) : [...picks, arg]) : [arg]; draw(); tell(picks.length ? `${upper(names())}.` : 'Nothing is picked.'); return true; }
+      if (['stop', 'stopadd', 'stopout', 'turnmix', 'way'].includes(verb) && !Array.isArray(sample()?.fill?.stops)) return false;
+      if (verb === 'stop') { stopAt = Math.min(Number(arg) || 0, sample().fill.stops.length - 1); draw(); tell(`Color ${stopAt + 1}: ${describeColor(sample().fill.stops[stopAt][1])}.`); return true; }
+      if (verb === 'way') { const w = Object.hasOwn(WAYS, arg) && WAYS[arg]; return !!w && mixed((x) => ({ kind: w[1], at: [...w[2]], own: true, stops: x.stops }), `${w[0]}.`, 'It goes that way already.'); }
+      if (verb === 'big') { const f = sample()?.fill; return f?.kind === 'stuff' && make(D.dress(now(), picks, { fill: { ...f, big: Math.round(Math.max(0.05, Math.min(20, (f.big || 1) * (arg === 'more' ? 1.4 : 1 / 1.4))) * 100) / 100 } }), arg === 'more' ? 'A bigger pattern.' : 'A smaller pattern.'); }
       if (verb === 'pt') return mode === 'points' && pointPress(arg);
       if (verb === 'pen' && arg) return mode === 'pen' && penPress(arg);
       if (act === 'add:words' || ['drop', 'name', 'called', 'words'].includes(verb)) { ask(act, el || root).catch((err) => console.error('drawing: asking', err)); return true; }
@@ -441,6 +475,7 @@ registerModule(
         if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }), Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: new URL('../color_picker.css', import.meta.url).href }));
         mount.innerHTML = `<div class="dr" tabindex="0" role="group" aria-label="${TITLE}"><div class="dr-top"><div class="dr-see" data-see aria-hidden="true"><div class="dr-pic" data-pic></div><svg class="dr-marks" data-marks></svg></div><p class="dr-say" data-say role="status" aria-live="polite"></p></div><div data-page style="display:contents"></div></div>`;
         root = mount.firstElementChild;
+        shades = createShades({ doc, flashLimit: () => flashLimit(ctx), still: reduced, onWords: (w) => { if (!dead) tell(w); } });
         saves = createSaveView({ saved: ctx.saved || createSaved({ kind: 'drawing' }), doc, btn, redraw: () => { drawn = ''; draw(); }, others: () => kept.list().map((o) => o.name), now: () => ({ id: now().id, name: now().name, thing: now() }),
           goBack: (thing, v) => (kept.putBack(thing, `Back to version ${v.n}.`) ? `This is version ${v.n} again. Undo takes that back.` : 'Nothing is different from that version.'),
           saveAs: (name) => (kept.copyAs(name) ? `“${name}” is open. The other one is kept.` : kept.note()) });
@@ -464,16 +499,16 @@ registerModule(
         own.set(state?.get?.() || {}); draw(); tell(kept.note() || (now().items.length ? 'Press something to pick it.' : 'Put a shape in, or open a drawing.'));
       },
       onResize() { if (root && !drag) marks(); },
-      onShow() { draw(); },
-      onHide() { up(null, false); try { mine?.flush?.(); state?.flush?.(); } catch { /* fine */ } },
+      onShow() { shades?.run(true); draw(); },
+      onHide() { shades?.run(false); up(null, false); try { mine?.flush?.(); state?.flush?.(); } catch { /* fine */ } },
       destroy() {
-        if (dead) return; dead = true; choosing?.close(); saves?.destroy();
+        if (dead) return; dead = true; choosing?.close(); saves?.destroy(); shades?.destroy();
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         try { state?.flush?.(); } catch { /* fine */ }
         kept?.destroy(); walk?.destroy(); root = null; mount.innerHTML = '';
       },
       __press: press, __file: takeFile, __art: bringArt,
-      __probe: () => ({ said, picks: [...picks], inside, step, many, mode, spot, pen: pen && { ...pen, points: penPts().length }, drawing: kept?.get() }),
+      __probe: () => ({ said, picks: [...picks], inside, step, many, mode, spot, shaders: shades?.count() || 0, pen: pen && { ...pen, points: penPts().length }, drawing: kept?.get() }),
     };
   },
 );

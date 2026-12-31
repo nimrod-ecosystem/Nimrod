@@ -10,11 +10,13 @@
 //     rect     { x, y, wide, high, round? }     ellipse { x, y (its middle), rx, ry }     path { d }     text { x, y, words, size, font?, bold?, slant?, from? }
 //     ...and each but a group: { fill, fillSee?, line, thick, lineSee?, ends?, corners?, dash?, dashAt?, miter?, rule?, under? }
 //   fill     '#rrggbb', 'none', or colors that go over into each other { kind: 'linear' | 'radial', at, own?, m?, spread?, stops: [[0 to 1, '#rrggbb', see]] }
+//            ...or what it is made of { kind: 'stuff', of: a name in materials.js, color?, big?: how many times bigger the pattern is }, or a shader { kind: 'shader', of } (only `fill`)
 //   cut      { how: 'clip' | 'mask', own?, m?, at?, atOwn?, items }: only what is inside of these is seen
 //
 //   *** THE LAST ONE IS IN FRONT, *** as an .svg has it. A list on a page shows the front one first.
 //   *** NOTHING IN IT CAN RUN OR FETCH. *** A drawing can come from anybody's file. readDrawing keeps numbers, colors, names from short lists, and words, and drawingSvg writes nothing else.
 import { readLine, writeLine, moveLine } from './draw_path.js';
+import { materialPaint } from './materials.js';
 import { esc } from './esc.js';
 
 export const FORMAT = 'nimrod.drawing.v1';
@@ -52,6 +54,8 @@ export function boxRound(list) {
 // ---- reading one ----
 function cleanPaint(p, d) {
   if (p === 'none' || (typeof p === 'string' && HEX.test(p))) return p;
+  if (p?.kind === 'stuff' && /^[\w-]{1,60}$/.test(p.of || '')) return { kind: 'stuff', of: p.of, ...(HEX.test(p.color || '') ? { color: p.color } : {}), ...(num(p.big, 1, 0.01, 100) !== 1 ? { big: r3(num(p.big, 1, 0.01, 100)) } : {}) };
+  if (p?.kind === 'shader' && /^\w{1,40}$/.test(p.of || '')) return { kind: 'shader', of: p.of };
   if (!p || typeof p !== 'object' || !['linear', 'radial'].includes(p.kind) || !Array.isArray(p.stops)) return d;
   const long = p.kind === 'linear' ? 4 : 6, stops = p.stops.slice(0, 40).filter((s) => Array.isArray(s) && HEX.test(s[1] || '')).map((s) => [r5(num(s[0], 0, 0, 1)), s[1], r3(part(s[2]))]);
   if (!stops.length || !Array.isArray(p.at) || p.at.length !== long) return stops[0]?.[1] || d;
@@ -69,7 +73,7 @@ function cleanItem(raw, count, deep) {
   else if (kind === 'path') { if (typeof raw.d !== 'string' || raw.d.length > LINE_LETTERS || !LINE.test(raw.d)) return null; it.d = raw.d; }
   else Object.assign(it, { x: r3(num(raw.x, 0)), y: r3(num(raw.y, 0)), words: cleanWords(raw.words, 500), size: r3(num(raw.size, 40, 0.1, 10000)), ...(Object.hasOwn(FONTS, raw.font || '') && raw.font !== 'plain' ? { font: raw.font } : {}), ...(raw.bold === true ? { bold: true } : {}), ...(raw.slant === true ? { slant: true } : {}), ...(['middle', 'end'].includes(raw.from) ? { from: raw.from } : {}) });
   const one = (v, list) => (list.indexOf(v) > 0 ? v : null), fs = part(raw.fillSee), ls = part(raw.lineSee), dash = Array.isArray(raw.dash) ? raw.dash.slice(0, 20).map((v) => r3(num(v, 0, 0))) : [], miter = num(raw.miter, 4, 1);
-  return Object.assign(it, { fill: cleanPaint(raw.fill, '#000000'), line: cleanPaint(raw.line, 'none'), thick: r3(num(raw.thick, 1, 0)), ...(fs < 1 ? { fillSee: r3(fs) } : {}), ...(ls < 1 ? { lineSee: r3(ls) } : {}), ...(one(raw.ends, ENDS) ? { ends: raw.ends } : {}), ...(one(raw.corners, CORNERS) ? { corners: raw.corners } : {}),
+  return Object.assign(it, { fill: cleanPaint(raw.fill, '#000000'), line: raw.line?.kind === 'shader' ? 'none' : cleanPaint(raw.line, 'none'), thick: r3(num(raw.thick, 1, 0)), ...(fs < 1 ? { fillSee: r3(fs) } : {}), ...(ls < 1 ? { lineSee: r3(ls) } : {}), ...(one(raw.ends, ENDS) ? { ends: raw.ends } : {}), ...(one(raw.corners, CORNERS) ? { corners: raw.corners } : {}),
     ...(dash.some((v) => v > 0) ? { dash, ...(num(raw.dashAt, 0) ? { dashAt: r3(num(raw.dashAt, 0)) } : {}) } : {}), ...(miter !== 4 ? { miter: r3(miter) } : {}), ...(raw.rule === 'evenodd' ? { rule: 'evenodd' } : {}), ...(raw.under === true ? { under: true } : {}) });
 }
 const lastOf = (list) => Math.max(0, ...(Array.isArray(list) ? list : []).map((x) => Math.max(ID.test(x?.id || '') ? Number(x.id.slice(1)) : 0, x?.items ? lastOf(x.items) : 0, x?.cut?.items ? lastOf(x.cut.items) : 0)));
@@ -122,7 +126,7 @@ export const copyItems = (drawing, inside, ids, by = [20, 20]) => addItems(drawi
 /** An item with `p` done to it, in the place it is among. */
 export const placeItem = (it, p) => { const m = cleanM(times(p, it.m || SAME)), { m: _, ...rest } = it; return m ? { ...rest, m } : rest; };
 export const placeItems = (drawing, ids, p) => changeItems(drawing, ids, (x) => placeItem(x, p));
-const reaches = (p) => typeof p === 'object' && !p.own;
+const reaches = (p) => Array.isArray(p?.stops) && !p.own;
 /** Stretched along its own sides from a point of its own, `from`. A shape is drawn that size, so its line is as thick as before. Words, a group, and what has colors or a cut measured on the page are stretched whole. */
 export function stretchItem(it, w, h, from) {
   const s = sized(w, h, from), whole = () => { const m = cleanM(times(it.m || SAME, s)), { m: _, ...rest } = it; return m ? { ...rest, m } : rest; };
@@ -160,11 +164,21 @@ export function ungroupItem(drawing, inside, id) {
 }
 
 // ---- as an .svg ----
-/** The drawing as an .svg. `uid` goes before every name in it, so two on a page don't share one. `mark` puts each item's id on it, for a page to find what was pressed. */
-export function drawingSvg(drawing, { uid = 'd', mark = false, dims = true } = {}) {
-  const defs = []; let n = 0; const id = () => `${uid}-${n += 1}`, m = (p, as = 'transform') => (p ? ` ${as}="matrix(${p.join(' ')})"` : '');
+/** The box a shape is in, by its numbers. For a curved line it can be a little big: what pulls on the curve is in it. */
+function roomOf(x) {
+  if (x.kind === 'rect') return [x.x, x.y, x.wide, x.high]; if (x.kind === 'ellipse') return [x.x - x.rx, x.y - x.ry, x.rx * 2, x.ry * 2]; if (x.kind !== 'path') return null;
+  const p = readLine(x.d).flatMap((s) => s.pts.flatMap((q) => [q.at, q.in, q.out].filter(Boolean))); return p.length ? boxRound(p.map((q) => [SAME, [q[0], q[1], 0, 0]])) : null;
+}
+/** The drawing as an .svg. `live`: the ids of shapes whose shader runs here (drawing_shade.js), and `still(of)`: a still picture of one, for the rest. `uid` goes before every name in it, so two on a page don't share one. `mark` puts each item's id on it, for a page to find what was pressed. */
+export function drawingSvg(drawing, { uid = 'd', mark = false, dims = true, live = null, still = null } = {}) {
+  const defs = []; let n = 0, glow = ''; const id = () => `${uid}-${n += 1}`, m = (p, as = 'transform') => (p ? ` ${as}="matrix(${p.join(' ')})"` : '');
   const paint = (p) => {
     if (typeof p === 'string') return p;
+    if (p.kind === 'stuff') {
+      const got = materialPaint(p.of, id(), { color: p.color }); if (got.defs) defs.push(got.defs); if (got.filter) glow = got.filter; const ref = /^url\(#(.+)\)$/.exec(got.fill)?.[1]; if (!ref || !p.big || !got.defs.startsWith('<pattern')) return got.fill;
+      const k = id(); defs.push(`<pattern id="${k}" href="#${ref}" patternTransform="scale(${p.big})"/>`); return `url(#${k})`;
+    }
+    if (p.kind === 'shader') { const src = still?.(p.of); if (!src) return '#26364a'; const k = id(); defs.push(`<pattern id="${k}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${esc(src)}" width="1" height="1" preserveAspectRatio="none"/></pattern>`); return `url(#${k})`; }
     const k = id(), a = p.at, at = p.kind === 'linear' ? `x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}"` : `cx="${a[0]}" cy="${a[1]}" r="${a[2]}" fx="${a[3]}" fy="${a[4]}" fr="${a[5]}"`;
     defs.push(`<${p.kind}Gradient id="${k}" gradientUnits="${p.own ? 'objectBoundingBox' : 'userSpaceOnUse'}" ${at}${m(p.m, 'gradientTransform')}${p.spread ? ` spreadMethod="${p.spread}"` : ''}>${p.stops.map((s) => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] < 1 ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</${p.kind}Gradient>`); return `url(#${k})`;
   };
@@ -178,7 +192,12 @@ export function drawingSvg(drawing, { uid = 'd', mark = false, dims = true } = {
     if (x.hidden && !marked) return '';
     const all = `${marked ? ` data-n="${x.id}"` : ''}${m(x.m)}${x.see !== undefined ? ` opacity="${x.see}"` : ''}${x.hidden ? ' display="none"' : ''}${cut(x.cut)}`;
     if (x.kind === 'group') return `<g${all}>${x.items.map((y) => draw(y, marked)).join('')}</g>`;
-    const look = ` fill="${paint(x.fill)}"${x.fillSee !== undefined ? ` fill-opacity="${x.fillSee}"` : ''}${x.rule ? ' fill-rule="evenodd" clip-rule="evenodd"' : ''}${x.line === 'none' ? '' : ` stroke="${paint(x.line)}" stroke-width="${x.thick}"${x.lineSee !== undefined ? ` stroke-opacity="${x.lineSee}"` : ''}${x.ends ? ` stroke-linecap="${x.ends}"` : ''}${x.corners ? ` stroke-linejoin="${x.corners}"` : ''}${x.dash ? ` stroke-dasharray="${x.dash.join(' ')}"${x.dashAt ? ` stroke-dashoffset="${x.dashAt}"` : ''}` : ''}${x.miter ? ` stroke-miterlimit="${x.miter}"` : ''}${x.under ? ' paint-order="stroke"' : ''}`}`;
+    const window1 = x.fill?.kind === 'shader' && marked && live?.has(x.id) ? roomOf(x) : null; glow = '';
+    if (window1 && window1[2] > 0 && window1[3] > 0) {
+      const k = id(), shape = { ...x, m: undefined, see: undefined, cut: undefined, hidden: false }, [bx, by, bw, bh] = window1; defs.push(`<clipPath id="${k}">${draw({ ...shape, fill: '#000000', line: 'none' }, false)}</clipPath>`);
+      return `<g${all}><foreignObject x="${bx}" y="${by}" width="${bw}" height="${bh}" clip-path="url(#${k})"${x.fillSee !== undefined ? ` opacity="${x.fillSee}"` : ''}><div data-shade="${x.id}" data-of="${x.fill.of}" style="width:100%;height:100%"></div></foreignObject>${draw({ ...shape, fill: 'none' }, false)}</g>`;
+    }
+    const look = ` fill="${paint(x.fill)}"${x.fillSee !== undefined ? ` fill-opacity="${x.fillSee}"` : ''}${x.rule ? ' fill-rule="evenodd" clip-rule="evenodd"' : ''}${x.line === 'none' ? '' : ` stroke="${paint(x.line)}" stroke-width="${x.thick}"${x.lineSee !== undefined ? ` stroke-opacity="${x.lineSee}"` : ''}${x.ends ? ` stroke-linecap="${x.ends}"` : ''}${x.corners ? ` stroke-linejoin="${x.corners}"` : ''}${x.dash ? ` stroke-dasharray="${x.dash.join(' ')}"${x.dashAt ? ` stroke-dashoffset="${x.dashAt}"` : ''}` : ''}${x.miter ? ` stroke-miterlimit="${x.miter}"` : ''}${x.under ? ' paint-order="stroke"' : ''}`}${glow ? ` filter="${glow}"` : ''}`;
     if (x.kind === 'rect') return `<rect${all} x="${x.x}" y="${x.y}" width="${x.wide}" height="${x.high}"${x.round ? ` rx="${x.round}"` : ''}${look}/>`;
     if (x.kind === 'ellipse') return `<ellipse${all} cx="${x.x}" cy="${x.y}" rx="${x.rx}" ry="${x.ry}"${look}/>`;
     if (x.kind === 'path') return `<path${all} d="${x.d}"${look}/>`;
