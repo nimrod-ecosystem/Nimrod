@@ -234,9 +234,47 @@
    "date": "undated",
    "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s31",
+   "title": "Hypothermia",
+   "publisher": "American Red Cross",
+   "date": "undated on page",
+   "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/hypothermia",
+   "read": "2026-12-31"
+  },
+  {
+   "id": "s32",
+   "title": "Carbon Monoxide Information Center",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
+  {
+   "say": {
+    "who": "B",
+    "text": "Before we start: no medical person has checked this class, and it doesn't replace a real class with a teacher. In an emergency, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Not checked by a medical person | Doesn't replace a real class | In an emergency, call 911"
+   },
+   "cite": [],
+   "links": [
+    {
+     "words": "Find a Red Cross class",
+     "url": "https://www.redcross.org/take-a-class"
+    },
+    {
+     "words": "Find a Heart Association class",
+     "url": "https://cpr.heart.org/en/course-catalog-search"
+    }
+   ],
+   "move": "fade"
+  },
   {
    "say": {
     "who": "A",
@@ -459,7 +497,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The CDC rules: never run a generator or gasoline engine inside a home, basement or garage, even with doors open. Outside, keep it more than 20 feet from any window, door or vent. Have a battery-powered CO detector."
+    "text": "The CDC rules: never run a generator or gasoline engine inside a home, basement or garage, even with doors open. Outside, keep it more than 20 feet from any window, door, or vent. Point the exhaust away. Have a battery-powered CO detector."
    },
    "show": {
     "kind": "big_number",
@@ -467,7 +505,8 @@
    },
    "cite": [
     "s4",
-    "s3"
+    "s3",
+    "s32"
    ],
    "move": "count-in",
    "ask": {
@@ -552,28 +591,37 @@
   {
    "say": {
     "who": "A",
-    "text": "If the person doesn't speak, look for less movement, less response, or anything not normal for them. If they've been somewhere cold, and they're not themselves, call 911. Don't wait to be sure."
+    "text": "If the person doesn't speak, look for less movement, less response, or anything not normal for them. A cold baby may have bright red, cold skin, and very low energy. If they've been somewhere cold, and they're not themselves, call 911. Don't wait to be sure."
    },
    "show": {
     "kind": "list",
-    "text": "Doesn't speak? Look for: | Less movement, less response | Been somewhere cold, and not themselves? Call 911"
-   },
-   "cite": [],
-   "move": "light-in-turn"
-  },
-  {
-   "say": {
-    "who": "B",
-    "text": "While you wait, gently move them somewhere warm, if you can. Take off wet clothes. Warm the chest, neck, and head first, with dry blankets. No alcohol. No drinks if they can't wake up, or can't swallow safely. If they don't seem to be breathing, tell 911, and start CPR."
-   },
-   "show": {
-    "kind": "list",
-    "text": "While you wait: | Gently, somewhere warm, wet clothes off | Dry blankets: chest, neck, and head | No alcohol | No drinks if they can't wake up or can't swallow safely | Not breathing? Tell 911, start CPR"
+    "text": "Doesn't speak? Look for: | Less movement, less response | A baby: bright red, cold skin, very low energy | Been somewhere cold, and not themselves? Call 911"
    },
    "cite": [
     "s9"
    ],
    "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "While you wait, gently move them somewhere warm, if you can. Take off wet clothes. Warm them slowly, chest, neck, head, and groin first, with dry blankets. No alcohol. No drinks if they can't wake up, or can't swallow safely. If they don't seem to be breathing, tell 911, and start CPR, even if they seem past help."
+   },
+   "show": {
+    "kind": "list",
+    "text": "While you wait: | Gently, somewhere warm, wet clothes off | Warm slowly, dry blankets: chest, neck, head, and groin | No alcohol | No drinks if they can't wake up or can't swallow safely | Not breathing? Tell 911, start CPR, even if they seem past help"
+   },
+   "cite": [
+    "s9",
+    "s31"
+   ],
+   "move": "light-in-turn",
+   "links": [
+    {
+     "words": "Red Cross: hypothermia",
+     "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/hypothermia"
+    }
+   ]
   },
   {
    "say": {

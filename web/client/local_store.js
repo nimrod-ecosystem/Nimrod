@@ -22,10 +22,11 @@
 //     network here, and a lost write because someone closed the tab 300ms early would be
 //     indistinguishable from the bug we just spent a night removing.
 
-import { listFolderSources, removeFolderSource } from './folder_source.js';
+import { listFolderSources, listVisitorFolders, removeFolderSource } from './folder_source.js';
 import { STARTER_MODULES } from './modules_catalog.js';
 import { getManifest, seedFromSibling } from './module.js';
 import { rebaseRow } from './kept_stats.js';
+import { keptPlace } from './auth.js';
 
 const DB_NAME = 'nimrod-local';
 // Bumped for the PEOPLE store. `onupgradeneeded` creates any store that is missing, so an
@@ -386,6 +387,9 @@ function createLocalEvents(pid, stream) {
 // ---------------------------------------------------------------- the backend
 // One object shaped like what home.html builds for a signed-in user, so the page picks a
 // backend once and everything below it is identical either way.
+// A MODULE BEING TRIED (module_try.js, `try-<type>`) keeps its settings here whoever is looking. What somebody typed while signed in
+// (an address, a name, a note) is not a visitor's to read, so a visitor's try has a place of its own (auth.js keptPlace, 2026-12-31).
+const tryPlace = (pid) => (String(pid).startsWith('try-') ? keptPlace(pid) : pid);
 export function createLocalBackend() {
   const profiles = createLocalProfilesClient();
   const keyPid = (key) => String(key).split(':')[1] || '';
@@ -393,12 +397,12 @@ export function createLocalBackend() {
     local: true,
     profiles,
     makeSettings: (pid) => createLocalState(pid, 'settings'),
-    makeState: (key, opts, forPid) => createLocalState(forPid || keyPid(key), key, { merge: opts?.merge || null }),
+    makeState: (key, opts, forPid) => createLocalState(tryPlace(forPid || keyPid(key)), key, { merge: opts?.merge || null }),
     // Per-PERSON, signed out. The scope string matches db.person_scope on the server so
     // the two halves address a person's bindings identically and cannot drift.
     makePersonState: (personId, key, opts) => createLocalState(personScope(personId), key, { merge: opts?.merge || null }),
     makePersonEvents: (personId, stream) => createLocalEvents(personScope(personId), stream),
-    makeEvents: (key, _opts, forPid) => createLocalEvents(forPid || keyPid(key), key),
+    makeEvents: (key, _opts, forPid) => createLocalEvents(tryPlace(forPid || keyPid(key)), key),
   };
 }
 
@@ -415,16 +419,21 @@ export async function hasLocalData() {
 // their folders. That is deliberate: photos.js auto-selects when there is exactly one source,
 // so keeping the count at one means someone who picks their own photos immediately SEES their
 // own photos, instead of having to find a source picker that does not exist yet.
-export function createLocalMediaSources({ baseUrl = null } = {}) {
+//
+// `user`: who is signed in on this page. Only then are the folders kept in this browser listed (2026-12-31): without it, a page
+// is a visitor's, and shows a folder picked in this tab or the samples (folder_source.js listVisitorFolders argues it). A page
+// that is signed in but only trying a module passes the person looking. Left out, it shows less, not more.
+export function createLocalMediaSources({ baseUrl = null, user = null } = {}) {
   const samples = () => ({
     id: 'demo-samples',
     label: 'Sample photos',
     kind: 'agent',
+    samples: true,
     base_url: baseUrl || new URL('demo-media', location.href).href.replace(/\/+$/, ''),
   });
   return {
     async list() {
-      const own = await listFolderSources();
+      const own = await (user ? listFolderSources() : listVisitorFolders());
       return own.length ? own : [samples()];
     },
     async add() { throw new Error('sign in to save this connection to your account'); },

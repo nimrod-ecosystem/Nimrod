@@ -395,6 +395,70 @@ def status_privacy_tests(tmp: Path):
     sup.stop()
 
 
+def todo_route_tests(tmp: Path):
+    """/todo: one list, read only, to the person's own site and to nobody else."""
+    import threading
+    from http.server import ThreadingHTTPServer
+    root = tmp / 'folder'
+    (root / 'To-do').mkdir(parents=True)
+    (root / 'To-do' / 'To-do.md').write_bytes('- [ ] Water the plants é\r\n'.encode())
+    (root / 'secret.md').write_text('not a list', encoding='utf-8')
+    ask = lambda name, **st: SV.todo_answer(S.merged(S.DEFAULTS, {'nimrodFolder': str(root), **st}), name)  # noqa: E731
+    check('to-do: the default list, as it is in the file', ask('') == {'ok': True, 'state': 'ok', 'text': '- [ ] Water the plants é\r\n'}, ask(''))
+    check('to-do: a list that is not there is empty, and is not made', ask('Shopping')['state'] == 'empty' and not (root / 'To-do' / 'Shopping.md').exists())
+    check('*** to-do: no name reaches a file outside the To-do folder ***', all(ask(n)['state'] == 'empty' for n in ('../secret', '..\\secret', str(root / 'secret'), '....//secret')))
+    check('to-do: no Nimrod folder set, so nothing', ask('', nimrodFolder='') == {'ok': False, 'state': 'none'})
+    data = tmp / 'data'
+    S.save(S.settings_path(data), S.merged(S.DEFAULTS, {'nimrodFolder': str(root), 'speech': {'on': False}}))
+    sup = SV.Supervisor(tmp / 'app', data, 'PY', popen=lambda argv, **kw: FakeProc(), probe=lambda p: False)
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), SV.make_handler(sup))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    # Whose page it is (pass_is_ours): the site is asked with the helper's own key, and only a plain yes will do.
+    from nimrod_helper import nimrod_mcp as NM
+    asked = []
+
+    def site(status, answer):
+        return lambda m, u, b, h: asked.append((m, u, b, h)) or (status, answer)
+    check('to-do: a helper that belongs to nobody yet reads out nothing', SV.pass_is_ours('p1', data, http=site(200, {'ok': True})) is False and not asked)
+    NM.write_key('https://nimrodecosystem.com', 'k-not-real', data)
+    check('*** to-do: the site says the pass is from this account: yes ***', SV.pass_is_ours('p1', data, http=site(200, {'ok': True})) is True
+          and asked[-1] == ('POST', 'https://nimrodecosystem.com/api/helper/list-pass/check', {'helper_pass': 'p1'}, {'X-Device-Key': 'k-not-real'}), asked)
+
+    def down(*a):
+        raise OSError('no internet')
+    check('*** to-do: another account, a key taken away, an error, odd words, or no answer: no ***', not any(SV.pass_is_ours('p1', data, http=h) for h in (
+        site(200, {'ok': False}), site(401, None), site(500, None), site(200, None), site(200, {'ok': 'yes'}), down)))
+    n = len(asked)
+    check('to-do: a page with no pass is refused without asking', not SV.pass_is_ours('', data, http=site(200, {'ok': True})) and len(asked) == n)
+    real, SV.pass_is_ours = SV.pass_is_ours, lambda given, d: given == 'good' and d == data
+
+    def get(origin, given='good'):
+        req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/todo?list=To-do', headers={**({'Origin': origin} if origin else {}), SV.PASS_HEADER: given})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.read().decode(), r.headers.get('Access-Control-Allow-Origin')
+        except urllib.error.HTTPError as err:
+            return err.code, err.read().decode(), None
+    try:
+        code, body, acao = get('https://nimrodecosystem.com')
+        check('to-do: the person\'s own site reads it', code == 200 and 'Water the plants' in json.loads(body)['text'] and acao == 'https://nimrodecosystem.com', (code, body))
+        check('to-do: the answer never says where the folder is', str(root) not in body and root.name not in body)
+        check('*** to-do: another site, or a page that does not say, gets 403 and no tasks ***',
+              all(get(o)[0] == 403 and 'plants' not in get(o)[1] for o in ('https://evil.example', 'null', '')))
+        check('*** to-do: the right site, but signed out or another account: 403 and no tasks ***',
+              all(get('https://nimrodecosystem.com', g)[0] == 403 and 'plants' not in get('https://nimrodecosystem.com', g)[1] for g in ('', 'bad')))
+        req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/todo', method='OPTIONS', headers={'Origin': 'https://nimrodecosystem.com'})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            check('to-do: the browser may send the pass', r.headers.get('Access-Control-Allow-Headers') == SV.PASS_HEADER)
+        js = (Path(__file__).resolve().parents[1] / 'client' / 'todo_folder.js').read_text(encoding='utf-8')
+        check('to-do: the page sends it under the same name', f"'{SV.PASS_HEADER}'" in js)
+    finally:
+        SV.pass_is_ours = real
+        srv.shutdown()
+        srv.server_close()
+
+
 # --------------------------------------------- the pass phrase and the secure name (inbox BV) ----
 PHRASE = 'test-phrase-not-real-7Qz'
 
@@ -709,6 +773,9 @@ def install_tests(tmp: Path):
     cmd = reg.get(W.RUN_KEY, W.RUN_VALUE)
     check('install: starts with Windows: one Run value, the helper\'s launcher with `run`',
           cmd == f'"{lay.pythonw}" "{lay.launcher}" run', cmd)
+    check('*** install: a link starts the helper again, and carries nothing from the page that opened it ***',
+          reg.get(W.LINK_KEY + r'\shell\open\command', '') == cmd and '%' not in cmd and reg.get(W.LINK_KEY, 'URL Protocol') == ''
+          and W.LINK_START in (menu / 'Start the Nimrod helper.url').read_text())
     entry = reg.keys.get(W.UNINSTALL_KEY, {})
     check('install: in the Apps list, its Uninstall runs the helper\'s own uninstall',
           entry.get('DisplayName') == 'Nimrod helper' and entry.get('UninstallString') == f'"{lay.pythonw}" "{lay.launcher}" uninstall'
@@ -780,6 +847,7 @@ def install_tests(tmp: Path):
                       remove_home=lambda l: (removed_home.append(l.home), 'removing home')[1])
     check('*** uninstall: start-with-Windows gone, the Apps entry gone, the Start menu folder gone ***',
           reg.get(W.RUN_KEY, W.RUN_VALUE) is None and W.UNINSTALL_KEY not in reg.keys and not menu.exists(), reg.keys)
+    check('uninstall: the link is gone, and every key under it', not [k for k in reg.keys if k.startswith(W.LINK_KEY)], list(reg.keys))
     check('uninstall: the data folder (settings, logs, the pass phrase) is gone', not data.exists()
           and not S.secret_path(data).exists())
     check('*** uninstall: a model place OUTSIDE the data folder is left alone ***', (tmp / 'hfcache' / 'keep.txt').exists())
@@ -1281,6 +1349,7 @@ def main() -> int:
         origin_tests()
         part_tests(tmp / 'pt')
         status_privacy_tests(tmp / 'sp')
+        todo_route_tests(tmp / 'td')
         secret_tests(tmp / 'sec')
         build_tests(tmp / 'b')
         stop_tests(tmp / 'st')

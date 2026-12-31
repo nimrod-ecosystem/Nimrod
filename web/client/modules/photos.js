@@ -950,6 +950,9 @@ registerModule(
       if (cfg.sourceId) {
         const found = sources.find((s) => s.id === cfg.sourceId);
         if (found) return { source: found, chosenId: cfg.sourceId, sources };
+        // Signed out, there are only the site's sample pictures: they are what this page shows, not a stand-in for a folder
+        // somebody chose here while signed in, and nothing about that folder is said (2026-12-31).
+        if (sources.length === 1 && sources[0].samples) return { source: sources[0], chosenId: null, sources };
       }
       // dev seed via query param: register once, then remember in config
       const qp = new URLSearchParams(location.search);

@@ -12,9 +12,7 @@ the page shows. When the page's other checks fail, nothing is written. Exit 2: i
 """
 import asyncio
 import os
-import shutil
 import sys
-import tempfile
 import threading
 from pathlib import Path
 
@@ -47,6 +45,7 @@ def keep(text: str, file: Path, write: bool = True) -> bool:
 async def read_page():
     """(what run_suite.py says of the page, the text it shows)"""
     sys.path.insert(0, str(HERE))
+    import own_temp
     import quiet_browser
     import run_suite as rs
     import websockets
@@ -55,7 +54,7 @@ async def read_page():
     srv = quiet_browser.serve(CLIENT)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     rs.BASE = f'http://127.0.0.1:{srv.server_port}'
-    profile = tempfile.mkdtemp(prefix='nimrod_suite_')    # run_suite.py sweeps away one that a stopped run left
+    profile = own_temp.folder('nimrod_profile_')
     with quiet_browser.turn():
         proc = quiet_browser.launch([rs.CHROME, '--headless=new', f'--remote-debugging-port={rs.PORT}', f'--user-data-dir={profile}',
                                      '--no-first-run', '--no-default-browser-check', '--enable-automation', 'about:blank'])
@@ -75,7 +74,7 @@ async def read_page():
             except Exception:
                 proc.kill()
             srv.shutdown()
-            shutil.rmtree(profile, ignore_errors=True)
+            own_temp.remove(profile, wait=5)
 
 
 def main(argv) -> int:

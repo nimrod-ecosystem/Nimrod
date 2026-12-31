@@ -12,6 +12,7 @@
 // and losing a recipe is worse than deleting it twice.
 
 import { cleanRecipe, readRecipe, writeRecipe } from './recipe.js';
+import { keptPlace } from './auth.js';
 import { SUBFOLDERS, handleStore, kindFolder, folderToWrite, listFiles } from './user_folders.js';
 
 export const RECIPE_KIND = 'recipes';
@@ -29,12 +30,12 @@ export function recipeFile(title, now = Date.now()) {
 // recipe's name is the person's. So the id is only this device's own number for it; the name is in the file.
 const newId = (at) => `r-${Math.floor(at).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-export function createRecipesKept({ idb = null, dbName = DB_NAME, store = null, folder = true, names = SUBFOLDERS, now = () => Date.now() } = {}) {
+export function createRecipesKept({ idb = null, dbName = null, store = null, folder = true, names = SUBFOLDERS, now = () => Date.now() } = {}) {
   function open() {
     const db = idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
     if (!db) return Promise.reject(new Error('no storage'));
     return new Promise((resolve, reject) => {
-      const req = db.open(dbName, 1);
+      const req = db.open(dbName || keptPlace(DB_NAME), 1);
       req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'id' }); };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);

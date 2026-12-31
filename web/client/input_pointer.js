@@ -78,7 +78,19 @@ export function attachPointer(input, { target = window, device = null, aim = nul
   // `pointermove`/`pointerdown`/`pointerup` rather than the mouse-only events: they are the
   // superset that also fires for touch and pen, WITH `pointerType` on every event — which is
   // the one thing a plain `mousedown` can never tell you, touch-synthesized or not.
-  const onMove = aim ? (e) => { aim.reportEvent(device || deviceFor(e.pointerType), e); } : null;
+  // (row 2.918) Two moves that are nobody moving a mouse. One made by the cursor itself while it drags (`nimrodCursor`): whoever is
+  // steering has said where already, and it is not a mouse. And one at the very spot the mouse was already on: a browser sends those
+  // when the PAGE changes under a mouse at rest, and each took the cursor back from somebody moving it by switch, voice or phone.
+  let rest = '';
+  const onMove = aim ? (e) => {
+    if (e?.nimrodCursor) return;
+    if (e.pointerType === 'mouse') {
+      const spot = `${e.clientX},${e.clientY},${window.innerWidth},${window.innerHeight}`;
+      if (spot === rest) return;
+      rest = spot;
+    }
+    aim.reportEvent(device || deviceFor(e.pointerType), e);
+  } : null;
   // A FINGER LIFTED POINTS AT NOTHING (row 2.170; aim.js `release`). Without this the last touch stayed the aim for
   // good, and the big cursor sat on whatever game was under it. Only a touch: a mouse that stops is still somewhere.
   // Listened for whatever is bound, since it is about where, not about a button.

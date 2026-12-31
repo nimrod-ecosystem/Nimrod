@@ -403,7 +403,7 @@ function fakeStore() {
         && askLookOf({ [DND_ASK_LOOK_KEY]: 'corner' }, 'popup') === 'corner' && askLookOf({ [DND_ASK_LOOK_KEY]: 'x' }, 'popup') === 'large');
       const hA = document.createElement('div'); document.body.append(hA);
       const hB = document.createElement('div'); document.body.append(hB);
-      const spaceBox = document.createElement('div'); spaceBox.className = 'k-cell'; hB.append(spaceBox);
+      const spaceBox = document.createElement('div'); spaceBox.className = 'k-cell'; spaceBox.style.minHeight = '420px'; hB.append(spaceBox);  // a panel too small for the answers sends them over the screen (ask_fit_test.html)
       // (2026-12-14) the panel's own module in the space, so the suite sees it hidden while the question or the sign is there.
       const spaceMod = document.createElement('div'); spaceMod.className = 'k-mod'; spaceMod.innerHTML = '<p data-under>a word of the day</p>'; spaceBox.append(spaceMod);
       const underVis = () => getComputedStyle(spaceMod.querySelector('[data-under]')).visibility;

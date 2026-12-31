@@ -11,7 +11,7 @@
 //   * THE YES comes back as an ordinary reply (`reKind: 'intercom'`). The ASKER's screen, seeing it, opens the intercom
 //     TO that person (intercom.js `createIntercomSender`, the phone page's half) over its own link to them
 //     (drive.js `connectDrive`, `callAs` the asker). The answering screen's own receiver takes it exactly as it takes a
-//     phone's: the server checks "May use the intercom" (the owner's own people by default), the room is told first,
+//     phone's: the server checks "May use the intercom" (it opens by itself with Auto answer, and otherwise rings there for an Answer), the room is told first,
 //     "Intercom open" shows the whole time, End there ends it.
 //   * Why the asker opens it, not the one who said yes: the yes is the consent to THEIR room's microphone opening, and the
 //     receiver is the half that already tells the room first and cannot be hidden. The asker chose to talk; its own
@@ -48,6 +48,8 @@ export function intercomAskFor(raw) {
   const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
   if (!/\bintercoms?\b/.test(t)) return null;
   if (/^(end|stop|close|hang up|finish) (the )?intercoms?$/.test(t) || /^intercoms? off$/.test(t)) return { act: 'end' };
+  // No name: the only person there is (person_by_name.js `whoIsMeant`), else the screen asks for one.
+  if (/^(?:ask|request|start|open|begin|turn on|use)(?: (?:for|about))?(?: an| the| a)? intercoms?$/.test(t)) return { act: 'ask', name: '' };
   let m = t.match(/^(?:request|start|open|begin)(?: an| the| a)? intercoms? (?:with|to) (.+)$/)
     || t.match(/^intercoms? (?:with |to )?(.+)$/)
     || t.match(/^ask (.+?) for (?:an |the |a )?intercoms?$/);

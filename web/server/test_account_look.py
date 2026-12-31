@@ -62,8 +62,16 @@ appmod.store._conn.commit()
 SCREEN = {"X-Device-Key": "nk_test_look_screen"}
 sr = c.get(URL, headers=SCREEN).json()
 check("a screen in a room reads it, and may change it", sr["data"] == {"theme": "winter"} and put(SCREEN, {"theme": "fall"}, sr["version"]).status_code == 200)
+
+RELOAD = "/api/me/reload"
+check("reload all: nobody has asked", c.get(RELOAD, headers=OWN).json() == {"ago": None})
+r = c.post(RELOAD, headers=OWN)
+check("reload all: asked, and how long ago", r.status_code == 200 and 0 <= r.json()["ago"] < 30, r.text)
+check("reload all: a screen of the login hears it, and may ask", c.get(RELOAD, headers=SCREEN).json()["ago"] is not None and c.post(RELOAD, headers=SCREEN).status_code == 200)
+check("reload all: another login hears nothing", c.get(RELOAD, headers=OTHER).json() == {"ago": None})
 os.environ["NIMROD_ENV"] = "prod"
 try:
+    check("reload all: signed out is refused (401)", TestClient(appmod.app).post(RELOAD).status_code == 401)
     check("signed out is refused (401)", TestClient(appmod.app).get(URL).status_code == 401)
 finally:
     os.environ.pop("NIMROD_ENV", None)

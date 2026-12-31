@@ -54,6 +54,7 @@ import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // 
 export const COURSE_PREFIX = 'course:';
 /** A course's class file, fetched when it is played (lessons/courses/<id>/class_NNN.json). */
 export const classURL = (courseId, file) => new URL(`../lessons/courses/${encodeURIComponent(courseId)}/${encodeURIComponent(file)}`, import.meta.url).href;
+import { linksOpenHere } from '../page_links.js';   // whether a beat's links can open from this page
 import { afterAnswerHtml, ensureQuizStyle } from '../quiz_view.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createSpeechWatch, createAfterWait } from '../quiz_flow.js';   // the pace (row 2.113): said to the end, then on
@@ -441,6 +442,7 @@ const CSS = `
 .lp-bar b{display:block;height:1.1em;background:var(--accent,var(--text));border-radius:4px;transform-origin:left}
 .lp-say{font-size:clamp(1rem,3.4cqw,1.6rem);max-width:46ch}
 .lp-cite{font-size:.85rem;color:var(--text-muted,var(--text))}
+.lp-links a{display:inline-block;padding:6px 0;color:inherit;text-decoration:underline}
 .lp-ask{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--see-line,var(--border,currentColor));background:var(--see-btn,var(--surface,transparent));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
 .lp-ask .wg-btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
@@ -565,8 +567,16 @@ export function showHTML(show, lesson) {
   return '';
 }
 
+/** A beat's links as one line. `onScreen`: words and the address, since a tab opened on a screen is one nobody there can close. PURE. */
+export function linksHTML(links, { onScreen = false } = {}) {
+  if (!links?.length) return '';
+  const one = (l) => (onScreen ? `${esc(l.words)} (${esc(new URL(l.url).hostname.replace(/^www\./, ''))})`
+    : `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.words)}</a>`);
+  return `<p class="lp-cite lp-links" data-lp-links>${links.map(one).join(' · ')}</p>`;
+}
+
 /** The whole lesson as a page (the Read form). PURE. */
-export function readHTML(lesson, look = 'child', { unchecked = false, otherSide = false } = {}) {
+export function readHTML(lesson, look = 'child', { unchecked = false, otherSide = false, onScreen = false } = {}) {
   const notes = [];
   const fn = (cite) => {
     if (!cite || !cite.length) return '';
@@ -582,6 +592,7 @@ export function readHTML(lesson, look = 'child', { unchecked = false, otherSide 
       const show = showFor(b.show, look);
       const words = [b.say?.text, show && show.kind !== 'heading' ? `[${showWords(show, lesson)}]` : ''].filter(Boolean).join(' ');
       if (words) parts.push(`<p>${esc(words)}${fn(b.cite)}</p>`);
+      if (b.links) parts.push(linksHTML(b.links, { onScreen }));
       if (b.ask) parts.push(`<p><b>${esc(b.ask.question)}</b> ${esc(b.ask.answer)}${b.ask.why ? `. ${esc(b.ask.why)}` : ''}</p>`);
     }
   }
@@ -644,6 +655,17 @@ function lessonsModule(ctx) {
     let tlog = null;            // the transcript quiz's review log (its approved questions go to the games too)
     let madeRow = null;         // the account's own lessons (lessons.js MADE_LESSONS_KEY)
     let made = [];              // ...read from it
+    // A beat's links open from here, except on a real screen, where they are words and an address. A screen page that is somebody's own
+    // signed-in browser window gets the links too, as Trivia's sources do. `ctx.pageLinks` lets a harness answer for the browser.
+    let linksHere = ctx.isScreen !== true;
+    if (!linksHere) {
+      const seam = ctx.pageLinks || {};
+      Promise.resolve(linksOpenHere({ isScreen: true,
+        ...(typeof seam.signedIn === 'function' ? { signedIn: seam.signedIn } : {}),
+        ...(typeof seam.browserWindow === 'function' ? { browserWindow: seam.browserWindow } : {}) }))
+        .then((yes) => { if (yes === true) linksHere = true; })   // from the next part on: nothing redraws under somebody reading
+        .catch(() => { /* stays as words and an address */ });
+    }
     let unchecked = false;      // the lesson playing is a made one: its sources are as its AI gave them
     let offAsk = () => {};
     let maker = null;           // "Make a new lesson..." while it is open (below); null otherwise
@@ -1060,7 +1082,7 @@ function lessonsModule(ctx) {
       return `<div class="lp-stage${b.move && !answered ? ` lp-m-${b.move}` : ''}${step && shrink ? ' lp-small' : ''}${step && shrink > 1 && show ? ' lp-tiny' : ''}" data-lp-beat="${at}"${step ? ` data-lp-step="${step}"` : ''}>
           ${show && !hideShow ? `<div class="lp-show" role="img" aria-label="${esc(showWords(show, lesson))}">${showHTML(show, lesson)}</div>` : ''}
           ${b.say && !answered ? `<p class="lp-say"${voiceSlot(b.say.who) === 'b' ? ' data-who="b"' : ''}>${speakerTag(b.say.who)}${esc(b.say.text)}</p>` : ''}
-          ${turnTag}${ask}${citeLine}
+          ${turnTag}${ask}${citeLine}${answered ? '' : linksHTML(b.links, { onScreen: !linksHere })}
         </div><span hidden>${esc(klass.title)}</span>`;
     }
 
@@ -1114,7 +1136,7 @@ function lessonsModule(ctx) {
         rootEl.innerHTML = `<div class="lp"><div class="lp-stage"><p>This lesson could not be played.</p><p class="lp-cite">${esc(problems[0] || '')}</p></div></div>`;
         return;
       }
-      if (form() === 'read') { rootEl.innerHTML = `<div class="lp" data-lp-form="read">${readHTML(lesson, look(), { unchecked, otherSide: otherSideOn() })}</div>`; return; }
+      if (form() === 'read') { rootEl.innerHTML = `<div class="lp" data-lp-form="read">${readHTML(lesson, look(), { unchecked, otherSide: otherSideOn(), onScreen: !linksHere })}</div>`; return; }
       const cn = classNow();
       // Waiting for Start: the lesson's name (and the class), and the Start button. Nothing is said.
       if (!begun) {

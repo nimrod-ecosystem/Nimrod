@@ -145,7 +145,7 @@ export const SUITES = [
   // Infrastructure: sign-in, the bus, server push, and the two polling back-offs.
   'auth', 'bus', 'push', 'poll_backoff', 'state_events_backoff',
   // 2026-10-04: two clients on one settings doc -- a refused write is merged, never laid over the other's.
-  'doc_merge',
+  'doc_merge', 'settings_row',
   // Input devices and the press primitives every control is built from.
   'keyboard', 'input_pointer', 'input_facegesture', 'button', 'pressable', 'choice_card', 'hide_sound', 'user_folders', 'color_picker',
   // Modules as things: the module contract, try-before-add, prefabs, presets, the editor windows,
@@ -473,7 +473,7 @@ export const SUITES = [
   // 2026-10-25 (row 2.123): change the site's words where they are, `?wording=1`; copied for --apply-page-edits.
   'wording_edit',
   // 2026-10-25 (row 2.125): Home controls, through the screen's Home Assistant bridge (sends nothing unless told where).
-  'home_controls',
+  'home_controls', 'setup_steps',
   // 2026-10-25 (row 2.124): "this game can flash", a note over the game that goes by itself (never a gate).
   'flash_warning',
   // 2026-10-26 (notes CW/CX): which microphone, by name, and "Test the microphones" with a live level.
@@ -502,9 +502,12 @@ export const SUITES = [
   // 2026-10-04 (night): See their page (only what they opened to you), Who can see my page / Who sees this, See older messages.
   'page_visit',
   'same_login',      // 2026-12-30: a page saves only as the login it was opened as (auth.js, state.js, events.js)
+  'signed_out_photos',      // 2026-12-31: signed out, the folders kept in this browser are not shown (folder_source.js, media_sources.js)
+  'signed_out_folders',     // 2026-12-31: signed out, the folders somebody chose are not opened (auth.js keptPlace, fs_sink.js)
   'leaving_page',   // 2026-12-30: a change made just before the page closes is kept (state.js leave, last_changes.py)
   'first_board',     // 2026-12-30: the talking board drawn before the rest of the dashboard, and whose it may be (first_board.js)
   'state_save_order',   // 2026-12-30: one save at a time for a row, and what is said about a late one (state.js)
+  'blurred_start',   // 2026-12-31: a call that answered by itself sends the room blurred at first (blurred_start.js, call.js, intercom.js)
   'access_save',     // 2026-12-30: who may do what is said to be done only once it is saved (access_save.js, state.js saveNow)
   // 2026-10-04: Home follows the person picked on the people bar (their screen, theme, Home; one made if none).
   'home_person',
@@ -553,7 +556,7 @@ export const SUITES = [
   'notify',
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
   'one_breath',
-  'ask_by_name',
+  'ask_by_name', 'spoken_meaning', 'ask_fit',
   // 2026-12-02 (notes GA and GG): the patient brief, one record read and written as a file (health_brief.js).
   'health_brief',
   // 2026-12-02 (row 2.304): the one-button game template a builder copies (templates/one_button_game.js).

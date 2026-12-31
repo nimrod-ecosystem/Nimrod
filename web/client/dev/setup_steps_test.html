@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>setup steps - what a module needs, as a to-do list (row 2.912)</title>
+<link rel="stylesheet" href="../layers.css"><link rel="stylesheet" href="../buttons.css">
+<style>body{font:14px system-ui;margin:16px}.pass{color:#060}.fail{color:#b00;font-weight:600}#host{width:420px;border:1px solid #888;padding:8px}</style>
+</head>
+<body>
+<h1>setup steps <span id="summary">running…</span></h1>
+<p>setup_steps.js: the steps before anybody starts, in the to-do list's own lines, and one press to put them on the regular list.</p>
+<div id="out"></div><div id="host"></div>
+<script type="module">
+import { stepsNow, countWords, addSetupTask, stepsText, createSetupMarks, mountSetupSteps, SETUP_ROW } from '../setup_steps.js';
+import { parseTodo } from '../todo_md.js';
+
+const out = document.getElementById('out'), host = document.getElementById('host');
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') {
+  const p = document.createElement('div');
+  p.className = ok ? 'pass' : 'fail';
+  p.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `   ${detail}` : ''}`;
+  out.append(p);
+  if (ok) passed += 1; else failed += 1;
+}
+const until = async (fn) => { const t0 = performance.now(); while (performance.now() - t0 < 3000) { if (fn()) return true; await new Promise((r) => setTimeout(r, 10)); } return false; };
+function row(init = {}) { let d = { ...init }; const subs = new Set(); return { get: () => ({ ...d }), set(p) { d = { ...d, ...p }; subs.forEach((f) => f()); }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: async () => {}, destroy() {} }; }
+const STEPS = [{ id: 'a', text: 'Get the thing', how: ['Go and get it.'] }, { id: 'b', text: 'Plug <it> in', where: 'Here' }, { id: 'c', text: 'Pick one' }];
+
+try {
+  const some = stepsNow(STEPS, { checked: { b: false }, marks: { a: true, b: true } });
+  check('*** what the thing itself says beats a tick by hand ***', some[0].done && !some[0].seen && !some[1].done && some[1].seen && !some[2].done);
+  check('how many, in words', countWords(some) === '3 steps. 1 is done.' && countWords(stepsNow(STEPS)) === '3 steps.' && countWords(stepsNow([STEPS[0]], { marks: { a: true } })) === '1 step, all done.');
+  check('the steps are to-do lines', parseTodo(stepsText(some)).tasks.map((t) => t.done).join() === 'true,false,false');
+
+  const before = '# Mine\n- [ ] Call the bank\n';
+  const added = addSetupTask(before, 'Lamps', some);
+  const t = parseTodo(added.text).tasks;
+  check('*** on the regular list: one task, with only the steps left under it, and the rest of the file as it was ***', added.text.startsWith(before.trimEnd()) && t.length === 2
+    && t[1].text === 'Set up Lamps' && t[1].children.map((c) => c.text).join('|') === 'Plug <it> in|Pick one', added.text);
+  const twice = addSetupTask(added.text, 'Lamps', some);
+  check('*** pressed again: not added twice ***', twice.already && twice.text === added.text);
+  check('...but it can go on again once the old one is ticked', !addSetupTask(added.text.replace('- [ ] Set up', '- [x] Set up'), 'Lamps', some).already);
+
+  const people = { p1: row() };
+  const made = [];
+  const ctx = { personId: 'p1', makePersonState: (pid, key) => { made.push([pid, key]); return people[pid]; }, state: row() };
+  const marks = createSetupMarks(ctx, 'lamps');
+  marks.set('a', true);
+  check('*** a tick is kept with the person, not with the panel ***', people.p1.get().lamps.a === true && ctx.state.get().setupMarks === undefined && made[0][1] === SETUP_ROW);
+  check('...so another panel of theirs knows', createSetupMarks({ ...ctx, state: row() }, 'lamps').get().a === true);
+  const alone = { personId: null, state: row() };
+  createSetupMarks(alone, 'lamps').set('a', true);
+  check('a screen that is nobody’s keeps it on the panel', alone.state.get().setupMarks.a === true);
+
+  let file = '', state = 'none', allowed = 0, done = 0, plugged = false, bodies = 0;
+  const m = mountSetupSteps(host, { title: 'Lamps', steps: STEPS, marks: createSetupMarks({ personId: null, state: row() }, 'lamps'), onDone: () => { done += 1; },
+    check: async () => ({ b: plugged }), body: { b: (el, { again }) => { bodies += 1; const i = document.createElement('input'); i.id = 'typed'; el.append(i); el.__again = again; } },
+    todo: { canPick: () => true, setUp: async () => { allowed += 1; state = 'empty'; }, read: async () => ({ state }), change: async (n, op) => { const r = op(file); file = r.text; return { ok: true, result: r }; } } });
+  const q = (s) => host.querySelector(s);
+  await m.__probe().first;
+  check('*** every step is in sight before anybody starts, and how many ***', host.querySelectorAll('[data-sus-step]').length === 3 && q('[data-sus-count]').textContent === '3 steps.' && !q('.sus-open'));
+  check('words are words, not HTML', q('[data-sus-step="b"] .td-words').textContent === '2. Plug <it> in');
+  check('a line is a real button, 48px or more', [...host.querySelectorAll('[data-sus-open]')].every((b) => b.tagName === 'BUTTON' && b.getBoundingClientRect().height >= 47.5));
+  q('[data-sus-todo]').click();
+  check('*** no Nimrod folder yet: the press chooses one, then adds it ***', await until(() => /Added to your to-do list/.test(q('[data-sus-said]').textContent)) && allowed === 1 && /Set up Lamps/.test(file), q('[data-sus-said]').textContent);
+  q('[data-sus-go]').click();
+  check('"Start" opens the first step', m.__probe().open === 'a' && /Go and get it/.test(q('.sus-open').textContent));
+  q('[data-sus-mark="a"]').click();
+  check('ticked, and the next one opens', m.__probe().open === 'b' && host.querySelectorAll('.sus-open').length === 1);
+  check('*** a step the thing itself answers for has no tick by hand ***', q('[data-sus-mark="b"]').hidden);
+  q('#typed').value = 'half a word'; q('#typed').focus();
+  await m.check();
+  check('*** checking again does not touch what somebody is typing ***', q('#typed').value === 'half a word' && document.activeElement === q('#typed') && bodies === 1);
+  plugged = true; await m.check();
+  check('it works now: that step closes and the last one opens', m.__probe().open === 'c' && done === 0);
+  q('[data-sus-mark="c"]').click();
+  check('*** all done: the module is told, and there is nothing left to add to a list ***', done === 1 && q('[data-sus-count]').textContent === '3 steps, all done.' && q('[data-sus-todo]').hidden && q('[data-sus-go]').hidden);
+  m.destroy();
+  check('taken down: nothing left', !host.children.length);
+
+  const phone = mountSetupSteps(host, { title: 'Lamps', steps: STEPS, marks: null, todo: { canPick: () => false, read: async () => ({ state: 'none' }), change: async () => ({ ok: false }) } });
+  q('[data-sus-todo]').click();
+  check('*** a browser that cannot open folders: said plainly, and the steps stay ***', await until(() => /cannot open folders/.test(q('[data-sus-said]').textContent)) && host.querySelectorAll('[data-sus-step]').length === 3);
+  phone.destroy();
+} catch (err) { check('the suite ran to the end', false, String(err && err.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS - ${passed} checks`;
+</script>
+</body>
+</html>

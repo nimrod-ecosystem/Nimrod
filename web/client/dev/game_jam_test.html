@@ -93,7 +93,7 @@ try {
   a.$('[data-keep="soup"]').click(); a.$('[data-keep="marbles"]').click(); await wait(20);
   check('*** votes can be taken back, and then the counts hide again ***', J(a.row.get().votes) === '{}' && a.$$('[data-count]').every((e) => e.textContent === ''));
   a.$('[data-play="kites"]').click();
-  check('Play where no screen answers: the game’s own page', J(a.went) === '["/modules.html?m=kites&from=game_jam"]');
+  check('Play where no screen answers: the game’s own page', J(a.went) === '["/modules?m=kites&from=game_jam"]');
   let heard = null;
   a.bus.subscribe(SPEECH_OPEN_TOPIC, (p) => { heard = p; p.claim(); });
   a.$('[data-play="soup"]').click();
@@ -140,7 +140,7 @@ try {
   putStyle(document); const theirs = [...document.getElementById('module-maker-style').sheet.cssRules].map((r) => r.selectorText).filter(Boolean), entry = y.$('.mkr');
   check('*** the Module Maker’s styles, on the same page, are not on the entry ***', theirs.length > 20 && !theirs.some((r) => [entry, ...entry.querySelectorAll('*')].some((x) => x.matches(r))), theirs.filter((r) => entry.matches(r)).join());        // both were `mk` until 2026-12-29
   y.$('[data-maker-act="open"]').click();
-  check('...with what they made, and a button to open it', J(y.went) === '["/modules.html?m=indoor_weather&from=game_jam"]');
+  check('...with what they made, and a button to open it', J(y.went) === '["/modules?m=indoor_weather&from=game_jam"]');
   y.$('[data-maker-act="back"]').click();
   check('...and back to the list', !y.$('.mkr') && y.$('[data-game]').offsetHeight > 0);
   y.inst.destroy();

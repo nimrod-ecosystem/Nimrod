@@ -236,7 +236,7 @@ try {
     const stages = applyScene(null, 'room:concertPlace', { ids: ['m1', 'm2'] }).layout.placed;
     check('with no arrangement yet, the first is on the screen and none is lost', stages[0].slot === 'screen' && J(stages.map((p) => p.id)) === J(['m1', 'm2']) && !stages[1].slot, J(stages));
     // 2026-12-27: your own pictures, or a video, behind the panels.
-    check('your pictures and a video say which panel they are for, and a stage does not', sceneWants('room:ownPictures') === 'photos' && sceneWants('room:ownVideo') === 'youtube' && !sceneWants('room:concertPlace') && !sceneWants('theme:dusk'));
+    check('your pictures and a video say which panel they are for, and a stage does not', sceneWants('room:ownPictures') === 'photos' && sceneWants('room:ownVideo') === 'youtube' && sceneWants('room:ownVillage') === 'living_village' && !sceneWants('room:concertPlace') && !sceneWants('theme:dusk'));
     const pics = applyScene(grid, 'room:ownPictures', { behind: 'P', theme: 'fall' });
     check('*** your pictures behind: every panel in front stays, and Photos fills the spot ***', J(pics.layout.slots) === J(grid.slots) && J(pics.layout.placed) === J([{ id: 'P', place: 'scene', slot: 'behind' }]) && pics.theme === DEFAULT_THEME, J(pics));
     check('*** one panel that fills the screen stays in front of them ***', J(applyScene({ preset: 'full', slots: ['a'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J(['a']));

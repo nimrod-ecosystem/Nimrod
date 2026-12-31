@@ -89,6 +89,12 @@ export const PICK_UP_FIELD = Object.freeze({
       + 'call, no game, no menu or editing, nobody pressing. It waits for the next photo, or the end of a video.',
 });
 
+/** (Mike, 2026-12-31) The Reload button on a screen. ON: a screen with no keyboard has no other way to a new version. It never presses itself. */
+export const RELOAD_CHIP_FIELD = Object.freeze({
+  key: 'versionButton', label: 'Show a Reload button when a new version is out', kind: 'toggle', level: 'standard', default: true,
+  onLabel: 'Yes', offLabel: 'No', note: 'Pressing it starts this screen again on the new version. Nothing happens until it is pressed.',
+});
+
 /** Whether a screen's row wants it. A row that never chose follows the default (off). */
 export function pickUpVersionsOf(row) {
   const v = row && row[PICK_UP_KEY];
@@ -160,6 +166,9 @@ export function createVersionWatch({
   quietWaitMs = QUIET_WAIT_MS,
   confirm = true,
   onState = null,
+  // Told of every newer version (and null when there is none any more), whether or not this screen picks versions up by itself: the
+  // Reload button (`mountReloadChip`). With it, a screen that is off still asks every `pollMs`, and still never reloads itself.
+  tell = null,
 } = {}) {
   let known = null;           // the version this page is running (the first good answer)
   let pending = null;         // a newer version, waiting for a quiet moment
@@ -202,13 +211,14 @@ export function createVersionWatch({
   async function poll() {
     if (destroyed) return 'gone';
     // The baseline is taken even when off: one request at boot, so turning it on later can tell.
-    if (known !== null && !ask(enabled, false)) { drop(); set('off'); return 'off'; }
+    if (known !== null && !tell && !ask(enabled, false)) { drop(); set('off'); return 'off'; }
     if (!ask(online, true)) { set('offline'); return 'offline'; }
     const v = await get();
     if (destroyed) return 'gone';
     if (!v) { fails += 1; set('failed'); return 'failed'; }
     fails = 0;
     if (known === null) { known = v; set('current'); return 'baseline'; }
+    if (tell) ask(() => tell(v === known ? null : v), null);
     if (v === known) { drop(); set('current'); return 'same'; }
     if (done.has(v)) { drop(); set('current'); return 'already'; }
     if (!ask(enabled, false)) { drop(); set('off'); return 'off'; }
@@ -305,10 +315,62 @@ const CHIP_CSS = `
   border:1px solid var(--accent,#2c6e49);background:var(--surface,#fff);color:var(--text,#111)}
 .vw-chip button[data-version-reload]{background:var(--accent,#2c6e49);color:var(--on-accent,#fff)}
 .vw-chip button[data-version-later]{border-color:transparent;padding:0 10px}
+.vw-chip button[disabled]{opacity:.6}
+.vw-chip.vw-big{font-size:20px;flex-wrap:wrap;padding:8px 8px 8px 20px}
+.vw-chip.vw-big button{min-height:56px;min-width:56px;padding:0 24px}
 `;
 let currentChip = null;
 /** The chip mounted on this page, if any (a suite finds it through here). */
 export function pageVersionChip() { return currentChip; }
+
+/**
+ * THE BUTTON ITSELF, for a page and for a screen (Mike, 2026-12-31: the Pis have no keyboard, "I would like that rather than to hit the
+ * Control-Shift-R"). `above()`: how many px at the bottom to stay off (a dashboard's bar). `all`: "All when idle" beside it (screen_idle.js): run, and answer the words to show. `big`: finger-sized, for a screen across the bed. show(), hide(), shown(), destroy(). `later` hides it until a NEWER version.
+ */
+export function mountReloadChip({ doc = document, host = null, reload = () => location.reload(), big = false, all = null, above = null } = {}) {
+  if (!doc.getElementById(CHIP_STYLE_ID)) {
+    const st = doc.createElement('style');
+    st.id = CHIP_STYLE_ID;
+    st.textContent = CHIP_CSS;
+    (doc.head || doc.documentElement).append(st);
+  }
+  let el = null;
+  let put = null;              // the version somebody said "not now" to
+  let now = null;
+  const hide = () => { if (el) el.hidden = true; };
+  const place = () => { if (el && above) { try { el.style.bottom = `${Math.max(16, above(el) || 0)}px`; } catch (err) { console.error('version chip', err); } } };
+  const view = doc.defaultView;
+  if (above) view?.addEventListener('resize', place);
+  function show(version = '') {
+    now = version;
+    if (put !== null && put === version) return;
+    if (!el) {
+      el = doc.createElement('div');
+      el.className = big ? 'vw-chip vw-big' : 'vw-chip';
+      el.setAttribute('role', 'status');
+      el.dataset.versionChip = '';
+      el.innerHTML = '<span>A new version is ready</span>'
+        + '<button type="button" data-version-reload>Reload</button>'
+        + (all ? '<button type="button" data-version-all title="Reload every screen on this account, each when nobody is using it">Reload all when idle</button>' : '')
+        + '<button type="button" data-version-later aria-label="Not now" title="Not now">×</button>';
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());      // a press on it is not a press on the panel under it
+      el.addEventListener('click', (e) => e.stopPropagation());
+      el.querySelector('[data-version-reload]').addEventListener('click', () => { try { reload(); } catch (err) { console.error('version chip', err); } });
+      el.querySelector('[data-version-all]')?.addEventListener('click', async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        const says = await Promise.resolve().then(all).catch(() => 'That did not reach the site. Press again');
+        b.disabled = false;
+        if (el) el.querySelector('span').textContent = String(says || '');
+      });
+      el.querySelector('[data-version-later]').addEventListener('click', () => { put = now; hide(); });
+      (host || doc.body || doc.documentElement).append(el);
+    }
+    el.hidden = false;
+    place();
+  }
+  return { show, hide, shown: () => !!el && !el.hidden, destroy() { view?.removeEventListener('resize', place); el?.remove(); el = null; } };
+}
 
 export function mountVersionChip({
   doc = (typeof document !== 'undefined' ? document : null),
@@ -319,38 +381,16 @@ export function mountVersionChip({
   setTimer, clearTimer,
 } = {}) {
   if (!doc) return null;
-  if (!doc.getElementById(CHIP_STYLE_ID)) {
-    const st = doc.createElement('style');
-    st.id = CHIP_STYLE_ID;
-    st.textContent = CHIP_CSS;
-    (doc.head || doc.documentElement).append(st);
-  }
-  let el = null;
-  function hide() { if (el) el.hidden = true; }
-  function show() {
-    if (!el) {
-      el = doc.createElement('div');
-      el.className = 'vw-chip';
-      el.setAttribute('role', 'status');
-      el.dataset.versionChip = '';
-      el.innerHTML = '<span>A new version is ready</span>'
-        + '<button type="button" data-version-reload>Reload</button>'
-        + '<button type="button" data-version-later aria-label="Not now" title="Not now">×</button>';
-      el.querySelector('[data-version-reload]').addEventListener('click', () => { try { reload(); } catch (err) { console.error('version chip', err); } });
-      el.querySelector('[data-version-later]').addEventListener('click', hide);
-      (host || doc.body || doc.documentElement).append(el);
-    }
-    el.hidden = false;
-  }
+  const chip = mountReloadChip({ doc, host, reload });
   const watch = createVersionWatch({
-    fetchVersion, act: () => show(), confirm: false, storage: null, pollMs,
+    fetchVersion, act: (v) => chip.show(v), confirm: false, storage: null, pollMs,
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {}),
   });
   const handle = {
     poll: async () => { const r = await watch.poll(); if (r === 'changed') await watch.check(); return r; },
-    shown: () => !!el && !el.hidden,
+    shown: () => chip.shown(),
     state: () => watch.state(),
-    destroy() { watch.destroy(); el?.remove(); el = null; if (currentChip === handle) currentChip = null; },
+    destroy() { watch.destroy(); chip.destroy(); if (currentChip === handle) currentChip = null; },
   };
   currentChip = handle;
   // The first poll is the baseline; the timer's polls run through `check` by the watch's own scheduling.

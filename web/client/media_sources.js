@@ -18,8 +18,8 @@
 // picker's play-stats key on it correctly.
 
 import { cachedFetch } from './cache.js';
-import { authHeaders, httpError } from './auth.js';
-import { listFolderSources, removeFolderSource, resolveFolderListing,
+import { authHeaders, httpError, whoseHere } from './auth.js';
+import { listFolderSources, listVisitorFolders, removeFolderSource, resolveFolderListing,
          folderFileUrl, listFolderEntries, cleanFolderPath, DEEP_LIMITS,
          setFolderOnRemove, moveFolderPicture, restoreFolderPicture } from './folder_source.js';   // + remove this picture
 import { DEVICE_SOURCE, DEVICE_SOURCE_ID, listDevicePictures, devicePictureUrl,
@@ -78,20 +78,27 @@ export function createMediaSourcesClient({ user, base = '', cache = false, perso
   async function list() {
     // A failing registry call must NOT hide device-local folders. Two cases where it
     // otherwise would: the coordination server is unreachable (the offline-resilience
-    // case this project cares about), and the demo page, where nobody is signed in and
-    // /api/media-sources is a 401 by design. Folders live on the device and are still
-    // perfectly usable in both.
-    let remote = [];
+    // case this project cares about), and a page where nobody is signed in, which has only
+    // the folder its visitor picked (below).
+    // SIGNED OUT IS NOT A BLIP (2026-12-31): the site said 401, or it gives no answer and nothing here says who is signed in.
+    // Then the copy of the last login's list is not used, nor its folders or pictures: only a folder this visitor picked.
+    let remote = [], refused = false;
+    const ask = () => fetchList().catch((err) => { refused = err?.status === 401 || (!user && !whoseHere()); throw err; });
     try {
       remote = (cache
         // THE CACHE KEY CARRIES THE PERSON. Without it, two people's screens on one machine
         // would share one offline mirror, and whichever loaded first would decide what the
         // other saw the next time the server was unreachable - which is the privacy bug this
         // whole column exists to prevent, arriving through the back door.
-        ? await cachedFetch(`media-sources:${user || 'anon'}:${personId || 'all'}`, fetchList)
-        : await fetchList()) || [];
+        ? await cachedFetch(`media-sources:${user || 'anon'}:${personId || 'all'}`, ask)
+        : await ask()) || [];
     } catch (err) {
       console.warn('media-sources: registry unavailable, using device-local folders only', err);
+    }
+    if (refused) {
+      const picked = await listVisitorFolders();
+      noteListed(personId, picked);
+      return picked;
     }
     const local = await listFolderSources();
     // photo sources first: the device's own pictures, LAST, and only once somebody added them for photos.

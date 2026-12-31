@@ -868,6 +868,7 @@ try {
     answerByChecks({ check, mount, type: 'word_games', name: 'opposites', saved: { game: 'opposites' }, defaults: DEFAULTS, manifest: m,
       right: (r) => r.probe().item.accept[0] });
     answerByChecks({ check, mount, type: 'word_games', name: 'rhyming', saved: { game: 'rhyming' }, defaults: DEFAULTS, manifest: m,
+      noIsRight: (r) => rhymes(r.probe().item.word, 'no') === true,
       right: (r) => r.probe().candidates.find((c) => rhymes(r.probe().item.word, c) === true) });
     const o = mount({ game: 'opposites' });
     const oi = o.probe().item;

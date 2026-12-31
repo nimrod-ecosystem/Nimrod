@@ -413,6 +413,27 @@ section('presence, and reconnecting — this runs on facility wifi');
   link.close();
 }
 {
+  // 2026-12-29: whether this server marks each call offer with whether its sender may call (call_transport.js mayRing).
+  sockets.length = 0;
+  const timers = [];
+  const link = connectDrive({ personId: 'p1', role: 'screen', fetchImpl: fakeFetch(), SocketImpl: FakeSocket,
+    setTimer: (fn) => { timers.push(fn); return timers.length; }, clearTimer: () => {} });
+  await sleep(0);
+  sockets[0].open();
+  sockets[0].deliver({ type: 'presence', screens: 1, drivers: 0 });
+  check('a server that says nothing about call marks (an older one) gives none', link.marksCalls() === false);
+  sockets[0].deliver({ type: 'presence', screens: 1, drivers: 1, marksCalls: true });
+  check('*** a server that says it marks calls is believed ***', link.marksCalls() === true);
+  sockets[0].onclose();
+  check('*** a dropped socket forgets it: the next server may be an older one ***', link.marksCalls() === false);
+  timers.at(-1)();
+  await sleep(0);
+  sockets[1].open();
+  sockets[1].deliver({ type: 'presence', screens: 1, drivers: 0 });
+  check('...and reconnected to an older one, it stays forgotten', link.marksCalls() === false);
+  link.close();
+}
+{
   sockets.length = 0;
   const waits = [];
   const link = connectDrive({
@@ -902,10 +923,25 @@ section('*** LIVE (row 2.83): a real screen and a real Remote page — the notic
     const settled = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(40); } return !!fn(); };
     check('(setup) the screen attached its drive socket', await settled(() => !!k.drive() && k.drive().state() === 'connected', 12000));
     const notice = () => kroot.querySelector('[data-remote]');
+    const kHead = { 'X-Dev-User': KUSER, 'Content-Type': 'application/json' };
+    const askMay = () => fetch(`/api/drive/may/${person.id}`, { headers: kHead }).then((r) => r.json());
+    const before = await askMay();
+    check('*** before Auto answer is ticked, the site says the owner may call and may not check in quietly ***',
+      before.call === true && before.checkIn === false, JSON.stringify(before));
+    // Ticked for them, as the Remote page writes it; the screen may be saving the same row, so try again on a clash.
+    const rowURL = `/api/people/${person.id}/state/input-bindings`;
+    for (let i = 0; i < 5; i += 1) {
+      const cur = await fetch(rowURL, { headers: kHead }).then((r) => r.json());
+      const put = await fetch(rowURL, { method: 'PUT', headers: kHead, body: JSON.stringify({
+        data: { ...(cur.data || {}), screenPeople: [{ account: KUSER, name: 'You', autoAnswer: true }] }, base_version: cur.version || 0 }) });
+      if (put.ok) break;
+      await sleep(100);
+    }
+    check('(setup) Auto answer ticked for the owner', (await askMay()).checkIn === true);
     const el = document.createElement('div'); host.append(el);
     panel = mountRemote(el, { personId: person.id, personName: 'Robin', user: KUSER, bus: createBus() });
     check('(setup) the Remote page connected and sees the screen', await settled(() => panel.state() === 'connected' && panel.presence().screens >= 1));
-    // "Check in quietly" (2026-10-14, checkin.js): the real site says the owner may, so the link is there, for this person.
+    // "Check in quietly" (2026-10-14, checkin.js): the real site says who may. Nobody by default, the owner too (2026-12-29).
     check('*** the owner\'s Remote page offers "Check in quietly" for the picked person (the site said they may) ***',
       await settled(() => panel.checkInShown()) && new RegExp(`checkin\\.html\\?person=${person.id}`).test(el.querySelector('[data-check-in-link]')?.getAttribute('href') || ''),
       el.querySelector('[data-check-in]')?.innerHTML);

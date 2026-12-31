@@ -874,6 +874,8 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
     sp.start();
     check('starting tells a recogniser that takes setMode', modes.length === 1 && modes[0].why === 'command'
       && modes[0].mode === 'open' && modes[0].grammar === null, JSON.stringify(modes));
+    { let all = true; const w = mrig({ everyWord: () => all }); w.sp.start(); const a = w.modes.at(-1); all = false; const x = mrig({ everyWord: () => all }); x.sp.start();
+      check('*** the speech program is told when only commands are wanted, and not with subtitles on ***', a.commands === false && x.modes.at(-1).commands === true && modes[0].commands === false); }
     feed('computer please');
     check('the wake phrase alone: still open', sp.recognitionMode().mode === 'open' && sp.recognitionMode().why === 'armed'
       && sp.currentGrammar() === null, JSON.stringify(sp.recognitionMode()));
@@ -1225,7 +1227,7 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
   {
     // THE RULE, as a sweep: never a press between the near miss and the yes, whatever is said.
     const r = lrig();
-    const said = ['computer please paws', 'hello', 'computer please', 'lauder', 'the one', 'computer please pause please'];
+    const said = ['computer please paws', 'hello', 'computer please', 'lauder', 'the one', 'computer please pause trees'];
     said.forEach((s) => r.say(s));
     check('*** a run of near misses and room talk presses NOTHING until somebody says yes ***', r.pressed().length === 0,
       JSON.stringify(r.pressed()));
@@ -1967,8 +1969,8 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
       op.includes('open calculator') && op.includes('show pictures') && !op.some((p) => /keyboard/.test(p))
       && op.indexOf('open calculator') < op.indexOf('open photos'), op.join(' | '));
     check('...and never more than OPEN_GRAMMAR_MAX', SP.openPhrases(VOCAB, { max: 3 }).length === 3 && SP.OPEN_GRAMMAR_MAX === 100);
-    check('the hints: the modules too, after the people and the games, never a hidden one',
-      SP.playHints(VOCAB).includes('Calculator') && !SP.playHints(VOCAB).includes('Keyboard'), J(SP.playHints(VOCAB)));
+    check('*** the hints: the people and "do not disturb", never the modules or the games (they pulled words the wrong way) ***',
+      SP.playHints(VOCAB).at(-1) === 'do not disturb' && !/Calculator|Keyboard|Trivia/i.test(J(SP.playHints(VOCAB))), J(SP.playHints(VOCAB)));
 
     // The speech layer itself.
     const bus = createBus();

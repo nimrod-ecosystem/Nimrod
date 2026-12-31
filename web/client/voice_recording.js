@@ -64,6 +64,7 @@
 // 2026-10-04): what was heard while it spoke is not kept - see MIN_CUT_MS below. Its OTHER sounds (a video,
 // music, a game's effects) are not covered: they reach the microphone too, and nothing here knows when.
 
+import { keptPlace } from './auth.js';
 import { noticeStack } from './live_notices.js';
 
 export const VOICE_RECORDING_TOPIC = 'voice-recording/state';
@@ -335,7 +336,7 @@ function req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.r
  * half-deleted pair (a transcript with its audio gone, or audio nobody can find) is worse than either
  * (fs_sink.js: "a session is deleted whole").
  */
-export function createIdbPairStore({ idb = (typeof indexedDB !== 'undefined' ? indexedDB : null), name = IDB_NAME,
+export function createIdbPairStore({ idb = (typeof indexedDB !== 'undefined' ? indexedDB : null), name = null,
   storage = (typeof navigator !== 'undefined' ? navigator.storage : null) } = {}) {
   if (!idb) throw new Error('createIdbPairStore: this browser has no IndexedDB');
   let dbp = null;
@@ -355,7 +356,7 @@ export function createIdbPairStore({ idb = (typeof indexedDB !== 'undefined' ? i
   const open = () => {
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
-      const r = idb.open(name, 1);
+      const r = idb.open(name || keptPlace(IDB_NAME), 1);
       r.onupgradeneeded = () => {
         const db = r.result;
         if (!db.objectStoreNames.contains('pairs')) db.createObjectStore('pairs', { keyPath: 'id' });

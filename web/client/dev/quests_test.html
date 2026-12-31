@@ -41,6 +41,7 @@ import { DEFAULT_CURRENCIES } from '../points.js';
 import { getManifest } from '../module.js';
 import { fieldsFor, fieldValue } from '../settings_fields.js';
 import '../modules/sprint.js';
+import { RATES, DAY_SETTINGS, MARK_MINUTES, DEFAULT_LEARNING, dayConfig, creditOf, schoolDay, minutesSince, lastMarked, markAward, unmarkAward, sayMinutes } from '../school_day.js';
 import { GOALS, goalConfig, goalsToday, questTag, GOAL_SETTINGS } from '../quest_goals.js';
 import { dayKey } from '../points.js';
 
@@ -122,6 +123,30 @@ const MIN = 60000;
     check('each can be left out, and a number not offered falls back', !one([], 'trivia', goalConfig({ questTrivia: 0 })) && goalConfig({ questHands: 77, questBonus: 'x' }).need.word_hands === 3 && goalConfig({ questBonus: 'x' }).bonus === 5);
     check('every default is one of its row’s choices', GOAL_SETTINGS.every((f) => f.options.some((o) => o.value === f.default)));
 
+    const J = (x) => JSON.stringify(x);
+    section('the school day: one point is about one minute (pure)');
+    {
+      const c = dayConfig({});
+      const M = (source, data) => creditOf(ev(source, data), c.rates);
+      check('*** 100 Word Hands points are 25 minutes, not a quarter of the day ***', M('word_hands', { amount: 100 }) === 25);
+      check('a right math answer and a fact are a minute each; a Trivia answer is half', M('algebra', { minutes: 1 }) === 1 && M('didyouknow') === 1 && M('trivia') === 0.5);
+      check('an arcade game, a chore, a purchase and a quest’s extra never count', M('comet', { type: 'Play', amount: 50 }) === 0 && M('quests', { type: 'Bonus', amount: 15 }) === 0 && M('quests', { type: 'Reward', amount: -5 }) === 0 && M('word_hands', { amount: -5 }) === 0);
+      check('the Focus timer and a lesson count the minutes they wrote', M('sprint', { amount: 50, minutes: 25 }) === 25 && M('lessons', { amount: 12, minutes: 12 }) === 12);
+      check('a rate is a setting, and what was already played follows it', creditOf(ev('word_hands', { amount: 100 }), dayConfig({ rateHands: 0.5 }).rates) === 50 && creditOf(ev('word_hands', { amount: 100 }), dayConfig({ rateHands: 0 }).rates) === 0);
+      const a = { ...ev('marked', markAward('Reading', 30)), id: 7 }, b = { ...ev('word_hands', { amount: 100 }), id: 8 }, old = { ...ev('marked', markAward('Reading', 60), new Date(2026, 11, 23, 12)), id: 6 };
+      const d = schoolDay([old, a, b], c, day);
+      check('today adds up, with what it was for; yesterday is not in it', d.minutes === 55 && d.need === 240 && d.left === 185 && J(d.parts) === J([{ name: 'Reading', minutes: 30 }, { name: 'Word Hands', minutes: 25 }]), J(d));
+      const back = { ...ev('marked', unmarkAward(d.marked[0])), id: 9 };
+      const e = schoolDay([old, a, b, back], c, day);
+      check('*** taken back: the minutes and the points are both gone, and the log keeps both ***', e.minutes === 25 && !e.marked.length && pointsValue(a) + pointsValue(back) === 0 && sumMinutes([a, back]) === 0, J(e));
+      check('the last one marked is offered again, on another day too, and not one taken back', J(lastMarked([old, a])) === J({ what: 'Reading', minutes: 30 }) && J(lastMarked([old, a, back])) === J({ what: 'Reading', minutes: 60 }) && lastMarked([b]) === null);
+      check('the week is the same rule', minutesSince([old, a, b, back], c, new Date(2026, 11, 21).getTime()) === 85);
+      check('a full day is full and no more', schoolDay([{ ...ev('marked', markAward('Project', 600)), id: 1 }], c, day).share === 1);
+      check('settings that make no sense fall back', dayConfig({ hoursPerDay: 'x', rateHands: -3, learning: ['', ' '] }).hours === 4 && dayConfig({ rateHands: -3 }).rates.hands === 0.25 && dayConfig({ learning: [' '] }).learning.length === DEFAULT_LEARNING.length && dayConfig({ learning: ['Piano'] }).learning[0] === 'Piano');
+      check('every default is one of its row’s choices', DAY_SETTINGS.filter((f) => f.options).every((f) => f.options.some((o) => o.value === f.default)));
+      check('minutes in words, never more than is done', sayMinutes(59.9) === '59 minutes' && sayMinutes(61) === '1 hour 1 minute' && sayMinutes(120) === '2 hours' && sayMinutes(1) === '1 minute');
+    }
+
     // ============ the module ============
     section('quest board module');
     const profiles = createProfilesClient({ user: USER });
@@ -171,6 +196,30 @@ const MIN = 60000;
       await settled(() => Number(h2.querySelector('[data-balance]').textContent) === 11);
       await sleep(400);
       check('*** collecting pays the extra once, whatever is pressed twice ***', Number(h2.querySelector('[data-balance]').textContent) === 11 && !h2.querySelector('[data-collect]'), h2.querySelector('[data-balance]').textContent);
+      // The school day, on the same screen: the three rounds were 6 Word Hands points, 1.5 minutes.
+      const dayText = () => h2.querySelector('[data-day]').textContent.replace(/\s+/g, ' ');
+      check('the day shows what the games were worth', /School day: 1 minute of 4 hours/.test(dayText()), dayText());
+      h2.querySelector('[data-mark]').click();
+      check('Mark learning time asks what', h2.querySelectorAll('[data-mark-what]').length === DEFAULT_LEARNING.length && !h2.querySelector('[data-goal]'));
+      h2.querySelector('[data-mark-what="0"]').click();
+      check('and then how long', h2.querySelectorAll('[data-mark-min]').length === MARK_MINUTES.length && /Reading: how long/.test(dayText()));
+      const half = h2.querySelector('[data-mark-min="30"]'); half.click(); half.click();
+      await settled(() => /31 minutes of 4 hours/.test(h2.querySelector('[data-day]').textContent));
+      await sleep(400);
+      check('*** 30 minutes of reading: on the day, on the week and in the points, once ***', /31 minutes of 4 hours/.test(dayText()) && /Reading: 30 minutes/.test(dayText()) && Number(h2.querySelector('[data-balance]').textContent) === 41 && /^0h 32m/.test(h2.querySelector('[data-hours]').textContent), `${dayText()} ${h2.querySelector('[data-hours]').textContent}`);
+      h2.querySelector('[data-mark-again]').click();
+      await settled(() => /School day: 1 hour 1 minute/.test(dayText()));
+      check('the same again is one press, and two alike have one Take back button', /School day: 1 hour 1 minute/.test(dayText()) && h2.querySelectorAll('[data-unmark]').length === 1, dayText());
+      h2.querySelector('[data-unmark]').click();
+      await settled(() => /School day: 31 minutes/.test(dayText()));
+      const undo = h2.querySelector('[data-unmark]'); undo.click(); undo.click();
+      await settled(() => Number(h2.querySelector('[data-balance]').textContent) === 11);
+      await sleep(400);
+      check('*** and it can be taken back, once ***', /School day: 1 minute of/.test(dayText()) && Number(h2.querySelector('[data-balance]').textContent) === 11 && !h2.querySelector('[data-unmark]'), dayText());
+      st.set({ hoursPerDay: 1 }); await sleep(50);
+      check('the hours in a day are a setting', /of 1 hour/.test(dayText()));
+      st.set({ schoolDay: false }); await sleep(50);
+      check('and it can be left off the board', !h2.querySelector('[data-day]') && !!h2.querySelector('[data-goal]'));
       q2.destroy();
       const again = document.createElement('div'); document.body.append(again);
       const q3 = mountModule('quests', { mount: again, bus: b2, state: st, events: evs('q2'), user: USER, profileId: p2.id, makeState: mk(createState, profiles.stateURL), makeEvents: evs });
@@ -383,7 +432,6 @@ const MIN = 60000;
     // Mike: "play and school points would be like two different currencies. That would go
     // together into total points. You can trade school points for play points, but not the
     // other way around." Screen time is School only; Play is spent first where it is accepted.
-    const J = (x) => JSON.stringify(x);
     section('rewards: which currencies each accepts (pure)');
     const SOLO = DEFAULT_REWARDS.findIndex((r) => r.reward === 'Screen time — 1 hr, solo');
     const FRIEND = DEFAULT_REWARDS.findIndex((r) => r.reward === 'Screen time — 1 hr, w/ friend');
@@ -442,8 +490,9 @@ const MIN = 60000;
       rateF && J(rateF.options));
     // Row 2.40 added three (inflation, its rate, its period) - every other setting is still absent.
     // 2026-12-24: today's quests have a row each and one for the extra.
-    check('no other setting was invented: today’s quests, the rate, and inflation’s three',
-      J(qFields.map((f) => f.key)) === J([...GOAL_SETTINGS.map((f) => f.key), 'exchangeRate', 'inflation', 'inflationRate', 'inflationPeriod']),
+    // 2026-12-30: the school day's own, first.
+    check('no other setting was invented: the school day, today’s quests, the rate, and inflation’s three',
+      J(qFields.map((f) => f.key)) === J([...DAY_SETTINGS.map((f) => f.key), ...GOAL_SETTINGS.map((f) => f.key), 'exchangeRate', 'inflation', 'inflationRate', 'inflationPeriod']),
       qFields.map((f) => f.key).join());
     {
       const inf = qFields.find((f) => f.key === 'inflation');

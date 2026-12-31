@@ -461,6 +461,18 @@
   var q = null;
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
   if (q && q.get('all') === '1') return;   // the audit (`?all=1`) runs the parts page itself
+  // *** A LINK TO A MODULE OPENS IT ON THE MODULES PAGE, NOT HERE (2026-12-31). *** Mike: "I don't know why everything keeps wanting to
+  // push itself onto the home page. These things should just be modules." What Home keeps is what it is for: your profile, the people
+  // you can talk to, and your avatar. Any other `?m=` goes on to /modules with all it came with, so an old link still works. Here, before
+  // anything is drawn; the veil stays up until the page is gone.
+  var HOME_KEEPS = ['profile', 'page_you', 'avatar', 'people', 'page_people', 'page_messages', 'page_connect', 'page_ais'];
+  var m = q && q.get('m');
+  if (m && HOME_KEEPS.indexOf(m) < 0) {
+    root.classList.add('home-boot');
+    root.dataset.boot = 'away';
+    location.replace('/modules' + location.search);
+    return;
+  }
   var SLOW_MS = 15000;
   var wantWait = q && q.get('boot_wait');
   var wait = wantWait && /^\d{1,6}$/.test(wantWait) ? Math.min(+wantWait, 120000) : SLOW_MS;
@@ -913,15 +925,16 @@ import { mountInfoLine } from './hover_info.js';
 // public "what you can put on a screen" page, for the person the screen is set up for.
 // Settings is a caregiver/admin tool, the same reason keyboard.js was pulled from this page
 // earlier this session; both stay registered and placeable from home.html's composer.
-import { authHeaders } from './auth.js';
+import { authHeaders, sawLogin } from './auth.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageTheme } from './theme.js';
 import { mountSiteSide, mountPersonSwitch } from './site_nav.js';   // settings sidebar (2026-10-08); who it is for (note HY 2)
 // HOME (rows 2.29 / 2.30): what this page is for a signed-in visitor. See the HOME block below.
 import { createState } from './state.js';
+import { createSettingsRow } from './settings_row.js';
 import { openPersonLook } from './person_look.js';
 // 2026-10-04, later: Home's layout writes merge a change made elsewhere instead of overwriting it (writeHomeLayout).
-import { mergeSettingsDoc, mergeLayoutSave, lostEditWords } from './doc_merge.js';
+import { mergeLayoutSave, lostEditWords } from './doc_merge.js';
 import { pickCurrent, readLastPerson, writeLastPerson, LAST_PERSON_KEY } from './people.js';
 // 2026-10-04: "Try it as someone new" -- a test person seeing this page as their first visit (try_new.js argues it).
 import { createBringSetup, mountBringBar } from './bring_setup.js';
@@ -988,10 +1001,12 @@ function mayChangePerson() {
 // `fetch('/api/me')` was still in flight, so it always saw `null` and never applied anything.
 const signedIn = (async () => {
   try {
-    const r = await fetch('/api/me', { headers: authHeaders(new URLSearchParams(location.search).get('user')) });
+    const asked = new URLSearchParams(location.search).get('user');
+    const r = await fetch('/api/me', { headers: authHeaders(asked) });
     // 2026-10-07: a definite "not signed in" (401) is remembered: this page then hands over to the Modules page.
     if (r.status === 401) signedOutForSure = true;
     if (!r.ok) return;   // 401 or offline -- leave the signed-out header exactly as it was
+    sawLogin(asked, r, '/api/me');   // so this page, left open, loads again when somebody signs out in another tab (auth.js)
     const me = await r.json();
     currentUser = me.user;
     onScreenKey = me.screen === true;
@@ -1386,7 +1401,7 @@ async function select(type, { forceDemo = false } = {}) {
   const note = document.getElementById('stagenote');
   try {
     if (chrome) {
-      const e = await mountEmbeddedKiosk({ stage, user: isLive ? currentUser : null, type, personLook: HOME.look });
+      const e = await mountEmbeddedKiosk({ stage, user: isLive ? currentUser : null, type, personLook: HOME.look, person: currentUser ? { user: currentUser } : null });
       if (mine !== pickSeq) { e.destroy(); return; }
       embed = e;
       return;
@@ -1475,7 +1490,7 @@ async function loadEmbedding() {
 async function tryHost() {
   if (!demoHost) {
     const { createTryHost } = await import('./module_try.js');
-    demoHost = await createTryHost();
+    demoHost = await createTryHost({ user: currentUser });
   }
   return demoHost;
 }
@@ -1747,7 +1762,7 @@ async function openSubject(subject, { view = null } = {}) {
       const live = !!mod || !!getManifest(subject)?.livePreview;
       e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: subject, host: HOME_HOST, profileId: HOME.defaultId, personLook: HOME.look,
         // Who is looking, for a module only tried: its vote, its ⚙ rows and where its results go are theirs (module_try.js `person`).
-        person: HOME.person?.id ? { personId: HOME.person.id, user, dashboardId: HOME.defaultId || null } : null,
+        person: user ? { personId: HOME.person?.id || null, user, dashboardId: HOME.defaultId || null } : null,
         addIfMissing: false, wrapState: (h, k) => (k === key ? draft.wrap(h, k, isSet) : h) });
     }
     if (mine !== pickSeq) { e?.destroy(); return; }
@@ -2301,7 +2316,7 @@ function unlockThing() {
   const t = selThing();
   if (!t || !HP.isLocked(HOME.locked, t.id)) return Promise.resolve();
   return editOp(async () => {
-    const h = createState({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user });
+    const h = createSettingsRow({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user });
     try {
       const cur = (await h.load().catch(() => ({}))) || {};
       HOME.locked = HP.unlockIn(cur[LOCKED_KEY], t.id);
@@ -2328,8 +2343,7 @@ let lostNow = [];        // paths of changes made here that gave way, not yet sa
 let stepLog = null;      // the step being made (editOp): the base its first write carried, the `next` of its last
 const sameJ = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 async function writeHomeLayout(next, base = undefined) {
-  const h = createState({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user,
-    merge: (b, m, t) => mergeSettingsDoc(b, m, t, { prefer: HOME_CONFLICT_PREFER }),
+  const h = createSettingsRow({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user,
     onLost: (lost) => { lostNow.push(...lost); } });
   try {
     const cur = (await h.load().catch(() => ({}))) || {};
@@ -2491,7 +2505,7 @@ async function readHomeKiosk() {
  *  thing is, not a setting waiting for Save). */
 const writeHomeClockCorner = (corner) => writeHomeClock({ corner });
 async function writeHomeClock(patch) {
-  const h = createState({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user });
+  const h = createSettingsRow({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user, onLost: (lost) => { lostNow.push(...lost); } });
   try {
     const cur = (await h.load().catch(() => ({}))) || {};
     const k = cur.kiosk || {};
@@ -3382,7 +3396,7 @@ async function doSave({ saveAs = false, name = null } = {}) {
 
 async function writeRows(pid, rows) {
   for (const [key, values] of Object.entries(rows)) {
-    const h = createState({ url: HOME.profiles.stateURL(pid, key), user: HOME.user });
+    const h = (key === 'settings' ? createSettingsRow : createState)({ url: HOME.profiles.stateURL(pid, key), user: HOME.user });
     await h.load().catch(() => {});
     // 2026-10-03: a row's `kiosk` is MERGED into the one saved, never put in its place -- an example's settings
     // carry the corner clock's corner there (dashboards.js recordSettings), and the maker has already written
@@ -3634,7 +3648,7 @@ async function bootHome(wanted) {
     if (main.theme || row.theme) applyTheme(document.documentElement, main.theme || row.theme);
     s.destroy();
   } catch { defaultSurface = undefined; }
-  const makeSettings = (pid) => createState({ url: profiles.stateURL(pid, 'settings'), user });
+  const makeSettings = (pid) => createSettingsRow({ url: profiles.stateURL(pid, 'settings'), user });
   const makeInstanceState = (pid, id) => createState({ url: profiles.stateURL(pid, id), user });
   // The profile GAME is kept only to find an old profile it made (it keeps loading as that person's
   // Home); nothing here makes one any more.
