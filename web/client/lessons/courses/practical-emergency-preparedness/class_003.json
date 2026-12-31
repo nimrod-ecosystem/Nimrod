@@ -191,6 +191,28 @@
  "beats": [
   {
    "say": {
+    "who": "B",
+    "text": "Before we start: no medical person has checked this class, and it doesn't replace a real class with a teacher. In an emergency, call 911."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Not checked by a medical person | Doesn't replace a real class | In an emergency, call 911"
+   },
+   "cite": [],
+   "links": [
+    {
+     "words": "Find a Red Cross class",
+     "url": "https://www.redcross.org/take-a-class"
+    },
+    {
+     "words": "Find a Heart Association class",
+     "url": "https://cpr.heart.org/en/course-catalog-search"
+    }
+   ],
+   "move": "fade"
+  },
+  {
+   "say": {
     "who": "A",
     "text": "Welcome to class 3. In class 1 you learned to call 911. Today is the other way in: a text message. It is not offered everywhere, so we will also learn how to check your area."
    },
@@ -211,7 +233,8 @@
     "text": "Call if you can. Text if you can't."
    },
    "cite": [
-    "s1"
+    "s1",
+    "s7"
    ],
    "move": "fade",
    "ask": {
