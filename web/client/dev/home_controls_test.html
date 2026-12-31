@@ -169,12 +169,13 @@ try {
     p5.q('[data-sus-mark="key"]').click();
     const form = () => p5.q('form');
     form().elements.token.value = 'bad'; form().requestSubmit();
-    check('*** a key it does not take: said in words, and what was typed is still there ***', await until(() => /did not take that token/.test(p5.q('[data-sus-said]').textContent)) && form().elements.token.value === 'bad');
+    check('*** a key it does not take: said in words, and what was typed is still there ***', await until(() => /did not take that key/.test(p5.q('[data-sus-said]').textContent)) && form().elements.token.value === 'bad');
     form().elements.token.value = 'good'; form().requestSubmit();
     check('connected: what it has is listed to choose from', await until(() => p5.box.querySelectorAll('[data-hs-thing]').length === 2) && p5.probe().setup.open === 'choose');
     check('*** the key is not kept by the page: not in the panel’s settings, not in this browser ***', !/good/.test(J(st5.get())) && !Object.values(localStorage).some((v) => v === 'good') && !/good/.test(p5.box.innerHTML));
     p5.q('[data-hs-thing="light.lamp"]').click();
     await until(() => p5.q('[data-hs-thing="light.lamp"]')?.getAttribute('aria-pressed') === 'true');
+    check('a thing chosen is not crossed out like a job done', getComputedStyle(p5.q('[data-hs-thing="light.lamp"] .td-words')).textDecorationLine === 'none' && getComputedStyle(step('bridge').querySelector('.td-words')).textDecorationLine === 'line-through');
     p5.timers.fire(); await tick(); await tick();
     check('*** ticking the first thing does not take the list away from the second ***', !!p5.q('[data-hs-thing="fan.f"]'));
     p5.q('[data-hs-thing="fan.f"]').click();

@@ -115,6 +115,8 @@ const CSS = `${TASK_ROW_CSS}
 .sus-open label{display:grid;gap:4px}
 .sus-open input{min-height:44px;box-sizing:border-box;width:100%;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
 .sus-open code{overflow-wrap:anywhere;user-select:all}
+/* Held at the bottom edge: under a long list, an answer to a press would be out of sight. */
+.sus-said{position:sticky;bottom:0;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}
 .sus-said:empty{display:none}`;
 function ensureStyle(doc) {
   if (!doc || doc.getElementById('setup-steps-css')) return;

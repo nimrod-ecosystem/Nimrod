@@ -50,7 +50,7 @@ export function stepsFrom(status) {
 /** The bridge's reason, in words for somebody setting it up. PURE. */
 export const whyWords = (reason) => (reason === 'origin' ? 'The bridge is running, but it was set up for another site, so it did not answer this one.'
   : reason === 'not set up here' ? 'This screen has not found the bridge yet. Do step 2 first.'
-    : `That did not work: ${reason || 'no answer'}.`);
+    : `That did not work: ${String(reason || 'no answer').replace(/\btoken\b/g, 'key')}.`);
 
 /**
  * `client()` the one in use now; `useClient(c)` when a press found the bridge. `find(base)` and `off` are seams for a suite.
@@ -107,7 +107,7 @@ export function mountHomeSetup(host, { client, useClient, marks, onDone, extra, 
       el.append(box);
       let things = [], q = '';
       ensureSortFilterCss(el.ownerDocument);
-      const line = (t) => `<li>${taskRowHTML({ text: thingName(t), done: t.ticked, meta: esc(t.entity_id), attrs: `data-hs-thing="${esc(t.entity_id)}"` })}</li>`;
+      const line = (t) => `<li>${taskRowHTML({ text: thingName(t), done: t.ticked, pick: true, meta: esc(t.entity_id), attrs: `data-hs-thing="${esc(t.entity_id)}"` })}</li>`;
       const draw = () => {
         const shown = things.filter((t) => matchesQuery(`${thingName(t)} ${t.name} ${t.entity_id}`, q));
         box.querySelector('[data-hs-list]').innerHTML = shown.map(line).join('') || '<li class="sus-soft">Nothing matches.</li>';
