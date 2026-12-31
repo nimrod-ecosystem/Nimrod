@@ -87,6 +87,7 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
   }
   function choose() {
     if (shared()) {
+      if (theirsSaid === 'off' && kidAsk) return `<h2>Something somebody built</h2><p role="status">Things other people built are turned off here. ${kidAsk.length ? `Ask ${esc(kidAsk.join(' or '))} to turn them on.` : 'Ask a grown-up who looks after your login.'}</p><div class="mk-row">${btn('again', 'Look again')}</div>`;
       if (theirsSaid === 'off') return `<h2>Something somebody built</h2><p role="status">Things other people built are turned off on this login.</p><div class="mk-row">${btn('others:on', 'Allow them')}</div>${sayOff()}`;
       if (theirsSaid) return `<h2>Something somebody built</h2><p role="status">${esc(theirsSaid)}</p><div class="mk-row">${btn('again', 'Try again')}</div>${sayOff()}`;
       if (!theirs) return '<p role="status">One moment.</p>';
@@ -97,19 +98,21 @@ registerModule({ type: TYPE, title: 'Something you made', core: 'new', dependsOn
     if (!asked && !those.length) return '<p role="status">One moment.</p>';
     return `<h2>Something you made</h2><p>${what ? (sure ? 'That one is not here any more. ' : 'The one you chose can’t be reached right now. ') : ''}${those.length ? 'Which one?' : HOW}</p><div class="mk-row">${those.map((m) => btn(`pick:${m.id}`, m.label)).join('')}</div>`;
   }
-  let offSaid = '';
+  let offSaid = '', kidAsk = null;      // kidAsk: on a kid's login, who can turn them on (the server checks it). Null: this login can
+  async function whoCan() { try { const m = await ctx.othersBuilt.may?.(); kidAsk = m?.kid ? (Array.isArray(m.ask) ? m.ask : []) : null; } catch { /* the button is offered, and the site says no */ } }
   const sayOff = () => (offSaid ? `<p role="alert">${esc(offSaid)}</p>` : ''), theirsName = () => readMade({ [MADE + theirs.id]: theirs.module }, theirs.id)?.name || 'Something somebody built', seenAs = () => `${theirs.id}:${theirs.by}`;
   async function fetchTheirs() {
     theirs = null; theirsSaid = ''; bars();
     try { theirs = await ctx.othersBuilt.shown(); theirsSaid = readMade({ [MADE + theirs.id]: theirs.module }, theirs.id) ? '' : 'This was built with a newer Nimrod, or it is broken. Reload the page and try again.'; }
     catch (err) { theirs = null; theirsSaid = err?.status === 403 ? 'off' : err?.status === 409 ? 'Somebody built what goes here, and it isn’t shared with you. They can turn that on in Set things up for me, on your card.' : err?.status === 404 ? 'Nothing is chosen for this panel yet.' : PLAIN; }
+    if (theirsSaid === 'off') await whoCan();
     if (dead) return;
     theirsOk = !!theirs && !theirsSaid && okayed().includes(seenAs()); look();
   }
   async function others(on) {
     offSaid = '';
     try { await ctx.othersBuilt.show(on); } catch (err) { offSaid = err?.status === 403 ? 'This screen can’t change that. Sign in on your own phone or computer.' : 'That did not work just now. Try again in a little while.'; bars(); return; }
-    if (dead) return; if (on) fetchTheirs(); else { theirs = null; theirsOk = false; theirsSaid = 'off'; look(); }
+    if (dead) return; if (on) fetchTheirs(); else { theirs = null; theirsOk = false; theirsSaid = 'off'; await whoCan(); if (!dead) look(); }
   }
   /** What was chosen, or what is kept, has changed. The same one as before goes on as it is. */
   function look() {

@@ -3155,7 +3155,7 @@ export async function mountKiosk(root, {
       ? createState({ url: profiles.madeModulesURL(), user, cacheKey: `account:${user}:made-modules`, push, ...opts })
       : null),
     // (row 2.878) On a dashboard shared with this login: what somebody built that this panel shows, and the login's yes or no to all of those.
-    othersBuilt: user && profiles?.shownModule ? { shown: () => profiles.shownModule(arr.profile()?.id, mod.id), show: (on) => profiles.showOthersBuilt(on) } : null,
+    othersBuilt: user && profiles?.shownModule ? { shown: () => profiles.shownModule(arr.profile()?.id, mod.id), show: (on) => profiles.showOthersBuilt(on), may: () => profiles.othersBuilt?.() } : null,
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
     // knows them now; empty is the screen's person alone. `self()`: the screen's person. `subscribe(fn)`: told when

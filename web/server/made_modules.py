@@ -5,8 +5,11 @@ no new route, but something built under one name would not be offered on a dashb
 
 ON A DASHBOARD SOMEBODY SHARES WITH YOU (Mike, 2026-12-31: yes, with a notice that it is custom, and a lock for children): the one
 that a panel there shows, and no other of theirs. `shown` finds it by the panel, so there is still no asking for one by its name.
-It can only be read. THE LOCK is the visiting login's: `may_show`. Off by itself for a login whose own person is marked "This is a
-kid", and a screen in a room can not turn it on. It keeps the thing from being sent at all, not only from being drawn.
+It can only be read. THE LOCK is the visiting login's: `may_show`. It keeps the thing from being sent at all, not only from being drawn.
+On a kid's login ("This is a kid", said there or on the card of the login that set it up) only the grown-up who set it up can turn
+these on, from their own login; the kid can still turn them off. Until 2026-12-31 the kid's own login could turn them on, which is no lock.
+A login is a kid's when EITHER says so, so a kid who takes the mark off on their own login changes nothing here. What this does not
+stop: a kid who ends the connection with that grown-up and takes the mark off. The grown-up is told when a connection ends.
 
 *** OTHERWISE ONLY EVER THE SIGNED-IN LOGIN'S OWN ROW. *** The routes (app.py /api/me/made) take no id of anybody, so there is nothing to
 ask for but your own. Somebody a dashboard is shared with is on another login, and gets their own row, not this one.
@@ -22,14 +25,17 @@ import re
 MADE_ROW = "made-modules"
 FORMAT = "nimrod.made.v1"        # client/maker_made.js MADE_FORMAT
 MOST = 30                        # client/maker_made.js MADE_MAX
-OTHERS_ROW = "others-built"      # on the visiting login: { show: true | false }, and empty until somebody chooses
+OTHERS_ROW = "others-built"      # on the visiting login: { show: true | false, by?: the grown-up's login that said so }, and empty until somebody chooses
 _KEY = re.compile(r"^made_[A-Za-z0-9_-]{1,60}$")
 
 
-def may_show(row, kid: bool) -> bool:
-    """May this login be shown what somebody else built? What was chosen counts; until then, not for a kid."""
-    chosen = row.get("show") if isinstance(row, dict) else None
-    return chosen if isinstance(chosen, bool) else not kid
+def may_show(row, kid: bool, grown_ups=()) -> bool:
+    """May this login be shown what somebody else built? What was chosen counts, and until then yes. For a kid, only a yes from
+    one of `grown_ups` (the logins that set this one up and are still connected with it)."""
+    row = row if isinstance(row, dict) else {}
+    if kid:
+        return row.get("show") is True and row.get("by") in tuple(grown_ups)
+    return row.get("show") is not False
 
 
 def shown(panel, login_row, dashboard_row) -> dict | None:

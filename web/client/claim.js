@@ -270,6 +270,7 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     setComeAsks: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-asks`, { on: !!on }),
     askToKeep: (personId, on) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { ask: !!on }),
     answerKeep: (personId, yes) => call('PUT', `/api/people/${pid(personId)}/come-keep`, { answer: !!yes }),
+    setOthersBuilt: (personId, on) => call('PUT', `/api/people/${pid(personId)}/others-built`, { show: !!on }),      // for a kid whose login you set up
     setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
     setUp: (personId) => call('GET', `/api/people/${pid(personId)}/set-up`),                  // "Set things up for me" (set_up.js)
     putSetUp: (personId, on, dashboards = null, built = null) => call('PUT', `/api/people/${pid(personId)}/set-up`,
