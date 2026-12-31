@@ -1148,7 +1148,7 @@ try {
     }, 8000));
     check('...and Remove can act on him now', await until(() => tb('remove') && !tb('remove').disabled, 6000));
 
-    await open(`user=${encodeURIComponent(NU)}&m=photos`);
+    await open(`user=${encodeURIComponent(NU)}&m=people`);
     check('*** with Nimrod NOT on the stage, the info line shows, saying how to find him ***',
       await until(() => $('.nimrod-infoline') && !$('.nimrod-infoline').hidden && /tutorial/.test($('.nimrod-infoline').textContent), 15000),
       $('.nimrod-infoline')?.textContent);
@@ -1160,8 +1160,8 @@ try {
 
   // ============================================================================================
   section('a link to one module, a link to an example, and signed out');
-  await open(`user=${encodeURIComponent(USER)}&m=photos`);
-  check('?m=photos opens Photos, live view, no examples', await until(() => pickName() === 'Photos' && kiosks() === 1) && noCards() && !menuShown());
+  await open(`user=${encodeURIComponent(USER)}&m=people`);
+  check('?m=people opens Your people, live view, no examples', await until(() => pickName() === 'Your people' && kiosks() === 1) && noCards() && !menuShown());
   await sleep(2500);
   check('*** a module setting itself up is not "Unsaved changes" ***', !/unsaved/i.test(status()), status());
   await open(`user=${encodeURIComponent(USER)}-ex&example=study`);

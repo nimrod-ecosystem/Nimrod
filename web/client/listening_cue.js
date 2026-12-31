@@ -116,6 +116,13 @@ export const LISTENING_FIELDS = [
     default: LISTENING_DEFAULTS.visual, level: 'standard' },
   { key: 'listenHeard', label: 'Show what was heard after the wake phrase', kind: 'toggle',
     default: LISTENING_DEFAULTS.heard, level: 'standard' },
+  // The microphone in the corner (voice_mark.js): whether this screen is listening, and why when it is not.
+  { key: 'listenMark', label: 'The microphone in the corner', kind: 'choice', default: 'always', level: 'standard',
+    options: [
+      { value: 'always', label: 'Shown while spoken commands are on' },
+      { value: 'trouble', label: 'Only when it cannot listen' },
+      { value: 'off', label: 'Not shown' },
+    ] },
   { key: 'listenHearing', label: 'Show a dot while the microphone hears somebody talking', kind: 'toggle',
     default: LISTENING_DEFAULTS.hearing, level: 'standard' },
   { key: 'listenTone', label: 'Play a tone when the wake phrase is heard', kind: 'toggle',
@@ -224,12 +231,13 @@ export function mountListeningCue(host, {
         if (showing === 'window' || !p) return;
         const words = clip(p.text);
         // The wake phrase alone opens a window (its own pill); alone with no window (two-step off) it still says so.
-        word.textContent = !words ? 'Heard you' : p.acted ? `Heard: ${words}` : `Heard “${words}”: not a command`;
+        word.textContent = p.thinking ? `Heard “${words}”: working out what you meant` : !words ? 'Heard you' : p.acted ? `Heard: ${words}` : `Heard “${words}”: not a command`;
         el.setAttribute('data-heard', p.acted || !words ? 'ok' : 'miss');
         el.hidden = false;
         showing = 'heard';
         stopHeard();
-        heardTimer = setTimer(() => { heardTimer = null; if (showing === 'heard') hide(); }, Math.max(500, Number(heardMs) || LISTENING_DEFAULTS.heardMs));
+        // Working it out: until the answer takes its place, or a little past the time the AI has (spoken_meaning.js AI_MEANING_MS).
+        heardTimer = setTimer(() => { heardTimer = null; if (showing === 'heard') hide(); }, p.thinking ? 12000 : Math.max(500, Number(heardMs) || LISTENING_DEFAULTS.heardMs));
       } catch (err) { console.error('listening cue: heard', err); }
     })
     : () => {};

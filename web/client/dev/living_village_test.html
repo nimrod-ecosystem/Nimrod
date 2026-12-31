@@ -144,18 +144,41 @@ try {
 
   section('the panel');
   let made = 0;
-  function panel({ saved = {}, host = null, now = NOON } = {}) {
+  function panel({ saved = {}, host = null, now = NOON, extra = {} } = {}) {
     const el = host || document.createElement('div');
     if (!host) { el.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px'; document.body.append(el); }
     const subs = new Set(); let row = saved;
     const state = { load: async () => {}, get: () => ({ ...row }), set(p) { row = { ...row, ...p }; for (const f of [...subs]) f(row); }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, startPolling() {}, destroy() {} };
     const bus = createBus(), went = [], opened = [];
     const inst = mountModule(TYPE, { bus, rootBus: bus, mount: el, state, events: null, user: null, personId: null, profileId: 'd', instanceId: `lv${++made}`, now: () => now.getTime(), navigate: (u) => went.push(u),
-      fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }), folderStore: { get: async () => null, put: async () => {}, del: async () => {} } });
+      fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }), folderStore: { get: async () => null, put: async () => {}, del: async () => {} }, canPickFolder: true, ...extra });
     inst.init();
     return { inst, el, bus, state, went, opened, q: (s) => el.querySelector(s), all: (s) => [...el.querySelectorAll(s)], end() { inst.destroy(); if (!host) el.remove(); }, probe: () => inst.impl.__probe() };
   }
   const mouse = (el, type, kind = 'mouse') => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: kind }));
+  {
+    // A browser that has not been shown the folder (2026-12-31): the helper on this computer reads the list, for somebody signed in.
+    const calls = [], site = (user, todo) => async (url, init) => {
+      calls.push(String(url));
+      if (String(url).includes('/api/me')) return { ok: !!user, status: user ? 200 : 401, json: async () => ({ user, signed_in: !!user }) };
+      if (String(url).includes('/api/helper/list-pass')) return { ok: !!user, status: user ? 200 : 403, json: async () => ({ pass: 'p1' }) };
+      if (String(url).includes('/todo?list=') && todo && init?.headers?.['X-Nimrod-Pass'] === 'p1') return { ok: true, status: 200, json: async () => todo };
+      throw new TypeError('nobody answers');
+    };
+    const helped = () => calls.filter((u) => u.includes('/todo?list=')).length;
+    const a = panel({ extra: { fetchImpl: site('u1', { ok: true, state: 'ok', text: '- [ ] Fix the gate\n- [ ] Feed the cat\n' }) } });
+    check('*** no folder in this browser, but the helper has the list: it shows, and nothing is asked ***', await until(() => a.probe().place?.people.length === 2) && a.q('.lv-note').hidden, a.q('.lv-note').textContent);
+    a.end(); calls.length = 0;
+    const b = panel({ extra: { fetchImpl: site('u1', null) } });
+    check('no helper: a button chooses the folder here, with no settings page to find', await until(() => helped() === 1) && await until(() => b.q('[data-lv-choose]')), b.q('.lv-note').textContent);
+    b.inst.onShow?.(); await new Promise((r) => setTimeout(r, 100));
+    check('...and a helper that did not answer is not asked again', helped() === 1, String(helped()));
+    b.end(); calls.length = 0;
+    const c = panel({ extra: { fetchImpl: site(null, { ok: true, state: 'ok', text: '- [ ] Not for a visitor\n' }), canPickFolder: false } });
+    check('*** signed out, the helper is not asked ***', await until(() => c.probe().listState === 'none') && await until(() => calls.some((u) => u.includes('/api/me'))) && helped() === 0);
+    check('...and a browser that cannot open folders is not told to choose one', await until(() => c.q('.lv-note').textContent.includes('cannot open folders')) && !c.q('[data-lv-choose]'));
+    c.end();
+  }
   {
     const p = panel();
     check('with no list, it says how to choose one, and the village is still there', await until(() => p.q('.lv-note') && !p.q('.lv-note').hidden) && !!p.q('.lv-art svg'), p.probe().listState);
@@ -168,7 +191,7 @@ try {
     mouse(who, 'pointerdown'); who.click();
     check('*** and a mouse press opens the real list ***', p.opened[0]?.module === 'todo' && p.went.length === 0, J(p.opened));
     off(); who.click();
-    check('where nothing opens a panel, it goes to the list’s own page', p.went[0]?.startsWith('/modules.html?m=todo'));
+    check('where nothing opens a panel, it goes to the list’s own page', p.went[0]?.startsWith('/modules?m=todo'));
     mouse(who, 'pointerdown', 'touch'); who.click();
     check('a finger cannot point, so its first press shows the task and a button', !p.q('.lv-card').hidden && p.q('.lv-card').textContent.includes(words) && !!p.q('[data-lv-open]') && p.went.length === 1);
     p.q('[data-lv-shut]').click();

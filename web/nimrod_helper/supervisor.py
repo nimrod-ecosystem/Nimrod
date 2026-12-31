@@ -27,6 +27,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from speech_service.service import LOCAL_ORIGIN, host_refusal
 
@@ -454,6 +455,46 @@ def status_html(st: dict) -> str:
             'To remove it: Settings, Apps, Installed apps, Nimrod helper, Uninstall.</p></body>')
 
 
+def todo_answer(settings: dict, name: str) -> dict:
+    """One to-do list out of the Nimrod folder, for a page of the person's own site in a browser that has not been shown the folder
+    (client/todo_folder.js readFromHelper). READ ONLY, .md files directly in To-do and nothing else: a name cannot leave the folder
+    (list_file_name takes out the slashes), and neither can a link inside it (checked after links are followed). It never says where
+    the folder is."""
+    from .nimrod_mcp import TODO_FILE_MAX, TODO_FOLDER, list_file_name
+    root = str(settings.get('nimrodFolder') or '').strip()
+    if not root:
+        return {'ok': False, 'state': 'none'}
+    try:
+        base = (Path(root) / TODO_FOLDER).resolve()
+        path = (base / list_file_name(name)).resolve()
+        if path.parent != base or not path.is_file():
+            return {'ok': True, 'state': 'empty', 'text': ''}
+        if path.stat().st_size > TODO_FILE_MAX:
+            return {'ok': True, 'state': 'too-big', 'text': ''}
+        return {'ok': True, 'state': 'ok', 'text': path.read_bytes().decode('utf-8', 'replace')}
+    except (OSError, RuntimeError, ValueError):
+        return {'ok': False, 'state': 'error'}
+
+
+PASS_HEADER = 'X-Nimrod-Pass'      # client/todo_folder.js readFromHelper sends it
+
+
+def pass_is_ours(given: str, data: Path, http=None) -> bool:
+    """Is the page signed in to the account this helper belongs to? The site says, asked with the helper's own key (app.py
+    list_pass_check). No pass, no key, no answer, or anything but a plain yes: no. Asked every time: a yes that was kept would go on
+    working after somebody signed out."""
+    from .nimrod_mcp import NotConnected, Site, SiteError, http_json, read_key
+    key = read_key(data)
+    if not given or len(given) > 100 or not key:
+        return False
+    ask = http or (lambda m, u, b, h: http_json(m, u, b, h, timeout=6))      # shorter than the page waits (HELPER_LIST_MS)
+    try:
+        got = Site(key['site'], key['key'], http=ask).ok('POST', '/api/helper/list-pass/check', {'helper_pass': given})
+    except (NotConnected, SiteError, ValueError):
+        return False
+    return isinstance(got, dict) and got.get('ok') is True
+
+
 def make_handler(sup: Supervisor):
     class Handler(BaseHTTPRequestHandler):
         server_version = 'nimrod-helper'
@@ -491,6 +532,7 @@ def make_handler(sup: Supervisor):
             self.send_response(204)
             self._cors()
             self.send_header('Access-Control-Allow-Methods', 'GET, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', PASS_HEADER)
             self.send_header('Access-Control-Max-Age', '600')
             self.end_headers()
 
@@ -500,6 +542,15 @@ def make_handler(sup: Supervisor):
             path = self.path.split('?')[0]
             if path == '/status':
                 body, kind = json.dumps(sup.status()).encode(), 'application/json'
+            elif path == '/todo':
+                # Somebody's tasks, so stricter than /status: only a page of the person's own site, signed in to the account this
+                # helper belongs to. Anybody else at this computer, or a signed-out page, gets nothing at all.
+                if not allowed_origin(self.headers.get('Origin') or '', sup.settings) or not pass_is_ours(self.headers.get(PASS_HEADER) or '', sup.data):
+                    self.send_response(403)
+                    self.end_headers()
+                    return
+                name = (parse_qs(urlparse(self.path).query).get('list') or [''])[0]
+                body, kind = json.dumps(todo_answer(sup.settings, name)).encode(), 'application/json'
             elif path == '/':
                 body, kind = status_html(sup.status()).encode(), 'text/html; charset=utf-8'
             else:

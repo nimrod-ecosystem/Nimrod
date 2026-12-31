@@ -17,6 +17,7 @@
 //   filmFiles.name(of)                      // or '' when it is not known here
 //   await filmFiles.url(of)                 // something a <video> or an <img> can show, or null. Never asks anything
 //   filmFiles.where(of)                     // 'here' | 'ask' (a press is wanted) | 'gone' | 'new' (not looked at yet)
+import { keptPlace } from './auth.js';
 import { kindOf, svgDataUrl, isSvgFile, IMAGE_EXTS, VIDEO_EXTS, AUDIO_EXTS } from './folder_source.js';
 import { kindFolder, listFiles, allowAgain, permissionOf } from './user_folders.js';
 
@@ -50,7 +51,7 @@ export async function lookInto(kind, url, { doc = document, wait = READ_MS } = {
   return got && (kind === 'sound' || got.wide) ? got : null;       // a sound inside a video's file has no picture: it is taken as one that can't be shown
 }
 
-export function createFilmFiles({ idb = null, dbName = DB, now = () => Date.now(), look = lookInto, folder = () => kindFolder('videos') } = {}) {
+export function createFilmFiles({ idb = null, dbName = null, now = () => Date.now(), look = lookInto, folder = () => kindFolder('videos') } = {}) {
   const known = new Map();            // of -> { of, name, size, kind, long, wide, high, handle?, inFolder? }
   const open = new Map();             // of -> { file, url } while this page is open
   const state = new Map();            // of -> where()
@@ -60,7 +61,7 @@ export function createFilmFiles({ idb = null, dbName = DB, now = () => Date.now(
     const from = idb || (typeof indexedDB !== 'undefined' ? indexedDB : null);
     if (!from) return Promise.reject(new Error('this browser keeps nothing'));
     return new Promise((yes, no) => {
-      const r = from.open(dbName, 1);
+      const r = from.open(dbName || keptPlace(DB), 1);
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'of' }); };
       r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error);
     });
