@@ -4115,7 +4115,7 @@ def office_report(body: dict, request: Request, user: str = Depends(current_user
     computer = hashlib.sha256((request.headers.get("X-Device-Key") or "").encode()).hexdigest()[:16]
     if not _office_limit.hit(f"{user}|{computer}"):
         raise HTTPException(status_code=429, detail="That is a lot of reports in a minute.")
-    names = office_board.names_of(_office_row(user))
+    names = office_board.names_of(_office_row(user), user in site_owner.owners())
     try:
         report = office_board.clean(body, names)
     except ValueError as e:
@@ -4135,7 +4135,7 @@ def office_read(request: Request, person: str = "", user: str = Depends(current_
         owned_person(user, person)
     row, first = _office_row(user), store.ensure_default_person(user)
     may = person in office_board.people_of(row, first) if person else can
-    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": office_board.names_of(row), **({"view": _office.view(user)} if may else {})}
+    return {"may": may, "given": bool(may and person and person != first), "can_change": can, "names": office_board.names_of(row, user in site_owner.owners()), **({"view": _office.view(user)} if may else {})}
 
 
 class OfficePerson(BaseModel):

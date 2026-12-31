@@ -7,7 +7,7 @@ It goes with the coordinator's --threads, and only on a computer whose Nimrod he
 logged. `--no-report` turns it off.
 
 WHAT IS SENT: `told` below, and nothing more. For each AI a made-up id, a state and a kind of work; for each station its count; who
-holds the shared thing. No chat's address, and no title unless somebody signed in turned names on for the account: the site's answer to
+holds the shared thing. No chat's address, and no title unless somebody signed in turned names on for the account (or it is the site owner's): the site's answer to
 each report says so (`names`), and until it does they are not even asked for. A private title is never sent (threads.py). The site keeps
 the last report in memory (server/office_board.py).
 Tested: test_office.py.
@@ -24,7 +24,7 @@ AFTER_NO_S = 60     # and this long after a refusal or no answer, so a site that
 
 
 def _one(t: dict, names: bool) -> dict:
-    return {k: t[k] for k in ('id', 'state', 'work', *(('name', 'private') if names else ())) if k in t}
+    return {k: t[k] for k in ('id', 'state', 'work', *(('ai', 'name', 'private') if names else ())) if k in t}
 
 
 def told(view: dict, names: bool = False) -> dict:

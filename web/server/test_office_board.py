@@ -113,13 +113,16 @@ c.put(R + "/people", json={"person": sam, "on": False}, headers=ME)
 check("...and can stop", c.get(R, params={"person": sam}, headers=TV).json()["may"] is False and c.get(R, params={"person": me}, headers=TV).json()["may"])
 row = appmod.store.get_state("ownerone", appmod.ACCOUNT_SCOPE, ob.ROW)["data"]
 check("*** the only thing kept is that list ***", row == {"people": [me]}, row)
-NAMED = rep(T("ab", name="A  title\n", open="session_12345678"), T("cd", private=True, name="x"))
+os.environ["NIMROD_SITE_OWNERS"] = "ownerone"
+check("*** never chosen: on for the site's owner, off for anybody else ***", c.get(R, headers=ME).json()["names"] is True and c.get(R, headers=OTHER).json()["names"] is False)
+os.environ.pop("NIMROD_SITE_OWNERS")
+NAMED = rep(T("ab", ai="Splice", name="A  title\n", open="session_12345678"), T("cd", private=True, name="x", ai="<b>"))
 look = lambda: c.get(R, params={"person": me}, headers=TV)  # noqa: E731
 check("*** a screen cannot turn the names on; a person signed in can ***", c.put(R + "/names", json={"on": True}, headers=TV).status_code == 403
       and c.put(R + "/names", json={"on": True}, headers=ME).json() == {"ok": True, "names": True})
 check("...and the computer is told so", c.post(R + "/report", json=NAMED, headers=PC).json()["names"] is True)
 check("...then every screen that shows it has them, never a chat's address, and a private one only as private",
-      look().json()["view"]["threads"] == [T("ab", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
+      look().json()["view"]["threads"] == [T("ab", ai="Splice", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
 c.put(R + "/names", json={"on": False}, headers=ME)
 check("*** off again: those held are forgotten at once, and new ones dropped ***", look().json()["view"]["threads"] == [T("ab"), T("cd")]
       and c.post(R + "/report", json=NAMED, headers=PC).json()["names"] is False and "title" not in look().text, look().text)

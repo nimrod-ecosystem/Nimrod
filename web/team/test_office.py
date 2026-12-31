@@ -16,7 +16,7 @@ from team.office import station_of, office_view
 from team.report import AFTER_NO_S, EVERY_S, PATH, Reporter, told
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
-from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name
 
 
 def J(i, kind, status, t, finished=None):
@@ -158,6 +158,19 @@ class ThreadsTest(unittest.TestCase):
             t[0] += 3
             self.assertEqual(th(), [])
             self.assertEqual(Threads(Path(d, 'none'), words=[])(), [])
+
+
+class NameTest(unittest.TestCase):
+    def test_an_ai_says_its_name_and_it_goes_only_with_the_titles(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(say_name('sess-0001', ' Splice  the 2nd ', d))
+            self.assertFalse(say_name('sess-0001', '<b>', d) or say_name('../x', 'Splice', d) or say_name('sess-0001', '', d))
+            self.assertEqual(ai_names(d), {'sess-0001': 'Splice the 2nd'})
+            s = [{'sessionId': 'sess-0001', 'status': 'busy', 'statusUpdatedAt': 1000, 'name': 'Card game'}]
+            self.assertEqual(threads_view(s, 2, 'x', names=True, called=ai_names(d))[0]['ai'], 'Splice the 2nd')
+            self.assertNotIn('ai', threads_view(s, 2, 'x', called=ai_names(d))[0])
+            self.assertNotIn('ai', threads_view(s, 2, 'x', ['splice'], names=True, called=ai_names(d))[0])
+        self.assertEqual(ai_names(Path(d, 'gone')), {})
 
 
 class HttpTest(unittest.TestCase):

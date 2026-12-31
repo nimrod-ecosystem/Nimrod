@@ -249,7 +249,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
     // Names are the owner's to see, or anybody's who sees the office once the account shows them (`told`). Any other that came is dropped.
-    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.told ? { ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
+    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.told ? { ...(t.ai ? { ai: t.ai } : {}), ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
     // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
     const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
     drawn = sizeNow();
@@ -278,10 +278,10 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
   }
   // A cubicle's card: who it is, the way to its chat, and what to call it.
   function whoCard(t) {
-    return `<div class="ao-who" data-ao-whocard role="dialog" aria-label="${esc(threadName(t))}"><h3>${esc(threadName(t))}</h3><p>${esc(whoWords(t))}${t.nick && t.name ? ` Its title: ${esc(t.name)}.` : ''}`
+    return `<div class="ao-who" data-ao-whocard role="dialog" aria-label="${esc(threadName(t))}"><h3>${esc(threadName(t))}</h3><p>${t.name ? `Working on: ${esc(t.name)}. ` : ''}${esc(whoWords(t))}`
       + `${t.private ? ' Its title looks private, so it is not shown here.' : ''}</p>`
       + (t.open ? `<a class="ao-look" data-ao-open href="${chatAddress(t.open)}" target="_blank" rel="noopener noreferrer">Open this chat in Claude</a>`
-        + `<label>Nickname <input data-ao-nick maxlength="${NICK_MAX}" value="${esc(t.nick || '')}" placeholder="${esc(t.name || 'What to call it here')}"></label>` : '')
+        + `<label>Nickname <input data-ao-nick maxlength="${NICK_MAX}" value="${esc(t.nick || '')}" placeholder="${esc(t.ai || 'What to call it here')}"></label>` : '')
       + (onNames && account?.may && account.can ? `<label class="ao-names"><input type="checkbox" data-ao-names${account.names ? ' checked' : ''}> Show names on all my screens</label>`
         + `<p>${account.names ? 'The names go through the website, which does not store them.' : 'Off: names are not sent to the website.'} Private titles are never sent.</p>` : '')
       + '<button type="button" class="ao-look" data-ao-shut>Close</button></div>';

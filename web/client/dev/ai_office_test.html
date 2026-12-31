@@ -221,7 +221,10 @@ try {
       && !room([T('a1'), T('c3', 'finished'), T('d4', 'resting')]).svg.includes('ao-lamp') && roomWords([T('b2', 'waiting')]) === 'AIs here: 1 waiting for an answer.');
     const named = readThreads([{ ...T('a1'), name: 'Fix the <b>lamp', open: 'session_01AbCdEfGh' }, { ...T('b2'), private: true, open: 'javascript:alert(1)' }]);
     check('*** a title is read when it is told, escaped on its nameplate; a private one says so; an address that is not one is dropped ***', named[0].open === 'session_01AbCdEfGh' && !('open' in named[1])
-      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'Private' && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'Claude' && room(named).svg.includes('>Private<') && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+    const ai = readThreads([{ ...T('a1'), name: 'Fix the lamp', ai: 'Splice' }, { ...T('b2'), name: 'Songs', ai: '<b>' }]), plate = room(ai).svg, size = (w) => +new RegExp(`font-size="([\\d.]+)"[^>]*>${w}<`).exec(plate)?.[1];
+    check('*** the AI’s own name is the big one, and what it works on the small one under it; one that picked none is Claude ***', size('Splice') > size('Fix the lamp') && size('Claude') > size('Songs')
+      && plate.includes('Splice. Fix the lamp. Working right now.') && !('ai' in ai[1]), J([size('Splice'), size('Fix the lamp')]));
     check('a long title takes two lines, and then is cut', J(nameLines('Make modules follow my main settings', 21)) === J(['Make modules follow', 'my main settings']) && nameLines('one two three four five six seven eight nine ten eleven twelve', 12).length === 2
       && nameLines('Supercalifragilisticexpialidocious', 12)[0].length <= 12);
     const pace = (x) => [...x.matchAll(/animation:fg\d+-[\w-]+ (\d+)ms ease-in-out (-?\d+)ms infinite/g)].map((m) => [+m[1], +m[2]]);
@@ -263,7 +266,7 @@ try {
     check('the arms and legs move: every motion’s CSS finds its own figure', ids.length > 0 && ids.every((i) => jd.getElementById(i)?.querySelector('[class^="m-"]')), ids.length);
     check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
     check('the sentence', roomWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs here: 2 working, 1 just finished, 1 resting.'
-      && roomWords([]) === 'No AI is open on this computer.' && roomWords(null) === '');
+      && roomWords([]) === 'No AI is open right now.' && roomWords(null) === '');
     check('no NaN and nothing undefined in any place', ['office', 'village', 'farm'].every((theme) => !/NaN|undefined/.test(officeRoom({ threads: many(3), theme, using: 'music', workers: { drawing: 'waiting' } }).svg)));
 
     const stage = document.getElementById('stage'), ts = []; let presses = 0;
@@ -300,7 +303,7 @@ try {
     const link = stage2.querySelector('[data-ao-open]');
     check('*** a press opens its card, with the way to that chat ***', link?.href === chatAddress('session_01AbCdEfGh') && link.target === '_blank' && link.getBoundingClientRect().height >= 44 && t2.at(-1).ms === 12000);
     stage2.querySelector('[data-ao-nick]').value = 'Lampy'; stage2.querySelector('[data-ao-shut]').click();
-    check('*** a nickname takes the title’s place, and is kept in this browser ***', !stage2.querySelector('[data-ao-whocard]') && stage2.innerHTML.includes('>Lampy<') && !stage2.innerHTML.includes('>Fix the lamp<') && JSON.parse(kept2.get(NICKS_KEY)).session_01AbCdEfGh === 'Lampy');
+    check('*** a nickname is the big name, over what it is working on, and is kept in this browser ***', !stage2.querySelector('[data-ao-whocard]') && stage2.innerHTML.includes('>Lampy<') && stage2.innerHTML.includes('>Fix the lamp<') && JSON.parse(kept2.get(NICKS_KEY)).session_01AbCdEfGh === 'Lampy');
     p2.destroy(); stage2.remove();
     stage.style.width = '260px'; stage.style.height = '620px';
     for (let i = 0; i < 40 && !ts.length; i++) await new Promise((r) => setTimeout(r, 50));   // until the browser tells of the new size
@@ -368,9 +371,9 @@ try {
     n.account({ ...shown, can: false }); run(); press();
     check('*** names the account shows are on a screen that is not signed in, which cannot change it ***', stage.innerHTML.includes('Fix the lamp') && !!stage.querySelector('[data-ao-whocard]') && !stage.querySelector('[data-ao-names]') && !stage.querySelector('[data-ao-open]'));
     stage.querySelector('[data-ao-shut]').click(); n.account(read); run(); press();
-    const tick = stage.querySelector('[data-ao-names]');
-    check('*** somebody signed in has the choice on a cubicle’s card, off to begin with ***', !!tick && !tick.checked && !stage.innerHTML.includes('Fix the lamp') && tick.closest('label').getBoundingClientRect().height >= 44);
-    tick.click();
+    const namesBox = stage.querySelector('[data-ao-names]');
+    check('*** somebody signed in has the choice on a cubicle’s card, off to begin with ***', !!namesBox && !namesBox.checked && !stage.innerHTML.includes('Fix the lamp') && namesBox.closest('label').getBoundingClientRect().height >= 44);
+    namesBox.click();
     check('a tick asks for it once', J(ticks) === J([true]));
     n.destroy(); stage.innerHTML = '';
   }
@@ -395,7 +398,7 @@ try {
   check('*** four number ports in and a baton, every one kept by the ports layer ***', J(AO_PORTS.map((x) => `${x.id}:${x.direction}:${x.type}`)) === J(['research:in:number', 'drawing:in:number', 'music:in:number', 'checking:in:number', 'baton:in:text'])
     && portsFor({ ports: AO_PORTS }).length === AO_PORTS.length);
   check('in the catalog', CATALOG.some((x) => x.type === AO_TYPE));
-  check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(AO_SETTINGS)));
+  check('no words in its settings say "her screen"', !/\bher screen|cici/i.test(J(AO_SETTINGS)));
 
   // ---- (JZ 4 a; Design note 94) tasks you can see, in the office and the village ----
   const today = new Date(2026, 11, 16);

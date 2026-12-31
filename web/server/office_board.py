@@ -7,8 +7,8 @@ screen on the account asks the site.
 
   1. WHAT A REPORT MAY SAY IS A CLOSED LIST, and everything else in it is dropped: for each AI a made-up id, a state and a kind of
      work; for each station, how many jobs of how many; who holds the shared thing; who waits. No address of a chat and no nickname.
-     A TITLE ONLY WHEN SOMEBODY SIGNED IN TURNED THAT ON for the account (`names` in the row, off to begin with): then the names are
-     on every screen that shows the office. Off, a title that comes anyway is dropped, and those held are forgotten at once. One about
+     A TITLE ONLY WHEN SOMEBODY SIGNED IN TURNED THAT ON for the account (`names` in the row, off to begin with; on for the site's owners, who asked for
+     it, until they turn it off): then the names, the AI's own and its work's, are on every screen that shows the office. Off, a title that comes anyway is dropped, and those held are forgotten at once. One about
      health and the like never comes: the computer says `private` instead (web/team/threads.py).
   2. NOTHING IS STORED. The last report of each computer is held in memory, and forgotten when it is OLD_S old or the site restarts;
      the computer sends it again within EVERY_S. play_relay.py's rule 2, for the same reason: a history of who worked when is not
@@ -37,6 +37,7 @@ COUNT_MAX = 1_000_000
 # office, and a computer that was turned off is gone from it within three minutes.
 OLD_S = 150
 _ID = re.compile(r"[0-9a-f]{1,16}")
+_AI_NAME = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]{0,23}")      # threads.py AI_NAME
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
 
@@ -45,10 +46,11 @@ def _count(v) -> int | None:
 
 
 def _title(t: dict) -> dict:
+    ai = {"ai": t["ai"]} if isinstance(t.get("ai"), str) and _AI_NAME.fullmatch(t["ai"]) else {}
     if t.get("private") is True:
-        return {"private": True}
+        return {**ai, "private": True}
     name = " ".join(_CONTROL.sub(" ", t["name"]).split())[:NAME_MAX] if isinstance(t.get("name"), str) else ""
-    return {"name": name} if name else {}
+    return {**ai, "name": name} if name else ai
 
 
 def clean(raw, names: bool = False) -> dict:
@@ -93,8 +95,10 @@ def together(reports: list[dict]) -> dict:
     return out
 
 
-def names_of(row) -> bool:
-    return isinstance(row, dict) and row.get("names") is True
+def names_of(row, unset: bool = False) -> bool:
+    """`unset`: what it is for an account that never chose."""
+    got = row.get("names") if isinstance(row, dict) else None
+    return got if isinstance(got, bool) else unset
 
 
 def people_of(row, first: str) -> list[str]:
@@ -141,6 +145,7 @@ class Board:
                 for t in r["threads"] or ():
                     t.pop("name", None)
                     t.pop("private", None)
+                    t.pop("ai", None)
 
     def view(self, account: str) -> dict | None:
         """The office, or None when no computer has reported lately."""
