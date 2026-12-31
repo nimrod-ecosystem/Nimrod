@@ -34,7 +34,7 @@ from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
 from open_connections import OpenConnections, SignedOut
 from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
-from bar_relay import PAD_PER_S, BarWatch  # a screen's own bar on a phone, and its trackpad (row 2.795)
+from bar_relay import PAD_PER_S, BarWatch, PARSERS as BAR_TYPES  # a screen's own bar on a phone, and its trackpad (row 2.795)
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
@@ -2646,6 +2646,11 @@ async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, 
                 name = w[1] if w and _bar_watch.owner(d) else ""
                 await _tell([d], {**msg, "screen": _plays.screen_id(ws), "name": name})
         return
+    if msg["type"] == "shows":             # what is on the screen, for a note: only to the account it belongs to
+        if role == "screen" and _bar_rate.allow(id(ws)):
+            to = [d for d in _bar_watch.among(room.drivers) if _bar_watch.owner(d) and _may_press(d, arb_key)]
+            await _tell(to, {**msg, "screen": _plays.screen_id(ws)})
+        return
     if role != "driver" or not _may_press(ws, arb_key):
         return
     if msg["type"] == "bar-watch":
@@ -2656,6 +2661,10 @@ async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, 
         return
     to = [s for s in room.screens if _plays.screen_id(s) == msg["screen"]]
     if not to:
+        return
+    if msg["type"] == "shows-ask":         # not a press: nobody is told "somebody is helping"
+        if user == room_key:
+            await _tell(to, {"type": "shows-ask"})
         return
     if id(ws) in _idle_drivers:            # as for a verb: the screen says "helping" before the press lands
         _idle_drivers.discard(id(ws))
@@ -3008,7 +3017,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
             # Seeing, waiting for a yes, or refused: watch-only. Nothing it sends goes anywhere (play_relay.py rule 4).
             if _plays.following(ws) or _plays.held(ws):
                 continue
-            if msg["type"] in ("bar", "bar-press", "pad", "bar-watch"):
+            if msg["type"] in BAR_TYPES:
                 await _bar_message(ws, role, user, room_key, person_id, room, msg)
                 continue
             if msg["type"] == "see-answer":

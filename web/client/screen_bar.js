@@ -71,6 +71,7 @@ export function attachScreenBar({
   gameBar = () => null, pickedBar = () => null,
   boards = async () => [], board = () => '', openBoard = null,
   pad = null,                            // one trackpad word (cursor_drive.js `pad`)
+  shows = null,                          // what is on show, in words, for a note left from the phone (phone_note.js)
   every = (fn, ms) => setInterval(fn, ms), stopEvery = (h) => clearInterval(h),
   later = (fn, ms) => setTimeout(fn, ms), now = () => Date.now(),
 } = {}) {
@@ -120,6 +121,9 @@ export function attachScreenBar({
       if (on && ticker == null) { ticker = every(lookSafe, LOOK_MS); askBoards().then(lookSafe); }
       if (!on && ticker != null) { stopEvery(ticker); ticker = null; }
       lookSafe();
+    }),
+    link.onShowsAsk?.(async () => {
+      try { const words = await shows?.(); if (words && !gone) link.sendShows(words); } catch (err) { console.error('screen bar: what is on show', err); }
     }),
     link.onBarInput((m) => {
       if (gone) return;

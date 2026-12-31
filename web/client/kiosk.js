@@ -11015,6 +11015,7 @@ export async function mountKiosk(root, {
             board: () => profileId,
             openBoard: (id) => { if (!lockRefuses('changing dashboards')) { toggleScreens(false); switchScreen(id).catch(() => {}); } },
             pad: (m) => cursorDrive?.pad(m),
+            shows: () => import('./talk_note.js').then((m) => m.showsWords(m.whatShows())),
           });
         } catch (err) { console.error('kiosk: the bar on a phone', err); }
         // WATCHING ALONG (row 2.79, play_sync.js): the panels say what they are playing on this screen's bus; this

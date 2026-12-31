@@ -168,6 +168,8 @@ export function connectDrive({
   const barSubs = new Set();        // a driver: a screen's bar, or that it went
   const barAskSubs = new Set();     // a screen: somebody has its bar open, or nobody does any more
   const barInputSubs = new Set();   // a screen: a press on it, or the trackpad
+  const showsSubs = new Set();      // a driver: what is on a screen, in words, for a note
+  const showsAskSubs = new Set();   // a screen: a phone asks for that
   let watchingBar = false;          // what this driver last asked for, sent again on every reconnect
   const fanBar = (subs, m) => { for (const fn of [...subs]) { try { fn(m); } catch (err) { console.error('drive: bar', err); } } };
   const lendWaits = new Map();      // session -> [{ resolve, timer }]: a lend waiting for the server's answer
@@ -290,6 +292,8 @@ export function connectDrive({
       // among the buttons this screen is showing (screen_bar.js).
       if (role === 'driver' && (msg.type === 'bar' || msg.type === 'bar-gone')) { fanBar(barSubs, msg); return; }
       if (role === 'screen' && msg.type === 'bar-ask') { fanBar(barAskSubs, { on: msg.on === true }); return; }
+      if (role === 'driver' && msg.type === 'shows') { fanBar(showsSubs, msg); return; }
+      if (role === 'screen' && msg.type === 'shows-ask') { fanBar(showsAskSubs, msg); return; }
       if (role === 'screen' && (msg.type === 'bar-press' || msg.type === 'pad')) { fanBar(barInputSubs, msg); return; }
       // A pong for one of OUR numbered pings (row 2.79): the round trip and the server's clock, for play_sync.js.
       if (msg.type === 'pong') {
@@ -400,6 +404,9 @@ export function connectDrive({
   }
   /** A screen: what its bar shows now ({ title, items, boards }). */
   const sendBar = (bar) => role === 'screen' && sendRaw({ ...bar, type: 'bar' });
+  /** For a note left from a phone (phone_note.js): a driver asks one screen what is on it, and the screen answers in words. */
+  const askShows = (screen) => role === 'driver' && sendRaw({ type: 'shows-ask', screen });
+  const sendShows = (words) => role === 'screen' && sendRaw({ type: 'shows', words });
   const listen = (subs) => (cb) => { if (typeof cb !== 'function') return () => {}; subs.add(cb); return () => subs.delete(cb); };
 
   // CONNECTED, NOT PRESSING (row 2.83): tell the server whether this driver is pressing the screen right now. Off ->
@@ -530,7 +537,8 @@ export function connectDrive({
     answerSee,
     lend,
     askGame,
-    watchBar, pressBar, pad, sendBar,
+    watchBar, pressBar, pad, sendBar, askShows, sendShows,
+    onShows: listen(showsSubs), onShowsAsk: listen(showsAskSubs),
     onBar: listen(barSubs), onBarAsk: listen(barAskSubs), onBarInput: listen(barInputSubs),
     /** A caller asking this screen to open a game on the call (`{ game, name }`). Screens only. Returns an unsubscribe. */
     onGameAsk(cb) {
@@ -586,7 +594,7 @@ export function connectDrive({
       groupSubs.clear();
       playSubs.clear();
       followSubs.clear();
-      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear();
+      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear(); showsSubs.clear(); showsAskSubs.clear();
       accessSubs.clear();
       for (const [, waits] of lendWaits) for (const w of waits) { clearTimer(w.timer); w.resolve(null); }
       lendWaits.clear();
