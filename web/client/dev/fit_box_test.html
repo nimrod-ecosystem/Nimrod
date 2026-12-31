@@ -136,8 +136,15 @@ try {
 
     const c = put(lines(18, 12), {});      // 324 px, at the smallest size already
     await sleep(400);
-    check(`*** words are not taken under ${LEAST_PX} px: it scrolls ***`, over(c.el) > 1 && !c.el.hasAttribute('data-fitted'), String(over(c.el)));
+    // 2026-12-30: this one scrolled. Its lines go closer now, and the words stay the size they were.
+    const cz = Number(c.el.style.getPropertyValue('--fitted')) || 1, cpx = parseFloat(getComputedStyle(c.el.querySelector('p')).fontSize) * cz;
+    check(`*** words are not taken under ${LEAST_PX} px: the lines go closer to make it fit ***`, over(c.el) <= 1 && c.el.hasAttribute('data-fit-close') && cpx >= LEAST_PX, `${over(c.el)} ${cpx}`);
     c.done();
+    const c2 = put(lines(24, 12), {});     // 432 px: too many lines even so
+    await sleep(400);
+    check('...and when that is not enough, it scrolls, with the words and the lines as they were', over(c2.el) > 1 && !c2.el.hasAttribute('data-fitted') && !c2.el.hasAttribute('data-fit-close')
+      && Math.abs(c2.el.querySelector('p').getBoundingClientRect().height - 18) < 0.5, String(over(c2.el)));
+    c2.done();
 
     // One line at the smallest size used to keep a whole panel from shrinking ("From Wikipedia", on every card of Through history).
     const src = put(`${lines(9, 21)}<p data-src style="margin:0;font-size:12px;line-height:1.5">From a book</p><p data-in style="margin:0;font-size:14px;line-height:1.5">Also <b>this</b></p>`);
