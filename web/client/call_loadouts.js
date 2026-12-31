@@ -208,6 +208,12 @@ export function callTheirCaptionsOf(row) {
 // and it wins: these are about one person's own voice and own understanding, not a room's look, and "turned on once,
 // every call follows" fails the first time a stale row on one screen quietly overrides it. A room that must never send
 // its words keeps the speech program off (nothing can be made without it), or 'Do not show them' for incoming.
+// *** SINCE 2026-12-31 (row 2.913): A SCREEN TOLD NOT TO SEND STAYS THAT WAY. OUTGOING ONLY. *** The menu offers one row for
+// each, the person's; a screen may still have its own ("Only on this screen"). For OUTGOING, 'off' chosen ON a screen (the key
+// is there, not the default) now holds there whatever the person chose, which is the FOR above: a shared room can keep its
+// words to itself. The person's own row says so where it does, and the screen's can be put back to "As the person chose".
+// INCOMING is as it was, the person's choice wins: somebody may need those words to follow the call, and an old 'off' nobody
+// remembers must not take them away.
 // NOT YET: a profile that lives on another login (claims.py) has its own row there; these keys are not PROFILE_KEYS, so
 // they do not follow a claim across logins, exactly as `subtitlesOn` does not. On Mike's list.
 // The person-state row they live on: input_runtime.js INPUTS_KEY, spelled out here because importing that file would
@@ -245,7 +251,8 @@ export function personCallSubsOf(person, which = 'out') {
 
 /**
  * A screen's subtitles for a call, from its own row and its person's (the precedence above). Pure.
- *   { captions, ownCaptions, theirCaptions, decided: { in: 'person' | 'screen', out: 'person' | 'screen' } }
+ *   { captions, ownCaptions, theirCaptions, decided: { in: 'person' | 'screen', out: 'person' | 'screen' }, held }
+ * `held`: the person chose to send theirs, and this screen's own 'off' keeps it from being sent from here.
  * `captions` / `ownCaptions`: 'off' | 'here' | 'any' (incoming made here / outgoing made here). `theirCaptions` is the
  * screen's own row, untouched.
  */
@@ -255,9 +262,11 @@ export function callSubtitlesPlan(screenRow, person) {
   const pout = personCallSubsOf(person, 'out');
   const sin = callCaptionsOf(screenRow);
   const sout = callOwnCaptionsOf(screenRow);
+  const held = pout === true && screenRow?.[CALL_OWN_CAPTIONS_KEY] === 'off';
   return {
+    held,
     captions: pin === null ? sin : pin ? where(sin) : 'off',
-    ownCaptions: pout === null ? sout : pout ? where(sout) : 'off',
+    ownCaptions: pout === null ? sout : pout && !held ? where(sout) : 'off',
     theirCaptions: callTheirCaptionsOf(screenRow),
     decided: { in: pin === null ? 'screen' : 'person', out: pout === null ? 'screen' : 'person' },
     // row 2.144 step 3: where subtitles of this room are worked out if the other end ASKS for them and gets a yes

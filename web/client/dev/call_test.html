@@ -157,9 +157,6 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       check('the stage has exactly one video element, for the CALLER',
         r.host.querySelectorAll('video').length === 1 &&
         r.host.querySelector('video').classList.contains('call-remote'));
-      check('showing a second self view is off by default — the PiP already shows it',
-        r.impl.__probe().cfg.showSelf === false);
-
       r.impl.__end();
       await sleep(10);
       check('hanging up stops the outgoing track', r.track.stopped === true);

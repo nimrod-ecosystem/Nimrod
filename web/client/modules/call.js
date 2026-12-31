@@ -191,8 +191,6 @@ const DEFAULTS = {
   // Seconds of announced countdown before a call from somebody who MAY DROP IN answers (2026-10-12: only
   // they ever answer by themselves). 0 connects at once; `null` never answers by itself, even for them.
   declineSeconds: 10,
-  showSelf: false,      // the mirror is the self-view; this is here to be turned ON by a
-                        // surface that has no mirror, not to be used on the bedside kiosk
   ringSeconds: 45,      // give up if it is set to wait and nobody ever comes
   announce: true,       // say it out loud - see the header, this is the safeguard
   // *** AN EXAMPLE CALL ON THE EMPTY SCREEN. *** Mike, 2026-09-06: the module *"currently
@@ -276,10 +274,6 @@ const SETTINGS = [
       { value: 180, label: 'Three minutes' },
     ],
     note: 'This screen’s camera turns off as soon as Do not disturb starts. If nobody chooses, the video ends and the call carries on with sound.' },
-  { key: 'showSelf', label: 'Show a second view of this camera', default: false,
-    level: 'advanced',
-    note: 'Off, because the picture-in-picture already shows it. Only useful on a screen '
-        + 'that has no mirror.' },
 ];
 
 // The longest this panel rings or counts down, read from the choices above. The caller page
