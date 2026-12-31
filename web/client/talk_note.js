@@ -48,7 +48,10 @@ import { ASK_WORDS, askAbout, fromWords, setUpHere, whoCanAnswer } from './ask_a
 // in its own window.
 export const NOTE_KEY = 'nimrod.commentButton';
 export const NOTE_PLACES = Object.freeze(['left', 'right', 'off']);
-const TOLD_KEY = 'nimrod.commentButtonTold';
+// *** IT LISTENS WHEN SPEAK IS PRESSED, and at opening only where somebody ticked that on this device (row 2.910, 2026-12-30). *** Until then it
+// listened at every opening after the first, with no way to stop that. AGAINST: one more press to talk. FOR, and it wins: opening a window to
+// type should not send the sound of a room to the browser's maker, and more people than the owner can have this button now.
+export const NOTE_LISTEN_KEY = 'nimrod.commentButtonListen';
 export const NOTE_CHANGED = 'nimrod-note-place';
 /** Who the words went to last on this device: 'device' | 'claude' | 'team' | 'comment'. */
 export const NOTE_TO_KEY = 'nimrod.commentButtonTo';
@@ -72,6 +75,7 @@ export const NOTE_WORDS = Object.freeze({
   nothing: (n) => `I did not hear any words from “${n}”. Press Speak to try again, choose another microphone, or type it.`,
   hears: (m) => `When you press Speak, this browser may send the sound to ${m} to turn it into words. Typing sends no sound.`,
   noVoice: 'This browser has no voice typing. Type it here, or use the microphone on your phone’s keyboard.',
+  listenOpen: 'Start listening when I open this',
   with: 'Send this with it', where: 'It goes to the team room, which only you and the AIs you let in can read.',
   sent: 'Sent to the team room. It is read when an AI is next working and looks there.', empty: 'Say or type something first.',
   failed: 'That did not go. Your words are still here: try again.', signIn: 'That did not go: this browser is not signed in as the site’s owner. Your words are still here.',
@@ -173,7 +177,7 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
         <button type="button" class="n-btn is-soft" data-tn="choose">${W.choose}</button></div>
       <fieldset class="tn-to"><legend>${W.to}</legend><div data-tn="to" style="display:grid;gap:8px"></div></fieldset>
       <label class="tn-small"><input type="checkbox" checked data-tn="with"><span><b>${W.with}:</b> <span data-tn="shows"></span></span></label>
-      <p class="tn-small" data-tn="hears"></p><p class="tn-small" data-tn="where">${W.where}</p>
+      <p class="tn-small" data-tn="hears"></p><label class="tn-small" data-tn="auto"><input type="checkbox"><span>${W.listenOpen}</span></label><p class="tn-small" data-tn="where">${W.where}</p>
       <div class="tn-row"><button type="button" class="n-btn is-soft" data-tn="move">${W.move}</button><button type="button" class="n-btn is-soft" data-tn="hide">${W.hide}</button></div></div>`;
   const $ = (k) => el.querySelector(`[data-tn="${k}"]`);
   const btn = el.querySelector('.tn-open'), box = el.querySelector('.tn-box'), words = el.querySelector('textarea'), toast = el.querySelector('.tn-said');
@@ -232,7 +236,9 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
     tellAnswer(`${r.text} ${$('from').textContent}`);
   }
   $('hears').textContent = canSpeak ? W.hears(maker) : W.noVoice;
-  $('speak').hidden = !canSpeak;
+  $('speak').hidden = $('auto').hidden = !canSpeak;
+  const auto = $('auto').querySelector('input');
+  auto.addEventListener('change', () => put(NOTE_LISTEN_KEY, auto.checked ? 'on' : 'off'));     // from the next opening: a tick is not a press on Speak
   $('hide').hidden = !owner;              // what brings it back is in the team room, which nobody else has
 
   // A page in full screen draws only what is inside the thing that fills it, so this goes there and back.
@@ -280,10 +286,11 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
     levelTimer = setTimer(watchLevel, LEVEL_MS);
   }
   function choose() {
+    const was = !!(rec || wait);            // it goes on listening after a choice, and does not start because of one
     stopNow(); line('');
     const { value, pick } = micHere();
     tester?.close();
-    tester = openTester(doc.body, { ask: () => askForMics(), current: value, onPick: (v) => { pick(v); if (!box.hidden) speak(); }, open: testOpen, close: testClose });
+    tester = openTester(doc.body, { ask: () => askForMics(), current: value, onPick: (v) => { pick(v); if (was && !box.hidden) speak(); }, open: testOpen, close: testClose });
     const full = doc.fullscreenElement || doc.webkitFullscreenElement;
     if (full && tester.el && !full.contains(tester.el)) full.append(tester.el);
     tester.el?.querySelector('[data-mic-close]')?.focus();
@@ -344,11 +351,12 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
     $('shows').textContent = shows; $('with').checked = true;
     say(''); line(''); house();
     box.hidden = false; place();
+    auto.checked = get(NOTE_LISTEN_KEY) === 'on';
     turns = []; picked = false; to = ''; $('answer').hidden = true;
     can = []; forAsk = !!said; findWho();
     if (said) { words.value = String(said).slice(0, TYPE_MAX); $('send').focus({ preventScroll: true }); return; }
-    // The first time, who hears it is read before anything listens. After that one press is enough to talk.
-    if (canSpeak && get(TOLD_KEY)) { $('speak').focus({ preventScroll: true }); speak(); } else { put(TOLD_KEY, '1'); (canSpeak ? $('speak') : words).focus({ preventScroll: true }); }
+    (canSpeak ? $('speak') : words).focus({ preventScroll: true });
+    if (canSpeak && auto.checked) speak();
   }
   function close() {
     const had = box.contains(doc.activeElement);

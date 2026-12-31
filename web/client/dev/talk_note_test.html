@@ -16,7 +16,7 @@
 <p>A comment on what is showing, said or typed. The recogniser and the site here are made up; no microphone is opened.</p>
 <div id="stage"></div><div id="results"></div><div id="summary">running…</div>
 <script type="module">
-import { mountTalkNote, mountNoteButton, whatShows, showsWords, noteText, notePlace, setNotePlace, NOTE_WORDS, NOTE_KEY, ITEM_MAX, TYPE_MAX } from '../talk_note.js';
+import { mountTalkNote, mountNoteButton, whatShows, showsWords, noteText, notePlace, setNotePlace, NOTE_WORDS, NOTE_KEY, NOTE_LISTEN_KEY, ITEM_MAX, TYPE_MAX } from '../talk_note.js';
 import { heldRecognizer, NOTE_LISTENING, NOTE_MIC, NOTE_ANSWER } from '../hold_to_talk.js';
 import { mountTeamRoom, TEAM_PATH, TEAM_WORDS, TEAM_TEXT_MAX } from '../team_room.js';
 import { mountDidYouKnow } from '../modules/didyouknow.js';
@@ -93,9 +93,15 @@ try {
   const last = site.sent.at(-1);
   check('*** it goes to the team room and nowhere else, and wakes nobody ***', site.sent.every((x) => x.url === TEAM_PATH && x.method === 'POST' && !('wake' in x.body)) && last.body.text.startsWith('Comment: this fact needs a date') && last.body.text.includes(FACT));
 
-  // ---- the second press listens at once; what goes with it can be left out ----
+  // ---- it listens at opening only when that is ticked; what goes with it can be left out ----
+  const tick = () => q(n, 'auto').querySelector('input');
+  q(n, '.tn-open').click();
+  check('*** opened again it still does not listen: only Speak does that ***', mic.on === 0 && !tick().checked && q(n, 'speak').textContent === NOTE_WORDS.speak);
+  tick().click();
+  check('ticking the box is kept, and does not start it', mic.on === 0 && localStorage[NOTE_LISTEN_KEY] === 'on');
+  q(n, 'cancel').click();
   mic.text = 'hello'; q(n, '.tn-open').click();
-  check('after the first time, one press is enough to talk', mic.on === 1 && q(n, 'textarea').value === '');
+  check('ticked: one press is enough to talk', mic.on === 1 && tick().checked && q(n, 'textarea').value === '');
   mic.opts.onWords('hello'); q(n, 'with').click(); q(n, 'send').click();
   await until(() => q(n, '.tn-box').hidden);
   check('unticked: only the words go', site.sent.at(-1).body.text === 'Comment: hello' && mic.on === 0, site.sent.at(-1).body.text);
@@ -184,7 +190,7 @@ try {
   const m = make({ openMic, makeRecognizer: hearing, now: () => at, openTester: (h, o) => { tested = o; return { el: null, close() {} }; } });
   const said = () => q(m, 'line').textContent;
   mic.on = 0; mic.text = ''; mic.error = null;
-  q(m, '.tn-open').click();
+  localStorage.setItem(NOTE_LISTEN_KEY, 'on'); q(m, '.tn-open').click();
   check('*** Speak hears with the microphone chosen here, and names it ***', await until(() => started.length === 1) && started[0] === level.track && asked === 'in:Desk mic' && q(m, 'micname').textContent === NOTE_WORDS.mic('Desk mic') && !q(m, 'mic').hidden, String(asked));
   check('the bar moves with the sound', await until(() => q(m, 'mic').querySelector('i').style.width === '50%'));
   at = 7000;
@@ -205,6 +211,8 @@ try {
   check('choosing another stops listening first', mic.on === 0 && tested.current === 'in:Desk mic');
   tested.onPick('in:Other');
   check('the choice is kept where the page keeps it, and it listens again', picks.join() === 'in:Other' && await until(() => started.length === 4));
+  q(m, 'speak').click(); await until(() => mic.on === 0); q(m, 'choose').click(); tested.onPick('in:Desk mic');
+  check('chosen while it is not listening: it does not start', mic.on === 0 && q(m, 'speak').textContent === NOTE_WORDS.speak);
   q(m, 'cancel').click();
   refuse = { name: 'NotAllowedError' }; q(m, '.tn-open').click();
   check('a blocked microphone: what to do, and nothing is started', await until(() => /site settings/.test(said())) && started.length === 4 && q(m, 'speak').textContent === NOTE_WORDS.speak, said());
@@ -217,7 +225,7 @@ try {
 
   // ---- a browser with no voice typing ----
   const t = make({ canSpeak: false }); q(t, '.tn-open').click();
-  check('no voice typing here: typing works, and it says so', q(t, 'speak').hidden && q(t, 'hears').textContent === NOTE_WORDS.noVoice && document.activeElement === q(t, 'textarea'));
+  check('no voice typing here: typing works, and it says so', q(t, 'speak').hidden && q(t, 'auto').hidden && q(t, 'hears').textContent === NOTE_WORDS.noVoice && document.activeElement === q(t, 'textarea'));
   t.destroy();
 
   // ---- the recogniser tells the words as they come ----
