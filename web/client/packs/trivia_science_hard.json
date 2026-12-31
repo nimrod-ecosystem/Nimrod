@@ -2206,6 +2206,7 @@
   },
   {
    "question": "One of Saturn's rings, the E ring, is made of icy particles sprayed into space by one of its moons. Which moon?",
+   "about": "facts__space__129",
    "answers": [
     "Enceladus",
     "Hyperion",
@@ -2279,6 +2280,7 @@
   },
   {
    "question": "Astronomers at the Parkes radio telescope in Australia were puzzled by brief radio bursts they called perytons. What was causing them?",
+   "about": "facts__space__107",
    "answers": [
     "Radar aboard the passing airliners",
     "Phones left on by the visitors",
@@ -2297,6 +2299,7 @@
   },
   {
    "question": "When the Nazis invaded Denmark, the chemist George de Hevesy had to hide two gold Nobel medals belonging to German physicists. What did he do with them?",
+   "about": "facts__science__109",
    "answers": [
     "Dissolved them in acid",
     "Buried them in a garden",
@@ -2624,6 +2627,7 @@
   },
   {
    "question": "Haumea, a dwarf planet beyond Neptune, is shaped more like a football than a ball. What is the reason?",
+   "about": "facts__space__134",
    "answers": [
     "It spins extremely fast",
     "It is too small to be round",
@@ -2678,6 +2682,7 @@
   },
   {
    "question": "In a 2010 study, a slime mold was given oat flakes laid out like a city and 36 towns around it. It grew links much like the real rail network. Which city was it?",
+   "about": "facts__nature__127",
    "answers": [
     "Berlin",
     "Paris",

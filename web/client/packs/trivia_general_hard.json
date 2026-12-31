@@ -1848,6 +1848,7 @@
   },
   {
    "question": "People on La Gomera, in the Canary Islands, can hold conversations entirely in whistles. Which spoken language do the whistles reproduce today?",
+   "about": "facts__words-and-languages__101",
    "answers": [
     "Portuguese",
     "Berber",
@@ -2370,6 +2371,7 @@
   },
   {
    "question": "Teacher Eleanor Abbott invented the board game Candy Land in the 1940s. Which children did she want to entertain?",
+   "about": "facts__inventions__105",
    "answers": [
     "Evacuees from bombed cities",
     "Children recovering from polio",
@@ -2550,6 +2552,7 @@
   },
   {
    "question": "Jakub Kryštof Rad invented the sugar cube in the Czech town of Dačice in the 1840s. What is said to have prompted him?",
+   "about": "facts__food__133",
    "answers": [
     "Ants kept getting into the sugar bowl",
     "A new tax was charged on loose sugar",

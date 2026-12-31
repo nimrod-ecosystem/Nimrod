@@ -755,6 +755,7 @@
   },
   {
    "question": "On which Indian Ocean island did a 12-year-old enslaved boy, Edmond Albius, devise a practical method of hand-pollinating vanilla in 1841?",
+   "about": "facts__food__101",
    "answers": [
     "Madagascar",
     "Réunion",
@@ -2087,6 +2088,7 @@
   },
   {
    "question": "In the Andes, potatoes left out in the freezing night air are turned into long-lasting chuño. How is the water traditionally squeezed out of them?",
+   "about": "facts__food__132",
    "answers": [
     "By hanging them in nets",
     "By stomping on them",

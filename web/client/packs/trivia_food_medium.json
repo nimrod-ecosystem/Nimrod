@@ -1167,6 +1167,7 @@
   },
   {
    "question": "In a 1667 treaty the English kept Manhattan, while the Dutch kept the tiny island of Run. Which crop made Run so valuable?",
+   "about": "facts__food__113",
    "answers": [
     "Coffee",
     "Nutmeg",
@@ -1203,6 +1204,7 @@
   },
   {
    "question": "What surprising effect does the West African 'miracle berry' have on a person who eats it?",
+   "about": "facts__food__111",
    "answers": [
     "All foods lose their smell",
     "Hot foods feel ice cold",
@@ -1673,6 +1675,7 @@
   },
   {
    "question": "Which soft drink was created in Germany in 1940, when the ingredients for Coca-Cola could no longer be shipped in?",
+   "about": "facts__food__134",
    "answers": [
     "Fanta",
     "Sprite",
@@ -1781,6 +1784,7 @@
   },
   {
    "question": "In 1893 the United States Supreme Court had to decide whether an import was a fruit or a vegetable, because only vegetables were taxed. Which food was it?",
+   "about": "facts__food__008",
    "answers": [
     "Tomatoes",
     "Cucumbers",
@@ -1799,6 +1803,7 @@
   },
   {
    "question": "Chicle, once the chief ingredient of chewing gum, was already chewed by the Maya. What is it?",
+   "about": "facts__inventions__112",
    "answers": [
     "The boiled root of a vine",
     "The milky sap of a tree",

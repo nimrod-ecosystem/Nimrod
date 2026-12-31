@@ -48,6 +48,7 @@
   },
   {
    "question": "What error created the ghost word 'dord', which appeared in Webster's New International Dictionary, Second Edition (1934)?",
+   "about": "facts__words-and-languages__012",
    "answers": [
     "A typesetter's mistranscription of the word 'dorm'",
     "A joke entry added by an editor and left in",
@@ -415,6 +416,7 @@
   },
   {
    "question": "'Quarantine' derives from the Italian 'quaranta giorni'. For how many days were ships from infected ports made to sit at anchor off Venice?",
+   "about": "facts__place-renaissance-italy__011",
    "answers": [
     "30",
     "40",
@@ -578,6 +580,7 @@
   },
   {
    "question": "Karel Čapek popularized the word 'robot' in his play R.U.R. Whom did he always credit as the word's true originator?",
+   "about": "facts__words-and-languages__020",
    "answers": [
     "His brother Josef",
     "His friend Jaroslav Hašek",
@@ -1410,6 +1413,7 @@
   },
   {
    "question": "'Shampoo' comes from a Hindi verb meaning what?",
+   "about": "facts__words-and-languages__107",
    "answers": [
     "To press or knead muscles",
     "To wash hair",
@@ -1608,6 +1612,7 @@
   },
   {
    "question": "What was the treadmill that William Cubitt introduced in 1818 used for?",
+   "about": "facts__inventions__130",
    "answers": [
     "Punishing prisoners",
     "Exercising racehorses",
@@ -1860,6 +1865,7 @@
   },
   {
    "question": "Ubykh, once spoken on the Black Sea coast around Sochi, lost its last speaker in 1992. Linguists remember it for its huge number of what?",
+   "about": "facts__words-and-languages__131",
    "answers": [
     "Consonants",
     "Vowels",
@@ -2477,6 +2483,7 @@
   },
   {
    "question": "Solresol is an invented language from the 1800s whose words are built from the seven notes of the scale. How can many of its words be turned into their opposites?",
+   "about": "facts__words-and-languages__133",
    "answers": [
     "By singing them an octave lower",
     "By reversing their syllables",
@@ -2495,6 +2502,7 @@
   },
   {
    "question": "In the 1600s, people in the Westfjords of Iceland used a simple mixed language to deal with visiting Basques. What had brought the Basques there?",
+   "about": "facts__words-and-languages__130",
    "answers": [
     "Mining sulfur",
     "Trading wool",
@@ -2513,6 +2521,7 @@
   },
   {
    "question": "Damin was a ceremonial language used by initiated men on Mornington Island, Australia. Which feature did it have that no other Australian language is known to have?",
+   "about": "facts__words-and-languages__129",
    "answers": [
     "Whistled vowels",
     "Click consonants",
