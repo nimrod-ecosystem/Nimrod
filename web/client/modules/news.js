@@ -31,6 +31,7 @@ import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { linksOpenHere, openPageTab, themeQrColours } from '../page_links.js';
 import { qrSVG } from '../qr.js';
 import { whenPersonKnown } from '../person_known.js';
+import { esc } from '../esc.js';
 
 export const NEWS_TYPE = 'news';
 export const NEWS_URL = '/api/news';
@@ -163,7 +164,6 @@ export function sourceOf(story) {
 }
 export const sayWords = (s) => [s.title, `${whenWords(s)}, from ${s.source}`, s.summary].filter(Boolean).map((t) => String(t).replace(/[.\s]+$/, '')).join('. ') + '.';
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
 
 // Every half hour: the server reads each feed once an hour, so a new story is at most that much older. After one that failed, sooner.
