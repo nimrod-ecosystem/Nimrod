@@ -84,6 +84,13 @@ export const PICTURES = Object.freeze({
     <path d="M30 56L14 50L22 62Z" fill="var(--gc-b)"/><g stroke="var(--gc-flame)" stroke-width="2.4" stroke-linecap="round"><path d="M52 76l-2 8M62 76l2 8"/></g>` },
 });
 
+// Drawn for the Word Hands cards (2026-12-30), where each letter has a picture and nothing here began with O. In the list like the rest.
+const MORE_PICTURES = {
+  orange: { name: 'Orange', words: 'fruit food', svg: `<circle cx="50" cy="56" r="37" fill="#f28c28" stroke="#5a2f10" stroke-width="3"/><path d="M22 66Q34 88 60 86Q80 82 84 62Q74 78 52 78Q34 78 22 66Z" fill="#d9701a"/>
+    <path d="M27 48Q31 34 43 29" fill="none" stroke="#ffd9a0" stroke-width="5" stroke-linecap="round"/><g fill="#c9620f"><circle cx="58" cy="44" r="1.7"/><circle cx="68" cy="56" r="1.7"/><circle cx="50" cy="60" r="1.7"/><circle cx="60" cy="70" r="1.7"/><circle cx="38" cy="66" r="1.7"/></g>
+    <path d="M50 24Q49 17 51 11" fill="none" stroke="#5a3a1c" stroke-width="4" stroke-linecap="round"/><path d="M52 18Q64 3 82 10Q74 25 52 18Z" fill="#4c9a57" stroke="#24502c" stroke-width="2.2" stroke-linejoin="round"/>` },
+};
+
 /** The things asked for by name: the whole of named_objects.js, fetched when somebody asks. */
 export const namedObjects = () => import('./named_objects.js');
 
@@ -150,6 +157,7 @@ function make() {
   for (const [id, o] of Object.entries(OBJECTS)) add(kebab(id), o.label, 'thing', { svg: () => objectSvg(id, { size: 100 }) });
   for (const [id, x] of Object.entries(PLAY_PIECES)) add(kebab(id), x.name, `game ${kebab(x.theme)}`, { svg: () => pieceFile(id) });
   for (const [id, x] of Object.entries(SCENERY)) add(kebab(id), x.label, `scene ${kebab(x.theme)}`, { svg: () => sceneryFile(id) });
+  for (const [id, p] of Object.entries(MORE_PICTURES)) add(id, p.name, p.words, { svg: () => whole('0 0 100 100', p.svg) });
   for (const [id, name, words] of SKY) {
     add(id, name, `weather ${words}`, { svg: () => iconSvg(id).replace(/var\(--wx-(\w+), currentColor\)/g, (_, k) => SKY_COLORS[k] || SKY_COLORS.text).replace(/^<svg(?![^>]*xmlns)/, `<svg ${XMLNS}`) });
   }
