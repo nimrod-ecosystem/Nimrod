@@ -723,6 +723,60 @@ function makeWatch(over = {}) {
     }
 
     // =====================================================================================================
+    section('*** Reload all when idle (screen_idle.js) ***');
+    {
+      const { createScreenIdle, createReloadAll, mountFullAgain } = await import('../screen_idle.js');
+      let t = 1e6, why = null, music = false, ago = null, video = false, skipOk = false;
+      const sign = createScreenIdle({ hold: () => why, music: () => music, now: () => t });
+      check('idle with no music', JSON.stringify(sign.now()) === JSON.stringify({ idle: true, music: false, since: t }));
+      music = true; t += 1000;
+      check('*** idle with music: still idle, since the same moment ***', sign.now().idle && sign.now().music && sign.now().since === 1e6);
+      why = 'game'; check('a game: not idle, and the sign does not say why', !sign.now().idle && !JSON.stringify(sign.now()).includes('game') && sign.now().since === t);
+      why = null; music = false;
+      const make = () => { const acted = []; return { acted, r: createReloadAll({ ask: async () => { if (ago === 'down') throw new Error('down'); return { ago }; }, sign, between: () => !video,
+        skipOk: () => skipOk, act: (o) => acted.push(o), now: () => t, setTimer: () => 1, clearTimer: () => {} }) }; };
+      let w = make();
+      check('nobody asked: nothing', (await w.r.look()) === 'nothing');
+      ago = 50; check('*** asked before this page opened: it has done it already ***', (await w.r.look()) === 'nothing' && !w.acted.length);
+      t += 60000; ago = 5; why = 'call';
+      check('*** asked, but on a call: it waits ***', (await w.r.look()) === 'waiting' && w.r.pending() && !w.acted.length);
+      why = null; music = true; check('*** music playing: it waits ***', (await w.r.check()) === 'waiting');
+      music = false; video = true; check('a video: it waits', (await w.r.check()) === 'waiting'); video = false;
+      ago = 'down'; check('the site not answering: no reload into an error page', (await w.r.check()) === 'waiting' && !w.acted.length);
+      ago = 6; check('*** the music stops: it reloads ***', (await w.r.check()) === 'acted' && w.acted.length === 1);
+      await w.r.check(); await w.r.look(); check('...once', w.acted.length === 1);
+      w = make(); t += 60000; ago = 5; music = true; why = 'input'; await w.r.look();
+      check('"Next" where the music could not start again: no', (await w.r.skipped()) === 'nothing' && !w.acted.length);
+      skipOk = true; check('*** "Next" in a shuffle: that gap is taken ***', (await w.r.skipped()) === 'acted' && w.acted[0].skip === true);
+      w = make(); t += 60000; ago = 5; why = 'call'; await w.r.look(); check('...not on a call', (await w.r.skipped()) === 'waiting' && !w.acted.length);
+      const box = document.createElement('div'); document.body.append(box);
+      let asked = 0; const f = mountFullAgain({ host: box, enter: () => { asked += 1; } });
+      check('full screen again: one large button', f.el.getBoundingClientRect().height >= 60);
+      f.el.click(); check('...pressed, it asks once and is gone', asked === 1 && !box.children.length); box.remove();
+    }
+    {
+      // On a real dashboard: the button is beside Reload, the press is asked of the site, and it goes when it is quiet.
+      const srv = fakeServer('base0001'), bus = createBus(), session = memStore();
+      let at = null;
+      const s = await screen({ srv, bus, opts: { pollMs: 80, checkMs: 60, askReload: async () => ({ ago: at === null ? null : (Date.now() - at) / 1000 }), pressReload: async () => { at = Date.now(); } }, extra: { session } });
+      bus.publish('music/now', { playing: true, paused: false, name: 'x' });
+      bus.publish('screen/reload-all', {});
+      await sleep(600);
+      check('*** asked with music playing: the dashboard waits ***', at !== null && s.reloads.length === 0, `reloads=${s.reloads.length}`);
+      bus.publish('music/now', { playing: true, paused: true, name: 'x' });
+      check('*** paused: it reloads ***', await until(() => s.reloads.length > 0, 4000));
+      await sleep(300);
+      const kept = JSON.parse(session.getItem('nimrod.restart.keep') || 'null');
+      check('...once, and it knows where it was', s.reloads.length === 1 && !!kept?.id && kept.full === false, JSON.stringify(kept));
+      s.done();
+      const host = document.createElement('div'); document.body.append(host);
+      const { mountReloadChip } = await import('../version_watch.js');
+      let n = 0; const c = mountReloadChip({ host, big: true, all: async () => { n += 1; return 'Each screen reloads soon'; } });
+      c.show('v2'); const b = host.querySelector('[data-version-all]');
+      check('beside Reload, finger-sized', b.getBoundingClientRect().height >= 44); b.click(); await sleep(50);
+      check('pressed: it says what will happen', n === 1 && /soon/.test(host.textContent)); c.destroy(); host.remove();
+    }
+
     section('*** other pages: a quiet chip, never a reload by itself ***');
     {
       const srv = fakeServer('page0001');

@@ -3551,6 +3551,33 @@ def patch_speech_checker(body: LastChanges, request: Request, user: str = Depend
 
 # the account's own theme (row 2.781): what everybody on the login sees until they choose another. Any screen on the login may
 # change it; account_look.py says why. The rules: there too.
+# "Reload all when idle" (client: screen_idle.js). One moment for the whole login; `ago`, so no device's own clock matters. Any screen on
+# the login may ask, as with the theme: each one still waits until nobody is using it, and asking again only moves the moment.
+RELOAD_ROW = "reload-all"
+
+
+def _reload_view(got: dict) -> dict:
+    at = (got.get("data") or {}).get("at")
+    return {"ago": max(0.0, round(time.time() - at, 2)) if isinstance(at, (int, float)) else None}
+
+
+@app.get("/api/me/reload")
+def get_reload_all(user: str = Depends(current_user)):
+    return _reload_view(store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW))
+
+
+@app.post("/api/me/reload")
+def post_reload_all(request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    for _ in range(3):      # two screens pressed together: either moment does
+        base = store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW).get("version", 0)
+        status, _result = store.put_state(user, ACCOUNT_SCOPE, RELOAD_ROW, {"at": time.time()}, base)
+        if status != "conflict":
+            break
+    _push.publish(user, request.url.path)
+    return _reload_view(store.get_state(user, ACCOUNT_SCOPE, RELOAD_ROW))
+
+
 @app.get("/api/me/look")
 def get_account_look(user: str = Depends(current_user)):
     got = store.get_state(user, ACCOUNT_SCOPE, account_look.LOOK_ROW)
