@@ -387,7 +387,7 @@ export function triviaSource(host) {
       const index = key ? await (ctx.getResearch || sharedResearch)() : null;
       if (dead) return;
       // One marked with who it is for is left out, as in Trivia: this panel does not know that setting.
-      readRows = !index ? [] : questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'] }).filter((x) => !x.content)).map((r) => ({ ...r, pool: READ_POOL }));
+      readRows = !index ? [] : questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content)).map((r) => ({ ...r, pool: READ_POOL }));
       readKey = key;
       rebuild();
       host.changed();

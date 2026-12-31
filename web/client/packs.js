@@ -111,6 +111,9 @@ function checkTriviaItem(it) {
   if (it.answerKind !== undefined && !ANSWER_KINDS.includes(it.answerKind)) {
     bad.push(`answerKind, if present, must be one of ${ANSWER_KINDS.join(', ')}`);
   }
+  // `about` (2026-12-31): the id of the fact or quote this asks about (research_index.js), when it is one kept in research/ too: one
+  // entry, worded two ways. Mike: "the trivia should be drinking from the same pool". Optional.
+  if (it.about !== undefined && (typeof it.about !== 'string' || !it.about.trim())) bad.push('about, if present, must be the id of a research item');
   bad.push(...pictureProblems(it));
   return bad;
 }

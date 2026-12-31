@@ -117,7 +117,7 @@ const oneLine = (item) => (item.kind === 'verse' ? item.reference : itemLine(ite
 /** The dated items, in date order (oldest first, then by id). PURE. */
 export function datedItems(index, cfg, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-  const list = find(index, { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked,
+  const list = find(index, { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, panel: 'timeline',
     ...(wordsAllowed ? { wordsAllowed } : {}), ...(tags.length ? { tags } : {}) });
   return list.filter((it) => it.when && (!cfg.timeline || (it.timelines || []).map((t) => t.toLowerCase()).includes(cfg.timeline)))
     .map((item) => ({ item, ...extentOf(item.when) }))
