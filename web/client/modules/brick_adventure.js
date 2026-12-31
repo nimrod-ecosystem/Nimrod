@@ -22,7 +22,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { chooseModeOf } from '../settings_fields.js';
-import { resolvePlayers } from '../adaptive_play.js';
+import { personOfPlayer, resolvePlayers } from '../adaptive_play.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createPlayWatch, ensureStartStyle } from '../game_start.js';
@@ -193,17 +193,17 @@ registerModule(
     }
 
     // ---- who somebody plays as: what they picked, else their own avatar, else one of the court so there is always a figure ----
+    const idOf = (p) => personOfPlayer(p, ctx.personId || null);
     const isMet = (id) => metIn(g ? adventureNow(g) : chosen()).includes(id);
-    const viewOf = (p) => { try { return p.personId && avatars ? avatars.get(p.personId) : null; } catch (err) { console.error(`${GAME}: avatar`, err); return null; } };
+    const viewOf = (p) => { try { return idOf(p) && avatars ? avatars.get(idOf(p)) : null; } catch (err) { console.error(`${GAME}: avatar`, err); return null; } };
     const hasOwn = (p) => ['figure', 'drawn', 'picture'].includes(viewOf(p)?.show);
     function lookNow(p) {
       const mine = lookOf(looks[p.id]);
       if (mine && !isMet(mine)) return mine;
       return hasOwn(p) ? 'own' : COURT_ROLES[(p.index || 0) % COURT_ROLES.length];
     }
-    const faceOf = (p, look = lookNow(p)) => `<span class="ba-face">${look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: p.personId }) : lookFace(look)}</span>`;
+    const faceOf = (p, look = lookNow(p)) => `<span class="ba-face">${look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: idOf(p) }) : lookFace(look)}</span>`;
     // ---- what class they are: what was picked for this game, else their own ----
-    const idOf = (p) => p.personId || (p.id === 'player' ? ctx.personId : null) || null;
     const ownClass = (p) => { try { return (idOf(p) && avatars?.get(idOf(p))?.playsAs) || ''; } catch { return ''; } };
     const classNow = (p) => (classes[p.id] === 'none' ? '' : classOf(classes[p.id])?.id || ownClass(p));
     const className = (p) => classOf(classNow(p))?.name || 'none';
@@ -220,7 +220,7 @@ registerModule(
     /** { html, w, h } in mm: a whole figure, or a face on a round piece for an avatar that is only a face. */
     function bodyOf(p) {
       const look = lookNow(p), v = look === 'own' ? viewOf(p) : null;
-      if (v && v.show !== 'figure') return { html: `<span class="ba-face ba-peg">${avatarHtml(v, { size: '64px', personId: p.personId })}</span>`, w: TOKEN, h: TOKEN };
+      if (v && v.show !== 'figure') return { html: `<span class="ba-face ba-peg">${avatarHtml(v, { size: '64px', personId: idOf(p) })}</span>`, w: TOKEN, h: TOKEN };
       const k = v ? JSON.stringify(v.figure) : look;
       if (!bodies.has(k)) bodies.set(k, v ? renderFigure(v.figure, { crop: 'tall', size: '100%', title: '' }) : lookBody(look));
       return { html: bodies.get(k), ...PERSON };
@@ -288,7 +288,7 @@ registerModule(
       if (given) return;
       if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
       for (const p of g.players) {
-        const id = p.personId || (p.id === 'player' ? ctx.personId : null);
+        const id = idOf(p);
         if (!id) continue;
         let gate = null;
         const fail = (err) => console.error(`${GAME}: unlocks`, err);

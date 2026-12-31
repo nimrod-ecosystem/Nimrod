@@ -466,6 +466,9 @@ try {
     r.press('[data-act="keep"]'); await wait();
     check('*** pressed: it is theirs everywhere, and nothing else on their row changed ***', rows.p1.playsAs === 'knight' && rows.p1.use === 'none' && words(r, 'class').startsWith('Class: Knight') && !r.q('[data-act="keep"]') && r.el.textContent.includes('Kept.'), J([rows, words(r, 'class')]));
     r.inst.destroy();
+    // Found 2026-12-31: the one player nobody chose has no person written beside them, and was drawn as somebody from the court.
+    rows.p1 = { use: 'figure', figure: { hair: 'curly' } }; const own = rig({ extra: { personId: 'p1', makePersonState: open } }); await wait();
+    check('*** the one player nobody chose is whoever the screen is for, as their own avatar ***', !!own.q('[data-avatar-shown="figure"]') && own.q('.ba-page').textContent.includes('yourself'), own.q('.ba-page').textContent.slice(0, 200)); own.inst.destroy();
     const n1 = rig(); check('with nobody signed in: no class, and it can still be picked for the game', words(n1, 'class').startsWith('Class: none')); n1.press('[data-act="class"]'); n1.press('[data-act="play"][data-arg="bard"]'); n1.press('[data-act="start"]'); n1.press('.ba-map [data-arg="watch1"]');
     check('*** the button says why it is easier ***', n1.q('.ba-side [data-arg="talk"] small').textContent === 'roll 2 or more, easier for a bard' && !n1.q('[data-act="keep"]'), n1.q('.ba-side [data-arg="talk"]').textContent);
     n1.inst.destroy();

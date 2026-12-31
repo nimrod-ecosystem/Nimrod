@@ -20,7 +20,7 @@
 
 import { registerModule, mountModule, extendCtx } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
-import { resolvePlayers } from '../adaptive_play.js';
+import { personOfPlayer, resolvePlayers } from '../adaptive_play.js';
 import { hasTeams, teamLook } from '../teams.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
@@ -97,7 +97,7 @@ export function challengeSettings({ kind, seat, questions = 3, speak = true, say
 }
 /** The seat (player_picker.js) a resolved player came from. PURE. */
 export function seatOf(p, personId = null) {
-  if (p.id === 'player' || (personId && p.personId === personId)) return { kind: 'self' };
+  if (p.id === 'player' || (personId && personOfPlayer(p, personId) === personId)) return { kind: 'self' };
   return p.personId ? { kind: 'person', id: p.personId, name: p.name } : { kind: 'guest', name: p.name || 'Guest' };
 }
 
