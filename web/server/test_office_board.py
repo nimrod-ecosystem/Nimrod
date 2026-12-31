@@ -116,15 +116,19 @@ check("*** the only thing kept is that list ***", row == {"people": [me]}, row)
 os.environ["NIMROD_SITE_OWNERS"] = "ownerone"
 check("*** never chosen: on for the site's owner, off for anybody else ***", c.get(R, headers=ME).json()["names"] is True and c.get(R, headers=OTHER).json()["names"] is False)
 os.environ.pop("NIMROD_SITE_OWNERS")
-NAMED = rep(T("ab", ai="Splice", on=" Photos  module ", name="A  title\n", open="session_12345678"), T("cd", private=True, name="x", ai="<b>"))
+NAMED = rep(T("ab", ai="Splice", look={"tone": 3, "hair": "bun", "color": 4, "glasses": False, "outfit": "cozyKnit"}, on=" Photos  module ", name="A  title\n", open="session_12345678"), T("cd", private=True, name="x", ai="<b>"))
 look = lambda: c.get(R, params={"person": me}, headers=TV)  # noqa: E731
 check("*** a screen cannot turn the names on; a person signed in can ***", c.put(R + "/names", json={"on": True}, headers=TV).status_code == 403
       and c.put(R + "/names", json={"on": True}, headers=ME).json() == {"ok": True, "names": True})
 check("...and the computer is told so", c.post(R + "/report", json=NAMED, headers=PC).json()["names"] is True)
 check("...then every screen that shows it has them, never a chat's address, and a private one only as private",
-      look().json()["view"]["threads"] == [T("ab", ai="Splice", on="Photos module", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
+      look().json()["view"]["threads"] == [T("ab", ai="Splice", look={"tone": 3, "hair": "bun", "color": 4, "glasses": False, "outfit": "cozyKnit"}, on="Photos module", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
 LOC = ob.clean(rep(T("ab", local=True, room=True), T("cd", local="yes")))["threads"]
 check("an AI of the computer's own is marked, and one that gives way", LOC == [T("ab", local=True, room=True), T("cd")], str(LOC))
+LK = {"tone": 3, "hair": "bun", "color": 4, "glasses": True, "outfit": "cozyKnit"}
+LKS = ob.clean(rep(T("ab", look={**LK, "x": 1}), T("cd", look={**LK, "hair": "<b>"}), T("ef", look={**LK, "tone": -1}), T("aa", look={**LK, "outfit": "a b"})), True)["threads"]
+check("*** how an AI looks: the kit's own pieces and nothing else, and only with names on ***", LKS == [T("ab", look=LK), T("cd"), T("ef"), T("aa")]
+      and ob.clean(rep(T("ab", look=LK)))["threads"] == [T("ab")], str(LKS))
 LAB = lambda id, words, h=ME: c.put(R + "/label", json={"id": id, "words": words}, headers=h)  # noqa: E731
 check("*** the owner's own words for one of them are on every screen; a screen cannot say them ***", LAB("ab", "x", TV).status_code == 403
       and LAB("ab", " The <b>art ").status_code == 200 and look().json()["view"]["threads"][0]["label"] == "The <b>art" and "label" not in look().json()["view"]["threads"][1], look().text)

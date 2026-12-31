@@ -33,6 +33,11 @@ WHICH AI IT IS (Mike, 2026-12-30: "the more obvious thing be the name of the AI 
 says it itself, once, by the name it picked:
     py -3.13 -m team.threads name Splice        (an AI with a character of its own adds --mine)
 It is refused when another AI here has it, or a character, or a person on the account. It stays with the session, also after a restart.
+AN AI THAT ALREADY HAS A NAME KEEPS IT (Mike, 2026-12-31: "They've already had names and avatars"): the ones who wrote a character of their own
+(client/character_pool.js, ai_characters.js) say that name with --mine, and are drawn as that character.
+One without a character says how it looks, in the drawing kit's own pieces (with nothing after `look`, it lists them):
+    py -3.13 -m team.threads look 6 curly copper glasses harvestCardigan
+In ~/.nimrod_team/looks, told with `names` only, as `look`. One that says nothing keeps the plain face its made-up id gives it.
 Kept the same way, in ~/.nimrod_team/names, and told with `names` only, as `ai`.
 
 WHAT IT IS ON, when the title does not say it well (Mike, 2026-12-31: "maybe I'll make it like the name of the module they're building"):
@@ -102,8 +107,8 @@ def state_of(status, age_s: float) -> str | None:
     return None
 
 
-def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False, asked=(), called=None, on=None) -> list[dict]:
-    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`), `ai`, `on` and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds; `asked` the ids of those that wait for an answer. PURE."""
+def threads_view(sessions, now: float, salt: str, private_words=(), names: bool = False, asked=(), called=None, on=None, looks=None) -> list[dict]:
+    """[{id, state, work}], the busiest first; with `names`, also `name` (or `private`), `ai`, `look`, `on` and `open`, its id in Claude's address. `sessions` are the files' contents; `now` in seconds; `asked` the ids of those that wait for an answer. PURE."""
     order = ('working', 'waiting', 'finished', 'resting')
     out = []
     for s in sessions:
@@ -130,6 +135,8 @@ def threads_view(sessions, now: float, salt: str, private_words=(), names: bool 
             ai = (called or {}).get(s.get('sessionId'))
             if ai and not is_private(ai, private_words):
                 t['ai'] = ai
+            if (looks or {}).get(s.get('sessionId')):
+                t['look'] = looks[s['sessionId']]
             if doing:
                 t['on'] = doing
             if _OPENS.fullmatch(str(s.get('bridgeSessionId') or '')):
@@ -257,6 +264,72 @@ def say_on(session, words, folder=None) -> bool:
     return True
 
 
+LOOKS_DIR = Path.home() / '.nimrod_team' / 'looks'
+# Words for character_kit.js's HAIR_COLOURS, in its order (test_office.py holds the two together).
+HAIR_COLOURS = ('black', 'darkbrown', 'brown', 'auburn', 'copper', 'blond', 'cream', 'silver', 'rust', 'blue')
+KIT = Path(__file__).resolve().parents[1] / 'client' / 'character_kit.js'
+
+
+def look_choices(kit=None) -> dict:
+    """What the drawing kit has: {skin: how many tones, hair: [style], outfits: [id]}, read from the kit itself."""
+    text = Path(kit or KIT).read_text(encoding='utf-8')
+    part = lambda a, b: text[text.index(a):text.index(b, text.index(a))]                          # noqa: E731
+    return {'skin': part('SKIN_TONES = [', ']').count('#'), 'hair': re.findall(r"'(\w+)'", part('HAIR_STYLES = [', ']')),
+            'outfits': re.findall(r'^  (\w+): \{', part('export const OUTFITS = {', '\n}'), re.M)}
+
+
+def read_look(words, choices: dict) -> dict | str:
+    """{tone, hair, color, glasses, outfit} from the words in any order, or what is wrong. `tone` and `color` count from 0. PURE."""
+    out = {'glasses': False}
+    for w in words:
+        low = w.lower()
+        fit = {o.lower(): o for o in choices['outfits']}.get(low)
+        if low.isdigit() and 1 <= int(low) <= choices['skin']:
+            k, v = 'tone', int(low) - 1
+        elif low in choices['hair']:
+            k, v = 'hair', low
+        elif low in HAIR_COLOURS:
+            k, v = 'color', HAIR_COLOURS.index(low)
+        elif low == 'glasses':
+            k, v = 'glasses', True
+        elif fit:
+            k, v = 'outfit', fit
+        else:
+            return f'{w[:30]} is not one of the choices.'
+        out[k] = v
+    if out.get('hair') == 'bald':
+        out.setdefault('color', 0)
+    missing = [n for k, n in (('tone', 'a skin tone'), ('hair', 'hair'), ('color', 'a hair color'), ('outfit', 'an outfit')) if k not in out]
+    return f"Still to pick: {', '.join(missing)}." if missing else out
+
+
+def looks_now(folder=None) -> dict[str, dict]:
+    """{session id: the look its AI picked}. The site and the page check each piece again."""
+    out = {}
+    try:
+        files = list(Path(folder or LOOKS_DIR).iterdir())
+    except OSError:
+        return out
+    for f in files:
+        try:
+            got = json.loads(f.read_text(encoding='utf-8')) if f.stat().st_size < 400 else None
+        except (OSError, ValueError):
+            continue
+        if isinstance(got, dict):
+            out[f.name] = got
+    return out
+
+
+def say_look(session, look: dict, folder=None) -> bool:
+    """Keep how this session's AI looks. False: not a session."""
+    if not _SESSION.fullmatch(str(session or '')):
+        return False
+    f = Path(folder or LOOKS_DIR) / session
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(look), encoding='utf-8')
+    return True
+
+
 def kept_salt(file=None) -> str:
     """What makes a session's made-up id, kept so that the id, and with it a label the owner typed, outlives a restart."""
     f = Path(file or Path.home() / '.nimrod_team' / 'salt')
@@ -277,6 +350,9 @@ def kept_salt(file=None) -> str:
 
 # The AIs with a character of their own (client/ai_characters.js SEED_CHARACTERS; test_office.py holds the two together).
 CHARACTERS = ('nimrod', 'tally', 'quill', 'buzzer', 'relay', 'splice', 'footnote', 'smudge', 'lantern')
+# ...and those who wrote one for the games and stories to draw from (client/character_pool.js; held together the same way).
+POOL = ('baton', 'bunting', 'checkbox', 'dowel', 'farthing', 'gloss', 'gusset', 'hinge', 'kilter', 'latch', 'ledger', 'ohmly', 'pane', 'postmark',
+        'rung', 'satchel', 'tally', 'tendril', 'thimble', 'transom', 'vellum')
 NOT_A_NAME = ('claude', 'ai', 'assistant', 'agent', 'thread', 'new here', 'local ai', 'private', 'code', 'chat')     # says nothing
 
 
@@ -296,7 +372,7 @@ def name_clash(session, name, called: dict, people=(), private=(), mine: bool = 
     low = ' '.join(str(name or '').lower().split())
     if low in NOT_A_NAME:
         return 'That does not say which one you are. Pick a name of your own.'
-    if low in CHARACTERS and not mine:
+    if low in CHARACTERS + POOL and not mine:
         return 'One of the characters has that name. If you are that AI, say it again with --mine; if not, pick another.'
     if any(who != session and low == n.lower() for who, n in called.items()):
         return 'Another AI here picked that name first. Pick another.'
@@ -319,13 +395,13 @@ def say_name(session, name, folder=None) -> bool:
 class Threads:
     """Calling it reads the folder and answers threads_view. Read at most once in `keep_s`, however many pages ask."""
 
-    def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2, waiting=None, called=None, on=None):
+    def __init__(self, folder=None, *, now=time.time, alive=running, words=None, keep_s: float = 2, waiting=None, called=None, on=None, looks=None):
         self.folder = Path(folder) if folder else Path.home() / '.claude' / 'sessions'
         self.now, self.alive, self.keep_s = now, alive, keep_s
         self.words = private_words() if words is None else list(words)
         self.salt = secrets.token_hex(16) if folder else kept_salt()
-        self.waiting, self.called, self.on = waiting, called, on
-        self._at, self._last, self._asked, self._called, self._on = None, [], set(), {}, {}
+        self.waiting, self.called, self.on, self.looks = waiting, called, on, looks
+        self._at, self._last, self._asked, self._called, self._on, self._looks = None, [], set(), {}, {}, {}
 
     def look(self) -> None:
         """Take away the mark of every session that began to work after it was put there. With no marks, no session file is read."""
@@ -344,7 +420,8 @@ class Threads:
         t = self.now()
         if self._at is None or not 0 <= t - self._at < self.keep_s:
             self._at, self._last, self._asked, self._called, self._on = t, self._read(), asked_now(self.waiting), ai_names(self.called), on_now(self.on)
-        return threads_view(self._last, t, self.salt, self.words, names, self._asked, self._called, self._on)
+            self._looks = looks_now(self.looks)
+        return threads_view(self._last, t, self.salt, self.words, names, self._asked, self._called, self._on, self._looks)
 
     def _read(self) -> list[dict]:
         got = []
@@ -376,6 +453,18 @@ def main(argv=None) -> int:
             return 1
         print('Your desk in the AI office says that now.' if words.strip() else 'Your desk says the title of this chat again.')
         return 0
+    if what[0] == 'look':
+        choices = look_choices()
+        got = read_look(what[1:], choices)
+        if isinstance(got, str):
+            print(f"{got if what[1:] else 'Say one of each, in any order.'}\nSkin tone: 1 (lightest) to {choices['skin']}. Hair: {', '.join(choices['hair'])}. Hair color: {', '.join(HAIR_COLOURS)}."
+                  f"\nGlasses: say glasses, or leave it out. Outfit: {', '.join(choices['outfits'])}.")
+            return 1
+        if not say_look(os.environ.get('CLAUDE_CODE_SESSION_ID'), got):
+            print('This is not inside a Claude session, so there is nobody to draw.')
+            return 1
+        print('That is how you look in the AI office.')
+        return 0
     if what[0] == 'name':
         me, name, people = os.environ.get('CLAUDE_CODE_SESSION_ID'), ' '.join(w for w in what[1:] if w != '--mine'), people_here()
         why = name_clash(me, name, ai_names(), people or (), private_words(), '--mine' in what)
@@ -386,9 +475,11 @@ def main(argv=None) -> int:
         if ok and people is None:
             print('(The site did not answer, so it was not compared with the names of the people here.)')
         print('That is the name on your desk in the AI office.' if ok else 'A name is up to 24 letters, numbers and spaces, starting with a letter, and is said from inside a Claude session.')
+        if ok and me not in looks_now():
+            print('You are drawn as your character.' if ' '.join(name.lower().split()) in POOL + ('relay', 'splice') else 'Now pick how you look: py -3.13 -m team.threads look (it lists the choices).')
         return 0 if ok else 1
     if what[0] not in ('waiting', 'answered'):
-        print('say: waiting, answered, name and the name you picked, or on and a few words for what you are working on')
+        print('say: waiting, answered, name and the name you picked, look and how you look, or on and a few words for what you are working on')
         return 2
     if not say_waiting(os.environ.get('CLAUDE_CODE_SESSION_ID'), what[0] == 'waiting'):
         print('This is not inside a Claude session, so there is nobody to mark.')

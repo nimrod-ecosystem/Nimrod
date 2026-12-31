@@ -10,7 +10,8 @@
 //     sessions they are here only while they have a job.
 //   each AI session open on the computers where they work (web/team/threads.py): a state, a kind of work and a made-up id; for the site's owner,
 //     its title too, on a nameplate (Mike, 2026-12-27: "I'd rather see the thread name"), under the name its AI picked (2026-12-30: "the more obvious
-//     thing be the name of the AI"), or a nickname he gave it. PLAIN workers: the AIs' own characters are theirs.
+//     thing be the name of the AI"), or a nickname he gave it. PLAIN workers, but for an AI that
+//     says its own name or how it looks (workerLook): its character is its own to wear, and nobody else's.
 // WHERE THEY ARE: working, waiting (a lit lamp on the desk, and a lit plate) or asleep at their own desk; just finished, up and about in the break area.
 //
 // MOVING. A worker whose place changed walks there, along the aisles. Now and then somebody working goes for a coffee,
@@ -21,7 +22,9 @@
 
 import { esc } from './esc.js';
 import { castSvg } from './cast.js';
-import { figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES, POSE_DATA } from './character_kit.js';
+import { poolCharacter } from './character_pool.js';
+import { RUNNERS } from './relay_run.js';
+import { figureSvg, OUTFITS as KIT_OUTFITS, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES, POSE_DATA } from './character_kit.js';
 import { MOTIONS } from './motion_kit.js';
 import { OFFICE_THEMES, PROGRESS, SHARED, SHARED_LABELS, SHARED_STAND, BREAK, BREAK_LABELS, BREAK_SPOT } from './ai_office.js';
 
@@ -103,12 +106,17 @@ const strip = (svg) => {
 };
 
 const words = (k, v) => (typeof v === 'string' && v.trim() ? { [k]: v.trim().slice(0, ON_MAX) } : {});
+/** How an AI said it looks (team/threads.py `look`), as the drawing kit's own pieces, or {} when one of them is not the kit's. PURE. */
+export function pickedLook(v) {
+  if (!v || !SKIN_TONES[v.tone] || !HAIR_STYLES.includes(v.hair) || !HAIR_COLOURS[v.color] || !Object.hasOwn(KIT_OUTFITS, v.outfit)) return {};
+  return { look: { tone: SKIN_TONES[v.tone], hair: v.hair, hairColor: HAIR_COLOURS[v.color], ...(v.glasses === true ? { glasses: true } : {}) }, outfit: v.outfit };
+}
 /** The `threads` of an answer from GET /office, checked: known states and kinds only. null when there is no list. PURE. */
 export function readThreads(v) {
   if (!Array.isArray(v)) return null;
   return v.filter((t) => t && typeof t.id === 'string' && /^[0-9a-f]{1,16}$/.test(t.id) && THREAD_STATES.includes(t.state)).slice(0, 60)
     .map((t) => ({ id: t.id, state: t.state, work: Object.hasOwn(WORK_LABELS, t.work) ? t.work : 'other',
-      ...(typeof t.ai === 'string' && /^[A-Za-z][A-Za-z0-9 '-]{0,23}$/.test(t.ai) ? { ai: t.ai } : {}),
+      ...(typeof t.ai === 'string' && /^[A-Za-z][A-Za-z0-9 '-]{0,23}$/.test(t.ai) ? { ai: t.ai } : {}), ...pickedLook(t.look),
       ...(t.local === true ? { local: true } : {}), ...(t.room === true ? { room: true } : {}), ...words('label', t.label), ...words('on', t.on),
       ...(typeof t.name === 'string' && t.name.trim() ? { name: t.name.trim().slice(0, 80) } : {}), ...(t.private === true ? { private: true } : {}),
       ...(typeof t.open === 'string' && /^session_[A-Za-z0-9]{8,64}$/.test(t.open) ? { open: t.open } : {}) }));
@@ -146,6 +154,13 @@ export function plainLook(id) {
   const n = parseInt(id, 16) || 0, at = (list, k) => list[Math.floor(n / k) % list.length];
   return { look: { tone: at(SKIN_TONES, 1), hair: at(HAIR_STYLES, 9), hairColor: at(HAIR_COLOURS, 54), glasses: Math.floor(n / 540) % 3 === 0 },
     outfit: at(OUTFITS, 1620), motion: at(AT_WORK, 11340) };
+}
+
+/** Who is drawn at a desk: how the AI said it looks, else the character it wrote for itself when it goes by that name, else a plain
+ *  worker (Mike, 2026-12-31: "They've already had names and avatars"). PURE. */
+export function workerLook(t) {
+  const id = String(t.ai || '').toLowerCase(), c = t.look ? t : poolCharacter(id) || RUNNERS.find((r) => r.id === id);
+  return { ...plainLook(t.id), ...(c ? { look: c.look, outfit: c.outfit } : {}) };
 }
 
 /** The sentence about them, or ''. PURE. */
@@ -303,7 +318,7 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
 
   // ---- figures ----
   const figure = (p, pose, motion, animated, layers) => {
-    const st = p.sid ? T.stations[p.sid] : null, k = st ? null : plainLook(p.id), o = { pose, motion: motion || undefined, animated, layers, ...(motion === deskWatch ? { poseData: watchPose } : {}), ...ownPace(p.id), clock, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
+    const st = p.sid ? T.stations[p.sid] : null, k = st ? null : workerLook(p), o = { pose, motion: motion || undefined, animated, layers, ...(motion === deskWatch ? { poseData: watchPose } : {}), ...ownPace(p.id), clock, ...(motion === 'drink' && theme !== 'office' ? { theme: theme === 'village' ? 'medieval' : 'harvest' } : {}) };
     return strip((st?.cast && castSvg(st.cast, o)) || figureSvg(k?.look || st.who?.look || { tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: k?.outfit || st.who?.outfit || 'cozyCardigan' }, 'Worker'));
   };
   const put = (p, inner, cls = '', extra = '') => `<g${cls ? ` class="${cls}"` : ''}${extra}>${at(p.x - 100 * S, p.y - 320 * S, inner, S)}</g>`;
