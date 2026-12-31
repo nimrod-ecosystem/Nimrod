@@ -376,7 +376,7 @@ try {
     await until(() => !!on('fold:This town'), 3000); on('fold:This town')?.click();
     check(`[${W}] ...the map, and keeping the town, behind another`, await until(() => words() === '◂ This town,On the map,Keep this town', 3000), words());
     on('map')?.click();
-    check(`[${W}] ...the map open: its zoom joins them`, await until(() => words() === '◂ This town,Close the map,Zoom in,Zoom out,Center,Keep this town', 4000), words());
+    check(`[${W}] ...the map open: its zoom joins them`, await until(() => words() === '◂ This town,Close the map,Zoom in,Zoom out,Center,Keep', 4000), words());
     await twoRows(W, 'the map', bars()[0]);
     on('map')?.click(); on('fold:This town')?.click();
 

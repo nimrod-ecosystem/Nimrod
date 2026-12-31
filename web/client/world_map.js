@@ -7,7 +7,7 @@
 //
 //   WHAT GOES IN    { places: [{ id, name, lat, lon }], at: id, onPick(id), style: 'plain' }
 //                   fill: true   the map covers its box from the start, instead of the whole world fitting inside it
-//                   level: 3     how close it opens: 0, or left out, is the whole world, or as near that as leaves the place in the middle
+//                   level: 3     how close it opens: 0, or left out, is the whole world, or with `fill` as near that as leaves the place in the middle
 //                   under()      how many pixels at the foot of the box something else covers (buttons over the map): a place shown is put
 //                                in the middle of what is left
 //                   onZoom()     it is closer or farther than it was, by a button, the wheel, or two fingers
@@ -19,7 +19,8 @@
 //                   middle, and zoom(1) went to the equator. Now `zoom` holds the place shown, until somebody slides the map or zooms with the wheel or two
 //                   fingers, which go where they point; then it holds what they moved to, and `center` goes back. AGAINST holding the place
 //                   always: a map slid to Japan would jump to London on the next Zoom in.
-//                   A place far north or south opens just close enough to be in the middle, and the next one by the equator is far out again: the map
+//                   A map that fills its box has no more world to show past the poles, so there a place far north or south opens just close enough to
+//                   be in the middle, and the next one by the equator is far out again: the map
 //                   remembers how close somebody asked for. Zoomed out farther than that by hand, it stays out until Zoom in or Center.
 //   GETTING ABOUT   the shared view (orbit3d.js, flat; row 2.884), so a map is moved the way every builder and game board is: any button or one finger
 //                   slides it, the wheel or two fingers zoom it to any closeness and not only a doubling. `level` is how many doublings, 1.5 as well as 1
@@ -118,8 +119,9 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     bounds: () => ({ lo: [-180, 0, -90], hi: [180, 0, 90] }),
     framing: () => ({ at: [look.lon, 0, -look.lat], span: wide(level) }),
     limits() {
-      // The top and bottom of the world stay at the edge of the box, or in its middle when the box is taller. East and west there is no edge.
-      const per = Math.min(w, h) / (orbit.state().span || wide(level)), room = Math.max(0, 90 - h / 2 / per);
+      // The top and bottom of the world stay at the edge of a box it fills. In one it does not fill there is sea past them already, so a place far
+      // north may be in the middle, and the map stays where it is when a finger then takes hold of it. East and west there is no edge.
+      const per = Math.min(w, h) / (orbit.state().span || wide(level)), room = Math.max(fill ? 0 : Math.abs(look.lat), 90 - h / 2 / per);
       return { lo: [-Infinity, 0, -room], hi: [Infinity, 0, room + covered() / per], near: wide(ZOOMS), far: wide(0) };
     } });
   function read() {
@@ -221,7 +223,7 @@ export function createWorldMap(host, { places = [], at = null, onPick = null, la
     draw();
   }
   /** How close it takes to have a place in the middle: the level at which that is as far from the top of the world as from the top of the box. */
-  const need = (p) => Math.max(0, Math.min(CENTER_LEVEL, Math.log2((h - covered()) / 2 / Math.max(0.01, 90 - Math.abs(p.lat)) / perFor(0))));
+  const need = (p) => !fill ? 0 : Math.max(0, Math.min(CENTER_LEVEL, Math.log2((h - covered()) / 2 / Math.max(0.01, 90 - Math.abs(p.lat)) / perFor(0))));
   /** Back to the place shown, and closer when that is what it takes to have it in the middle. False when none is shown. */
   function center() {
     const p = find(chosen);

@@ -175,10 +175,9 @@ try {
   await loadLand();
   a.btn('map').click(); await new Promise((r) => setTimeout(r, 400));
   const mapped = () => a.p().map, here = () => by(a.p().at);
-  check('*** the map opens where the window was, on this town, no closer than it takes to have it in the middle ***', !a.q('.hw-map').hidden && !!a.q('.hw-map canvas') && mapped().level < 2 && Math.abs(mapped().look.lon - here().lon) < 0.01);
+  check('*** the map opens where the window was, on this town, the whole world on it ***', !a.q('.hw-map').hidden && !!a.q('.hw-map canvas') && mapped().level === 0 && Math.abs(mapped().look.lat - here().lat) < 0.01 && Math.abs(mapped().look.lon - here().lon) < 0.01);
   check('...with the coastline, and who made it', !a.q('.hw-mapless') && /Natural Earth/.test(a.q('.hw-credit').textContent), a.q('.hw-map').textContent);
-  check('...and a button each way to zoom', !a.btn('closer').hidden && a.btn('farther').disabled === (mapped().level === 0));
-  while (!a.btn('farther').disabled) a.btn('farther').click();
+  check('...and a button each way to zoom', !a.btn('closer').hidden && a.btn('farther').disabled);
   a.btn('closer').click(); a.btn('closer').click();
   check('zoomed twice', mapped().level === 2 && !a.btn('farther').disabled);
   a.btn('east').click();
@@ -191,15 +190,15 @@ try {
       const m = createWorldMap(box, { places: [london, north], at: 'l', land: { land: [], borders: [] }, fill, under: () => (fill ? 40 : 0) });
       const mid = () => { const s = spot(london, m.look(), 600, 320); return [Math.round(s.x - 300), Math.round(s.y - (320 - (fill ? 40 : 0)) / 2)]; }, there = () => mid().every((v) => Math.abs(v) <= 1);
       const f = fill ? ', filling its panel' : '';
-      const l0 = m.level(); check(`*** it opens just close enough for the place to be in the middle${f} ***`, there() && l0 > 0 && l0 < 2, J([mid(), l0]));
+      const l0 = m.level(); check(`*** it opens with the place in the middle${fill ? ', just close enough for that' : ', and the whole world'}${f} ***`, there() && (fill ? l0 > 0 && l0 < 2 : l0 === 0), J([mid(), l0]));
       m.zoom(1); check(`*** zoomed in, the place is still in the middle${f} ***`, Math.abs(m.level() - l0 - 1) < 1e-5 && there(), J(mid()));
       m.move(120, 30); check(`...slid, it goes with the finger${f}`, !there() && !m.held()); const at = mid();
       m.zoom(1); check(`...and closer then is where it was slid to${f}`, !there() && Math.abs(mid()[0]) > Math.abs(at[0]), J([at, mid()]));
       check(`*** Center brings it back, no farther out${f} ***`, m.center() && there() && Math.abs(m.level() - l0 - 2) < 1e-5, J([mid(), m.level()]));
       m.zoom(-6); check(`zoomed all the way out by hand, it is the whole world${f}`, m.level() === 0);
       m.show('n'); m.show('l'); check(`...and the next place does not bring it closer${f}`, m.level() === 0); m.move(200, 0); m.center();
-      check(`from the whole world, Center comes only as close as the middle takes${f}`, there() && m.level() > 0 && m.level() < 3, J([mid(), m.level()]));
-      m.show('n'); check(`...and near a pole no closer than a country and its neighbors${f}`, m.level() <= 3 && m.level() > l0, m.level());
+      check(`from the whole world, Center comes only as close as the middle takes${f}`, there() && Math.abs(m.level() - l0) < 1e-5, J([mid(), m.level()]));
+      m.show('n'); check(`...and near a pole no closer than a country and its neighbors${f}`, m.level() <= 3 && (fill ? m.level() > l0 : m.level() === 0), m.level());
       m.show(null); const l = m.look(); m.zoom(1); check(`with nothing chosen, closer is the middle of the screen${f}`, !m.center() && Math.abs(m.look().lon - l.lon) < 0.01, J([l, m.look()]));
       m.destroy();
     }
