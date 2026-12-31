@@ -39,7 +39,7 @@ MADE_ON = '2026-12-26'
 
 # Theme: the verses, by the file's own book codes. A theme is a tag, so "Which topics" can ask for it.
 PICKS = {
-    'creation': '''GEN 1:1, GEN 1:3, GEN 1:27, GEN 1:31, GEN 8:22, GEN 9:13, JOB 12:7, JOB 12:10, JOB 38:4, JOB 38:7, PSA 8:4,
+    'creation': '''GEN 1:1, GEN 1:3, GEN 1:27, GEN 1:31, GEN 8:22, GEN 9:13, JOB 12:7, JOB 12:10, JOB 38:4, PSA 73:16, PSA 8:4,
         PSA 18:2, PSA 23:1, PSA 32:6, PSA 94:5, PSA 103:24, PSA 146:4, PSA 146:8, ECC 1:7, ECC 3:1, ECC 3:11,
         ISA 40:26, WIS 13:5, SIR 43:12, JOH 1:3, SOL 2:12, DAN 3:63, DAN 3:78''',
     'comfort': '''PSA 22:1, PSA 22:4, PSA 22:6, PSA 26:1, PSA 26:14, PSA 33:19, PSA 45:2, PSA 54:23, PSA 90:1, PSA 90:4,
@@ -51,7 +51,7 @@ PICKS = {
         PSA 29:12''',
     'love': '''1CO 13:4, 1CO 13:7, 1CO 13:13, 1CO 13:1, 1CO 16:14, 1JO 4:7, 1JO 4:8, 1JO 4:18, 1JO 4:19, 1JO 3:18,
         JOH 3:16, JOH 13:34, JOH 13:35, JOH 15:9, JOH 15:13, ROM 13:10, COL 3:14, 1PE 4:8, LEV 19:18, DEU 6:5,
-        MAT 22:37, MAT 22:39, JER 31:3, PRO 10:12, PRO 17:17, ROM 12:10''',
+        MAT 22:37, MAT 22:39, JER 31:3, PRO 10:12, PRO 17:17, 1JO 3:1''',
     'faith': '''HEB 11:1, HEB 11:3, ROM 10:17, MAT 17:19, MAR 9:22, MAR 11:24, LUK 1:37, LUK 17:6, JOH 20:29, 2CO 5:7,
         PRO 3:5, PRO 3:6, PSA 36:5, PSA 117:8, 1CO 16:13, EPH 2:8, PHI 4:13, PHI 1:6, 1JO 5:4, JOH 8:12, JOH 11:25,
         JOH 14:6, JOH 6:35, JOH 10:11, JOH 15:5, JOH 8:32, MAT 14:27, MAT 19:26, 2TI 1:7, 2TI 4:7, GAL 2:20,
