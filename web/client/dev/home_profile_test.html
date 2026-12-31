@@ -245,6 +245,10 @@ try {
     const vid = applyScene(pics.layout, 'room:ownVideo', { behind: 'Y' }).layout;
     check('from pictures to a video: only the one behind changes', J(vid.slots) === J(grid.slots) && J(vid.placed) === J([{ id: 'Y', place: 'scene', slot: 'behind' }]), J(vid));
     check('a Photos panel that is in the grid goes behind, and leaves its place open', J(applyScene({ preset: 'side', slots: ['P', 'b'] }, 'room:ownPictures', { behind: 'P' }).layout.slots) === J([null, 'b']));
+    // 2026-12-31 (row 2.878): paint behind the panels, and no panel in it.
+    const pt = applyScene(grid, 'room:ownPaint', { theme: 'fall' }), solo = applyScene({ preset: 'full', slots: ['a'] }, 'room:ownPaint').layout;
+    check('*** a color, a shader, or a drawing behind: every panel stays where it was, one that fills the screen too ***', J(pt.layout.slots) === J(grid.slots) && pt.layout.scene.preset === 'ownPaint' && !(pt.layout.placed || []).length && J(solo.slots) === '["a"]', J([pt, solo]));
+    const chosen = { ...pt.layout, scene: { ...pt.layout.scene, paint: { behindKind: 'shader' } } }; check('...picked again, what was chosen is kept', J(applyScene(chosen, 'room:ownPaint').layout.scene.paint) === J({ behindKind: 'shader' })); check('...and back on a theme it is as it was', J(applyScene(chosen, 'theme:dusk').layout) === J(grid), J(applyScene(chosen, 'theme:dusk').layout)); check('...one at a time, they are laid out in front', J(applyScene(null, 'room:ownPaint', { ids: ['m1', 'm2'] }).layout.slots) === J(['m1', 'm2']));
     const turns = applyScene(null, 'room:ownPictures', { ids: ['m1', 'm2', 'P'], behind: 'P' }).layout;
     check('one at a time, the others are laid out in front', turns.preset === 'side' && J(turns.slots) === J(['m1', 'm2']) && turns.placed[0].id === 'P', J(turns));
     // 2026-12-31: any panel, put behind the others and back.

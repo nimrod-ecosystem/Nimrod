@@ -171,6 +171,9 @@
    harness) still carries its own inline copy; consolidating it onto this file is a
    later cleanup. theme.js overrides these :root vars per active profile. */
 
+/* (row 2.878) The fainter words in a panel with something painted behind it, in a color that can be read there (panel_theme.js measures it). */
+[data-ground="paint"]>*{--text-soft:var(--over-soft);--text-muted:var(--over-muted)}
+
 :root{
   --text-strong:#0A3323; --accent:#839958; --on-dark:#F7F4D5; --accent-warm:#D3968C;
   --link:#105666; --bg:#F7F4D5; --surface-alt:#FBF9E9; --surface:#FFFFFF;

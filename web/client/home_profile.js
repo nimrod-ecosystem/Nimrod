@@ -33,7 +33,7 @@
 // row in the ⚙ menu) waits for Save, as everything on Home's draft does. Undo reverses either kind.
 
 import { PLACED_DEFAULTS } from './layout.js';
-import { ROOM_PRESETS, ROOM_PLACES, presetRecipe, roomPreset, spotsOf } from './room_presets.js';
+import { ROOM_PRESETS, ROOM_PLACES, presetRecipe, roomPreset, spotsOf, isPainted } from './room_presets.js';
 import { ROOM_SHELLS, WALL_FINISHES, FLOOR_FINISHES } from './room_parts.js';
 import { THEMES, DEFAULT_THEME, paintedTheme } from './theme.js';
 import { profileSetup } from './game/game.js';
@@ -400,7 +400,7 @@ export function bringInFront(layout, { theme = null } = {}) {
 export function applyScene(layout, choiceId, { theme = null, ids = [], behind = null } = {}) {
   const c = sceneChoices().find((x) => x.id === choiceId);
   if (!c) return null;
-  if (sceneWants(choiceId)) return pictureBehind(layout, c, { theme, ids, behind });
+  if (sceneWants(choiceId) || isPainted({ kind: c.kind, preset: c.key })) return pictureBehind(layout, c, { theme, ids, behind });
   const base = clone(layout) || { preset: 'full', slots: [null] };
   // Off a picture or a video of your own and into a room: that panel waits in the list, rather than hang on a wall.
   const own = wantedSpot(base.scene);

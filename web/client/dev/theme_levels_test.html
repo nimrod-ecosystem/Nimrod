@@ -208,6 +208,15 @@ try {
     check('*** two colors are behind it, and their rows are there ***', await until(() => { k.menu.setSubject?.(one.id); return /gradient/.test(document.querySelector('[data-panel-theme] [data-paint]')?.style.background || '') && !!item(k, 'set:behindColor2') && !!item(k, 'set:behindWay'); }, 9000), JSON.stringify([how, document.querySelector('[data-paint]')?.style.background, item(k, 'set:behindKind')?.hint, k.menu.items().map((i) => i.id).filter((i) => /behind/.test(i))]));
     await write(profiles.stateURL(dash.id, one.id), { behindKind: null });
     check('and off again', await until(() => !document.querySelector('[data-paint]'), 9000));
+    // ...and behind the whole dashboard. Only a real screen has one: a panel on Home has the page's.
+    if (real) {
+      await write(settingsURL, { kiosk: { layout: { preset: 'full', slots: [one.id], scene: { kind: 'room', preset: 'ownPaint', paint: { behindKind: 'two', behindColor: '#ff0000', behindColor2: '#0000ff' } } } } });
+      const wall = () => box.querySelector('.rs-fill > [data-paint]'), screen = () => box.querySelector('[data-place-paint]');
+      check('*** two colors behind the whole dashboard, with the panel in front ***', await until(() => /gradient/.test(wall()?.style.background || '') && !!screen() && !!mod(), 12000), JSON.stringify([!!box.querySelector('.rs-fill'), wall()?.style.background, !!screen()]));
+      k.menu.open?.(); k.menu.refresh?.(); check('the menu has its rows', !!item(k, 'paint:behindKind') && !!item(k, 'paint:behindColor2') && !item(k, 'paint:behindShade'), k.menu.items().map((i) => i.id).filter((i) => /paint/.test(i)).join());
+      item(k, 'paint:behindKind')?.commit?.('color'); check('*** picked there: it changes at once, and is kept ***', await until(() => { const b = wall()?.style.background; return !!b && !/gradient/.test(b); }, 4000) && await (async () => { await sleep(1200); return (await read(settingsURL)).kiosk?.layout?.scene?.paint?.behindKind === 'color'; })(), wall()?.style.background);
+      await write(settingsURL, { kiosk: null }); check('another background, and it is gone', await until(() => !wall() && !screen(), 12000));
+    }
     // Nobody chose for this person: what is showing becomes theirs.
     await write(main, { theme: null }); await sleep(2500);
     item(k, 'set:themeEverywhere')?.run?.(); await sleep(900);

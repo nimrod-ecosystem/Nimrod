@@ -21,7 +21,10 @@
 <script type="module">
 import { BEHIND, behindOf, behindFields, pickBehind } from '../panel_behind.js';
 import { ONE_MOST } from '../maker_drawings.js';
-import { createPaints, gradientCss, colorsIn, veilFor, VEIL_UNKNOWN } from '../fill_paint.js';
+import { createPaints, gradientCss, colorsIn, veilFor, coverFor, fainter, VEIL_UNKNOWN } from '../fill_paint.js';
+import { createPlacePaint, tintOf, wordsOn } from '../place_paint.js';
+import { normalizePaint, normalizeScene, PAINT_DRAWING_MOST } from '../layout.js';
+import { isPainted, presetRecipe } from '../room_presets.js';
 import { createPanelThemes } from '../panel_theme.js';
 import { THEMES, contrast, applyTheme } from '../theme.js';
 import { SHADES, LIVE_MOST } from '../drawing_shade.js';
@@ -58,6 +61,29 @@ try {
     for (const [id, t] of Object.entries(THEMES)) { const text = t.vars['--text'], surface = t.vars['--surface']; if (!/^#[0-9a-f]{6}$/i.test(text) || !/^#[0-9a-f]{6}$/i.test(surface)) continue; n += 1; for (const c of tries) { const v = veilFor(c, text, surface); if (contrast(text, mix(c, surface, v / 100)) < 4.5) bad.push(`${id} ${c} ${v}`); } }
     check(`*** 4.5 to 1 in ${n} themes on six colors ***`, n > 5 && !bad.length, bad.join(', ')); check('a color that is fine as it is is left as it is', veilFor('#ffffff', '#000000', '#eeeeee') === 0 && veilFor('#000000', '#111111', '#ffffff') > 0); check('both of two colors count', veilFor({ kind: 'linear', at: [0, 0, 0, 1], stops: [[0, '#ffffff', 1], [1, '#000000', 1]] }, '#000000', '#ffffff') > 0);
     check('a shader and a drawing, which nobody can know', colorsIn({ kind: 'shader', of: shade }) === null && veilFor({ kind: 'drawing' }, '', '#ffffff') === VEIL_UNKNOWN); const shares = Object.values(THEMES).map((t) => [t.vars['--text'], t.vars['--surface']]).filter((p) => p.every((c) => /^#[0-9a-f]{6}$/i.test(c))).map(([t, s]) => [t, s, veilFor({ kind: 'shader', of: shade }, t, s)]); check('*** over black or white, in every theme, words still have 4.5 to 1 ***', shares.every(([t, s, v]) => ['#000000', '#ffffff'].every((c) => contrast(t, mix(c, s, v / 100)) >= 4.5)), J(shares)); const most = shares.map((x) => x[2]).sort((a, b) => a - b); check(`and there is something left to see (covered ${most[0]} to ${most.at(-1)} in 100, ${most[most.length >> 1]} in the middle)`, most.at(-1) < 100, J(most));
+  }
+  section('*** the fainter words too ***');
+  {
+    const mix = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`, bad = [], shares = []; let own = 0, n = 0;
+    const look = document.createElement('div'); stage.append(look);
+    for (const id of Object.keys(THEMES)) {
+      applyTheme(look, id); const w = wordsOn(look); if (![w.text, w.soft, w.muted, w.surface].every(Boolean) || !w.veil) { bad.push(`${id} not read`); continue; }
+      const c = coverFor({ kind: 'shader', of: shade }, w); shares.push(c.share); n += 1; if (c.muted !== w.text) own += 1;
+      for (const back of ['#000000', '#ffffff']) { const u = mix(back, w.surface, c.share / 100); for (const word of [w.text, c.soft, c.muted]) if (contrast(word, u) < 4.5) bad.push(`${id} ${word} on ${u}`);
+        const v = mix(back, w.veil[0], w.veil[1] / 100); for (const word of [w.soft, w.muted]) if (contrast(fainter({ kind: 'shader', of: shade }, word, w.text, ...w.veil), v) < 4.5 && contrast(w.text, v) >= 4.5) bad.push(`${id} veil ${word}`); }
+    }
+    look.remove(); check(`*** every kind of word has 4.5 to 1 over black and white, in ${n} themes ***`, n === Object.keys(THEMES).length && !bad.length, bad.slice(0, 6).join(', ')); check(`...and there is a picture left (covered ${Math.min(...shares)} to ${Math.max(...shares)} in 100)`, Math.max(...shares) <= 85, J(shares)); check(`...and in most themes they are still fainter than the main ones (${own} of ${n})`, own > n / 2);
+    check('a word that can be read where it is keeps its color', fainter('#ffffff', '#444444', '#000000', '#ffffff', 0) === '#444444'); check('one nobody can read the color of is the main one', fainter('#ffffff', '', '#000000', '#ffffff', 0) === '#000000'); check('a tint, read', J(tintOf('rgba(27,36,41,0.72)')) === '["#1b2429",72]' && J(tintOf('rgb(255, 0, 0)')) === '["#ff0000",100]' && tintOf('red') === null);
+  }
+  section('*** behind a whole dashboard ***');
+  {
+    check('the place has nothing in it to put a panel in', isPainted({ kind: 'room', preset: 'ownPaint' }) && !isPainted({ kind: 'room', preset: 'ownPanel' }) && !isPainted(null) && !presetRecipe('ownPaint').items.length && presetRecipe('ownPanel').items.length === 1);
+    const kept = normalizeScene({ kind: 'room', preset: 'ownPaint', paint: { behindKind: 'color', behindColor: '#ff0000', other: 1, behindWay: 5 } }); check('*** the choice is kept with it, and nothing else ***', J(kept.paint) === J({ behindKind: 'color', behindColor: '#ff0000' }), J(kept)); check('none is none', !normalizeScene({ kind: 'room', preset: 'ownPaint', paint: {} }).paint && normalizePaint('x') === null);
+    const big = { ...flag('big', 'Big'), x: 'y'.repeat(PAINT_DRAWING_MOST) }; check('a drawing too big for it is said to be, and not kept', /too big to go behind a dashboard/.test(pickBehind('big', [big], { most: PAINT_DRAWING_MOST, where: 'a dashboard' }).why) && !normalizePaint({ behindKind: 'drawing', behindDrawing: big }).behindDrawing);
+    const rows = behindFields({}, { place: true }); check('*** its rows: two colors until something is picked, and no "Nothing" ***', rows.map((f) => f.key).join() === 'behindKind,behindColor,behindColor2,behindWay' && !rows[0].options.some((o) => !o.value) && rows[0].default === 'two'); check('solid panels: it shows only between them', /only between/.test(behindFields({}, { place: true, solid: true })[0].status));
+    const screen = document.createElement('div'), box = document.createElement('div'); box.style.cssText = 'position:relative;width:200px;height:100px'; screen.append(box); stage.append(screen); applyTheme(screen, 'default'); const env = { still: true, contrast: false }, wall = createPlacePaint({ env: () => env }), v = (n) => screen.style.getPropertyValue(n), got = () => box.querySelector('[data-paint]');
+    wall.put(box, screen, undefined); check('*** two colors to start with, and the screen says what its panels need ***', /gradient/.test(got().style.background) && screen.dataset.placeBehind === 'any' && screen.dataset.placePaint === '' && /%$/.test(v('--place-cover')) && !!v('--over-soft') && !!v('--over-veil-muted'), screen.style.cssText.slice(-300)); wall.put(box, screen, { behindKind: 'color', behindColor: '#ffffff' }); check('a color the words read on needs nothing over it', v('--place-cover') === '0%');
+    wall.put(box, screen, { behindKind: 'shader' }); check('a shader holds still', !box.querySelector('canvas') && box.querySelectorAll('[data-paint]').length === 1); env.contrast = true; wall.put(box, screen, { behindKind: 'color' }); check('*** High contrast takes it away, and what it said ***', !got() && !v('--place-cover') && !('placeBehind' in screen.dataset) && !('placePaint' in screen.dataset)); env.contrast = false; wall.put(box, screen, {}); wall.off(); check('gone is gone', !got() && !v('--over-soft')); wall.destroy(); screen.remove();
   }
   section('paint on any box');
   {
