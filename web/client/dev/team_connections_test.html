@@ -61,7 +61,7 @@ try {
   check('*** comments are still off, and it says who could read them ***', !box(h, 'comments').checked && h.textContent.includes(W.commentsSay));
   check('it says an open chat may need to be started again', h.textContent.includes(W.refresh) && h.textContent.includes(W.noNames));
   box(h, 'comments').click();
-  check('comments: a switch of its own', await until(() => box(h, 'comments')?.checked) && JSON.stringify(s.sent.at(-1)[2]) === '{"comments":true}');
+  check('comments: a switch of its own', await until(() => JSON.stringify(s.sent.at(-1)[2]) === '{"comments":true}') && await until(() => box(h, 'comments')?.checked));
 
   s.connections[0].names = [{ name: 'Splice', state: 'in', last: '2026-12-30T10:00:00+00:00' }, { name: 'New one', state: 'waiting', last: '2026-12-31T10:00:00+00:00' }];
   box(h, 'ask').click();
@@ -78,6 +78,9 @@ try {
   check('*** then closes the room to all, and says so ***', await until(() => h.textContent.includes(W.stopped)) && s.sent.at(-1)[2].stop === true && box(h, 'on').checked);
   button(h, W.openAll).click();
   check('one press opens it again', await until(() => !h.textContent.includes(W.stopped)) && s.sent.at(-1)[2].stop === false);
+
+  box(h, 'ask').click(); box(h, 'comments').click();
+  check('*** two quick presses: both go, in order ***', await until(() => s.sent.at(-1)[2].comments === false) && s.sent.at(-2)[2].ask === false && await until(() => !box(h, 'ask').checked && !box(h, 'comments').checked));
 
   s.status = 409; box(h, 'on').click();
   check('*** refused: the tick goes back, and the site’s words are shown ***', await until(() => h.querySelector('[data-tc-said]').textContent === 'The site said no.') && box(h, 'on').checked);

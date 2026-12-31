@@ -34,7 +34,7 @@ const day = (iso) => { const d = new Date(iso || ''); return Number.isNaN(+d) ? 
 export function mountTeamConnections(host, { fetchImpl } = {}) {
   const opts = fetchImpl ? { fetchImpl } : {};
   const ac = new AbortController();
-  let data = null, arm = false, said = '', drawn = '', busy = false;
+  let data = null, arm = false, said = '', drawn = '', line = Promise.resolve();
   const tick = (c, k, words, about) => `<label class="ho-tick"><input type="checkbox" data-tc-set="${k}" data-id="${esc(c.id)}"${c[k] ? ' checked' : ''}><span>${esc(words)}<br><span class="ho-soft">${esc(about)}</span></span></label>`;
   const btn = (c, n, ok, words) => `<button class="n-btn" type="button" data-tc-name="${esc(n.name)}" data-id="${esc(c.id)}" data-ok="${ok ? 1 : ''}">${esc(words)}</button>`;
   const nameRow = (c, n) => `<div class="ho-name"><strong>${esc(n.name)}</strong> <span class="ho-soft">${esc([W.state[n.state], W.seen(day(n.last))].filter(Boolean).join(', '))}</span>
@@ -60,11 +60,11 @@ export function mountTeamConnections(host, { fetchImpl } = {}) {
   const feed = createSiteFeed({ ...opts, url: () => LINKS_PATH, path: () => LINKS_PATH,
     onData: (d) => { const first = host.hidden; host.hidden = false; take(d); if (first && globalThis.location?.hash === `#${host.id}`) host.scrollIntoView(); },
     onFail: (s) => { if ([401, 403, 404].includes(s)) { host.hidden = true; feed.destroy(); } else { said = W.lost; draw(); } } });
-  async function send(method, path, body) {
-    if (busy) return;
-    busy = true;
+  // One after another, and none dropped: a second press while the first is on its way (a Stop, above all) waits its turn.
+  const send = (...what) => { line = line.then(() => go(...what)); };
+  async function go(method, path, body) {
     const r = await sendToSite(method, LINKS_PATH + path, body, opts);
-    busy = false; said = r.ok ? '' : r.said || W.failed; drawn = '';            // drawn again, so a tick that did not take goes back
+    said = r.ok ? '' : r.said || W.failed; drawn = '';            // drawn again, so a tick that did not take goes back
     if (r.ok) take(r.body); else draw();
   }
   host.addEventListener('change', (e) => {
