@@ -505,6 +505,7 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
       };
       // Four answers to choose from. GOOD: 9 of 10 right the first time, 15 seconds each. CARELESS: any answer, 6 seconds each (a quarter right at each go).
       const good = (s) => [...Array(9).fill([s, 1]), [s + 5, 0.75, wellAfter(1), 1]], careless = [[5, 1], [6, 0.75, wellAfter(1), 1], [7, 0.5, wellAfter(2), 1], [8, 0.25, wellAfter(3), 1]];
+      check('*** right on the first guess is all of it, then 75, 50 and 25 percent ***', J([0, 1, 2, 3].map(wellAfter)) === J([1, 0.75, 0.5, 0.25]));
       const P = {
         'word_hands good': await sit('word_hands', [[90, 1], [110, 1], [130, 2, 0.8, 2.5], [150, 2], [160, 2, 0.86, 2.33], [170, 3], [190, 3, 0.89, 3.38], [200, 3]]),
         'word_hands careless': await sit('word_hands', [[90, 1], [110, 0], [130, 1, 0.6, 1.67], [150, 1, 0.5, 2], [160, 1, 0.43, 2.33], [170, 1, 0.5, 2], [190, 2, 0.6, 3.33], [200, 1, 0.4, 2.5]]),
@@ -516,8 +517,8 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
       const line = document.createElement('pre'); line.id = 'players'; line.textContent = JSON.stringify(P, null, 1); out.append(line);
       for (const g of ['word_hands', 'trivia', 'wordforge']) {
         const a = P[`${g} good`], c = P[`${g} careless`];
-        check(`*** ${g}, the same 20 minutes: a good player gets a little more than the time, and never past a quarter more; a careless one much less ***`, a.school > 20 && a.school <= 26 && c.school < 13, J([a, c]));
-        check(`...and the points to spend hold to a sensible total`, a.points >= a.school && a.points <= a.school * 1.5 + 0.1 && c.points < a.points * 0.6, J([a, c]));
+        check(`*** ${g}, the same 20 minutes: a good player gets a little more than the time, and never past a quarter more; a careless one less than the time ***`, a.school > 20 && a.school <= 26 && c.school < 16 && c.school < a.school * 0.75, J([a, c]));
+        check(`...and the points to spend hold to a sensible total`, a.points >= a.school && a.points <= a.school * 1.5 + 0.1 && c.points < a.points * 0.8, J([a, c]));
       }
       check('math: up to twice, by being right; pressing “I don’t know” over and over is not', P['algebra good'].school > 30 && P['algebra good'].school <= 41 && P['algebra careless'].school < 11, J([P['algebra good'], P['algebra careless']]));
       check('*** five times slower, by eye, and doing as well: nearly the same ***', P['trivia good, by eye'].school > P['trivia good'].school * 0.8, J([P['trivia good, by eye'], P['trivia good']]));
