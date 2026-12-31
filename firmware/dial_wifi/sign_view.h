@@ -21,7 +21,7 @@
 // (2026-12-29) THE SAME HOLD GOES UP ONE LEVEL, everywhere (nimrod_units/src/MenuHold.h, where the levels are). From an item
 // it keeps the change, as a press does; but LED wire and Joystick, which restart the Dial, go back unchanged, so that
 // nobody restarts it by leaving. From typing a message it leaves the message as it was.
-// THE BYTE BUTTON (2026-12-29, ButtonPad.h): 1 goes back as the hold does, 5 and 6 are a turn, 8 is a press. One held alone for
+// THE BYTE BUTTON (2026-12-29, ButtonPad.h): 1 goes back as the hold does, 5 and 6 are a turn, 8 is a press; the rest, SHORT CUTS. One held alone for
 // three seconds sends its usual word and goes to the first screen from anywhere in here: somebody may be asking for help.
 //   Sign         on or off. On by default: with nothing on Port B the data wire goes nowhere, and somebody who plugs a
 //                sign in should not have to find a menu first.
@@ -60,6 +60,14 @@
 //                theirs once; the site does not yet tell a device its person's zone (the next step, so it is set once).
 //   Message      typed on the keyboard (the CardKB2 on Port A) while this item is open: Enter keeps it, Esc leaves it.
 //                Only here: anywhere else the keys go to the screen.
+//                (2026-12-30) IT IS THE PERSON'S ONE MESSAGE, on the site: kept here at once, then sent, and the concert stage on
+//                their screens shows it too; changed there, it changes here (SignAnswer.h, web/client/sign_words.js). Typed with
+//                the site away, it is sent when the site is back. Until somebody chooses one, the Dial keeps the one it has.
+//   Sign colors  (2026-12-30) with the words, as before; still, so a letter changes color as it goes by; or slowly the other way.
+//                The person's too, sent and heard as the message is.
+// SHORT CUTS (2026-12-30; Mike: "they take you to the different things in the main menu instead of having to look through"): in the
+// menu's list, the buttons that did nothing there go straight to an item, as the knob's press would: 2 Message, 3 Games,
+// 4 Sign, 7 Brightness (HOTS). The item's last line on the face says its button. On letting go, as 8 is, so a held one is still a call.
 //   LED wire     Port B's yellow (G2) or white (G1) wire; it restarts the Dial.
 //   Joystick     (2026-12-27) Screen's cursor (the default) or USB mouse: where the stick on Port A goes (usb_mouse.h).
 //                It restarts the Dial. The menu is not only the sign's from then on.
@@ -76,6 +84,7 @@
 //                       twelve small requests a minute is well inside what one device may send.
 //   SIGN_STALE_MS 30000 with no answer for this long (the Wi-Fi gone, the site down), a status is dropped rather than
 //                       left showing: an old DO NOT DISTURB is worse than none.
+//                       (The site's status, and the person's message with it: a change on a screen is here in about that time.)
 //   SIGN_BACKOFF_MAX_MS 60000  the longest wait between tries while the site does not answer: a site back up is seen
 //                       within a minute, and a site that is down is not asked twelve times a minute for nothing.
 //   SIGN_ASK_WAIT_MS 5000  how long one question may wait: on its own task it holds up nothing but the next question.
@@ -105,7 +114,7 @@ const uint32_t SIGN_BACKOFF_MAX_MS = 60000;
 const uint32_t SIGN_ASK_WAIT_MS = 5000;
 const uint32_t HEAP_REPORT_MS = 600000;
 const char *const DND_WORDS = "DO NOT DISTURB";
-const int MESSAGE_MAX = 60;
+const int MESSAGE_MAX = nsign::WORDS_MAX;
 
 struct Zone { const char *name, *posix; };
 const Zone TIME_ZONES[] = {
@@ -129,6 +138,20 @@ volatile bool typingNow = false;     // the message being typed: its last few le
 SemaphoreHandle_t textLock;
 String message = nsign::DEFAULT_MESSAGE, typed;
 bool timeStarted = false;
+// The person's message and colors, and whether the site has them yet (askTask). All under textLock. Kept over a restart, with whose they
+// are: words typed for one person are not sent to the next one the Dial is paired to.
+const uint8_t OWE_WORDS = 1, OWE_COLORS = 2;
+volatile uint8_t colors = 0;         // nsign::COLOR_IDS
+uint8_t owe = 0;
+uint32_t changes = 0;                // counts what was chosen here, so an answer asked for before it does not undo it
+TaskHandle_t asker = nullptr;
+void oweNow(uint8_t what) {          // with textLock held
+  owe |= what; changes++;
+  prefs.putUChar("signowe", owe);
+  prefs.putString("signfor", nimrod::personId());
+}
+void sendNow() { if (asker) xTaskNotifyGive(asker); }
+String messageNow() { xSemaphoreTake(textLock, portMAX_DELAY); String m = message; xSemaphoreGive(textLock); return m; }
 
 // Written only when it differs from what is kept (or the default), as nsign::saveLayout: saving everything on the way out
 // pinned values nobody chose, so a better default could never reach them.
@@ -136,6 +159,11 @@ void keep(const char *key, uint8_t v, uint8_t dflt) { if (prefs.getUChar(key, df
 void saveAll() {
   nsign::saveLayout(prefs);
   keep("signon", on, 1); keep("signnote", notices, 1); keep("bright", brightIdx, 1); keep("signclock", clockStyle, 0); keep("tz", zoneIdx, 0);
+  xSemaphoreTake(textLock, portMAX_DELAY);
+  const bool changed = prefs.getUChar("signcolors", 0) != colors;
+  if (changed) { prefs.putUChar("signcolors", colors); oweNow(OWE_COLORS); }
+  xSemaphoreGive(textLock);
+  if (changed) sendNow();
 }
 
 bool clockReady(struct tm &t) { return clockStyle != 0 && getLocalTime(&t, 0) && t.tm_year + 1900 >= 2025; }
@@ -159,7 +187,8 @@ String clockText(const struct tm &t) {
 void drawTask(void *) {
   bool showingClock = false, wasOff = false;
   uint32_t clockUntil = 0, last = millis();
-  uint8_t hue = 0, brightShown = 255, statusShown = 0;
+  float hue = 0;
+  uint8_t brightShown = 255, statusShown = 0;
   String msg, tail;
   for (;;) {
     uint32_t now = millis();
@@ -215,7 +244,9 @@ void drawTask(void *) {
       showingClock = false;
       nsign::setText(msg);
       bool done = nsign::scrollStep(dt, SCROLL_SPEED);
-      nsign::drawText(lroundf(nsign::scrollPos), hue++, true);
+      hue += nsign::COLOR_HUES[colors % nsign::COLOR_COUNT] * dt;
+      if (hue < 0) hue += 256; else if (hue >= 256) hue -= 256;
+      nsign::drawText(lroundf(nsign::scrollPos), (uint8_t)hue, true);
       if (done && clockReady(t)) { showingClock = true; clockUntil = now + CLOCK_SHOW_MS; }
     }
     nsign::showFb();
@@ -230,19 +261,70 @@ void startClock() {
   timeStarted = true;
 }
 
+// What the site says the sign shows, taken unless something was chosen here since it was asked, or is still to be sent.
+void hear(const nsign::SignAnswer &a, uint32_t asked) {
+  xSemaphoreTake(textLock, portMAX_DELAY);
+  if (asked == changes) {
+    if (a.hasWords && !(owe & OWE_WORDS)) {
+      const String says = a.words[0] ? a.words : nsign::DEFAULT_MESSAGE;
+      if (says != message) { message = says; prefs.putString("message", says); }
+    }
+    // One being turned to in the menu differs from what is kept: left alone.
+    if (a.colors >= 0 && !(owe & OWE_COLORS) && prefs.getUChar("signcolors", 0) == colors && a.colors != colors) {
+      prefs.putUChar("signcolors", a.colors);
+      colors = a.colors;
+    }
+  }
+  xSemaphoreGive(textLock);
+}
+// Sends what was chosen here. True when there is nothing left to try soon. On the main connection, which waits its turn.
+bool tell() {
+  xSemaphoreTake(textLock, portMAX_DELAY);
+  const String who = nimrod::personId();
+  if (owe && prefs.getString("signfor", "") != who) { owe = 0; prefs.putUChar("signowe", 0); }
+  const uint8_t what = owe;
+  const uint32_t asked = changes;
+  static char json[2 * MESSAGE_MAX + 48];   // only this task writes it
+  if (what) nsign::writeSignSays(json, sizeof json, what & OWE_WORDS ? message.c_str() : nullptr, what & OWE_COLORS ? colors : -1);
+  xSemaphoreGive(textLock);
+  if (!what) return true;
+  String ans;
+  const int code = nimrod::call("POST", "/api/device/sign/" + who, json, ans, SIGN_ASK_WAIT_MS);
+  const bool kept = code == 200, refused = code == 400 || code == 403 || code == 422;   // refused: asking again changes nothing
+  if (!kept && !refused) return false;
+  xSemaphoreTake(textLock, portMAX_DELAY);
+  if (asked == changes) { owe = 0; prefs.putUChar("signowe", 0); }
+  xSemaphoreGive(textLock);
+  if (kept) hear(nsign::readSignAnswer(ans.c_str()), asked);
+  return true;
+}
+
 // The site's word, asked by a task of its own (core 0, its own connection), never from the loop.
 void askTask(void *) {
   uint32_t wait = SIGN_POLL_MS;
   uint32_t toldAt = 0;
   bool told = false;
+  uint32_t sendWait = 0, triedAt = 0;   // something chosen here that did not go: tried again, less and less often
   for (;;) {
-    if (!on || !notices || !nimrod::online() || !nimrod::personId().length()) {
+    if (!nimrod::online() || !nimrod::personId().length()) {
       status = 0; wait = SIGN_POLL_MS;
       vTaskDelay(pdMS_TO_TICKS(1000));
       continue;
     }
+    if (millis() - triedAt >= sendWait) {
+      triedAt = millis();
+      sendWait = tell() ? 0 : min(max(sendWait * 2, SIGN_POLL_MS), SIGN_BACKOFF_MAX_MS);
+    }
+    if (!on) {
+      status = 0; wait = SIGN_POLL_MS;
+      if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000))) sendWait = 0;
+      continue;
+    }
+    xSemaphoreTake(textLock, portMAX_DELAY);
+    const uint32_t asked = changes;
+    xSemaphoreGive(textLock);
     String ans;
-    const String path = "/api/device/sign/" + nimrod::personId() + (notices == 2 ? "?who=person" : "?who=anyone");
+    const String path = "/api/device/sign/" + nimrod::personId() + (notices == 2 ? "?words=1&who=person" : "?words=1&who=anyone");
     const int code = nimrod::callAside(path, ans, SIGN_ASK_WAIT_MS);
     // The free memory with both connections open, on the USB serial line: first after the site's first answer of any
     // kind (a 404 too), then every HEAP_REPORT_MS. Two TLS sessions on a board with no PSRAM is the one cost of asking on
@@ -262,11 +344,13 @@ void askTask(void *) {
     }
     if (code == 200) {
       answeredAt = millis();   // the time first, then the status: drawTask must never see a new status with an old time
-      status = ans.indexOf("\"dnd\"") >= 0 ? 1 : 0; wait = SIGN_POLL_MS;
+      const nsign::SignAnswer a = nsign::readSignAnswer(ans.c_str());
+      status = a.dnd && notices ? 1 : 0; wait = SIGN_POLL_MS;
+      hear(a, asked);
     }
     else if (code == 403 || code == 404) { answeredAt = millis(); status = 0; wait = SIGN_POLL_MS; }   // not ours, or not on the site yet
     else wait = min(wait * 2, SIGN_BACKOFF_MAX_MS);
-    vTaskDelay(pdMS_TO_TICKS(wait));
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait))) sendWait = 0;   // or until something is chosen here
   }
 }
 
@@ -281,17 +365,28 @@ void begin() {
   zoneIdx = prefs.getUChar("tz", 0) % ZONE_COUNT;
   wireSet = prefs.getUChar("wire", 0) % nsign::WIRE_COUNT;
   message = prefs.getString("message", nsign::DEFAULT_MESSAGE);
+  colors = prefs.getUChar("signcolors", 0) % nsign::COLOR_COUNT;
+  owe = prefs.getUChar("signowe", 0);
   textLock = xSemaphoreCreateMutex();
   nsign::begin(nsign::LED_PINS[wireSet], nsign::BRIGHT_LEVELS[brightIdx]);
   xTaskCreatePinnedToCore(drawTask, "sign", 6144, nullptr, SIGN_PRIORITY, nullptr, 1);
-  xTaskCreatePinnedToCore(askTask, "signask", 12288, nullptr, 1, nullptr, 0);   // a TLS handshake wants a deep stack
+  xTaskCreatePinnedToCore(askTask, "signask", 12288, nullptr, 1, &asker, 0);   // a TLS handshake wants a deep stack
 }
 
 // ---- the settings, on the Dial's own screen (core 1, the sketch's loop waits here) ----
-enum Item { I_GAMES, I_ON, I_NOTICES, I_SHAPE, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_TILE1, I_TILE2, I_TILE3, I_TILE4, I_BRIGHT,
-            I_CLOCK, I_ZONE, I_MESSAGE, I_WIRE, I_JOY, I_DONE, ITEM_COUNT };
-const char *const ITEM_NAMES[] = {"Games", "Sign", "Site status", "Shape", "Cable side", "Turn", "Order", "Zigzag", "Tile 1", "Tile 2",
-                                  "Tile 3", "Tile 4", "Brightness", "Clock", "Time zone", "Message", "LED wire", "Joystick", "Done"};
+enum Item { I_GAMES, I_ON, I_MESSAGE, I_COLORS, I_NOTICES, I_SHAPE, I_CABLE, I_TURN, I_ORDER, I_ZIGZAG, I_TILE1, I_TILE2, I_TILE3, I_TILE4, I_BRIGHT,
+            I_CLOCK, I_ZONE, I_WIRE, I_JOY, I_DONE, ITEM_COUNT };
+const char *const ITEM_NAMES[] = {"Games", "Sign", "Message", "Sign colors", "Site status", "Shape", "Cable side", "Turn", "Order", "Zigzag", "Tile 1", "Tile 2",
+                                  "Tile 3", "Tile 4", "Brightness", "Clock", "Time zone", "LED wire", "Joystick", "Done"};
+// The short cuts (SHORT CUTS, above): the button's bit and its item.
+struct Hot { uint8_t key; int item; };
+const Hot HOTS[] = {{tilegames::KEY_MUSIC, I_MESSAGE}, {tilegames::KEY_UP, I_GAMES}, {tilegames::KEY_DOWN, I_ON}, {64, I_BRIGHT}};
+const uint8_t HOT_KEYS = tilegames::KEY_MUSIC | tilegames::KEY_UP | tilegames::KEY_DOWN | 64;
+int hotFor(uint8_t let) { for (const Hot &h : HOTS) if (let & h.key) return h.item; return -1; }
+String hotSaid(int it) {   // "Press, or button 2", under an item with one
+  if (units::now.bb) for (const Hot &h : HOTS) if (h.item == it) return String("Press, or button ") + (__builtin_ctz(h.key) + 1);
+  return "Turn, then press";
+}
 // (2026-12-27) The row's layout items on a row, the tiles' on a square; the rest always.
 bool shown(int it) {
   if (it == I_CABLE || it == I_TURN || it == I_ORDER) return !nsign::square();
@@ -319,7 +414,8 @@ String valueOf(int it, uint8_t wirePick) {
     case I_BRIGHT: return nsign::BRIGHT_NAMES[brightIdx % 4];
     case I_CLOCK: return CLOCK_NAMES[clockStyle % 3];
     case I_ZONE: return TIME_ZONES[zoneIdx % ZONE_COUNT].name;
-    case I_MESSAGE: return message.length() > 14 ? message.substring(0, 14) + "..." : message;
+    case I_MESSAGE: { const String m = messageNow(); return m.length() > 14 ? m.substring(0, 14) + "..." : m; }
+    case I_COLORS: return nsign::COLOR_NAMES[colors % nsign::COLOR_COUNT];
     case I_WIRE: return nsign::LED_PIN_NAMES[wirePick];
     case I_JOY: return joyPick ? "USB mouse" : "Screen's cursor";
     default: return "";
@@ -343,6 +439,7 @@ void change(int it, int d, uint8_t &wirePick) {
     case I_ORDER: nsign::orderSet ^= 1; break;
     case I_ZIGZAG: nsign::zigzagSet ^= 1; break;
     case I_BRIGHT: brightIdx = step(brightIdx, 4); break;
+    case I_COLORS: colors = step(colors, nsign::COLOR_COUNT); break;
     case I_CLOCK: clockStyle = step(clockStyle, 3); break;
     case I_ZONE: zoneIdx = step(zoneIdx, ZONE_COUNT); break;
     case I_WIRE: wirePick = step(wirePick, nsign::WIRE_COUNT); break;
@@ -377,11 +474,12 @@ bool typeMessage(int32_t &knobAt) {
       touched = millis();
       typingNow = true;
       xSemaphoreTake(textLock, portMAX_DELAY);
-      if (c == 0x0A) { message = typed.length() ? typed : String(nsign::DEFAULT_MESSAGE); prefs.putString("message", message); }
+      if (c == 0x0A) { message = typed.length() ? typed : String(nsign::DEFAULT_MESSAGE); prefs.putString("message", message); oweNow(OWE_WORDS); }
       else if (c == 0x08) { if (typed.length()) typed.remove(typed.length() - 1); }
       else if (c >= 0x20 && c <= 0x7E && (int)typed.length() < MESSAGE_MAX) typed += c;
       String now = typed;
       xSemaphoreGive(textLock);
+      if (c == 0x0A) sendNow();
       if (c == 0x0A || c == 0x1B) { alone = false; break; }
       if (now != shown) { shown = now; nimrod::face("Message", now.length() > 16 ? "..." + now.substring(now.length() - 16) : now, "Enter: keep it", "Esc: leave it"); }
     } else if (units::now.kb && shown == "\x01") {
@@ -421,7 +519,7 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
     const auto what = buttonpad::look(way);
     if (what == way.CALL) break;
     if (M5Dial.BtnA.wasPressed() || pad.any) touched = millis();
-    buttonpad::menuLights(tilegames::MENU_KEYS);
+    buttonpad::menuLights(tilegames::MENU_KEYS | (inItem ? 0 : HOT_KEYS));
     const menus::Level here = inItem ? menus::Level::Item : menus::Level::Main;
     if (what == way.TELL) {
       const bool dropped = inItem && ((item == I_WIRE && wirePick != wireSet) || (item == I_JOY && joyPick != usbmouse::chosen));
@@ -449,7 +547,9 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
         for (int k = 0; k < abs(clicks); k++) do item = (item + dir + ITEM_COUNT) % ITEM_COUNT; while (!shown(item));
       } else for (int k = 0; k < abs(clicks); k++) change(item, clicks > 0 ? 1 : -1, wirePick);
     }
-    if (M5Dial.BtnA.wasClicked() || pad.let & tilegames::KEY_CHOOSE) {
+    const int hot = inItem ? -1 : hotFor(pad.let);
+    if (hot >= 0) item = hot;
+    if (hot >= 0 || M5Dial.BtnA.wasClicked() || pad.let & tilegames::KEY_CHOOSE) {
       touched = millis();
       if (!inItem) {
         if (item == I_DONE) break;
@@ -481,7 +581,7 @@ bool settings(int32_t &knobAt, int32_t stepsPerClick) {
     String said = String(item) + (inItem ? "+" : "-") + valueOf(item, wirePick);
     if (said != last) {
       last = said;
-      if (!inItem) nimrod::face("Main menu", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), "Turn, then press");
+      if (!inItem) nimrod::face("Main menu", String("> ") + ITEM_NAMES[item], valueOf(item, wirePick), hotSaid(item));
       else if (test) nimrod::face(ITEM_NAMES[item], valueOf(item, wirePick),
                                   nsign::square() ? "Sign: 1 2 over 3 4, upright" : "Sign: 1 2 3 4, standing up",
                                   "Turn, press to keep");

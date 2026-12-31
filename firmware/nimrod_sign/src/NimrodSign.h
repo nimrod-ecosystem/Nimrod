@@ -43,6 +43,7 @@
 #include <M5Unified.h>
 #include <FastLED.h>
 #include <Preferences.h>
+#include "SignAnswer.h"
 
 namespace nsign {
 

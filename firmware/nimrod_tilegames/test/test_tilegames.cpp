@@ -4,6 +4,7 @@
 #include "../src/HeldButton.h"
 #include "../src/Music.h"
 #include "../src/ButtonPad.h"
+#include "../../nimrod_sign/src/SignAnswer.h"
 #include "../../nimrod_units/src/MenuHold.h"
 #include "../src/WayOut.h"
 #include "../../nimrod_units/src/ButtonRest.h"   // here because this is the test that runs on GitHub
@@ -175,6 +176,27 @@ static void buttonPad() {
   run(p, KEY_BACK, 100); run(p, KEY_BACK | KEY_ACT, 100); run(p, KEY_BACK, 100); run(p, 0, 50); check(!(let & KEY_BACK), "back only when it was alone");
   now = 0xFFFFFFFFu - 304; ButtonPad w; w.open(0, now); run(w, KEY_RIGHT, 480); check(steps == 1, "the clock starting over is no repeat");
 }
+// What the site says a sign shows, and what the Dial sends back (firmware/nimrod_sign/src/SignAnswer.h).
+static void signAnswer() {
+  using namespace nsign;
+  SignAnswer a = readSignAnswer("{\"status\":\"\"}");
+  check(!a.dnd && !a.hasWords && a.colors == -1, "a site from before this: no words, so the Dial keeps its own");
+  a = readSignAnswer("{\"status\":\"dnd\",\"words\":null,\"colors\":\"\"}");
+  check(a.dnd && !a.hasWords && a.colors == 0, "Do not disturb, and nobody has chosen any words");
+  a = readSignAnswer("{\"status\": \"\", \"words\": \"say \\\"dnd\\\", \\\"status\\\":\\\"dnd\\\" \\\\ {ok}\", \"colors\": \"against\"}");
+  check(!a.dnd && a.hasWords && !strcmp(a.words, "say \"dnd\", \"status\":\"dnd\" \\ {ok}") && a.colors == 2, "a message with dnd in it is only a message");
+  a = readSignAnswer("{\"status\":\"\",\"words\":\"\",\"colors\":\"loud\"}");
+  check(a.hasWords && !a.words[0] && a.colors == -1, "words set to nothing are chosen, and a color it does not know is left");
+  char longer[400] = "{\"words\":\""; memset(longer + 10, 'x', 300); strcpy(longer + 310, "\"}");
+  a = readSignAnswer(longer); check(strlen(a.words) == (size_t)WORDS_MAX, "no longer than a sign takes");
+  for (const char *cut : {"", "{", "{\"words\":", "{\"words\":\"a\\", "{\"words\":\"\\u00", "{\"wor"}) readSignAnswer(cut);
+  char out[2 * WORDS_MAX + 48];
+  writeSignSays(out, sizeof out, "a \"b\" \\c", 1); check(!strcmp(out, "{\"words\":\"a \\\"b\\\" \\\\c\",\"colors\":\"still\"}"), "both are sent, with marks a message may have");
+  check(!strcmp(readSignAnswer(out).words, "a \"b\" \\c"), "and read back the same");
+  writeSignSays(out, sizeof out, nullptr, 0); check(!strcmp(out, "{\"colors\":\"\"}"), "the colors alone");
+  char marks[WORDS_MAX + 1]; memset(marks, '"', WORDS_MAX); marks[WORDS_MAX] = 0;
+  writeSignSays(out, sizeof out, marks, 2); check(!strcmp(readSignAnswer(out).words, marks) && readSignAnswer(out).colors == 2, "the longest message, every letter escaped, fits");
+}
 // A CALL FROM EVERYWHERE (WayOut.h): any of the eight, at every level, whatever the Dial itself is doing, and it goes to the
 // first screen. Then the same inside every game, while it is played and after it is over.
 static void callFromAnywhere() {
@@ -337,7 +359,7 @@ static void steadyFire() {
 
 int main() {
   heldButtons();
-  buttonPad();
+  buttonPad(); signAnswer();
   callFromAnywhere();
   gameKeys();
   menuHold();
