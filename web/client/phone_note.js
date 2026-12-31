@@ -45,7 +45,7 @@ const FATAL = { 'not-allowed': HOLD_WORDS.blocked, 'service-not-allowed': HOLD_W
 
 /** What the TV showed, in order, for the note. `seen`: [{ words, after }]. PURE. */
 export function showsLine(seen) {
-  return seen.map((s, i) => (i ? `Then${s.after ? ` (after “${s.after}”)` : ''}: ${s.words}` : `From the phone. On the TV: ${s.words}`)).join(' ');
+  return seen.map((s, i) => (i ? `Then${s.after ? ` (after “${s.after}”)` : ''}: ${s.words}` : `From the phone. On the TV: ${s.words}`).replace(/[.\s]*$/, '.')).join(' ');
 }
 export const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
