@@ -77,7 +77,7 @@ export function tryRand(seed = null) {
   let s = seed;
   return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 }
-export async function createTryHost({ seed = null, profileSeed = true } = {}) {
+export async function createTryHost({ seed = null, profileSeed = true, user = null } = {}) {
   const bus = createBus();
   const backend = createLocalBackend();
   // The starter screen exists so the modules that show CONTENT have some. Without it, Photos
@@ -87,7 +87,7 @@ export async function createTryHost({ seed = null, profileSeed = true } = {}) {
     ? await seedStarterScreen(backend.profiles, backend.makeSettings, backend.makeState)
     : null;
   const profileId = profile ? profile.id : 'demo';
-  const sources = createLocalMediaSources();
+  const sources = createLocalMediaSources({ user });   // `user`: who is looking, when somebody is signed in
   const output = createOutputBus({
     channels: defaultChannels({
       mount: document.createElement('div'),
@@ -246,7 +246,7 @@ export async function createLiveHost({ user }) {
   // host's `mount()` ctx below; a module that reads `ctx.personId` here saw nobody, even
   // though the profile it was mounted against genuinely belongs to somebody.
   const personId = profile.person_id || null;
-  const sources = createLocalMediaSources();        // per-DEVICE folder sources; real either way
+  const sources = createLocalMediaSources({ user });        // per-DEVICE folder sources; real either way
   const output = createOutputBus({ channels: defaultChannels({}) });
   const audio = createAudioBus();
   const cameraOwner = createCameraOwner();
@@ -490,7 +490,7 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
       navigate: () => {},
       reloadPage: () => { rebuild().catch((err) => console.error('module_try: rebuild', err)); },
       storage: memoryStorage(), session: memoryStorage(),
-      sources: createLocalMediaSources(),
+      sources: createLocalMediaSources({ user: user || person?.user || null }),
       embedded: true,
       // STEP 6 STAGE 3 (2026-09-30): the panels are drawn by a DASHBOARD MODULE (modules/view.js), the
       // kiosk shell keeps the bar and the menu. This page is where it is proven first -- a public page,

@@ -735,7 +735,7 @@ export async function mountHomeTab(id, host, {
     await r.refresh();
     return r;
   }
-  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, makeState, personId, personName, makePersonState, homes: isSignedIn });
+  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, makeState, personId, personName, makePersonState, homes: isSignedIn, user });
 }
 
 // THE READY-MADE DASHBOARDS, ON THE DASHBOARDS PAGE TOO (2026-12-15). Mike looked for "Your data" here ("I would expect it
@@ -757,7 +757,7 @@ export function readyMadeHTML(cards = exampleCards()) {
 // Scoped to ONE person. `personId` is passed rather than read from anywhere global so a
 // test — and, later, a moderator view showing two people side by side — can mount two of
 // these at once without them fighting over a shared "current".
-export async function mountScreens(root, {
+export async function mountScreens(root, { user = null,
   profiles, manifests = [], onOpen = null, makeSettings = null, makeState = null, personId = '', personName = '', makePersonState = null,
   homes = false,      // signed in: Home (/home) can show a dashboard of theirs, so a card can say which
 } = {}) {
@@ -961,7 +961,7 @@ export async function mountScreens(root, {
     if (tryHost) return tryHost;
     if (!tryHostP) {
       tryHostP = import('./module_try.js')
-        .then((m) => m.createTryHost({ profileSeed: false }))   // no "My screen" left in the browser by looking (bring_setup.js)
+        .then((m) => m.createTryHost({ profileSeed: false, user }))   // no "My screen" left in the browser by looking (bring_setup.js)
         .then((h) => { tryHost = h; return h; });
     }
     return tryHostP;
