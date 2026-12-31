@@ -343,7 +343,7 @@ try {
     check('*** with a team here too: every AI once, this computer’s own word for its own ***', both.threads.length === 2 && both.threads.find((x) => x.id === 'a1').name === 'Fix the lamp'
       && J(both.stations) === J({ research: 50, music: 90 }) && both.baton === 'music' && both.waiting.length === 0 && joinOffices(null, null) === null);
 
-    const shown = readAccount({ ...site, names: true, view: { ...site.view, threads: [t('a1', 'working', { name: 'Fix the lamp', open: 'session_01AbCdEfGh' })] } }, AO_STATIONS);
+    const shown = readAccount({ ...site, names: true, view: { ...site.view, threads: [t('a1', 'working', { name: 'Fix the lamp', ai: 'Inkwell', look: { tone: 0, hair: 'bun', color: 9, outfit: 'librarianRobe' }, open: 'session_01AbCdEfGh' })] } }, AO_STATIONS);
     check('a title through the site is marked as shown by the account, with no address of a chat', shown.names && shown.view.threads[0].told && shown.view.threads[0].name === 'Fix the lamp' && !('open' in shown.view.threads[0]) && !read.names);
 
     const asked = [], answers = []; let who, reply = async () => ({ ok: true, status: 200, json: async () => site });
@@ -381,6 +381,7 @@ try {
     const ticks = [], n = mountOffice(stage, { state: { get: () => ({}) }, onNames: (on) => ticks.push(on), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
     const press = () => stage.querySelector('[data-ao-who]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     n.account({ ...shown, can: false }); run(); press();
+    check('...and the look its AI picked is drawn there too', stage.querySelector('[data-thread]').innerHTML.includes('#4a6ab0'));
     check('*** names the account shows are on a screen that is not signed in, which cannot change it ***', stage.innerHTML.includes('Fix the lamp') && !!stage.querySelector('[data-ao-whocard]') && !stage.querySelector('[data-ao-names]') && !stage.querySelector('[data-ao-open]'));
     stage.querySelector('[data-ao-shut]').click(); n.account(read); run(); press();
     const namesBox = stage.querySelector('[data-ao-names]');
