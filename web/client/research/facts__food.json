@@ -1895,6 +1895,80 @@
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Max_Keith"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "The man who helped get France eating potatoes first ate them in prison. The Prussians captured Antoine-Augustin Parmentier in the Seven Years' War, when the French thought of potatoes as food for pigs.",
+   "topic": "food",
+   "note": "In 1773 he won a prize for suggesting potatoes as food for the sick.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Antoine-Augustin_Parmentier",
+     "title": "Antoine-Augustin Parmentier",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "potatoes",
+    "France"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Antoine-Augustin_Parmentier",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When Arthur Guinness rented an unused brewery in Dublin in 1759, the lease was for 9,000 years. The rent was 45 pounds a year.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.guinness-storehouse.com/en/discover/story-of-guinness",
+     "title": "The story of Guinness",
+     "publisher": "Guinness Storehouse"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Ireland",
+    "Dublin",
+    "beer"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://www.guinness-storehouse.com/en/discover/story-of-guinness",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1759-12-31",
+    "precision": "day"
+   }
   }
  ]
 }

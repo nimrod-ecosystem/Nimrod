@@ -2267,6 +2267,7 @@
   },
   {
    "question": "In the Belgian pastime of vinkensport, competitors sit beside a row of small cages, each holding a finch. How is the winning bird decided?",
+   "about": "facts__sports__140",
    "answers": [
     "It flies home the fastest",
     "It sings the most times in an hour",
@@ -2322,6 +2323,7 @@
   },
   {
    "question": "Soviet pentathlete Boris Onishchenko was caught cheating in the fencing at the 1976 Montreal Olympics. What was wrong with his sword?",
+   "about": "facts__sports__142",
    "answers": [
     "Its blade was longer than allowed",
     "Its tip was coated to slip off guards",
@@ -2522,6 +2524,7 @@
   },
   {
    "question": "The Father Time weathervane at Lord's cricket ground in London was torn from its roof during World War II. What pulled it down?",
+   "about": "facts__sports__141",
    "answers": [
     "A barrage balloon's cables",
     "The blast of a flying bomb",

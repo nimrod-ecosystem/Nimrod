@@ -1353,6 +1353,7 @@
   },
   {
    "question": "What makes the national flag of Paraguay different from those of other countries?",
+   "about": "facts__geography__134",
    "answers": [
     "It has no colors except green",
     "It is taller than it is wide",
@@ -1770,6 +1771,7 @@
   },
   {
    "question": "Cape Agulhas, the southern tip of Africa, has a Portuguese name meaning \"Cape of Needles.\" What kind of needles were they?",
+   "about": "facts__geography__135",
    "answers": [
     "Sewing needles",
     "Compass needles",

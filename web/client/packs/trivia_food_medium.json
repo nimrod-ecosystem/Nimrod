@@ -1059,6 +1059,7 @@
   },
   {
    "question": "How did Antoine-Augustin Parmentier, who persuaded the French to eat potatoes, find out that they were good food?",
+   "about": "facts__food__135",
    "answers": [
     "He was fed them as a prisoner of war",
     "He grew them as a boy on a family farm",
@@ -1513,6 +1514,7 @@
   },
   {
    "question": "In 1759 Arthur Guinness signed a famous lease on an unused brewery in Dublin. How long was the lease for?",
+   "about": "facts__food__136",
    "answers": [
     "9,000 years",
     "900 years",

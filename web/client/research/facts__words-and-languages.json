@@ -2156,6 +2156,78 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The \"wiki\" in Wikipedia comes from an airport bus. Ward Cunningham, who made the first wiki website, was once told to take the \"wiki wiki\" bus in Hawaii, and wiki means quick in Hawaiian.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://c2.com/doc/etymology.html",
+     "title": "Correspondence on the Etymology of Wiki",
+     "publisher": "Ward Cunningham"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Hawaiian",
+    "internet",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://c2.com/doc/etymology.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "Dumbbells got their name from bell ringing. People in England used to exercise on a machine that worked like the rope of a church bell, but with no bell on it, so it was \"dumb\", an old word for silent.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Dumbbell",
+     "title": "Dumbbell",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "exercise",
+    "bells",
+    "word origins"
+   ],
+   "difficulty": "medium",
+   "id": "facts__words-and-languages__139",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Dumbbell",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }
