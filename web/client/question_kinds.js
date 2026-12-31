@@ -375,7 +375,7 @@ export function triviaSource(host) {
   const READ_POOL = 'read';
   let readRows = [], readKey = '', ledger = null;
   const readOn = () => host.cfg().useRead !== false;
-  try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus: ctx.bus || null }) : null; } catch { ledger = null; }
+  try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus: ctx.bus || null }) : null; } catch { ledger = null; }
   /** What was read, looked up as each round starts. The facts themselves are fetched only when something was read; a look that fails changes nothing. */
   async function lookAtRead() {
     if (dead || !ledger || !readOn()) return;

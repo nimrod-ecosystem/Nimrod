@@ -714,7 +714,7 @@ export function quizModule(spec) {
       hear: (result) => { if (begun && !paused) { engine.hear(result); playedNow(); } },
       init() {
         ensureQuizStyle(mount.ownerDocument || (typeof document !== 'undefined' ? document : null));
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error(`${type}: no points ledger`, err); }
         score = createScoreSource(bus, { source: type, label: scoreLabel, instance: ctx.instanceId || null,
           onShownChange: () => render() });

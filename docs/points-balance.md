@@ -55,3 +55,9 @@ Capping the currency must never cap the measurement. Those are different questio
 `quests` and has no job paying it yet. When that lands, school time rises to ~1.5–2.0/min
 in the upper bands — still the intended shape, since the whole point of the bands is to
 reward pushing past the target.
+
+## Since 2026-12-31 the code follows this (`web/client/point_rates.js`)
+Mike: the games should have "some sort of translation ... so that you're not just farming points off of one game that just gives out
+points easy". When a game pays, its own points are turned into about the minutes they took (`worth`, one row for each game, with why), and
+no more than `most` a minute really played lands in the pool. The game's own score is kept beside it. A module somebody made has the same
+limit. Add a new source to that table; the older table above says what each paid before.

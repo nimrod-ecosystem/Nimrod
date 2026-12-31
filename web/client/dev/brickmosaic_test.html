@@ -331,7 +331,7 @@ try {
     check(`*** ${presses} presses, one row each, build the whole picture (${t.probe().mosaic.rows} rows) ***`, t.probe().phase === 'done' && presses === t.probe().mosaic.rows);
     await flush();
     const pts = t.points.peek().filter((e) => e.kind === 'points');
-    check('*** a picture built a press at a time paid 1 Play point ***', pts.length === 1 && Number(pts[0].data?.amount) === 1 && pts[0].data?.type === 'Play', J(pts.map((e) => e.data)));
+    check('*** a picture built a press at a time paid 1 Play point ***', pts.length === 1 && Number(pts[0].data?.own) === 1 && pts[0].data?.type === 'Play', J(pts.map((e) => e.data)));
     check('finished: no timer, it waits for a press', t.timers.count() === 0);
     t.inst.destroy();
   }

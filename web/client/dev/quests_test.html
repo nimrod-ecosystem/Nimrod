@@ -127,12 +127,15 @@ const MIN = 60000;
     section('the school day: one point is about one minute (pure)');
     {
       const c = dayConfig({});
-      const M = (source, data) => creditOf(ev(source, data), c.rates);
+      const M = (source, data) => creditOf(ev(source, data), c);
       check('*** 100 Word Hands points are 25 minutes, not a quarter of the day ***', M('word_hands', { amount: 100 }) === 25);
       check('a right math answer and a fact are a minute each; a Trivia answer is half', M('algebra', { minutes: 1 }) === 1 && M('didyouknow') === 1 && M('trivia') === 0.5);
       check('an arcade game, a chore, a purchase and a quest’s extra never count', M('comet', { type: 'Play', amount: 50 }) === 0 && M('quests', { type: 'Bonus', amount: 15 }) === 0 && M('quests', { type: 'Reward', amount: -5 }) === 0 && M('word_hands', { amount: -5 }) === 0);
       check('the Focus timer and a lesson count the minutes they wrote', M('sprint', { amount: 50, minutes: 25 }) === 25 && M('lessons', { amount: 12, minutes: 12 }) === 12);
-      check('a rate is a setting, and what was already played follows it', creditOf(ev('word_hands', { amount: 100 }), dayConfig({ rateHands: 0.5 }).rates) === 50 && creditOf(ev('word_hands', { amount: 100 }), dayConfig({ rateHands: 0 }).rates) === 0);
+      check('a rate is a setting, and what was already played follows it', creditOf(ev('word_hands', { amount: 100 }), dayConfig({ rateHands: 0.5 })) === 50 && creditOf(ev('word_hands', { amount: 100 }), dayConfig({ rateHands: 0 })) === 0);
+      check('*** a game counts for no longer than it was played, and a setting turns that off; math up to twice ***',
+        M('word_hands', { amount: 20, own: 100, played: 20 }) === 20 && M('word_hands', { amount: 5, own: 20, played: 20 }) === 5 && M('algebra', { amount: 2, own: 3, played: 1 }) === 2
+        && creditOf(ev('word_hands', { amount: 20, own: 100, played: 20 }), dayConfig({ heldToTime: false })) === 25);
       const a = { ...ev('marked', markAward('Reading', 30)), id: 7 }, b = { ...ev('word_hands', { amount: 100 }), id: 8 }, old = { ...ev('marked', markAward('Reading', 60), new Date(2026, 11, 23, 12)), id: 6 };
       const d = schoolDay([old, a, b], c, day);
       check('today adds up, with what it was for; yesterday is not in it', d.minutes === 55 && d.need === 240 && d.left === 185 && J(d.parts) === J([{ name: 'Reading', minutes: 30 }, { name: 'Word Hands', minutes: 25 }]), J(d));
@@ -188,7 +191,8 @@ const MIN = 60000;
       const q2 = mountModule('quests', { mount: h2, bus: b2, state: st, events: evs('q2'), user: USER, profileId: p2.id, makeState: mk(createState, profiles.stateURL), makeEvents: evs });
       q2.init();
       const game = createPointsLedger({ makeEvents: evs, bus: b2 });
-      for (let i = 0; i < 3; i++) await game.award({ amount: 2, type: 'School', source: 'word_hands' });
+      for (let i = 0; i < 3; i++) await evs('points').append('points', { amount: 2, mult: 1, type: 'School', source: 'word_hands', tags: [] });   // as one was kept before 2026-12-31
+      b2.publish('points/award', { amount: 2, value: 2, type: 'School', source: 'word_hands' });
       await settled(() => h2.querySelector('[data-collect="word_hands"]'));
       check('*** three rounds paid by the game: the quest is finished and can be collected ***', !!h2.querySelector('[data-collect="word_hands"]') && h2.querySelector('[data-goal="trivia"]').dataset.done === '0', h2.querySelector('[data-panel]').textContent.replace(/\s+/g, ' '));
       const btn = h2.querySelector('[data-collect="word_hands"]');
@@ -513,7 +517,7 @@ const MIN = 60000;
     const cMakeEvents = (key, opts) => createEvents({ url: profiles.eventsURL(cProfile.id, key), user: USER, ...opts });
     const seed = createPointsLedger({ makeEvents: cMakeEvents });
     await seed.load();
-    await seed.award({ amount: 100, source: 'comet_ambient', type: 'Play', note: 'balloons' });
+    await seed.award({ amount: 100, source: 'quests', type: 'Play', note: 'balloons' });
 
     const newHost = (id) => {
       const d = document.createElement('div');

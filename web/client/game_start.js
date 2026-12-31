@@ -60,6 +60,8 @@
 // already running stops for it (CLAUDE.md: games are the windmill case). Nobody pressing leaves a still
 // screen, or the demo, never a stuck one.
 
+import { played, stopped, left } from './play_clock.js';
+
 export const PLAY_STATE_TOPIC = 'shell/play-state';
 
 export const AUTOSTART_KEY = 'autostart';
@@ -275,12 +277,13 @@ export function createPlayWatch(bus, ctx, { idleMs = null, setTimer = null, clea
   const api = {
     active() {
       if (dead) return;
+      played(ctx?.instanceId);          // the minutes a game's points are held to (play_clock.js)
       disarm();
       timer = setT(() => { timer = null; api.rest(); }, ms);
       if (last !== 'play') send('play');
     },
-    pause() { disarm(); if (!dead && last !== 'pause') send('pause'); },
-    rest() { disarm(); if (last === 'play') send('rest'); },
+    pause() { stopped(ctx?.instanceId); disarm(); if (!dead && last !== 'pause') send('pause'); },
+    rest() { left(ctx?.instanceId); disarm(); if (last === 'play') send('rest'); },
     playing: () => last === 'play',
     watch({ topics = [], mount = null, when = () => true } = {}) {
       const hit = () => { let ok = false; try { ok = !!when(); } catch { ok = false; } if (ok) api.active(); };

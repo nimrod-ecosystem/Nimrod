@@ -739,7 +739,7 @@ registerModule(
               return `<tr data-kind="${esc(d.type || '')}">
                 <td>${esc(stamp)}</td>
                 <td>${esc(what)}${curTag ? `<span class="q-cur-tag">${esc(curTag)}</span>` : ''}<span class="q-src">${esc(d.source || '')}</span></td>
-                <td>${esc(d.amount)}</td>
+                <td>${esc(d.own ?? d.amount)}</td>
                 <td>${esc(d.mult)}</td>
                 <td class="${v < 0 ? 'q-neg' : 'q-pos'}">${v >= 0 ? '+' : ''}${fmtPoints(v)}</td>
               </tr>`;

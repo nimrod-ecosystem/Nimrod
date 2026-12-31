@@ -34,6 +34,8 @@ import { createEvents } from '../events.js';
 import { tourStepPaid, TOUR_SOURCE } from '../unlocks.js';
 import { isPaid } from '../transcript_quiz.js';
 import { authHeaders } from '../auth.js';
+import { played, stopped, left, takePlayed } from '../play_clock.js';
+import { GAMES, slowerOf, rateOf, worthOf, isGamePay } from '../point_rates.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -46,6 +48,7 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = (x) => JSON.stringify(x);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const AT = new Date(); AT.setHours(12, 0, 0, 0);
 const at = AT.toISOString();
@@ -328,7 +331,7 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
     const bus = { sent: [], publish(t, p) { this.sent.push([t, p]); } };
     const led = createPointsLedger({ makeEvents: mem, bus });
     await led.award({ amount: 40, source: 'quests', type: 'Bonus' });
-    await led.award({ amount: 12, source: 'comet_ambient', type: 'Play' });
+    await led.award({ amount: 12, source: 'quests', type: 'Play' });   // not a game's: those are held to the time played (below)
     check('the handle reports balances by currency', J(led.balances()) === J({ school: 40, play: 12 }), J(led.balances()));
     check('...and total() is still the sum', led.total() === 52);
 
@@ -465,6 +468,59 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
       check('*** balances are the same with inflation on for ten years ***', J(balancesByCurrency(evs)) === before
         && sumPoints(evs) === 480, `${before} -> ${J(balancesByCurrency(evs))}`);
       check('...and a past purchase keeps the price it was bought at', pointsValue(evs[2]) === -60);
+    }
+    section('no game is a point farm: what lands in the pool');
+    {
+      const kept = [];
+      const makeEvents = () => ({ append: async (kind, data) => { kept.push({ kind, data }); }, get: () => ({ events: [] }), load: async () => {}, subscribe: () => () => {}, destroy() {}, startPolling() {} });
+      const pay = async (id, minutes, a) => {
+        const l = createPointsLedger({ makeEvents, instanceId: id });
+        const t = Date.now();
+        takePlayed(id); left(id); played(id, t - minutes * 60000); stopped(id, t);
+        await l.award({ type: 'School', ...a });
+        l.destroy();
+        return kept.at(-1).data;
+      };
+      played('c', 0); played('c', 60000); stopped('c', 90000);
+      check('the clock: from press to press, and up to a pause', takePlayed('c', 500000) === 90000);
+      check('...and it starts again once asked: paused, it cannot say, which is not “no time”', takePlayed('c', 900000) === null);
+      played('c', 0); played('c', 60000); left('c');
+      check('*** left alone: the wait after the last press is not play ***', takePlayed('c', 360000) === 60000);
+      check('a panel that never says is not guessed at', takePlayed('nobody') === null && takePlayed(null) === null);
+      const hands = await pay('h', 20, { amount: 100, source: 'word_hands' });
+      check('*** 100 points of Word Hands in 20 minutes: 20 land, and the game’s own 100 is kept ***', hands.amount === 20 && hands.own === 100 && hands.played === 20, J(hands));
+      const slow = await pay('h', 40, { amount: 100, source: 'word_hands' });
+      check('time by itself earns nothing more: 40 minutes for the same 100 is 25', slow.amount === 25, J(slow));
+      const comet = await pay('b', 10, { amount: 200, source: 'comet_ambient', type: 'Play' });
+      const row = await pay('b', 10, { amount: 20, source: 'brickdrop', type: 'Play' });
+      check('*** ten minutes of catching balloons and ten of building rows end up the same ***', comet.amount === 10 && row.amount === 10, `${comet.amount} ${row.amount}`);
+      const farm = await pay('f', 1, { amount: 120, source: 'somebody_made_this', type: 'Bonus' });
+      check('*** a module somebody made that pays every half second earns a point a minute ***', farm.amount === 1 && farm.own === 120, J(farm));
+      const math = await pay('m', 1, { amount: 3, minutes: 3, source: 'algebra' });
+      check('math may count for twice the time, its minutes too', math.amount === 2 && math.minutes === 2, J(math));
+      const chore = await pay('q', 0, { amount: 60, source: 'quests', type: 'Bonus' }), timer = await pay('q', 0, { amount: 25, minutes: 25, source: 'sprint' });
+      check('a chore and the Focus timer are paid as they were', chore.amount === 60 && chore.own === undefined && timer.amount === 25 && timer.minutes === 25);
+      const quick = await pay('z', 0, { amount: 1, source: 'trivia' });
+      const E = (own, played, source = 'brickdrop') => ({ source, own, played });
+      check('*** two minutes over each row, with a switch: once that is known, two minutes land, as for anybody ***', slowerOf([E(1, 2), E(1, 2), E(1, 2)], 'brickdrop') === 4 && worthOf(1, 2, { worth: 0.5 * 4, most: 1 }) === 2);
+      check('...not before a few payments say so, never past four times, and quick is not slowed down', slowerOf([E(1, 2), E(1, 2)], 'brickdrop') === 1 && slowerOf([E(1, 60), E(1, 60), E(1, 60)], 'brickdrop') === 4 && slowerOf([E(9, 1), E(9, 1), E(9, 1)], 'brickdrop') === 1 && slowerOf([E(1, 2, 'trivia'), E(1, 2), E(1, 2)], 'brickdrop') === 1);
+      {
+        const held = [], ev = () => ({ append: async (kind, data) => { held.push({ id: held.length + 1, kind, data, created_at: new Date().toISOString() }); }, get: () => ({ events: held }), load: async () => {}, subscribe: () => () => {}, destroy() {}, startPolling() {} });
+        const l = createPointsLedger({ makeEvents: ev, instanceId: 'slow' });
+        for (let i = 0; i < 4; i += 1) { const t = Date.now(); takePlayed('slow'); left('slow'); played('slow', t - 120000); stopped('slow', t); await l.award({ amount: 1, source: 'brickdrop', type: 'Play' }); }
+        l.destroy();
+        check('*** the ledger learns it from their own entries ***', J(held.map((e) => e.data.amount)) === J([0.5, 0.5, 0.5, 2]) && held[3].data.slower === 4, J(held.map((e) => e.data)));
+      }
+      {
+        const l = createPointsLedger({ makeEvents, instanceId: 'never-tells' });
+        await sleep(1300);
+        const r = await l.award({ amount: 5, source: 'rhythm', type: 'Play' });
+        l.destroy();
+        check('*** a game that cannot say when it is played is still paid, from the time since it opened ***', r.amount > 0 && r.played >= 0.02, J(r));
+      }
+      check('an answer in no time at all is still written down', quick.amount === 0 && quick.own === 1);
+      check('*** points earned before are worth what they were ***', pointsValue({ kind: 'points', data: { amount: 100, mult: 1, type: 'School', source: 'word_hands' } }) === 100);
+      check('every rate is a number above zero', Object.values(GAMES).every((g) => g.worth > 0 && g.most > 0) && rateOf('toString').worth === 1 && worthOf(3, null, rateOf('trivia')) === 1.5 && !isGamePay({ type: 'Reward', source: 'trivia', amount: 5 }));
     }
     led.destroy();
   } catch (err) {

@@ -2083,7 +2083,7 @@ registerModule(
         } catch (err) { contests = null; console.error('trivia: no contests log', err); }
         // Both streams, exactly as `wordforge` opens them — same constructors, same arguments,
         // so the points board and the progress dashboard pick this game up with no wiring at all.
-        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); }
+        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); }
         catch (err) { ledger = null; console.error('trivia: no points ledger', err); }
         // REVIEW POINTS (../review_points.js, Mike 2026-10-06): a ✓ / ✗ here, and opening a question's source, pay
         // THIS screen's points the way a right answer does — once per question. The reviews handle owns it, and its

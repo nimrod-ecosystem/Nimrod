@@ -51,6 +51,8 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// What the game itself scored. What of it lands in the pool depends on the minutes played (point_rates.js; points_test has that), and here none pass.
+const scored = (l) => l.events().reduce((n, e) => n + (e.data.own ?? e.data.amount), 0);
 const seeded = (s0) => { let x = s0 >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; };
 const type = (keys) => keys.split('').reduce((st, k) => calcPress(st, k), calcInit());
 
@@ -167,7 +169,7 @@ const type = (keys) => keys.split('').reduce((st, k) => calcPress(st, k), calcIn
     // answer the CURRENT problem correctly by reading it off the DOM
     const ledger = createPointsLedger({ makeEvents });
     await ledger.load();
-    const before = ledger.total();
+    const before = scored(ledger);
 
     // Work out the answer from the visible prompt for the warm pool's forms.
     function solveVisible(text) {
@@ -188,12 +190,12 @@ const type = (keys) => keys.split('').reduce((st, k) => calcPress(st, k), calcIn
     await sleep(600);
     check('a correct answer is marked correct', !!q('.al-fb.is-right'), q('.al-fb')?.textContent);
     await ledger.load();
-    check('it paid the problem’s difficulty', ledger.total() > before, `${before} -> ${ledger.total()}`);
+    check('it paid the problem’s difficulty', scored(ledger) > before, `${before} -> ${scored(ledger)}`);
 
     // next problem: say "I don't know"
     q('[data-next]').click();
     await sleep(400);
-    const beforeIdk = ledger.total();
+    const beforeIdk = scored(ledger);
     q('[data-idk]').click();
     await sleep(400);
     check('"I don’t know" shows the worked solution', /al-how/.test(q('.al-fb.is-wrong').innerHTML),
@@ -201,12 +203,12 @@ const type = (keys) => keys.split('').reduce((st, k) => calcPress(st, k), calcIn
     check('...without scolding', /here’s how it works/i.test(q('.al-fb.is-wrong').textContent),
       q('.al-fb.is-wrong').textContent.slice(0, 40));
     await ledger.load();
-    check('nothing is banked until acknowledged', ledger.total() === beforeIdk);
+    check('nothing is banked until acknowledged', scored(ledger) === beforeIdk);
     q('[data-next]').click();
     await sleep(600);
     await ledger.load();
-    check('acknowledging pays the try', ledger.total() === beforeIdk + DEFAULTS.tryPoints,
-      `${beforeIdk} -> ${ledger.total()}`);
+    check('acknowledging pays the try', scored(ledger) === beforeIdk + DEFAULTS.tryPoints,
+      `${beforeIdk} -> ${scored(ledger)}`);
 
     // ================= row 2.40 =================
     section('*** row 2.40: the points line is published, and a Scoreboard can take it over ***');
