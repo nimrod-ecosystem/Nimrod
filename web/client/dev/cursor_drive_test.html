@@ -163,7 +163,7 @@ try {
   section('the actions a switch binds, and the settings');
   {
     const reg = createDefaultRegistry();
-    check('eleven cursor actions, all registered (a switch binding fires)', CURSOR_ACTIONS.length === 11 && CURSOR_ACTIONS.every((a) => reg.has(a.id)));
+    check('fifteen cursor actions (four are row 2.913), all registered (a switch binding fires)', CURSOR_ACTIONS.length === 15 && CURSOR_ACTIONS.every((a) => reg.has(a.id)));
     check('each one publishes the topic this answers', CURSOR_ACTIONS.every((a) => Object.values(CURSOR_TOPICS).includes(a.topic)));
     const bus = createBus();
     const aim = createAim({ bus });

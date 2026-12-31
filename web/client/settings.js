@@ -50,8 +50,8 @@
 // SCREEN section held nothing but "Close menu". Two universal headings, no universal content.
 
 import { VERBS, verbTopic, MENU_TAB_TOPIC, PLAY_PAUSE_TOPIC } from './actions.js';
-import { searchBoxHTML } from './sort_filter.js';   // the one search box, dressed by settings.css (.st-find)
-import { entriesFrom, findSettings, scopeOf, scopeLabel } from './settings_index.js';   // (row 2.771) the list, who a row is for, finding one
+import { searchBoxHTML, byText } from './sort_filter.js';   // the one search box, dressed by settings.css (.st-find)
+import { entriesFrom, findSettings, scopeOf, scopeLabel, SCOPES } from './settings_index.js';   // (row 2.771) the list, who a row is for, finding one
 import { swatchesHTML } from './color_picker.js';
 import { mountPicturePicker } from './picture_picker.js';
 import { mountChoicePicker } from './choice_picker.js';
@@ -66,6 +66,7 @@ export const SEARCH_WORDS = Object.freeze({
   none: (q) => `No setting has “${q}” in it. Try fewer words.`,
   box: 'like volume, or where scores are kept',
   clear: 'Clear the search',
+  by: 'Sort and filter', byOff: 'Back to the sections', byType: 'Type words to look for', byNone: 'No setting fits all of that',
   hidden: 'shown because you searched (it is in “Everything”)',
   keep: (label) => `Keep “${label}” in this menu`,
   keepHint: 'it then shows here without searching',
@@ -563,6 +564,8 @@ export function mountSettings(root, {
   let tabList = [];            // the tabs with rows in them, at the last render
   let allItems = [];           // every row, every tab (what `items()` reports)
   let subjectSel = null;       // the chosen subject's id
+  // SORT AND FILTER (row 2.913): `{ about, who, show, order }` while it is on, or null. See `byRows`.
+  let by = null;
   let contextSel = null;       // (row 2.771) the last PANEL chosen: what "Every Photos" and "This Photos" are about
   let scopesHere = new Set();  // the scopes some row is for, at the last build
 
@@ -595,6 +598,7 @@ export function mountSettings(root, {
         ${typeof search?.set === 'function' ? `<label class="st-find" data-find-box hidden><span class="st-find-name">Search</span>
           ${searchBoxHTML({ attr: 'data-find', cls: 'st-find-in', label: 'Search the settings', placeholder: SEARCH_WORDS.box,
             extra: 'autocomplete="off" spellcheck="false" enterkeyhint="search"' })}
+          <button type="button" class="st-tab" data-by aria-pressed="false">${SEARCH_WORDS.by}</button>
           <span class="st-find-said" role="status" data-find-said></span></label>` : ''}
         <div class="st-list" data-list></div>
         <div class="st-page" data-page hidden></div>
@@ -816,6 +820,7 @@ export function mountSettings(root, {
           run: () => { try { search?.clear?.(); } catch (err) { console.warn('settings: clear threw', err); } } },
         ...allItems.filter((it) => it.tab === '*end')];
     }
+    if (by) return byRows(top, defs);
     if (tabList.length) {
       const at = tabList.findIndex((d) => d.id === tab);
       top.push({
@@ -826,6 +831,65 @@ export function mountSettings(root, {
       });
     }
     return [...top, ...sayWho(rowsOf(tab, kept), only), ...allItems.filter((it) => it.tab === '*end')];
+  }
+  // *** SORT AND FILTER, WITHOUT A KEYBOARD (row 2.913). *** Mike, 2026-12-30, with a mouse and no keyboard: "just sort of sort and
+  // filter options for anything". The search box finds a word somebody can type and thinks of. This is the other half: every
+  // setting this menu shows (its level row stays above) in one list, whatever tab it is on, kept to a subject, to whose it is, or to what has been changed, in the menu's
+  // order or A to Z. Ordinary choice rows, so a switch steps them and a mouse has their buttons and lists; nothing new to learn or
+  // to draw. The rows found are the rows themselves, working as they do on their tab.
+  // By switch it costs nothing on the usual walk: `select` on the search row, which only led to a box for a keyboard, opens this.
+  const BY_START = Object.freeze({ about: '', who: '', show: 'all', order: 'topic' });
+  function setBy(on) {
+    if (typeof search?.set !== 'function') return false;
+    by = on ? { ...BY_START } : null;
+    editing = null; dd = null;
+    if (on) { try { search.clear?.(); } catch (err) { console.warn('settings: clear threw', err); } }
+    render();
+    const n = items.findIndex((it) => it.id === (on ? 'by-about' : SEARCH_ROW));
+    if (n >= 0) nav.setIndex(n);
+    revealNext = true;
+    paint();
+    return true;
+  }
+  /** Has somebody set this to something other than what it starts as? */
+  const changed = (it) => !!it.field && it.field.default !== undefined && it.value !== undefined && it.value !== null && !same(it.value, it.field.default);
+  function byRows(top, defs) {
+    const names = safeCall(scopeNames, {}) || {};
+    const rows = allItems.filter((it) => !String(it.tab).startsWith('*'));
+    const byId = new Map();
+    for (const it of rows) if (it.kind === 'item' && !byId.has(it.id)) byId.set(it.id, it);
+    // In the menu's own order: tab by tab, each as its tab shows it.
+    const all = entriesFrom(defs.flatMap((d) => rowsOf(d.id, rows)), { tabs: defs });
+    const found = all.filter((e) => (!by.about || e.tab === by.about) && (!by.who || e.scope === by.who)
+      && (by.show !== 'changed' || changed(byId.get(e.id))));
+    if (by.order === 'name') found.sort(byText((e) => e.label));
+    const opts = (first, list) => [{ value: '', label: first }, ...list];
+    const field = (key, label, options) => ({ key, label, kind: 'choice', level: 'essential', default: options[0].value, options });
+    const controls = fieldItems([
+      field('about', 'About', opts('Everything', defs.filter((d) => all.some((e) => e.tab === d.id)).map((d) => ({ value: d.id, label: d.label || d.id })))),
+      field('who', 'For', opts('Anybody', SCOPES.filter((s) => all.some((e) => e.scope === s)).map((s) => ({ value: s, label: scopeLabel(s, names) })))),
+      field('show', 'Show', [{ value: 'all', label: 'All' }, { value: 'changed', label: 'Only what was changed' }]),
+      field('order', 'Order', [{ value: 'topic', label: 'By subject' }, { value: 'name', label: 'A to Z' }]),
+    ].map((f) => normalizeField(f)).filter(Boolean), {
+      values: () => by || BY_START, level: 'essential', idPrefix: 'by-', onStep: (k, v) => { if (by) by = { ...by, [k]: v }; },
+    }).map((it) => ({ ...it, by: true }));
+    // Each word once: a tab, its section and whose it is are often the same word ("Sound: Sound", "This screen · This screen").
+    const once = (words, sep) => [...new Set(words.filter(Boolean))].join(sep);
+    const out = [];
+    let head = null;
+    for (const e of found) {
+      const it = byId.get(e.id);
+      if (by.order === 'name') { out.push({ ...it, forNote: once([e.tabLabel, scopeLabel(e.scope, names)], ' · ') }); continue; }
+      const under = once([e.tabLabel, e.group], ': ');
+      if (under !== head) { head = under; out.push({ kind: 'heading', id: `by-head:${under}`, label: under }); }
+      out.push({ ...it, forNote: scopeLabel(e.scope, names) });
+    }
+    return [...top.filter((it) => it.id === SEARCH_ROW || it.id === 'set:complexity'), ...controls,
+      ...(modeNow() === 'step' ? [{ kind: 'item', id: 'by-type', label: SEARCH_WORDS.byType, hint: 'needs a keyboard', run: () => { by = null; openFind(); } }] : []),
+      { kind: 'heading', id: 'by-count', label: found.length ? `${found.length} ${found.length === 1 ? 'setting' : 'settings'}` : SEARCH_WORDS.byNone },
+      ...out,
+      { kind: 'item', id: 'by-off', label: SEARCH_WORDS.byOff, run: () => { setBy(false); } },
+      ...allItems.filter((it) => it.tab === '*end')];
   }
   /** WHO EACH ROW IS FOR, SAID ONCE (row 2.771): a section's heading says who most of it is for, and only a row for somebody
    *  else says so itself. With a step of the path chosen every row is for that step, so nothing says it again. */
@@ -850,6 +914,7 @@ export function mountSettings(root, {
   function showTab(id, { focus = 'tabs' } = {}) {
     if (!tabsOn) return null;
     if (!open) { tab = id; return id; }
+    by = null;
     render();
     // (row 2.771) A tab with nothing on it for the step of the path chosen: back to every row, and there. "Display settings", said
     // or pressed on a switch, is asking for that tab.
@@ -936,6 +1001,7 @@ export function mountSettings(root, {
     const said = q ? items.find((it) => it.id === 'search-head')?.label || '' : '';
     const el = findBox.querySelector('[data-find-said]');
     if (el.textContent !== said) el.textContent = said;
+    findBox.querySelector('[data-by]')?.setAttribute('aria-pressed', by ? 'true' : 'false');
   }
   function openFind() { try { findIn.focus(); findIn.select(); } catch { /* no document */ } }
   /** Search for `words` as if they had been typed; the cursor goes to the first setting found. */
@@ -943,7 +1009,7 @@ export function mountSettings(root, {
     if (typeof search?.set !== 'function') return false;
     if (!open && !show()) return false;
     if (page) closePage();
-    editing = null; dd = null;
+    editing = null; dd = null; by = null;
     try { search.set(String(words || '')); } catch (err) { console.warn('settings: search threw', err); }
     render();
     toFound();
@@ -989,6 +1055,7 @@ export function mountSettings(root, {
     if (d.switch !== undefined) return `[data-switch="${cssq(d.switch)}"]`;
     if (d.tab !== undefined) return `[data-tab="${cssq(d.tab)}"]`;
     if (d.subject !== undefined) return `[data-subject="${cssq(d.subject)}"]`;
+    if (d.fold !== undefined) return `[data-fold="${cssq(d.fold)}"]`;
     if (d.subjectMore !== undefined) return '[data-subject-more]';
     for (const k of ['editShow', 'editSave', 'editClear', 'editCancel']) if (d[k] !== undefined) return `[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}]`;
     if (d.id !== undefined) return `.st-item[data-id="${cssq(d.id)}"]`;
@@ -1013,6 +1080,56 @@ export function mountSettings(root, {
     </div>`;
   }
 
+  // *** SECTIONS THAT FOLD (row 2.913). *** Mike, 2026-12-30: "it's like too much in some spots"; "lots of things could maybe be
+  // collapsed"; the cursor was "way at the bottom of a ton of things". A long tab opens as its first section and a line for
+  // each of the others, which says what is in it, so somebody reads five lines and not forty rows.
+  // ONLY HOW IT IS DRAWN: every row is still in the list, and a section opens while the cursor is on a row in it. So the switch
+  // walk, a spoken move, the search, and a guide asking for a row by name are as they were, and nothing can be lost in a fold.
+  // Not in Step through, where the walk itself opens each section in turn and lines that come and go would be in the way.
+  // FOLD_FROM: a tab of fewer rows than a laptop shows at once is quicker to read than to open.
+  const FOLD_FROM = 8;
+  const FOLD_NAMES = 4;             // how many of its settings a folded line names: about one line of the menu's width
+  const folds = new Map();          // what somebody opened or folded, while this page is up: section -> open?
+  function sectionsOf() {
+    if (!tabsOn || by || modeNow() === 'step' || items.some((it) => it.id === 'search-head')) return null;
+    const secs = [];
+    let cur = null;
+    items.forEach((it, n) => {
+      if (String(it.tab).startsWith('*')) { cur = null; return; }
+      if (it.kind === 'heading') { cur = { key: `${tab}:${it.id || it.label}`, head: n, rows: [] }; secs.push(cur); } else if (cur) cur.rows.push(n);
+    });
+    return secs.length > 1 && secs.reduce((n, s) => n + s.rows.length, 0) >= FOLD_FROM ? secs : null;
+  }
+  function folded(at, draw) {
+    const secs = sectionsOf();
+    if (!secs) return items.map(draw).join('');
+    const out = items.map(draw);
+    secs.forEach((s, i) => {
+      if (!s.rows.length) return;
+      const it = items[s.head];
+      const isOpen = s.rows.includes(at) || (folds.get(s.key) ?? i === 0);
+      const names = s.rows.map((n) => items[n].field?.label || items[n].label);
+      const has = isOpen ? '' : `<span class="st-fold-has">${esc(names.slice(0, FOLD_NAMES).join(', '))}${names.length > FOLD_NAMES ? `, and ${names.length - FOLD_NAMES} more` : ''}</span>`;
+      out[s.head] = `<button type="button" class="st-head st-fold" data-fold="${esc(s.key)}" aria-expanded="${isOpen ? 'true' : 'false'}"><span>${esc(it.label)}${
+        it.forNote ? `<span class="st-for">${esc(it.forNote)}</span>` : ''}</span>${has}</button>`;
+      if (!isOpen) for (const n of s.rows) out[n] = `<div hidden>${out[n]}</div>`;
+    });
+    return out.join('');
+  }
+  function toggleFold(key) {
+    const s = sectionsOf()?.find((x) => x.key === key);
+    if (!s) return;
+    const at = nav.index();
+    const wasOpen = !!listEl.querySelector(`[data-fold="${cssq(key)}"][aria-expanded="true"]`);
+    folds.set(key, !wasOpen);
+    // Folded with the cursor in it: the cursor goes to the tab row, or its section would open again.
+    if (wasOpen && s.rows.includes(at)) { const n = items.findIndex((it) => it.tabStrip); if (n >= 0) { nav.setIndex(n); paintedId = 'tabs'; } }
+    paint();
+    // Opened at the foot of the menu, its rows would be below the edge and the press would look as if it had done nothing.
+    const head = listEl.querySelector(`[data-fold="${cssq(key)}"]`), first = head?.nextElementSibling;
+    if (!wasOpen && first && first.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom) head.scrollIntoView({ block: 'start' });
+  }
+
   function paint() {
     const at = nav.index();
     const curId = items[at]?.id ?? null;
@@ -1030,7 +1147,7 @@ export function mountSettings(root, {
     const focusKey = focusKeyOf(doc?.activeElement);
     panel.dataset.mode = modeNow();
     syncFind();
-    listEl.innerHTML = items.map((it, n) => {
+    const draw = (it, n) => {
       const who = it.forNote ? `<span class="st-for">${esc(it.forNote)}</span>` : '';
       if (it.kind === 'heading') return `<div class="st-head">${esc(it.label)}${who}</div>`;
       const on = n === at;
@@ -1085,8 +1202,10 @@ export function mountSettings(root, {
           ${secret && typeof it.clear === 'function' && it.value ? '<button type="button" class="st-mini" data-edit-clear>Clear</button>' : ''}
           <button type="button" class="st-mini" data-edit-cancel>Cancel</button>
         </div>` : '';
+      if (it.by && pointer) return `<div class="st-by">${row}${pointer}</div>`;
       return row + swatches + pointer + editor;
-    }).join('');
+    };
+    listEl.innerHTML = folded(at, draw);
     if (panel && panel.scrollTop !== scrolledTo) panel.scrollTop = scrolledTo;
     if (focusKey) { try { listEl.querySelector(focusKey)?.focus?.({ preventScroll: true }); } catch { /* a selector this browser refuses */ } }
     const opened = !!(editing && editing.focus);
@@ -1446,7 +1565,8 @@ export function mountSettings(root, {
     if (item.tabStrip) { stepTab(1); return item; }
     // "Settings for": on to the next subject. The rows below it follow on the repaint.
     if (item.subjectPick) { stepSubject(1); render(); return item; }
-    if (item.id === SEARCH_ROW && findBox) { openFind(); return item; }   // (row 2.771) into the box
+    // (row 2.771) Into the box. Stepping, which is how a switch chooses: to sort and filter, where the box is one more row.
+    if (item.id === SEARCH_ROW && findBox) { if (modeNow() === 'step') setBy(!by); else openFind(); return item; }
     if (item.page) { openPage(item.page); return item; }
     if (item.picture) return openPicture(item);
     if (item.players) return openPlayers(item);   // players
@@ -1565,6 +1685,7 @@ export function mountSettings(root, {
     // The gate. Refusing SILENTLY would look like a broken switch, so the host is told.
     if (gated && !isModerator()) { onRefused?.({ reason: 'moderator-only' }); return false; }
     open = true;
+    by = null;
     revealNext = true;              // a menu opening shows its cursor (row 2.83)
     returnFocus = doc?.activeElement || null;
     // EVERY OPEN STARTS IN THE SAME PLACE: the subject is the focused panel and the tab is the host's
@@ -1612,6 +1733,7 @@ export function mountSettings(root, {
   /** Put the cursor on row `id`, going to its tab first when it is on another. False if it is not a stop. */
   function focusRow(id) {
     if (!open || !id) return false;
+    if (by && !items.some((it) => it.id === id)) { by = null; render(); }     // asked for by name: on its own tab
     if (tabsOn) {
       // (row 2.771) "Theme", while the path is at This screen: this screen's own Theme row, not the one saying what is in force.
       const own = scopeNow() ? `level:${scopeNow()}:${String(id).replace(/^set:/, '')}` : null;
@@ -1659,10 +1781,12 @@ export function mountSettings(root, {
   const sig = { signal: listeners.signal };
 
   if (findBox) {
+    findBox.querySelector('[data-by]')?.addEventListener('click', (e) => { e.preventDefault(); if (open) setBy(!by); }, sig);
     let wait = null;
     const go = () => {
       clearTimeout(wait);
       if (!open || String(safeCall(search.query, '') || '') === findIn.value.trim()) return;
+      by = null;                    // typed words look through everything
       try { search.set(findIn.value); } catch (err) { console.warn('settings: search threw', err); }
       render();
       panel.scrollTop = 0;
@@ -1735,6 +1859,8 @@ export function mountSettings(root, {
       render();
       return;
     }
+    const fold = e.target.closest('[data-fold]');
+    if (fold) { toggleFold(fold.dataset.fold); return; }
     // A TAB BUTTON (a pointer's way to a tab): that tab, the cursor on the tab row.
     const tb = e.target.closest('[data-tab]');
     if (tb) {
@@ -2054,6 +2180,7 @@ export function mountSettings(root, {
         // (row 2.771) `{ find }`: search for those words ("search settings for bedtime"). `{ row, label }`: that one setting; one
         // the menu's level hides, or that is not here, is searched for by its name.
         if (p && typeof p.find === 'string') { find(p.find); return; }
+        if (p && p.by === true) { if (open || show()) { if (page) closePage(); setBy(true); } return; }   // (row 2.913) "sort the settings"
         if (p && typeof p.row === 'string') {
           if (!open && !show()) return;
           if (page) closePage();
@@ -2122,6 +2249,8 @@ export function mountSettings(root, {
     path: () => pathSteps().map((s) => ({ ...s })),
     scope: () => scopeNow(),
     find: (words) => find(words),
+    // (row 2.913) Sort and filter: on, off, or what it is set to (null: off).
+    sortAndFilter: (on) => { if (on !== undefined && open) setBy(!!on); return by ? { ...by } : null; },
     // Every row there is right now, nothing drawn and nothing moved: for whoever reads the settings as a list.
     readRows: () => collect().map((it) => ({ ...it })),
     setSubject(id) { chooseSubject(id); if (open) render(); return currentSubject()?.id || null; },

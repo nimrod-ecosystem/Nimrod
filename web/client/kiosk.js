@@ -80,7 +80,7 @@ import {
 import {
   SYSTEM_TOPICS, SCREEN_RELOAD_TOPIC, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_ANSWER_TOPIC, CALL_DECLINE_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
-  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC,
+  CONVERSATION_SET_TOPIC, FULL_SCREEN_TOPIC, BAR_BUTTON_TOPIC, BAR_TURN_TOPIC, CURSOR_TOPICS,
 } from './actions.js';
 import { createBarNumbers } from './bar_numbers.js';
 // 2026-10-02: a call to a screen with no Call panel rings a notice here, and the call it answers is hosted
@@ -334,7 +334,7 @@ import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
-import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
+import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, CURSOR_DEFAULTS, SIZE_MIN as CURSOR_MIN, SIZE_MAX as CURSOR_MAX, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
 import { DEFAULT_BINDINGS, isTyping, keyControl, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachDriveToBus, connectDrive } from './drive.js';
@@ -3768,7 +3768,8 @@ export async function mountKiosk(root, {
       if (rows.device) cursorRow?.set(rows.device);
       if (rows.own) settings.set({ cursor: rows.own });
     } catch (err) { console.error('kiosk: cursor', err); }
-    try { cursor?.refresh(); } catch { /* never fatal */ }
+    // Where the mouse is resting, too: somebody who has lost it should not have to move it to see that it changed.
+    try { cursor?.place(runtime?.aim?.latest?.() || null); } catch { /* never fatal */ }
   }
   const holdRow = deviceRow || (realRow || historyOf ? (() => { try { return createLocalRow(); } catch { return null; } })() : null);
   let holdBtn = null;
@@ -5655,6 +5656,7 @@ export async function mountKiosk(root, {
   // of the shell's slots.
   const tagTab = (tab) => (rank = 0) => ({ tab, rank });
   const MENU_TAB = {
+    calls: tagTab('calls'),   // (row 2.913)
     module: tagTab('module'), access: tagTab('access'), audio: tagTab('audio'), display: tagTab('display'), devices: tagTab('devices'),
     voice: tagTab('voice'),   // (2026-12-10) Mike: voice settings get their own tab
     people: tagTab('people'), page: tagTab('page'), screen: tagTab('screen'),
@@ -5678,6 +5680,9 @@ export async function mountKiosk(root, {
     // opens on the panel it was opened for, and this is then the next thing along, one press by mouse or by switch.
     { id: 'access', label: 'Accessibility' },
     { id: 'audio', label: 'Sound' },
+    // (row 2.913; Mike, 2026-12-30: "should be under calls ... break that into a different part of the menu and
+    // always have it be there") Everything about being called, from This screen, Display, Sound and People: `MOVED` below.
+    { id: 'calls', label: 'Calls' },
     { id: 'display', label: 'Display' },
     // themes (2026-10-06; Mike: "its own themes module that is also a tab on the settings menu"). The Theme row (its
     // list is the theme gallery, the same list the Themes panel shows), "why this look" under it while it follows the
@@ -5956,12 +5961,19 @@ export async function mountKiosk(root, {
       { rank: 1, id: 'dashboards-head', label: 'Dashboards and editing',
         has: /^(edit-view|scene-editor|dashboard-map|set:(dashboard|edit|nestLive).*)$/ },
       { rank: 1.5, id: 'games-rules-head', label: 'Games and lessons', has: /^(game|lesson-topics|reviews-page|set:wordLevel)$/ },
-      { rank: 2.2, id: 'dnd-head', label: 'Do not disturb', has: /^set:dnd/ },
-      { rank: 2.3, id: 'calls-head', label: 'Calls', has: /^set:call/ },
       { rank: 2.4, id: 'follow-head', label: 'Watching along from another screen', has: /^set:(letFollow|follow.*)$/ },
       { rank: 2.5, id: 'folders-head', label: 'Files and folders', has: /^(user-folders|set:backupSource)$/ },
       { rank: 2.6, has: /^(recovery-head|set:(on|graceMs|rebootWindowMs|quietBelow|pickUpVersions))$/ },
       { rank: 3.5, has: /^(beta-head|set:showBeta)$/ },
+    ],
+    calls: [
+      { rank: 1, id: 'calls-head', label: 'When a call comes in, and during it', has: /^set:(call(?!DuringIntercom$)|speakerCalls$)/ },
+      { rank: 2, id: 'dnd-head', label: 'Do not disturb', has: /^set:dnd/ },
+      { rank: 4, has: /^set:(intercom|callDuringIntercom$)/ },
+      { rank: 5, has: /^set:checkIn/ },
+    ],
+    access: [
+      { rank: 2, id: 'choose-head', label: 'Choosing and pressing', has: new RegExp(`^set:(${CHOOSE_MODE_KEY}|${BAR_SCAN_FIELD.key})$`) },
     ],
     people: [
       { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
@@ -5972,9 +5984,28 @@ export async function mountKiosk(root, {
   };
   const SECTION_HEADS = Object.entries(SECTIONS).flatMap(([tab, list]) => list.filter((s) => s.id)
     .map((s) => ({ kind: 'heading', id: s.id, label: s.label, tab, rank: s.rank - 0.01 })));   // just above its own rows
+  // *** ROWS THAT LIVE SOMEWHERE ELSE NOW (row 2.913). *** Still built where they always were, by what makes them; here is only which tab
+  // shows them. Calls: every row about being called, which were on four tabs. Accessibility: what somebody needs to see, hear or
+  // press the rest, which had been under Display, Sound and Devices by what each is made of. Same ids, so a guide, a spoken
+  // "search settings for", and a bound switch asking for one by name still land on it.
+  const MOVED = [
+    { tab: 'calls', rank: 1, has: /^(call|dnd|intercom|checkIn|speakerCalls$)/ },
+    { tab: 'access', rank: 2, has: new RegExp(`^(${CHOOSE_MODE_KEY}|${BAR_SCAN_FIELD.key})$`) },
+    { tab: 'access', rank: 3, has: /^subtitles/ },
+    { tab: 'access', rank: 4, has: /^amplify/ },
+  ];
+  const MOVED_HEADS = { 'intercom-head': ['calls', 4], 'checkin-head': ['calls', 5], 'subtitles-head': ['access', 3], 'amplify-head': ['access', 4] };
+  const moved = (it) => {
+    const head = it.kind === 'heading' ? MOVED_HEADS[it.id] : null;
+    if (head) return { ...it, tab: head[0], rank: head[1] };
+    if (it.kind === 'heading' || !String(it.id || '').startsWith('set:')) return it;
+    const m = MOVED.find((x) => x.has.test(it.id.slice(4)));
+    return m ? { ...it, tab: m.tab, rank: m.rank } : it;
+  };
   /** A slot's rows: each with who it is for and its section. */
-  const placed = (slot, rows) => (rows || []).map((it) => {
-    if (!it) return it;
+  const placed = (slot, rows) => (rows || []).map((was) => {
+    if (!was) return was;
+    const it = moved(was);
     const sec = (SECTIONS[it.tab] || []).find((s) => s.has.test(String(it.id || '')));
     const out = sec ? { ...it, rank: sec.rank } : { ...it };
     if (it.kind === 'heading') return out;
@@ -12292,6 +12323,21 @@ export async function mountKiosk(root, {
     if (over) { voiceOpen.open(p.module, { place: over.place }); return; }
     const rec = panelSubject() || menuPanelRecs()[0];
     if (rec) bus.publish(PLACE_MODULE_TOPIC, { id: rec.id, type: p.module, from: 'voice' });
+  }));
+  // (row 2.913) "Make the cursor bigger", said or on a switch: it shows, whatever moves it, and is half as big again. FOR a step in
+  // steps of 2 px, as the row has: nobody can say a sentence thirty times. AGAINST doubling: 88 to 176 passes the sizes between
+  // "easy to find" and "covers what I am pointing at".
+  const CURSOR_SAY_STEP = 1.5;
+  offsScreen.push(bus.subscribe(CURSOR_TOPICS.look, (p) => {
+    const now = Number(cursorNow().size) || CURSOR_DEFAULTS.size;
+    const by = p?.size === 'bigger' ? CURSOR_SAY_STEP : p?.size === 'smaller' ? 1 / CURSOR_SAY_STEP : 1;
+    const size = Math.max(CURSOR_MIN, Math.min(CURSOR_MAX, Math.round((now * by) / 2) * 2));
+    cursorWrite(cursorPick(p?.show ? { show: p.show } : { show: 'always', size }, cursorRows()));
+    try { menu.refresh(); } catch { /* no menu yet */ }
+    try {
+      sayNote(p?.show === 'tracking' ? 'The big cursor is off for a mouse.'
+        : by === 1 ? 'The big cursor is on.' : size === now ? 'The cursor is as ' + (by > 1 ? 'big' : 'small') + ' as it goes.' : `The cursor is ${by > 1 ? 'bigger' : 'smaller'}.`);
+    } catch { /* a courtesy */ }
   }));
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); if (typeof p?.row === 'string') { try { menu.focusRow(p.row); } catch (err) { console.error('kiosk: settings at a row', err); } } }));       // `row`: the one to open at
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.modules, (p) => { claimed(p); revealBar(); }));
