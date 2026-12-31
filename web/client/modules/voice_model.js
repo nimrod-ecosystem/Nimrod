@@ -564,7 +564,7 @@ export function mountVoiceModelGuide(root, {
     const ta = $('[data-vmg-phrases]');
     const r = parsePhrases(ta ? ta.value : '');
     const n = phrases.length;
-    sum.textContent = n ? `${n} phrase${n === 1 ? '' : 's'}.${r.long.length ? ` ${r.long.length} longer than ${PHRASE_CHARS} characters.` : ''}` : 'No phrases yet.';
+    putWords(sum, n ? `${n} phrase${n === 1 ? '' : 's'}.${r.long.length ? ` ${r.long.length} longer than ${PHRASE_CHARS} characters.` : ''}` : 'No phrases yet.');
     const st = prompter ? prompter.state() : { index: Math.min(phrases.length, load().index || 0), total: phrases.length, phrase: null,
       running: false, done: phrases.length > 0 && (load().index || 0) >= phrases.length, last: null,
       blocked: prompterBlocker(recorder ? recorder.state?.() : null) };
