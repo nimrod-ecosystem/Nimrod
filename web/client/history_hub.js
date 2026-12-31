@@ -130,7 +130,7 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
   }
   const note = () => { if (sel && sel !== noted) { noted = sel; if (log) log.played(sel); else seen = record(seen, sel, clock()); } };
   let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null, guest = null;
-  const subs = new Set(), touched = new Set();
+  const subs = new Set(), touched = new Set(), maps = new Set();
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
   const pool = () => {
     if (all) return all;
@@ -212,6 +212,11 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
     /** Somebody pressed one of the panels: a slideshow holds still for them (modules/history.js). */
     touch() { for (const fn of [...touched]) { try { fn(); } catch (err) { console.error('history hub: touch', err); } } },
     onTouch(fn) { touched.add(fn); return () => touched.delete(fn); },
+    /** A map that is showing the open one says so here; a place named on another panel is then something to press (class `to-place`), and `toPlace`
+     *  puts it in the middle. Somebody pressed it, so a slideshow holds still. */
+    onPlace(fn) { maps.add(fn); tell(); return () => { maps.delete(fn); tell(); }; },
+    mapped: () => maps.size > 0,
+    toPlace() { hub.touch(); for (const fn of [...maps]) { try { fn(); } catch (err) { console.error('history hub: the map', err); } } return maps.size > 0; },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,
     current: () => chosen().find((x) => x.item.id === sel)?.item || null,

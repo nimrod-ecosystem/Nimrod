@@ -26,7 +26,7 @@
 import { hour12 } from '../clock_hours.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
 import { FACTS } from '../hello_facts.js';
-import { nearLon, spot, unpack, mapColors, MAP_STYLES, loadLand, nameLines } from '../world_map.js';
+import { createWorldMap, nearLon, spot, unpack, mapColors, MAP_STYLES, loadLand, nameLines } from '../world_map.js';
 import { TYPE, SETTINGS, DEFAULTS, VERBS, VOICE, canDraw } from '../modules/hello_window.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -182,6 +182,27 @@ try {
   check('zoomed twice', mapped().level === 2 && !a.btn('farther').disabled);
   a.btn('east').click();
   check('the next town: the map goes there, as close as it was', Math.abs(mapped().look.lon - here().lon) < 0.01 && mapped().level === 2);
+  // Mike, 2026-12-30: "when you zoom in ... it's not zooming in on the place that's selected. It kind of zooms in on the center of the screen."
+  {
+    const box = document.createElement('div'); box.style.cssText = 'position:relative;width:600px;height:320px'; document.body.append(box);
+    const london = { id: 'l', name: 'London', lat: 51.5, lon: -0.1 }, north = { id: 'n', name: 'Longyearbyen', lat: 78.2, lon: 15.6 };
+    for (const fill of [false, true]) {
+      const m = createWorldMap(box, { places: [london, north], at: 'l', land: { land: [], borders: [] }, fill, under: () => (fill ? 40 : 0) });
+      const mid = () => { const s = spot(london, m.look(), 600, 320); return [Math.round(s.x - 300), Math.round(s.y - (320 - (fill ? 40 : 0)) / 2)]; }, there = () => mid().every((v) => Math.abs(v) <= 1);
+      const f = fill ? ', filling its panel' : '';
+      m.zoom(1); m.zoom(1); check(`*** zoomed in from the whole world, the place is in the middle${f} ***`, m.level() === 2 && there(), J(mid()));
+      m.move(120, 30); check(`...slid, it goes with the finger${f}`, !there() && !m.held()); const at = mid();
+      m.zoom(1); check(`...and closer then is where it was slid to${f}`, !there() && Math.abs(mid()[0]) > Math.abs(at[0]), J([at, mid()]));
+      check(`*** Center brings it back, no farther out${f} ***`, m.center() && there() && m.level() === 3, J(mid()));
+      m.zoom(-1); m.zoom(-1); m.zoom(-1); m.move(200, 0); m.center();
+      check(`from the whole world, Center comes only as close as the middle takes${f}`, there() && m.level() > 0 && m.level() < 3, J([mid(), m.level()]));
+      m.show('n'); m.zoom(-6); m.center(); check(`...and near a pole no closer than a country and its neighbors${f}`, m.level() <= 3, m.level());
+      m.show(null); const l = m.look(); m.zoom(1); check(`with nothing chosen, closer is the middle of the screen${f}`, !m.center() && Math.abs(m.look().lon - l.lon) < 0.01, J([l, m.look()]));
+      m.destroy();
+    }
+    box.remove();
+  }
+  check('Center is a button while the map is open, and the town’s name goes there too', !a.btn('center').hidden && a.q('.hw-town').classList.contains('to-place'));
   // A mouse on it (row 2.884): the shared view's ways, on a map.
   const world = a.q('.hw-map canvas'), wr = world.getBoundingClientRect(), town = a.p().at;
   const ev = (type, x, y, more = {}) => { const at = world.getBoundingClientRect(), e = new (type === 'wheel' ? WheelEvent : PointerEvent)(type, { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, clientX: at.left + x, clientY: at.top + y, ...more }); world.dispatchEvent(e); return e; };

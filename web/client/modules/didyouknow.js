@@ -29,6 +29,7 @@ import { createWordLevel } from '../word_filter.js';
 import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
 import { historyHub } from '../history_hub.js';
+import { toPlace } from '../to_place.js';
 import { originHtml, withOrigin, loadOrigins } from '../word_origin.js';   // where a word came from (row 2.907)
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
@@ -175,7 +176,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 const KIND_HEAD = { fact: 'Did you know?', quote: 'A quote', word: 'A word', proverb: 'Folk wisdom', verse: 'Bible verse of the day' };
 
 /** One card's inner HTML. PURE. */
-export function cardHtml(item, { showSource = true } = {}) {
+/** `goTo`: there is a map for the place to be shown on, and this is what its panel listens for (to_place.js). */
+export function cardHtml(item, { showSource = true, goTo = '' } = {}) {
   if (!item) return '';
   let body = '';
   if (item.kind === 'quote') {
@@ -205,7 +207,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
   const ww = item.when && !(item.kind === 'quote' && item.year) ? whenKnownWords(item.when) : '';
   const when = ww ? `<p class="dyk-when" data-dyk-when>${{ word: 'First recorded', proverb: 'Written down' }[item.kind] || 'When'}: ${esc(ww)}</p>` : '';
-  const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
+  const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${goTo ? toPlace(placeWords(item.place), goTo) : esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
   return `<p class="dyk-head">${esc(item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${item.kind === 'word' ? originHtml(item) : ''}${src}`;
@@ -300,6 +302,15 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       .catch((err) => { console.error('didyouknow: map and dates', err); if (side === mine) mine.el.textContent = 'The map and dates did not load.'; });
     return mine.el;
   }
+  // A PLACE NAME PRESSED (Mike, 2026-12-30: "maybe clicking on, any location in the text could center the map"): the map beside the card, or this
+  // dashboard's, goes there; with none open, this opens it. Only the place an item gives as its own: a town in the middle of a sentence is
+  // only a word here, and guessing which Cambridge it is would put some of them in the wrong country.
+  const placeGoes = (it) => !!it?.place && (leads() ? hub.mapped() : hasWhere(it) && ['press', 'always'].includes(cfg().mapDates));
+  function goPlace() {
+    const it = current();
+    if (torn || more || !placeGoes(it)) return;
+    if (leads()) hub.toPlace(); else if (side) { side.view?.center(); arm(); } else toggleWhere();
+  }
   function toggleWhere() {
     const it = current();
     if (torn || more || !whereAsked(it)) return;
@@ -381,7 +392,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       : c.show === 'verse' ? noVerseWords(index, c)
       : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words', proverb: 'folk wisdom' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
-      <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
+      <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource, goTo: placeGoes(it) ? 'data-dyk-act="place"' : '' }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
       <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 ? '' : ' disabled'}>Previous</button>`}
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
@@ -447,7 +458,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     const b = e.target?.closest?.('[data-dyk-act]');
     if (!b || b.disabled) return;
     const act = b.getAttribute('data-dyk-act');
-    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere();
+    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere(); else if (act === 'place') goPlace();
   };
   mount?.addEventListener?.('click', onClick);
   render();

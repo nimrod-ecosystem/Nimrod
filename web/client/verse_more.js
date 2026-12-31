@@ -20,6 +20,7 @@
 import { cleanWhen, cleanPlace, placeWords, whenKnownWords, readPack, buildIndex, RESEARCH_SCHEMA, NEVER_SHOWN } from './research_index.js';
 import { creditWords } from './definition_credit.js';
 import { esc } from './esc.js';
+import { toPlace } from './to_place.js';
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
@@ -135,15 +136,14 @@ export function mountVerseMore(mount, { item, onlyChecked = true, load = loadVer
       const spots = spotsOf(item, more);
       const mod = await makeMap().catch(failed('the map'));
       if (!still()) return;
-      const words = spots.map((p) => `<p><b>${esc(p.what)}</b>: ${esc(placeWords(p))}</p>`).join('');
+      const words = spots.map((p) => `<p><b>${esc(p.what)}</b>: ${mod ? toPlace(placeWords(p), `data-vm-place="${esc(p.id)}"`) : esc(placeWords(p))}</p>`).join('');
       if (!mod) { body.innerHTML = `${words}<p>The map did not load. Press Map to try again.</p>`; return; }
       body.innerHTML = `<div class="vm-world" data-vm-world></div>
         <div class="vm-under"><div>${words}<p class="vm-small">${esc(mod.CREDIT)}</p></div>
-        <div class="vm-zoom"><button type="button" data-vm-zoom="1">Zoom in</button><button type="button" data-vm-zoom="-1">Zoom out</button></div></div>`;
+        <div class="vm-zoom"><button type="button" data-vm-zoom="1">Zoom in</button><button type="button" data-vm-zoom="-1">Zoom out</button><button type="button" data-vm-center>Center</button></div></div>`;
       live = mod.createWorldMap(body.querySelector('[data-vm-world]'), { places: spots, at: spots[0].id, onPick: (p) => live?.show(p) });
       // Three steps in: a country and its neighbors, which says where a town is. The whole world is too far off to, and closer is all land.
       live.zoom(3);
-      live.show(spots[0].id);      // again: with the whole world in view the map cannot move up or down, so it opened on the equator
     } else if (id === 'words') {
       const got = await Promise.all(more.words.map(async (w) => {
         if (w.means) return { ...w, credit: '' };
@@ -171,9 +171,11 @@ export function mountVerseMore(mount, { item, onlyChecked = true, load = loadVer
     else if (part === 'words') say(meanings.map((w) => `${w.word}: ${w.means}.`).join(' '));
   }
   const onClick = (e) => {
-    const b = e.target?.closest?.('button');
+    const b = e.target?.closest?.('button,[data-vm-place]');
     if (!b || !mount.contains(b)) return;
-    if (b.hasAttribute('data-vm-back')) onClose();
+    if (b.dataset.vmPlace) { live?.show?.(b.dataset.vmPlace); live?.center?.(); }
+    else if (b.hasAttribute('data-vm-center')) live?.center?.();
+    else if (b.hasAttribute('data-vm-back')) onClose();
     else if (b.hasAttribute('data-vm-say')) sayPart();
     else if (b.dataset.vmPart) open(b.dataset.vmPart);
     else if (b.dataset.vmZoom) live?.zoom?.(Number(b.dataset.vmZoom));

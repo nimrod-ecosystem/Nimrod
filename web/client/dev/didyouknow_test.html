@@ -366,6 +366,14 @@ check('a word: "First recorded"; a quote with its year: no second date',
     stage.style.width = stage.style.height = '';
     p.where();
     check('pressed again, they go', !box());
+    // Mike, 2026-12-30: "clicking on, any location in the text could center the map."
+    const name = () => stage.querySelector('[data-dyk-where] .to-place');
+    name()?.click();
+    check('*** the place in the words, pressed: the map opens on it ***', /Cape Canaveral/.test(name()?.textContent || '') && await wait(() => stage.querySelector('[data-fw-map] canvas')));
+    name()?.click();
+    check('...and pressed again it stays open', !!box());
+    check('a card in a game names its place in plain words', !/to-place/.test(cardHtml(id('both'))) && /Cape Canaveral/.test(cardHtml(id('both'))));
+    p.where();
     p.where(); timers.fire(); await settle();
     check('*** the next card closes them ***', !box());
     st.set({ mapDates: 'always' }); p.refresh(); go('date');
