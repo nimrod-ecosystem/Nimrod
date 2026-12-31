@@ -10,9 +10,9 @@
 // WHAT IT READS: research_index.js, the one index, never a pack itself; so what may be shown is decided there (flagged never;
 // facts and quotes only when checked, unless "Only checked ones" is off; words unless flagged). The packs are the site's
 // `research/` folder (`research/index.json` names them); none there yet is an empty card that says so.
-// HOW IT MOVES: a new card every minute by default ("A new one every", or only on Next), in a shuffled order of its own
-// (2026-11-22: a random seed on the panel's row, new every round, so it does not repeat until it has shown them all, and
-// not the same order every time), resumed where it was. Next / Previous / Read it are buttons,
+// HOW IT MOVES: a new card every minute by default ("A new one every", or only on Next), drawn by the shared randomizer from
+// what this person has been shown (2026-12-26, shown.js): nothing comes back until everything has been shown, on any of their
+// panels here, and it opens on something new. Next / Previous / Read it are buttons,
 // and the verbs `next`, `prev`, `select` (read it aloud) for a switch or a voice.
 // READ ALOUD: OFF by default, argued. FOR on: a card nobody can read is no card. AGAINST, and it wins as the default: a panel
 // that talks every minute on its own interrupts everything else on the screen (a call, a video, the board); "Read it" (and
@@ -34,6 +34,7 @@ import { spellAloud } from '../spell_aloud.js';
 import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { linksOpenHere } from '../page_links.js';
+import { createShown } from '../shown.js';
 import { createFactPoints, FACT_POINTS_FIELD } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
@@ -97,11 +98,11 @@ export const DYK_SETTINGS = [
   PANEL_BUTTONS_FIELD,
   { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
     note: 'Every fact and quote is checked against a source. One the check found wrong is never shown, whatever this says.' },
-  // (2026-11-22, row 2.282; Mike: "It should use the shuffle feature.") Off, the default: each panel shuffles, and nothing
-  // repeats until everything has shown, then it shuffles again. On: every screen walks one order (two screens side by side
-  // agree, a class can follow along). AGAINST on as the default: the same panel showed the same cards in the same order.
+  // (2026-11-22, row 2.282; Mike: "It should use the shuffle feature.") Off, the default: the shared randomizer (shown.js).
+  // On: every screen walks one order (two screens side by side agree, a class can follow along). AGAINST on as the default:
+  // the same panel showed the same cards in the same order.
   { key: 'sameOrder', label: 'Same order on every screen', default: false, level: 'advanced', onLabel: 'Yes',
-    offLabel: 'No, shuffled', note: 'Shuffled: nothing comes round again until everything has been shown.' },
+    offLabel: 'No, shuffled', note: 'Shuffled: nothing comes round again until everything has been shown. What was shown is remembered on this device, not on the site.' },
 ];
 
 /** The settings in force, every value checked. PURE. */
@@ -240,9 +241,9 @@ export function cardWords(item) {
 
 /**
  * The panel, apart from the module runtime (the suites drive this). `getIndex()` resolves an index; `say(text)` speaks;
- * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
+ * `state` is `{ get, set }` (the panel's own row: its settings). `shown`: what this person has been shown (shown.js).
  */
-export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
+export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random, shown = createShown({}, DYK_TYPE, { rand }),
   wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
@@ -311,39 +312,51 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   }
   const cfg = () => dykConfig(state?.get?.() || {});
   const pos = () => { const p = Number(state?.get?.()?.pos); return Number.isInteger(p) && p >= 0 ? p : 0; };
-  // THE ORDER (2026-11-22, row 2.282). Shuffled: a random seed kept on the panel's own row, so it carries on where it was
-  // after a reload, and a NEW one each time the whole list has been shown (a "round"). Same order: one seed from the
-  // module's name and the round, so every screen with it on walks the same cards. Replaces the seed from the panel's id
-  // (instanceId), which gave the same panel the same order every time. One number on the row, not a list of seen ids:
-  // walking a shuffled list from where it was already shows nothing twice until all have been shown.
-  const newSeed = () => Math.floor(rand() * 4294967296) >>> 0;
-  function seedNow() {
-    const s = state?.get?.() || {};
-    const round = Number.isInteger(Number(s.round)) ? Number(s.round) : 0;
-    if (cfg().sameOrder) return (seedOf(DYK_TYPE) + round) >>> 0;
-    const v = Number(s.seed);
-    if (Number.isInteger(v) && v >= 0) return v;
-    const fresh = newSeed();
-    state?.set?.({ seed: fresh });
-    return fresh;
+  // THE ORDER. Shuffled: each card is drawn by the shared randomizer (shown.js), and `trail` is what was shown, for Previous.
+  // Same order: one seed from the module's name and the round (`round`, `pos` on the row), so every screen with it on walks the
+  // same cards. Until 2026-12-26 a shuffled panel walked a seed of its own; what it had shown is carried over (`carryOver`).
+  const TRAIL_MAX = 50;      // how far Previous goes back in one sitting: further than anybody steps, and it is only ids
+  let trail = [], at = -1;
+  const drawing = () => !cfg().sameOrder && cfg().show !== 'verse';
+  const roundOf = (s) => (Number.isInteger(Number(s.round)) ? Number(s.round) : 0);
+  const seedNow = () => (cfg().sameOrder ? (seedOf(DYK_TYPE) + roundOf(state?.get?.() || {})) >>> 0 : undefined);
+  function take() {
+    const ids = list.map((x) => x.id);
+    if (!trail.length) trail = shown.lately(ids);
+    const id = shown.next(ids);
+    if (id == null) return;
+    trail = [...trail, id].slice(-TRAIL_MAX);
+    at = trail.length - 1;
+    shown.showed(id);
   }
-  function recompute() {
+  /** What this panel's own shuffle had shown before the shared record: one time for each round, and the cards of this one. */
+  function carryOver(ix) {
+    const s = state?.get?.() || {};
+    if (s.seed == null || !drawing()) return null;
+    const old = allowedIn(ix, Number(s.seed) >>> 0);
+    return shown.carry(old.map((x, i) => [x.id, roundOf(s) + (i <= pos() ? 1 : 0)]).filter(([, n]) => n > 0), instanceId);
+  }
+  function allowedIn(ix, seed) {
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
-    if (cfg().show === 'verse') { list = index ? verseOfDay(index, cfg(), now()) : []; return; }
-    const all = index ? find(index, dykQuery(cfg(), seedNow(), { wordsAllowed: allowed })) : [];
+    const all = ix ? find(ix, dykQuery(cfg(), seed, { wordsAllowed: allowed })) : [];
     let who = null;
     try { who = start(); } catch { who = null; }
-    list = all.filter((it) => atWordLevel(it, cfg().wordLevel, who));
+    const fits = all.filter((it) => atWordLevel(it, cfg().wordLevel, who));
     // Their level was not picked here, so it never empties a panel (a topic whose only words are basic ones).
-    if (!list.length && cfg().wordLevel === 'auto') list = all;
-    if (cfg().onlyDated) list = list.filter((it) => it.when);
+    const some = !fits.length && cfg().wordLevel === 'auto' ? all : fits;
+    return cfg().onlyDated ? some.filter((it) => it.when) : some;
+  }
+  function recompute() {
+    if (cfg().show === 'verse') { list = index ? verseOfDay(index, cfg(), now()) : []; return; }
+    list = allowedIn(index, seedNow());
     // Where each word came from, read once a page and only when words are shown (`origins`; word_origin.js).
     if (words) list = list.map((it) => withOrigin(it, words));
     else if (origins && !asking && list.some((it) => it.kind === 'word')) {
       asking = Promise.resolve().then(origins).then((w) => { if (torn) return; words = w; recompute(); if (current()?.origin) render(); },
         (err) => { asking = null; console.warn('didyouknow: where words came from', err); });
     }
+    if (drawing() && list.length && !own()) take();
   }
   // LEADING THE HISTORY PANELS (row 2.907; Mike, 2026-12-30: "split it out into separate modules if you want them on the same dashboard").
   // They follow one choice (history_hub.js), and this card is it. What somebody presses there shows here as a `guest`, until the next card.
@@ -357,7 +370,15 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     render(); arm(); onChanged(current());
   }
   const offHub = hub ? [hub.subscribe(follow), hub.onTouch(() => { if (leads()) arm(); })] : [];
-  function current() { return guest || (list.length ? list[pos() % list.length] : null); }
+  /** This panel's own card, under any guest. */
+  function own() {
+    if (drawing()) return list.find((x) => x.id === trail[at]) || null;
+    return list.length ? list[pos() % list.length] : null;
+  }
+  function current() { return guest || own(); }
+  /** The card before this one, of those that may still show, or -1. */
+  const before = () => trail.findLastIndex((id, i) => i < at && list.some((x) => x.id === id));
+  const canPrev = () => !drawing() || !!guest || before() >= 0;
   function arm() {
     if (timer != null) { clearTimer(timer); timer = null; }
     if (!torn && cfg().show === 'verse') {
@@ -383,7 +404,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     mount.innerHTML = `<div class="dyk" data-dyk>
       <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
       <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
-        ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 ? '' : ' disabled'}>Previous</button>`}
+        ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 && canPrev() ? '' : ' disabled'}>Previous</button>`}
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
         ${canMore(it) ? '<button type="button" data-dyk-act="more">More about this verse</button>' : ''}
         ${whereAsked(it) ? `<button type="button" data-dyk-act="where">${whereLabel(it)}</button>` : ''}
@@ -405,7 +426,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     const it = current(), verse = cfg().show === 'verse', one = list.length < 2;
     const what = { fact: 'fact', quote: 'quote', word: 'word', proverb: 'saying' }[cfg().show] || 'card';
     return [
-      ...(verse ? [] : [{ key: 'prev', label: `Previous ${what}`, title: 'the one before this', off: one, does: 'prev' }]),
+      ...(verse ? [] : [{ key: 'prev', label: `Previous ${what}`, title: 'the one before this', off: one || !canPrev(), does: 'prev' }]),
       { key: 'say', label: 'Read it', title: 'read it aloud', off: !it },
       ...(canMore(it) && !more ? [{ key: 'more', label: 'More about this verse', title: 'more about this verse' }] : []),
       ...(whereAsked(it) && !more ? [{ key: 'where', label: whereLabel(it), title: 'where it was, and what else was happening then' }] : []),
@@ -419,14 +440,17 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     if (!list.length) return;
     openFor = null;
     // Previous, from one that was pressed on another panel, goes back to the card that was up.
-    const to = pos() % list.length + (guest && d < 0 ? 0 : d);
+    const back = !!guest && d < 0;
+    const to = pos() % list.length + (back ? 0 : d);
     guest = null;
-    if (to >= list.length && list.length > 1) {
+    if (drawing()) {
+      const on = trail.findIndex((id, i) => i > at && list.some((x) => x.id === id));
+      if (d > 0) { if (on >= 0) at = on; else take(); } else if (!back) { if (before() >= 0) at = before(); else return; }
+    } else if (to >= list.length && list.length > 1) {
       // A ROUND IS OVER: everything has been shown. A new order, and its first card is never the one just shown.
       const was = current()?.id;
       const s = state?.get?.() || {};
-      const round = (Number.isInteger(Number(s.round)) ? Number(s.round) : 0) + 1;
-      state?.set?.(cfg().sameOrder ? { round, pos: 0 } : { round, seed: newSeed(), pos: 0 });
+      state?.set?.({ round: roundOf(s) + 1, pos: 0 });
       recompute();
       if (list[0]?.id === was) state?.set?.({ pos: 1 });
     } else {
@@ -451,7 +475,14 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   };
   mount?.addEventListener?.('click', onClick);
   render();
-  const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); lead(); arm(); },
+  // The record first: drawn without it, the last card shown could come straight back.
+  const ready = Promise.all([Promise.resolve().then(() => getIndex()), shown.ready]).then(async ([ix]) => {
+    if (torn) return;
+    const carried = carryOver(ix);
+    if (carried) await carried.catch(() => null);
+    if (torn) return;
+    base = ix; index = joined();
+    recompute(); render(); lead(); arm(); },
     () => { if (torn) return; base = { items: [] }; index = joined(); recompute(); render(); });
   return {
     // A switch's Next opens a verse's "more" and goes through its parts, then back to the verse: there is no next verse until tomorrow.
@@ -471,9 +502,9 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
 }
 
 // THE NEXT ONE, FOR A GAME THAT OFFERS ONE (row 2.756; Mike, 2026-12-24: "it would take your pool into account and your
-// randomizer, so what you've seen ... whatever the next one your ... did you know probably would have shown you"). A Did you know
-// panel on the same page is that order, and moves on with it. With none, the order is the person's own (`didyouknow` on their
-// row), and so is the pool: what they last chose on any Did you know panel of theirs.
+// randomizer, so what you've seen ... whatever the next one your ... did you know probably would have shown you"). It is drawn from the
+// same record as their Did you know panels (shown.js), so neither repeats the other. The pool is that of a panel on the same page,
+// else what they last chose on any Did you know panel of theirs (`didyouknow` on their row).
 const live = [];
 const POOL = ['show', 'topics', 'wordLevel', 'onlyChecked'];
 const ownRow = (ctx) => { try { return ctx.personId && typeof ctx.makePersonState === 'function' ? ctx.makePersonState(ctx.personId, DYK_TYPE) || null : null; } catch { return null; } };
@@ -497,6 +528,8 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
   const panel = live.filter((p) => dykConfig(p.state.get?.()).show !== 'verse').at(-1);
   const row = panel ? null : ownRow(ctx);
   let mine = {};
+  const theirsShown = panel?.shown() || null;
+  const shown = theirsShown || createShown(ctx, DYK_TYPE);
   const from = panel?.state || row || { get: () => mine, set: (p) => { mine = { ...mine, ...p }; } };
   const state = { set: (p) => from.set?.(p), get: () => {
     const s = { ...(from.get?.() || {}) };
@@ -508,14 +541,14 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
   const theirs = start || watchPersonStart(ctx, { onChange: () => card?.refresh() });
   const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
     if (dead) return;
-    const before = Number.isInteger(Number(state.get().seed)) && state.get().seed != null;
-    card = mountDidYouKnow(mount, { getIndex, state, say, wordsAllowed, maps: false, start: () => theirs.word() });
+    const walked = dykConfig(state.get()).sameOrder;
+    card = mountDidYouKnow(mount, { getIndex, state, say, shown, instanceId: panel ? panel.id : 'own', wordsAllowed, maps: false, start: () => theirs.word() });
     if (panel) card.setExtra(panel.extra());
     await card.ready;
-    if (!dead && before) card.next();       // the one showing, or shown last time, has been seen
+    if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already
   });
   return { ready, next: () => card?.next(), say: () => card?.say(), current: () => card?.current() || null,
-    destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
+    destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); if (!theirsShown) shown.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
 }
 
 registerModule(
@@ -546,7 +579,8 @@ registerModule(
       },
       redraw: () => panel?.showButtons(),
     });
-    const here = { state, extra: () => panel?.extra?.() || [] };
+    const here = { state, id: ctx.instanceId, shown: () => shown, extra: () => panel?.extra?.() || [] };
+    let shown = null;      // what this person has been shown (shown.js)
     return {
       ...own.impl,
       init() {
@@ -555,8 +589,9 @@ registerModule(
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
+        shown = createShown(ctx, DYK_TYPE, { rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random });
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
-        panel = mountDidYouKnow(mount, { hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        panel = mountDidYouKnow(mount, { shown, hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),
@@ -594,6 +629,7 @@ registerModule(
       destroy() {
         if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
+        shown?.destroy(); shown = null;
         facts?.destroy(); facts = null;
         ports?.dispose(); ports = null;
         theirs?.destroy(); theirs = null;

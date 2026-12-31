@@ -68,7 +68,7 @@
 // Everything is injected (the person's row, the folder store, fetch, the timers), so the suite runs with no server,
 // no picker and no real folder.
 
-import { idbPlayStore, memoryPlayStore, playRecord, devicePlays, PLAYS_DEFAULTS } from './plays.js';
+import { idbPlayStore, memoryPlayStore, playRecord, devicePlays, isShown, PLAYS_DEFAULTS } from './plays.js';
 import { createDevicePass, isPassed, rowId, passWanted, PASS_FIELD } from './device_pass.js';
 import { kindFolder, handleStore, permissionOf, allowAgain, subfolder, available as folderApi, ROOT_MODE } from './user_folders.js';
 import { authHeaders } from './auth.js';
@@ -134,6 +134,10 @@ export const PLACE_WORDS = Object.freeze({
   us: 'This device and with us',
   log: 'With us, every entry, in the site\'s log (as before)',
 });
+
+/** (2026-12-26, shown.js) May this row be copied there? What somebody was shown goes to their own folder and not to the site ("something
+ *  people would have to store on their own machines"); what Through history showed goes nowhere, since it can say what they believe. PURE. */
+export const mayCopy = (place, row) => { const s = row?.data?.source; return !isShown(s) || (place === 'folder' && s !== 'history'); };
 
 const placeOk = (kind, p) => !!HISTORY_KINDS[kind] && HISTORY_KINDS[kind].places.includes(p);
 
@@ -903,7 +907,7 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     let rec;
     try { rec = playRecord(key, await store.get(key)); } catch { return { place, sent: 0, why: 'device' }; }
     const mark = markFor(rec.sent, place, fid);
-    const todo = rec.rows.filter((r) => r && String(r.created_at || '') > mark && k.kinds.includes(r.kind));
+    const todo = rec.rows.filter((r) => r && String(r.created_at || '') > mark && k.kinds.includes(r.kind) && mayCopy(place, r));
     if (!todo.length) {
       // Nothing new for this folder: a record taken over from the old single marker gets its own, so the next folder
       // seen does not mistake that marker for its own.

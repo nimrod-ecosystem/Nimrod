@@ -31,7 +31,7 @@ import { libraryItems, resolveModuleName, mountLibrary, LIBRARY_AI_ACTIONS } fro
 import { allowedActions } from '../nimrod_ai.js';
 import { moduleEntries } from '../voice_open.js';
 import { sceneModuleChoices } from '../scenes_page.js';
-import { pickMiniGame, MINI_GAMES } from '../mini_games.js';
+import { offeredGames, MINI_GAMES } from '../mini_games.js';
 import { booksFromList } from '../modules/room.js';
 import '../modules/clock.js';
 import '../modules/calculator.js';
@@ -104,10 +104,10 @@ try {
   const games = MINI_GAMES.map((g) => g.type);
   site.stages = Object.fromEntries(games.slice(1).map((t) => [t, 'alpha']));
   await load();
-  check('only the one left is picked', [0, 0.3, 0.6, 0.99].every((r) => pickMiniGame({ rand: () => r }).type === games[0]));
+  check('only the one left is picked', offeredGames().map((g) => g.type).join() === games[0]);
   site.stages = Object.fromEntries(games.map((t) => [t, 'alpha']));
   await load();
-  check('with every one of them in alpha it still picks one, so a board already in play goes on', !!pickMiniGame({ rand: () => 0 })?.type);
+  check('with every one of them in alpha it still picks one, so a board already in play goes on', offeredGames().length === MINI_GAMES.length);
 
   section('*** a login that is shown them ***');
   site.stages = { [T]: 'alpha' }; site.access = true;

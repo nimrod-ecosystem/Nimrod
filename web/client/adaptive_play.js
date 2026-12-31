@@ -31,11 +31,15 @@ import {
   stepFloor, choose, scheduleReview, dueIds, outcomeOf, scoreOf, thresholdsAt, judgeWindow,
 } from './rating.js';
 import { esc, fill, normalize } from './quiz_flow.js';
+import { createShownByPlayer, shownKey } from './shown.js';   // what each player has been asked, on this device
+import { ladderChooser } from './question_pick.js';           // the shared randomizer, with how well a question fits them
 import { normalizeSeats, followsScreen, MAX_SEATS, seatKey } from './player_picker.js';   // players
 import { hasTeams, turnOrder, teamLook, scoreLine as teamScoreLine } from './teams.js';   // (row 2.220) teams
 import { passTurn, playerAt, turnsIn } from './turns.js';
 
 export const LADDER_KEY = 'ratings';
+/** A question's name in what somebody has been asked (shown.js): two kinds of one game may both have a question `1`. */
+export const askedId = (game, id) => `${game}/${id}`;
 export const MAX_PLAYERS = MAX_SEATS;
 // How many AI-written questions one game keeps on a screen. Old ones are dropped first. A bound,
 // so a writer left on for a year cannot grow the shared row without limit.
@@ -682,6 +686,14 @@ export function openPersonLadder(ctx, { key = LADDER_KEY, personKey = PERSON_LAD
     heard();
     try { onChange(); } catch (err) { console.error('ladder: players', err); }   // the turn chips, at once
   }
+  // WHAT EACH PLAYER HAS BEEN ASKED IN THIS GAME (shown.js; Mike, 2026-12-26: "almost everything should use the randomizer"), for
+  // `deal`. Read as soon as it is known who plays, so the first question is drawn with it.
+  const shown = createShownByPlayer(ctx || {}, gameKey);
+  function warm() {
+    let ps = [];
+    try { ps = resolvePlayers(lastCfg?.players, { personId: ctx?.personId || null, host: playersHost }); } catch { ps = []; }
+    for (const p of ps) shown.of(p.id);
+  }
   let offHost = null;
   try { offHost = playersHost?.subscribe?.(() => playersMoved()) || null; } catch { offHost = null; }
   lastSeen = signature();   // nothing known yet is not a change
@@ -743,10 +755,11 @@ export function openPersonLadder(ctx, { key = LADDER_KEY, personKey = PERSON_LAD
       const id = idOf(pid);
       return id && handleOf(id) ? effectiveMarkOf(id) : null;
     },
-    attach(s) { session = s || null; },
+    attach(s) { session = s || null; session?.useShown?.(shown); warm(); },
     onConfig(cfg) {
       lastCfg = cfg || {};
       playersMoved();
+      warm();
       const v = cfg ? cfg[settingKey] : undefined;
       if (!seenRaw) { seenRaw = true; raw = v; syncToPanel(); return; }
       if (v === raw) return;
@@ -762,6 +775,7 @@ export function openPersonLadder(ctx, { key = LADDER_KEY, personKey = PERSON_LAD
       const quiet = (fn) => { try { Promise.resolve(fn()).catch(() => {}); } catch { /* gone */ } };
       try { offHost?.(); } catch { /* none */ }
       try { split?.destroy(); } catch { /* gone */ }
+      shown.destroy();
       quiet(() => shared?.flush?.());
       quiet(() => shared?.destroy?.());
       for (const { handle: h, off } of handles.values()) {
@@ -833,6 +847,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
   let dead = false;
   const tally = {};            // pid -> right answers this sitting
   const recent = {};           // pid -> ids dealt lately
+  let shown = null;            // what each player has been asked before (openPersonLadder `attach`); null: this sitting only
   const writing = {};          // game -> true while the writer runs
   const sitting = `s${now()}`;
   const c = () => ({ ...ADAPTIVE_DEFAULTS, ...(cfg() || {}) });
@@ -961,8 +976,9 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
    * each rated on its own, so the same question is dealt once per word until it is used up).
    * `player` (Quiz mix, 2026-10-06): deal to THIS player (an id, or `{ id, name }`) instead of whoever's turn it
    *   is here: a host that keeps its own turns (one round, every player, in one category) asks for each in turn.
-   * `chooser(pool, opts)`: picks one from the player's pool instead of `choose` (same arguments, same return);
-   *   due reviews still come first. Quiz mix passes question_pick.js's, the shared randomizer with difficulty.
+   * `chooser(pool, opts)`: picks one from the player's pool (same arguments and return as rating.js `choose`); due reviews still
+   *   come first. None given: the shared randomizer with difficulty (question_pick.js) when this session knows what the player has
+   *   been asked before (`useShown`), else `choose`. `opts.stats` is that record, by question id.
    */
   function pickPlayer(player) {
     if (player == null) return currentPlayer();
@@ -979,6 +995,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     const rated = list.map((q) => ({ id: q.id, rating: questionRow(q).rating, item: q }));
     const byId = new Map(rated.map((q) => [q.id, q]));
     const mine = recent[p.id] || [];
+    const theirs = shown?.of(p.id) || null;
     let pick = again != null && byId.has(again) ? byId.get(again) : null;
     let review = false;
     if (!pick && c().review !== 'off') {
@@ -992,14 +1009,23 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
       const from = pool.length ? pool : rated;
       const opts = { playerRating: row.rating, recentIds: mine, rand, ...R,
         target: LADDER_DEFAULTS.target, spread: LADDER_DEFAULTS.spread, avoidRecent: LADDER_DEFAULTS.avoidRecent };
-      if (typeof chooser === 'function') {
-        try { pick = chooser(from, opts) || null; } catch (err) { pick = null; console.error('ladder: chooser', err); }
+      const known = theirs?.stats();
+      if (known) {
+        opts.stats = Object.fromEntries(from.map((q) => [q.id, known[shownKey(askedId(game, q.id))]]).filter(([, s]) => s));
+        const before = from.map((q) => q.id).filter((id) => opts.stats[id] && !mine.includes(id))
+          .sort((a, b) => opts.stats[a].last - opts.stats[b].last);
+        opts.recentIds = [...before, ...mine].slice(-8);
+      }
+      const draw = typeof chooser === 'function' ? chooser : known ? ladderChooser({ now, rand, scale: R.scale }) : null;
+      if (draw) {
+        try { pick = draw(from, opts) || null; } catch (err) { pick = null; console.error('ladder: chooser', err); }
         if (pick && !byId.has(pick.id)) pick = null;
       }
       if (!pick) pick = choose(from, opts);
     }
     asked += 1;
     recent[p.id] = [...mine, pick.id].slice(-8);
+    if (again == null) theirs?.showed(askedId(game, pick.id));      // the same one dealt on is one showing
     current = { player: p, game, id: pick.id, item: pick.item, review };
     maybeWrite(game, pool.filter((q) => !recent[p.id].includes(q.id)).length, win);
     return pick.item;
@@ -1084,6 +1110,8 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
 
   return {
     deal,
+    /** From now on `deal` draws from what each player has been asked before (shown.js createShownByPlayer). */
+    useShown(s) { shown = s || null; },
     record,
     players,
     currentPlayer,
