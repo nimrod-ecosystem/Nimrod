@@ -239,6 +239,16 @@ static portMUX_TYPE asideMux = portMUX_INITIALIZER_UNLOCKED;
 // and on: headers went, the answer did not come) may have reached the site, and a "next" sent twice moves twice.
 static bool neverWent(int code) { return code == HTTPC_ERROR_CONNECTION_REFUSED || code == HTTPC_ERROR_SEND_HEADER_FAILED; }
 
+// (2026-12-31) A press connection idle for IDLE_MS is never used again (requestOn opens a new one), but it kept its
+// memory, about 43 KB, until the next press. On Mike's Dial one press left the largest free block at 36,852 bytes, under
+// ASIDE_FLOOR, so from then on the sign opened a new connection for every question: 1.6 s each, not 0.2. So it is closed when
+// its time is up. Asked by callAside, before its own question; a press in progress has the lock, and is left alone.
+static void closeIdleMain() {
+  if (!mainLock || xSemaphoreTakeRecursive(mainLock, 0) != pdTRUE) return;
+  if (mainConn.lastUsed && millis() - mainConn.lastUsed > IDLE_MS) { mainConn.client.stop(); mainConn.lastUsed = 0; }
+  xSemaphoreGiveRecursive(mainLock);
+}
+
 static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const String &site, const String &devKey,
                        const char *method, const String &path, const String &json, String &answer, bool withKey,
                        uint32_t waitMs) {
@@ -859,6 +869,7 @@ int callAside(const String &path, String &answer, uint32_t waitMs) {
   const String site = copyId(base), devKey = copyId(key);
   if (!devKey.length()) return -2;
   if (WiFi.status() != WL_CONNECTED) return -3;
+  closeIdleMain();
   const uint32_t t0 = millis();
   bool open = false;
   const int code = requestOn(asideConn, site, devKey, "GET", path, "", answer, true, waitMs, &open);
