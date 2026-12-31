@@ -43,12 +43,13 @@ import { shownTime } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import {
   createPointsLedger, POINTS_TOPIC, pointsValue, fmtPoints,
-  sumEarned, sumSpent, sumMinutes, sumPoints, weekStart,
+  sumEarned, sumSpent, sumPoints, weekStart,
   DEFAULT_CURRENCIES, DEFAULT_EXCHANGES, EXCHANGE_TYPE,
   checkExchange, exchangeParts, currencyOf,
   INFLATION_DEFAULTS, INFLATION_PERIODS, inflationConfig, inflatedPrice, priceHistory, dayKey,
 } from '../points.js';
 import { GOAL_SETTINGS, goalConfig, goalsToday, questTag, QUEST_TAG } from '../quest_goals.js';   // today's quests (2026-12-24)
+import { DAY_SETTINGS, MARK_MINUTES, dayConfig, schoolDay, minutesSince, lastMarked, markAward, unmarkAward, sayMinutes } from '../school_day.js';   // the school day (2026-12-30)
 
 export const SOURCE = 'quests';
 
@@ -134,6 +135,7 @@ const rateLabel = (rate) => (rate >= 1
 const PERIOD_WORD = { week: 'week', month: 'month', year: 'year' };
 export const INFLATION_RATES = [1, 2, 5, 10];
 export const QUESTS_SETTINGS = [
+  ...DAY_SETTINGS,
   ...GOAL_SETTINGS,
   { key: 'exchangeRate', label: `Trading ${HOME_CUR.name} for ${PLAY_CUR.name} points`,
     kind: 'choice', default: 1, level: 'advanced',
@@ -328,6 +330,10 @@ registerModule(
     let goalCfg = goalConfig();
     const collecting = new Set(); // extras on their way, so a second press before the first is saved pays nothing
     let dayTimer = null;
+    let dayCfg = dayConfig();
+    let marking = null;           // marking time by hand: null, { what: null } (choosing what) or { what: 'Reading' } (choosing how long)
+    let saving = false;           // a mark on its way, so a second press before it is saved marks nothing
+    const undoing = new Set();
     let doubling = false;         // the x2 toggle, only offered on double-eligible tasks
     let pendingBuy = null;        // index of a reward awaiting its confirm tap
     let pendingBuyAt = null;      // when it was armed — MIKE_CHANGE_LIST.md §0a item 6
@@ -383,6 +389,26 @@ registerModule(
         .catch((err) => { console.error('quests: collect failed', err); return null; });
       if (!res) collecting.delete(key);
       flash = res ? `+${res.value} — ${goal.say}` : 'Could not save that — try again.';
+      render();
+    }
+
+    // ---- the school day (school_day.js) ----
+    async function mark(minutes, what = marking?.what) {
+      if (saving || !what || !(minutes > 0)) return;
+      saving = true;
+      const res = await ledger.award(markAward(what, minutes)).catch((err) => { console.error('quests: mark failed', err); return null; });
+      saving = false;
+      if (res) marking = null;
+      flash = res ? `${what}: ${sayMinutes(minutes)} marked` : 'Could not save that — try again.';
+      render();
+    }
+    async function unmark(id) {
+      const m = schoolDay(events(), dayCfg, today()).marked.find((x) => x.id === id);
+      if (!m || undoing.has(id)) return;
+      undoing.add(id);
+      const res = await ledger.award(unmarkAward(m)).catch((err) => { console.error('quests: take back failed', err); return null; });
+      if (!res) undoing.delete(id);
+      flash = res ? `Taken back: ${m.what}, ${sayMinutes(m.minutes)}` : 'Could not save that — try again.';
       render();
     }
 
@@ -521,7 +547,8 @@ registerModule(
       // currency figures), so every other surface that shows the total agrees with this one.
       const balance = sumPoints(evs);
       const bal = balances();
-      const hrs = sumMinutes(evs, weekStart(now())) / 60;
+      // The week is counted by the same rule as the day (school_day.js), so the two bars agree.
+      const hrs = minutesSince(evs, dayCfg, weekStart(now())) / 60;
       const band = hoursBand(hrs, hoursCfg, pointsPerHour);
       const pct = band.target ? Math.min(100, Math.round((hrs / band.target) * 100)) : 0;
 
@@ -552,7 +579,31 @@ registerModule(
       el('[data-flash]').textContent = flash;
     }
 
-    function renderToday() {
+    function renderDay() {
+      if (!dayCfg.show) return '';
+      if (marking) {
+        const btns = marking.what
+          ? MARK_MINUTES.map((n) => `<button type="button" class="q-ask-btn" data-mark-min="${n}">${esc(sayMinutes(n))}</button>`)
+          : dayCfg.learning.map((w, i) => `<button type="button" class="q-ask-btn" data-mark-what="${i}">${esc(w)}</button>`);
+        return `<div class="q-day" data-day role="group" aria-label="Mark learning time"><p class="q-item-name">${esc(marking.what ? `${marking.what}: how long?` : 'What did you do?')}</p>
+          <div class="q-day-btns">${btns.join('')}<button type="button" class="q-ask-btn" data-mark-back>Back</button></div></div>`;
+      }
+      const d = schoolDay(events(), dayCfg, today());
+      // Two the same are one button: the newest goes first, and pressing again takes back the one before it.
+      const shown = d.marked.filter((m) => !undoing.has(m.id)).filter((m, i, all) => !all.slice(0, i).some((n) => n.what === m.what && n.minutes === m.minutes));
+      const last = lastMarked(events());
+      return `<div class="q-day" data-day>
+        <p class="q-item-name">School day: ${esc(sayMinutes(d.minutes))} of ${esc(sayMinutes(d.need))}</p>
+        <span class="q-track" role="progressbar" aria-label="School day" aria-valuemin="0" aria-valuemax="${d.need}" aria-valuenow="${Math.min(d.need, Math.floor(d.minutes))}"><i style="width:${Math.floor(d.share * 100)}%"></i></span>
+        <p class="q-item-note">${d.share >= 1 ? 'Done for today.' : `${esc(sayMinutes(Math.ceil(d.left)))} to go.`}${d.parts.length ? ` ${d.parts.map((p) => `${esc(p.name)}: ${esc(sayMinutes(p.minutes))}`).join(' · ')}` : ''}</p>
+        <div class="q-day-btns"><button type="button" class="q-collect" data-mark>Mark learning time</button>
+          ${last ? `<button type="button" class="q-ask-btn" data-mark-again>Add ${esc(last.what)}, ${esc(sayMinutes(last.minutes))}</button>` : ''}
+          ${shown.map((m) => `<button type="button" class="q-ask-btn" data-unmark="${esc(m.id)}">Take back ${esc(m.what)}, ${esc(sayMinutes(m.minutes))}</button>`).join('')}</div></div>`;
+    }
+
+    function renderToday() { return renderDay() + (marking ? '' : renderGoals()); }
+
+    function renderGoals() {
       const list = goals();
       if (!list.length) return '<p class="q-empty">No quests are set. Choose some in this panel’s settings.</p>';
       return `<div class="q-list">${list.map((x) => {
@@ -697,6 +748,9 @@ registerModule(
         </table>`;
     }
 
+    // Pressed with a key, the button that was pressed is drawn over: the keyboard goes on from the next one.
+    function focusIn(sel) { if (document.activeElement === document.body || mount.contains(document.activeElement)) el(sel)?.focus({ preventScroll: true }); }
+
     function render() {
       if (!mount.querySelector('.quests')) return;
 
@@ -718,6 +772,18 @@ registerModule(
       }
       for (const b of mount.querySelectorAll('[data-collect]')) {
         b.addEventListener('click', () => collect(b.dataset.collect));
+      }
+      el('[data-mark]')?.addEventListener('click', () => { marking = { what: null }; flash = ''; render(); focusIn('[data-mark-what]'); });
+      el('[data-mark-back]')?.addEventListener('click', () => { const step = !!marking?.what; marking = step ? { what: null } : null; render(); focusIn(step ? '[data-mark-what]' : '[data-mark]'); });
+      for (const b of mount.querySelectorAll('[data-mark-what]')) {
+        b.addEventListener('click', () => { marking = { what: dayCfg.learning[Number(b.dataset.markWhat)] }; render(); focusIn('[data-mark-min]'); });
+      }
+      for (const b of mount.querySelectorAll('[data-mark-min]')) {
+        b.addEventListener('click', () => { mark(Number(b.dataset.markMin)).then(() => focusIn('[data-mark]')); });
+      }
+      el('[data-mark-again]')?.addEventListener('click', () => { const l = lastMarked(events()); if (l) mark(l.minutes, l.what).then(() => focusIn('[data-mark]')); });
+      for (const b of mount.querySelectorAll('[data-unmark]')) {
+        b.addEventListener('click', () => { unmark(Number(b.dataset.unmark)).then(() => focusIn('[data-mark]')); });
       }
       for (const b of mount.querySelectorAll('[data-buy]')) {
         b.addEventListener('click', () => buy(Number(b.dataset.buy)));
@@ -762,7 +828,7 @@ registerModule(
           </div>`;
 
         for (const b of mount.querySelectorAll('[data-tab]')) {
-          b.addEventListener('click', () => { tab = b.dataset.tab; disarm(); flash = ''; render(); });
+          b.addEventListener('click', () => { tab = b.dataset.tab; marking = null; disarm(); flash = ''; render(); });
         }
 
         ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus });
@@ -784,6 +850,7 @@ registerModule(
         state.subscribe((s) => {
           const snap = s || {};
           goalCfg = goalConfig(snap);
+          dayCfg = dayConfig(snap);
           tasks = Array.isArray(snap.tasks) && snap.tasks.length ? snap.tasks : DEFAULT_TASKS;
           rewards = Array.isArray(snap.rewards) && snap.rewards.length ? snap.rewards : DEFAULT_REWARDS;
           hoursCfg = {
