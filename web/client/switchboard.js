@@ -15,6 +15,11 @@
 // ONE PRESS IS ENOUGH. A highlight steps from switch to switch; a press flips the lit one (`mode: 'auto'`). Or each press
 // moves the highlight and, when the presses stop for `dwellMs`, the lit one flips (`mode: 'press'`). Nothing is lost by
 // waiting (the highlight only loops) and nothing by being wrong (flip it back).
+//
+// ANOTHER WAY, JUST AS SHORT (row 2.818, Ohmly's idea). The order of the flips never matters, so another way is another SET
+// of switches. Counted over 32,000 random boards: none at three switches (it cannot happen there: two sets of the same size
+// would need two switches wired the same), and 2 to 5 in 100 at four to six. So the last board of each size, from four up,
+// is made to have one. Somebody who solved it in the fewest flips is offered the other; `showOther(g)` plays it.
 
 export const MODES = Object.freeze(['auto', 'press', 'hand']);
 export const MIN_SIZE = 3;            // the first board: three switches, three bulbs. Fewer is not a puzzle (2 is one press)
@@ -22,6 +27,9 @@ export const MAX_SIZE = 6;            // the biggest: six and six. 64 sets of sw
 export const BOARDS_PER_SIZE = 3;     // three boards at each size before it grows: enough to learn it, few enough to move on
 export const HINT_PASSES = 2;         // two whole passes of the highlight with no bulb gained, then the soft marker
 export const SOLVED_MS = 5000;        // a solved board stays this long (time to read one line), then the next comes by itself
+export const OFFER_MS = 10000;        // ... and this long when another way is offered: two more things to read, and one press to decide
+export const TWO_WAYS_FROM = 4;       // the smallest board that can have two shortest ways
+const TWO_WAYS_TRIES = 200;           // at four switches 2 boards in 100 have two, so 200 tries miss about once in 60; then it is a plain board
 export const SIZES = Object.freeze(['grow', 3, 4, 5, 6]);
 
 const bits = (m) => { let c = 0; for (let x = m; x; x &= x - 1) c++; return c; };
@@ -40,20 +48,39 @@ export function sizeFor(level, size = 'grow') {
   return { switches: n, bulbs: n };
 }
 
-/** The fewest switches whose flips, together, take `on` to all on: { count, set: [switch indices] }, or null if none can. */
-export function minPresses(masks, on, bulbs) {
+const setOf = (s, n) => { const out = []; for (let i = 0; i < n; i++) if (s & (1 << i)) out.push(i); return out; };
+
+/** Every set of switches that takes `on` to all on in the fewest flips, as bit masks of switches. Empty: none can. */
+export function shortestWays(masks, on, bulbs) {
   const want = allOn(bulbs) ^ on;
-  let best = null;
+  let ways = [];
   for (let s = 0; s < (1 << masks.length); s++) {
     let x = 0;
     for (let i = 0; i < masks.length; i++) if (s & (1 << i)) x ^= masks[i];
     if (x !== want) continue;
-    if (!best || bits(s) < bits(best)) best = s;
+    if (!ways.length || bits(s) < bits(ways[0])) ways = [s];
+    else if (bits(s) === bits(ways[0])) ways.push(s);
   }
+  return ways;
+}
+
+/** The fewest switches whose flips, together, take `on` to all on: { count, set: [switch indices] }, or null if none can. */
+export function minPresses(masks, on, bulbs) {
+  const [best] = shortestWays(masks, on, bulbs);
   if (best == null) return null;
-  const set = [];
-  for (let i = 0; i < masks.length; i++) if (best & (1 << i)) set.push(i);
+  const set = setOf(best, masks.length);
   return { count: set.length, set };
+}
+
+/** A solved board: the switches of another way just as short as the one played, the most different one, or null. Only when
+ *  the one played WAS the shortest: after a longer one "just as short" would not be true, and "best: N" already says it. */
+export function otherWay(g) {
+  let mine = 0;
+  for (let i = 0; i < g.switches; i++) if (g.levers[i]) mine |= 1 << i;
+  if (!isSolved(g) || g.flips !== g.best || bits(mine) !== g.best) return null;
+  let far = null;
+  for (const w of shortestWays(g.masks, g.start, g.bulbs)) if (w !== mine && (far == null || bits(w ^ mine) > bits(far ^ mine))) far = w;
+  return far == null ? null : setOf(far, g.switches);
 }
 
 // The wiring: each switch to one bulb or more (up to three, and up to all but one, so no switch flips the whole row), every
@@ -78,9 +105,21 @@ function wire(n, b, rand) {
   return Array.from({ length: n }, (_, i) => (i < n - 1 ? (1 << (i % b)) | (1 << ((i + 1) % b)) : 1 << (i % b)));
 }
 
-/** A new board: wired, then a few switches pressed from all on. Never solved, always solvable. */
+/** A new board: wired, then a few switches pressed from all on. Never solved, always solvable. The last board of each size
+ *  has two shortest ways, from TWO_WAYS_FROM switches up. */
 export function newBoard({ level = 1, size = 'grow', rand = Math.random } = {}) {
-  const { switches: n, bulbs: b } = sizeFor(level, size);
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  const { switches: n, bulbs: b } = sizeFor(lv, size);
+  if (n >= TWO_WAYS_FROM && lv % BOARDS_PER_SIZE === 0) {
+    for (let tries = 0; tries < TWO_WAYS_TRIES; tries++) {
+      const g = makeBoard(lv, n, b, rand);
+      if (shortestWays(g.masks, g.on, b).length > 1) return g;
+    }
+  }
+  return makeBoard(lv, n, b, rand);
+}
+
+function makeBoard(level, n, b, rand) {
   const masks = wire(n, b, rand);
   // "A few": between one and n - 2 switches (at least two at the larger sizes), so the first boards are short.
   const most = Math.max(2, n - 2);
@@ -94,9 +133,9 @@ export function newBoard({ level = 1, size = 'grow', rand = Math.random } = {}) 
   }
   if (on === allOn(b)) on ^= masks[0];          // never zero net change: one switch always changes something
   const best = minPresses(masks, on, b);
-  const g = { switches: n, bulbs: b, masks, on, start: on, level: Math.max(1, Math.floor(Number(level) || 1)),
+  const g = { switches: n, bulbs: b, masks, on, start: on, level,
     at: 0, phase: 'play', flips: 0, best: best ? best.count : 0, levers: new Array(n).fill(0),
-    sinceMs: 0, armed: false, passes: 0, dry: 0, bestOn: 0, hint: null, waitMs: 0 };
+    sinceMs: 0, armed: false, passes: 0, dry: 0, bestOn: 0, hint: null, waitMs: 0, other: null, shown: 0 };
   g.bestOn = onCount(g);
   return g;
 }
@@ -141,16 +180,30 @@ export function flipAt(g, i, o = {}) {
   if (lit > g.bestOn) { g.bestOn = lit; g.passes = 0; g.dry = 0; g.hint = null; events.push('gain'); }
   // By hand the highlight makes no passes, so as many flips as there are switches, with nothing gained, stand for one.
   else if (o.mode === 'hand' && ++g.dry >= g.switches) { g.dry = 0; g.passes += 1; }
-  if (isSolved(g)) { g.phase = 'solved'; g.waitMs = SOLVED_MS; g.hint = null; events.push('solved'); return events; }
+  if (isSolved(g)) {
+    g.phase = 'solved'; g.hint = null;
+    g.other = o.other === false ? null : otherWay(g);
+    g.waitMs = g.other ? OFFER_MS : SOLVED_MS;
+    events.push('solved');
+    return events;
+  }
   if (g.hint != null) g.hint = o.hint === false ? null : hintFor(g);   // still showing: the shortest way from HERE
   else checkHint(g, o, events);
   return events;
 }
 
+/** Play the other way: the board goes back to how it began, and `step` flips its switches one at a time, a step apart. It is
+ *  only looked at: no flip is counted and nothing is solved twice. A press goes on to the next board, as it does when solved. */
+export function showOther(g) {
+  if (g.phase !== 'solved' || !g.other) return [];
+  g.phase = 'show'; g.on = g.start; g.levers.fill(0); g.shown = 0; g.sinceMs = 0;
+  return ['showing'];
+}
+
 /** The one press. auto: flips the lit switch. press: moves the highlight, and the lit one flips after `dwellMs`. Solved:
  *  the next board now, instead of after SOLVED_MS. */
 export function press(g, o = {}) {
-  if (g.phase === 'solved') { g.waitMs = 0; return ['next']; }
+  if (g.phase === 'solved' || g.phase === 'show') { g.waitMs = 0; return ['next']; }
   if (g.phase !== 'play') return [];
   if (o.mode === 'press') { const ev = move(g, 1, o); g.armed = true; g.sinceMs = 0; return ev; }
   return flipAt(g, g.at, o);
@@ -161,6 +214,18 @@ export function step(g, dt, o = {}) {
   const events = [];
   if (!(dt > 0)) return events;
   if (g.phase === 'solved') { g.waitMs -= dt; if (g.waitMs <= 0) { g.waitMs = 0; events.push('next'); } return events; }
+  if (g.phase === 'show') {
+    g.sinceMs += dt;
+    const each = Math.max(250, Number(o.stepMs) || 2500);
+    while (g.phase === 'show' && g.sinceMs >= each) {
+      g.sinceMs -= each;
+      g.at = g.other[g.shown++];
+      g.on ^= g.masks[g.at]; g.levers[g.at] ^= 1;
+      events.push('replay');
+      if (g.shown >= g.other.length) { g.phase = 'solved'; g.other = null; g.waitMs = SOLVED_MS; }
+    }
+    return events;
+  }
   if (g.phase !== 'play' || o.mode === 'hand') return events;
   const stepMs = Math.max(250, Number(o.stepMs) || 2500), dwellMs = Math.max(250, Number(o.dwellMs) || 3000);
   if (o.mode === 'press') {
@@ -180,6 +245,7 @@ export function step(g, dt, o = {}) {
 /** How long until `step` would do something, ms (Infinity: nothing will happen until a press). */
 export function dueIn(g, o = {}) {
   if (g.phase === 'solved') return Math.max(0, g.waitMs);
+  if (g.phase === 'show') return Math.max(0, Math.max(250, Number(o.stepMs) || 2500) - g.sinceMs);
   if (g.phase !== 'play') return Infinity;
   if (o.mode === 'hand') return Infinity;
   if (o.mode === 'press') return g.armed ? Math.max(0, (Math.max(250, Number(o.dwellMs) || 3000)) - g.sinceMs) : Infinity;
@@ -197,6 +263,8 @@ export function labelFor(g, i) {
 export function bulbsLine(g) {
   return Array.from({ length: g.bulbs }, (_, j) => `${j ? 'bulb' : 'Bulb'} ${j + 1} ${g.on & (1 << j) ? 'on' : 'off'}`).join(', ');
 }
+/** The line while the other way plays: "The other way: switches 1, 3 and 4." */
+export const otherLine = (g) => `The other way: switches ${listOf((g.other || []).map((i) => i + 1))}.`;
 /** The line after a flip: "3 of 4 bulbs on." */
 export const countLine = (g) => `${onCount(g)} of ${g.bulbs} bulbs on.`;
 
