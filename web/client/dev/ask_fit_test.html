@@ -27,7 +27,7 @@ try {
     const row = { phase: 'asking', setAt: Date.now(), startsAt: 0, ask: ['robin'] };
     const st = (r) => ({ get: () => r, set() {}, load: async () => {}, subscribe: () => () => {} });
     const d = createDndHost({ host, people: async () => [{ id: 'sam', name: 'Alexandria' }, { id: 'robin', name: 'Robin' }], selfId: () => 'robin',
-      makePersonState: (pid) => st(pid === 'sam' ? row : {}), askLook: () => 'large', askGlow: () => 'move', chime: () => { chimes += 1; }, askBox: () => into });
+      makePersonState: (pid) => st(pid === 'sam' ? row : {}), askLook: () => 'large', askGlow: () => 'move', say: () => {}, chime: () => { chimes += 1; }, askBox: () => into });
     await d.ready; await sleep(60);
     const q = doc.querySelector('.dnd-ask-big'), name = `${w} by ${h}, ${where}`;
     if (!q) { check(`${name}: the question is there`, false); d.destroy(); f.remove(); continue; }

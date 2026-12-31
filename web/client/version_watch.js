@@ -325,9 +325,9 @@ export function pageVersionChip() { return currentChip; }
 
 /**
  * THE BUTTON ITSELF, for a page and for a screen (Mike, 2026-12-31: the Pis have no keyboard, "I would like that rather than to hit the
- * Control-Shift-R"). `all`: "All when idle" beside it (screen_idle.js): run, and answer the words to show. `big`: finger-sized, for a screen across the bed. show(), hide(), shown(), destroy(). `later` hides it until a NEWER version.
+ * Control-Shift-R"). `above()`: how many px at the bottom to stay off (a dashboard's bar). `all`: "All when idle" beside it (screen_idle.js): run, and answer the words to show. `big`: finger-sized, for a screen across the bed. show(), hide(), shown(), destroy(). `later` hides it until a NEWER version.
  */
-export function mountReloadChip({ doc = document, host = null, reload = () => location.reload(), big = false, all = null } = {}) {
+export function mountReloadChip({ doc = document, host = null, reload = () => location.reload(), big = false, all = null, above = null } = {}) {
   if (!doc.getElementById(CHIP_STYLE_ID)) {
     const st = doc.createElement('style');
     st.id = CHIP_STYLE_ID;
@@ -338,6 +338,9 @@ export function mountReloadChip({ doc = document, host = null, reload = () => lo
   let put = null;              // the version somebody said "not now" to
   let now = null;
   const hide = () => { if (el) el.hidden = true; };
+  const place = () => { if (el && above) { try { el.style.bottom = `${Math.max(16, above(el) || 0)}px`; } catch (err) { console.error('version chip', err); } } };
+  const view = doc.defaultView;
+  if (above) view?.addEventListener('resize', place);
   function show(version = '') {
     now = version;
     if (put !== null && put === version) return;
@@ -364,8 +367,9 @@ export function mountReloadChip({ doc = document, host = null, reload = () => lo
       (host || doc.body || doc.documentElement).append(el);
     }
     el.hidden = false;
+    place();
   }
-  return { show, hide, shown: () => !!el && !el.hidden, destroy() { el?.remove(); el = null; } };
+  return { show, hide, shown: () => !!el && !el.hidden, destroy() { view?.removeEventListener('resize', place); el?.remove(); el = null; } };
 }
 
 export function mountVersionChip({
