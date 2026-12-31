@@ -523,20 +523,19 @@ export const wordsAdapter = Object.freeze({
 });
 export const wordsView = Object.freeze({
   ...mcqView,
-  // *** A WRONG GUESS SHOWS WHAT THAT ONE ANSWER MEANS, ON ITS TILE, AND THE QUESTION STAYS OPEN (row 2.59, Mike
+  // *** A WRONG GUESS SHOWS WHAT THAT ONE ANSWER MEANS, UNDER THE ANSWERS, AND THE QUESTION STAYS OPEN (row 2.59, Mike
   // 2026-10-07: "a wrong answer would only show you for that answer. You still keep guessing until you get it
   // right."). Only the guess just made: the shared engine keeps the last wrong answer heard, not every one, so a
-  // second miss (which offers the answer) or "Try again" starts the tiles bare again. The full list comes with the
+  // second miss (which offers the answer) or "Try again" starts over with none. The full list comes with the
   // answer (moreHtml below).
-  left: (s) => {
-    const it = s.item;
-    const heard = s.phase === 'asking' && s.feedback?.kind === 'wrong' ? optionIn(it, s.feedback.heard) : null;
-    const kind = it.wfKind || 'blank';
-    return `<div class="qz-picks qm-opts" data-choices>${it.options.map((o, i) => {
-      const m = o === heard ? (it.meanings || [])[i] : null;
-      const line = m ? `<span class="qm-mean" data-mean="${i}">${esc(Forge.meaningLine(kind, m))}</span>` : '';
-      return `<button type="button" class="qz-pick qm-opt" data-pick="${esc(o)}" data-small>${esc(o)}${line}</button>`;
-    }).join('')}</div>`;
+  // It was on the tile until 2026-12-31. The tile grew to hold it and pushed the others along, away from a finger or an eye on its way to one.
+  wrongHtml: (s) => {
+    const it = s.item || {};
+    const i = (it.options || []).indexOf(optionIn(it, s.feedback?.heard));
+    const m = i < 0 ? null : (it.meanings || [])[i];
+    if (!m || !m.word || !m.meaning) return '';
+    // Asked what a word means, the answers are meanings: the one picked is whole on its tile, so only whose it is is said.
+    return `<p class="qm-mean" data-mean="${i}">${it.wfKind === 'define' ? `That is what “${esc(m.word)}” means.` : `“${esc(m.word)}” means ${esc(m.meaning)}.`}</p>`;
   },
   // The explanation, then (its own part of the after-answer screen, row 2.66) every answer's meaning.
   explainHtml: (s) => esc(s.item?.explain || ''),

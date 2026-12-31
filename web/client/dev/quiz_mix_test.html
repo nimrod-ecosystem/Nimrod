@@ -522,13 +522,16 @@ try {
     await until(() => w.phase() === 'asking');
     {
       const it3 = w.item();
-      const tileMeans = () => [...w.host.querySelectorAll('[data-pick]')].map((b) => b.querySelector('[data-mean]')?.textContent || '');
-      check('before a guess, no tile shows a meaning (it would give the answer away)', tileMeans().every((m) => m === ''), JSON.stringify(tileMeans()));
+      const means = () => [...w.host.querySelectorAll('[data-mean]')];
+      const at = () => { const p = w.host.getBoundingClientRect(); return JSON.stringify([...w.host.querySelectorAll('[data-pick]')].map((e) => { const b = e.getBoundingClientRect(); return [b.left - p.left, b.top - p.top, b.width, b.height].map(Math.round); })); };
+      const words = () => [...w.host.querySelectorAll('[data-pick]')].map((b) => b.textContent).join('|'), was = words(), stood = at();
+      check('before a guess, no meaning is shown (it would give the answer away)', !means().length);
       const wi = it3.options.findIndex((o) => o !== it3.answer);
       w.host.querySelector(`[data-pick="${CSS.escape(it3.options[wi])}"]`)?.click();
-      const tm = tileMeans();
-      check('*** a wrong guess: THAT tile shows what it means, straight away, and no other tile does ***',
-        w.phase() === 'asking' && tm[wi] && tm[wi].length > 4 && tm.every((m, i) => i === wi || m === ''), JSON.stringify(tm));
+      const tm = means();
+      check('*** a wrong guess: what THAT answer means, straight away, under the answers, and no other one ***',
+        w.phase() === 'asking' && tm.length === 1 && tm[0].dataset.mean === String(wi) && tm[0].textContent.includes(it3.meanings[wi].word) && !tm[0].closest('[data-pick]'), tm.map((m) => m.textContent).join('|'));
+      check('*** and no answer moved, grew or changed its words ***', at() === stood && words() === was, stood + at());
       check('...and the question is still open to another guess', w.phase() === 'asking' && w.host.querySelectorAll('[data-pick]').length === 4);
       w.host.querySelector(`[data-pick="${CSS.escape(it3.answer)}"]`)?.click();
       check('the right answer then lists every meaning', w.phase() === 'celebrate' && w.host.querySelectorAll('[data-means] [data-mean]').length === 4);
@@ -593,6 +596,14 @@ try {
       await sleep(10);
       check('*** after a miss they are where they were, and what is said is under them ***', !!tr.host.querySelector('[data-feedback="wrong"]') && JSON.stringify(boxes()) === JSON.stringify(before)
         && boxOf(tr.host.querySelector('[data-feedback="wrong"]'))[1] >= Math.max(...before.map((b) => b[3])), JSON.stringify([before, boxes()]));
+    }
+    {
+      const at = () => { const p = tr.host.getBoundingClientRect(); return JSON.stringify([...tr.host.querySelectorAll('.qm-opt')].map((e) => { const b = e.getBoundingClientRect(); return [b.left - p.left, b.top - p.top].map(Math.round); })); };
+      const stood = at();
+      tr.eng.answer(wrongOf(tr));
+      await sleep(10);
+      check('*** "Try again" and "Hear the answer" come up under the answers, which stay where they are ***', tr.phase() === 'twoMiss' && at() === stood && !!tr.host.querySelector('[data-offer]'), `${tr.phase()} ${stood} ${at()}`);
+      tr.eng.press('again');
     }
     tr.eng.answer(it.answer);
     await sleep(10);

@@ -249,13 +249,15 @@ export function pickRound(available, { last = null, groupStats = {}, catStats = 
 const STYLE_ID = 'quiz-mix-style';
 // THE ANSWERS SIT IN THE MIDDLE, UNDER THE QUESTION, AND STAY THERE (2026-12-31). The shared screen is a picture on the left with the words on the
 // right (word_games, 2026-09-30); the mix's written answers took the picture's place, so a TV had them in its left half with the right empty.
-// What is said after a miss goes under them, in the same room kept above them, so nothing moves for a finger, a switch or an eye that is on its way
-// to an answer. They move up only when those words need more than that room. Their order is the markup's, which this does not touch.
+// What is said after a miss goes under them, so nothing moves for a finger, a switch or an eye that is on its way to an answer. Twice as much room
+// is kept under them as over them, and at least 27cqmin: two lines of words, the "Try again" and "Hear the answer" buttons, and the gaps between
+// (6 + 2 + 6 + 2 + 11, modules.css .wg-say and .wg-btn). They move up only when those words need more. The line at the bottom keeps its height when it is empty, or the middle would grow and they would move. Their order is the markup's, which this does not touch.
 // A long round name wraps: kept on one line, it made the question and its answers wider than a phone, and the last answer was cut off.
 const CSS = `
 .wg[data-quiz="quiz_mix"] .qz-turn{white-space:normal;max-width:100%;box-sizing:border-box;border-radius:1.2em}
-.wg-mid:has(> .qz-left > .qm-opts){grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr;justify-items:center;gap:2cqmin}
+.wg-mid:has(> .qz-left > .qm-opts){grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto minmax(27cqmin,2fr);justify-items:center;gap:2cqmin}
 .wg-mid:has(> .qz-left > .qm-opts) > .qz-left{grid-row:2}
+.qz-body:has(.qm-opts) > [data-foot]{font-size:clamp(13px,3.2cqmin,40px);line-height:1.5;min-height:1.5em}
 .wg-mid:has(> .qz-left > .qm-opts) > .wg-st{grid-row:3;align-self:start;align-content:start;justify-items:center;text-align:center}
 .qz-pick.qm-opt{font-size:clamp(13px,3.6cqmin,42px);max-width:44cqw;white-space:normal;line-height:1.2}
 .wg-pair.qm-pair{font-size:clamp(16px,5cqmin,60px);text-transform:none}
@@ -263,7 +265,7 @@ const CSS = `
 .qm-means{display:grid;gap:.3em;margin-top:.5em;text-align:start;color:var(--text)}
 .qm-mean{display:block}
 .qm-mean b{font-weight:800}
-.qm-opt .qm-mean{margin-top:.2em;font-size:.8em;font-weight:400;line-height:1.25}
+.wg-st > .qm-mean{margin:0;font-size:clamp(14px,4cqmin,50px);line-height:1.25}
 `;
 function ensureStyle(doc) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -833,6 +835,7 @@ registerModule(
       // The after-answer screen's other parts, each where every game puts it (quiz_view.js afterAnswerHtml, row 2.66):
       // the other answers' meanings and the source from the game the question came from; the turn's points here.
       moreHtml: (s) => (kview().moreHtml ? kview().moreHtml(s, kcfg(current?.source)) : ''),
+      wrongHtml: (s) => (kview().wrongHtml ? kview().wrongHtml(s, kcfg(current?.source)) : ''),
       sourceHtml: (s) => (kview().sourceHtml ? kview().sourceHtml(s, kcfg(current?.source)) : ''),
       pointsHtml: () => pointsHtml().trim(),
       onKey: (k, a) => kview().onKey?.(k, a),
