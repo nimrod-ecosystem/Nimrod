@@ -19,9 +19,11 @@ and the fake backend run on a machine with neither installed.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
+import sys
 import threading
 from typing import Iterable
 
@@ -124,6 +126,21 @@ class ModelFolderError(ValueError):
     """A --model folder that cannot be loaded, with what is wrong said in words."""
 
 
+@contextlib.contextmanager
+def without_torch():
+    """faster-whisper's own engine imports torch when it is installed, only to convert models, which nothing here does: about 160 MB in
+    use for nothing. So it is told there is none. Who-is-talking (speakers.py) needs it and loads it itself, after this."""
+    if 'torch' in sys.modules:
+        yield
+        return
+    sys.modules['torch'] = None
+    try:
+        yield
+    finally:
+        if sys.modules.get('torch', 0) is None:
+            del sys.modules['torch']
+
+
 def is_model_folder(model) -> bool:
     """A path (it has a separator, or names a directory that exists), not a model name like small.en.
     The same test faster-whisper itself makes before it would look a name up."""
@@ -187,7 +204,8 @@ class WhisperBackend:
         # one fails at once with its missing files named.
         if is_model_folder(model):
             check_whisper_folder(model)
-        from faster_whisper import WhisperModel  # noqa: WPS433 (heavy import, on purpose here)
+        with without_torch():
+            from faster_whisper import WhisperModel  # noqa: WPS433 (heavy import, on purpose here)
         self.model_name = model
         self.name = whisper_engine_name(model)
         self.beam_size = int(beam_size)
