@@ -62,7 +62,8 @@ export function stand(find, who, how = {}) {
   for (const f of FACES) { const n = find(`face.${f}`); if (n) n.show = shown.includes(f); }
 }
 
-const cloth = (color) => ({ color, two: shade(color, 0.82), pattern: 'cloth', fine: 60, shine: 0.06 }), plain = (color, shine = 0.2) => ({ color, two: color, shine }), metal = (color) => ({ color, two: shade(color, 0.7), shine: 0.8, metal: 1 });
+// No weave: threads this small, on somebody across a room, came out as moving stripes (seen 2026-12-31).
+const cloth = (color) => ({ color, two: shade(color, 0.9), pattern: 'plaster', fine: 12, shine: 0.06 }), plain = (color, shine = 0.2) => ({ color, two: color, shine }), metal = (color) => ({ color, two: shade(color, 0.7), shine: 0.8, metal: 1 });
 /** Turned round the middle from a list of [half width, y] of the drawing, `from` the y that is 0 here. A body is not as deep as it is wide. */
 const turned = (list, from, mat, deep = 0.68, z = 0) => part(lathe(list.map(([r, y]) => [Math.max(0, r) * K, (from - y) * K]), 28), mat, [0, 0, z], [0, 0, 0], [1, 1, deep]);
 
@@ -85,7 +86,7 @@ function hairOf(look, covered, hat) {
   const cap = (r, z) => part(ball(r * K, 28), col, [0, up(80 - 4), z * K]);
   if (style === 'bald') return [part(ring(43 * K, 5 * K, 28, 8, 180), col, [0, up(86), 0], [0, 90, 0])];
   out.push(cap(45, -6));
-  if (!hat) for (const x of [-22, 0, 22]) out.push(part(ball(16 * K, 14), col, [x * K, up(50), 22 * K], [0, 0, 0], [1.2, 0.6, 1]));      // a fringe, where no hat sits
+  if (!hat) for (const x of [-22, 0, 22]) out.push(part(ball(16 * K, 14), col, [x * K, up(51), 23 * K], [0, 0, 0], [1.25, 0.6, 0.72]));      // a fringe, where no hat sits
   if (style === 'long') out.push(part(ball(40 * K, 24), col, [0, up(128), -16 * K], [0, 0, 0], [1.05, 1.35, 0.55]));
   if (style === 'curly') for (let i = 0; i < 9; i += 1) { const a = Math.PI * (i / 8); out.push(part(ball(14 * K, 14), col, [Math.cos(a) * 42 * K, up(covered ? 96 : 78 - Math.sin(a) * 34), -6 * K])); }
   if (style === 'bun') out.push(part(ball(17 * K, 18), col, [0, up(covered ? 84 : 34), (covered ? -48 : -8) * K]));
@@ -107,7 +108,7 @@ function hatOf(role, o, c) {
     case 'party': return [round([[0, 60], [30, 60], [0, -4]], hat), part(ball(8 * K, 12), band, [0, up(-4), 0])];
     case 'sunhat': return [brim(68, 58), round([[0, 58], [38, 58], [34, 34], [18, 24], [0, 22]], hat), ringed(39, 50, 58, band)];
     case 'tophat': return [brim(52, 56), round([[0, 56], [32, 56], [34, 4], [0, 4]], hat), ringed(34, 44, 54, band)];
-    case 'bakerHat': return [ringed(38, 48, 62, band), part(ball(40 * K, 24), hat, [0, up(30), 0], [0, 0, 0], [1.1, 0.6, 1.1])];
+    case 'bakerHat': return [ringed(38, 48, 62, band), part(ball(40 * K, 24), hat, [0, up(36), 0], [0, 0, 0], [1.1, 0.6, 1.1])];
     case 'helmet': return [round([[0, 74], [48, 74], [47, 58], [36, 38], [18, 29], [0, 27]], metal(c.hat)), ringed(50, 66, 76, metal(shade(c.hat, 0.7))), part(ball(9 * K, 12), band, [0, up(16), -8 * K], [-25, 0, 0], [0.5, 2.2, 1.1])];
     case 'tiara': return [part(ring(36 * K, 3.5 * K, 30, 8), gold, [0, up(52), 0]), ...[-20, 0, 20].map((x) => part(rod(5 * K, (x ? 16 : 24) * K, 8, 0.5 * K), gold, [x * K, up(52), Math.sqrt(36 * 36 - x * x) * K])), part(ball(4 * K, 10), plain(c.hat2, 0.7), [0, up(44), 38 * K])];
     case 'circlet': case 'headband': return [part(ring(42 * K, 4 * K, 30, 8), o.hat === 'circlet' ? gold : hat, [0, up(62), 0], [8, 0, 0]), part(ball(5 * K, 12), plain(c.hat2, 0.6), [0, up(57), 43 * K])];
@@ -123,14 +124,14 @@ function headOf(p, o, c) {
     part(ball(5 * K, 12), plain(shade(look.tone, 0.92), 0.1), on(0, 95, 45)), ...[-1, 1].flatMap((s) => [bar(s * 17, 70, 15, 3.4, plain(shade(look.hairColor, 0.8)), -s * 6, 45), part(ball(6.5 * K, 12), plain('#e39a8f', 0.1), on(s * 28, 100, 40.5))]), ...hairOf(look, covered, hat.length > 0), ...hat];
   if (look.beard) parts.push(part(ball(33 * K, 24), { color: look.hairColor, two: shade(look.hairColor, 0.8), pattern: 'wood', fine: 14, shine: 0.2 }, [0, up(117), 15 * K], [0, 0, 0], [1, 0.75, 0.85]), ...[-1, 1].map((s) => part(ball(9 * K, 14), plain(look.hairColor), on(s * 8, 103, 46), [0, 0, s * 14], [1.2, 0.5, 0.6])));
   if (look.glasses) parts.push(...[-16, 16].map((x) => part(ring(12 * K, 1.6 * K, 24, 8), dark, [x * K, up(86), 45 * K], [90, x, 0])), bar(0, 86, 9, 3, dark, 0, 46));
-  const deep = look.beard ? 56 : 45, m = (x, y) => { const a = on(x, y, 44); return [a[0], a[1], a[2] + (deep - 44) * K]; }, mouthY = look.beard ? 111 : 106;
+  const deep = look.beard ? 56 : 45, m = (x, y) => { const a = on(x, y, 44); return [a[0], a[1], a[2] + (deep - 44) * K]; }, mouthY = look.beard ? 111 : 106, tip = look.beard ? 0 : 33;      // the face slopes back under the nose, 33 degrees at the mouth, and the mouth lies on it
   const faces = {
-    open: [-16, 16].flatMap((x) => [part(ball(6.4 * K, 16), dark, on(x, 86, 43), [0, 0, 0], [0.95, 1.2, 0.6]), part(ball(2.1 * K, 8), plain('#ffffff', 0.4), [on(x - 2, 83, 47)[0], up(83), on(x, 83, 47)[2]])]),
+    open: [-16, 16].flatMap((x) => [part(ball(6.4 * K, 16), dark, on(x, 86, 43), [0, 0, 0], [0.95, 1.2, 0.6]), part(ball(2.1 * K, 8), plain('#ffffff', 0.4), [(x - 2) * K, up(83), on(x, 83, 45.5)[2]], [0, 0, 0], [1, 1, 0.6])]),
     shut: [-16, 16].map((x) => bar(x, 88, 14, 3.4, dark, 0, 45)),
-    smile: [part(ring(9 * K, 1.8 * K, 18, 8, 180), lip, m(0, mouthY - 5), [0, 90, -90])],
-    talk: [part(ball(8.5 * K, 16), lip, m(0, mouthY), [0, 0, 0], [1, 0.8, 0.35])],
-    happy: [part(ball(12 * K, 18), lip, m(0, mouthY), [0, 0, 0], [1, 0.6, 0.3]), part(box(17 * K, 3 * K, 2 * K, 0.001), plain('#ffffff', 0.3), [0, up(mouthY - 3), m(0, mouthY)[2] + 3 * K])],
-    flat: [part(box(14 * K, 3.2 * K, 3 * K, 0.002), lip, m(0, mouthY))],
+    smile: [part(ring(9 * K, 1.8 * K, 18, 8, 180), lip, m(0, mouthY - 5), [0, 90, tip - 90])],
+    talk: [part(ball(8.5 * K, 16), lip, m(0, mouthY), [tip, 0, 0], [1, 0.8, 0.35])],
+    happy: [part(ball(12 * K, 18), lip, m(0, mouthY), [tip, 0, 0], [1, 0.6, 0.3]), part(box(17 * K, 3 * K, 2 * K, 0.001), plain('#ffffff', 0.3), [0, up(mouthY - 3), m(0, mouthY - 3)[2] + 3 * K], [tip, 0, 0])],
+    flat: [part(box(14 * K, 3.2 * K, 3 * K, 0.002), lip, m(0, mouthY), [tip, 0, 0])],
   };
   return { parts, faces };
 }

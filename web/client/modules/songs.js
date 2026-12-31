@@ -75,7 +75,7 @@ const CSS = `
 .so .is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
 .so .n-btn[aria-pressed="true"]{border-width:4px;border-color:var(--text-strong, currentColor)}
 .so .cl-row,.so .mk-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
-.so .cl-row h4{flex-basis:100%}
+.so .cl-row h4,.so .cl-row p{flex-basis:100%}
 .so-say{min-height:1.4em}
 .so summary{min-height:44px;padding:.6rem 0;font-weight:700;cursor:pointer}
 .so details>:not(summary)+*{margin-top:.5rem}
@@ -331,14 +331,16 @@ registerModule(
       make(verb === 'rowname' ? S.changeRow(song(), r.id, { name: to }) : S.changeSong(song(), { name: to }), `It is called ${to}.`);
     }
 
+    /** An empty song's buttons are gone once it has something in it. What is next is Play, so the light and the keyboard go there; otherwise they were left on Undo. */
+    const toPlay = (does) => { const lit = !!walk?.current(), on = root.contains(root.ownerDocument.activeElement), did = does(), b = did && $('[data-act="play"]'); if (b && lit) walk.light(b); if (b && on) b.focus({ preventScroll: true }); return did; };
     const DO = {
       play: () => toggle(), begin: () => play(0), here: () => play(at), undo: () => kept.undo() && (tell(kept.note()), true), redo: () => kept.redo() && (tell(kept.note()), true),
       back: () => go(at - by()), on: () => go(at + by()), toend: () => go(S.longOf(song())),
       step() { const all = Object.keys(STEPS); step = all[(all.indexOf(step) + 1) % all.length]; draw(); tell(`A press moves by ${STEPS[step]}.`); return true; },
       addrow() { const next = S.addRow(song()); if (!next) return false; rowId = next.rows.at(-1).id; spotAt = null; return make(next, `${next.rows.at(-1).name}. Put a clip in.`); },
-      starter: () => { at = 0; return make(S.starter(song(), PHRASES), 'Here is a song: chords, a tune, a bass, and a beat. Press Play, and change anything you like.', 'It could not be made here.'); },
+      starter: () => { at = 0; return toPlay(() => make(S.starter(song(), PHRASES), 'Here is a song: chords, a tune, a bass, and a beat. Press Play, and change anything you like.', 'It could not be made here.')); },
       first: () => DO.put(),
-      put: () => { const all = clipsIn(pool()); return choose('Which clip?', '', all.map((c) => [c.id, `${c.phrase.name} (${COLUMN_WORDS[c.column]})`]), (id) => { const c = clipsIn(pool()).find((x) => x.id === id); if (c) put(c.phrase); }); },
+      put: () => { const all = clipsIn(pool()); return choose('Which clip?', '', all.map((c) => [c.id, `${c.phrase.name} (${COLUMN_WORDS[c.column]})`]), (id) => { const c = clipsIn(pool()).find((x) => x.id === id); if (c) { if (S.longOf(song())) put(c.phrase); else toPlay(() => put(c.phrase)); } }); },
       make() { const names = clipsIn(pool()).map((c) => c.phrase.name); let n = 1; while (names.includes(`My clip ${n}`)) n += 1; return edit(null, emptyPhrase('keys', `My clip ${n}`), { row: row().id, at }) && (tell('Put a note in. It goes in the song with its first note.'), true); },
       'x:earlier': () => move({ to: spot().at - by() }, (to) => `At ${placeWords(song(), to)}.`), 'x:later': () => move({ to: spot().at + by() }, (to) => `At ${placeWords(song(), to)}.`),
       'x:longer': () => { const l = spot().long + by(); return move({ long: l }, () => `It lasts ${longWords(song(), l)}.`); },
