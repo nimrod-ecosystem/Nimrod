@@ -574,6 +574,26 @@ try {
     const it = tr.item();
     check('*** a trivia question: four answers, a topic as the round ***', it?.kind === 'mcq' && it.options.length >= 2 && /^trivia:/.test(cur(tr).cat.id)
       && !!cur(tr).cat.label, JSON.stringify([it, cur(tr).cat]));
+    // WHERE THE ANSWERS ARE, on a wide panel: in the middle, in the order they were dealt, and still there after a miss.
+    {
+      const tiles = () => [...tr.host.querySelectorAll('.qm-opt')], from = () => tr.host.getBoundingClientRect();
+      // Measured from the panel: the page above it grows with every line written here.
+      const boxOf = (e) => { const b = e.getBoundingClientRect(), p = from(); return [b.left - p.left, b.top - p.top, b.right - p.left, b.bottom - p.top].map(Math.round); };
+      const boxes = () => tiles().map(boxOf), before = boxes(), order = tiles().map((e) => e.dataset.pick);
+      const mid = (Math.min(...before.map((b) => b[0])) + Math.max(...before.map((b) => b[2]))) / 2;
+      check('*** on a wide panel the answers are centered under the question ***', Math.abs(mid - from().width / 2) <= 4, JSON.stringify([mid, from().width]));
+      check('*** the switch steps through them in the order they are drawn ***', order.join('|') === tr.probe().candidates.map(String).join('|'), JSON.stringify([order, tr.probe().candidates]));
+      // As narrow as a phone, with the longest kind of round name: nothing is wider than the panel.
+      const pill = tr.host.querySelector('.qz-turn'), said = pill?.innerHTML;
+      tr.host.style.width = '360px'; tr.host.style.height = '640px';
+      if (pill) pill.textContent = 'Round 10 of 20 · Emergency preparedness trivia (hard)';
+      check('*** on a phone a long round name does not push an answer off the side ***', !!pill && [...boxes(), boxOf(pill)].every((b) => b[0] >= 0 && b[2] <= 360), JSON.stringify([boxes(), pill && boxOf(pill)]));
+      tr.host.style.width = ''; tr.host.style.height = ''; if (pill) pill.innerHTML = said;
+      tr.eng.answer(wrongOf(tr));
+      await sleep(10);
+      check('*** after a miss they are where they were, and what is said is under them ***', !!tr.host.querySelector('[data-feedback="wrong"]') && JSON.stringify(boxes()) === JSON.stringify(before)
+        && boxOf(tr.host.querySelector('[data-feedback="wrong"]'))[1] >= Math.max(...before.map((b) => b[3])), JSON.stringify([before, boxes()]));
+    }
     tr.eng.answer(it.answer);
     await sleep(10);
     // (Its subject is the question's own category, which in a mixed pack is not the round's topic: so, the one row there.)

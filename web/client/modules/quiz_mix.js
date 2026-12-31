@@ -247,7 +247,16 @@ export function pickRound(available, { last = null, groupStats = {}, catStats = 
 // scoreWords ("Ann 7, Bob 5", by seat when playing together) is game_together.js's, re-exported above.
 
 const STYLE_ID = 'quiz-mix-style';
+// THE ANSWERS SIT IN THE MIDDLE, UNDER THE QUESTION, AND STAY THERE (2026-12-31). The shared screen is a picture on the left with the words on the
+// right (word_games, 2026-09-30); the mix's written answers took the picture's place, so a TV had them in its left half with the right empty.
+// What is said after a miss goes under them, in the same room kept above them, so nothing moves for a finger, a switch or an eye that is on its way
+// to an answer. They move up only when those words need more than that room. Their order is the markup's, which this does not touch.
+// A long round name wraps: kept on one line, it made the question and its answers wider than a phone, and the last answer was cut off.
 const CSS = `
+.wg[data-quiz="quiz_mix"] .qz-turn{white-space:normal;max-width:100%;box-sizing:border-box;border-radius:1.2em}
+.wg-mid:has(> .qz-left > .qm-opts){grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr;justify-items:center;gap:2cqmin}
+.wg-mid:has(> .qz-left > .qm-opts) > .qz-left{grid-row:2}
+.wg-mid:has(> .qz-left > .qm-opts) > .wg-st{grid-row:3;align-self:start;align-content:start;justify-items:center;text-align:center}
 .qz-pick.qm-opt{font-size:clamp(13px,3.6cqmin,42px);max-width:44cqw;white-space:normal;line-height:1.2}
 .wg-pair.qm-pair{font-size:clamp(16px,5cqmin,60px);text-transform:none}
 .qm-pts{display:inline-block;margin-inline-start:.4em;font-weight:800;color:var(--text)}
