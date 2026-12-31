@@ -217,7 +217,8 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
     const inst = mountModule('page_scenes', { mount: panel, bus, state: null, events: null, user: null, profileId: 'p', personId: pid,
       instanceId: 'psc', profiles: backend.profiles, makePersonState: backend.makePersonState });
     await inst.init();
-    check('in the panel: the person\'s first scene is there', await until(() => panel.querySelectorAll('.sc-item').length === 5), panel.textContent.slice(0, 200));
+    // 20 s, a guess: the panel loads its page's code when it opens, and one of GitHub's busy machines had drawn nothing after 6 s (2026-12-31).
+    check('in the panel: the person\'s first scene is there', await until(() => panel.querySelectorAll('.sc-item').length === 5, 20000), panel.innerHTML.slice(0, 300));
     const wordsBtn = [...panel.querySelectorAll('.sc-item')].find((li) => li.querySelector('[data-said]')?.value === 'Words')?.querySelector('[data-show]');
     wordsBtn?.click();
     check('*** Show in a panel: this screen opens Did you know full screen, called "Words" ***',
