@@ -442,12 +442,14 @@ export const PLACE_MODULE_TOPIC = 'shell/place-module';
 // (themes, 2026-10-06: 'theme', the Theme tab, beside Display.)
 // (players, 2026-10-06: 'players', the Players tab, after People.)
 // (2026-12-10, Mike: 'voice', the Voice tab, after Devices.)
-export const MENU_TAB_IDS = Object.freeze(['module', 'audio', 'display', 'theme', 'devices', 'voice', 'people', 'players', 'screen']);
+// (2026-12-30, Mike, row 2.913: 'access', the Accessibility tab, right after the panel's own.)
+export const MENU_TAB_IDS = Object.freeze(['module', 'access', 'audio', 'display', 'theme', 'devices', 'voice', 'people', 'players', 'screen']);
 const menuTab = (tab, label) => ({ id: `menu/tab-${tab}`, label, topic: MENU_TAB_TOPIC, payload: { tab }, group: 'Settings menu' });
 export const MENU_ACTIONS = [
   { id: 'menu/next-tab', label: 'Settings menu: next tab', topic: MENU_TAB_TOPIC, payload: { dir: 1 }, group: 'Settings menu' },
   { id: 'menu/prev-tab', label: 'Settings menu: previous tab', topic: MENU_TAB_TOPIC, payload: { dir: -1 }, group: 'Settings menu' },
   menuTab('module', 'Settings menu: the panel you picked'),
+  menuTab('access', 'Settings menu: accessibility'),   // (row 2.913)
   menuTab('audio', 'Settings menu: sound'),
   menuTab('display', 'Settings menu: display'),
   menuTab('theme', 'Settings menu: theme'),   // themes (2026-10-06)

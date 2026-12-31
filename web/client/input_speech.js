@@ -358,6 +358,9 @@ export const ROUTES = {
     phrases: ['previous tab', 'the previous tab', 'last tab', 'go back a tab'] },
   'menu-tab-module': { action: 'menu/tab-module', label: 'Settings menu: the panel you picked',
     phrases: ['panel settings', 'module settings', 'this panel settings'] },
+  // (row 2.913) the Accessibility tab: the big cursor, movement and flashing.
+  'menu-tab-access': { action: 'menu/tab-access', label: 'Settings menu: accessibility',
+    phrases: ['accessibility settings', 'cursor settings', 'mouse settings', 'pointer settings'] },
   'menu-tab-audio': { action: 'menu/tab-audio', label: 'Settings menu: sound',
     phrases: ['sound settings', 'audio settings', 'volume settings'] },
   'menu-tab-display': { action: 'menu/tab-display', label: 'Settings menu: display',

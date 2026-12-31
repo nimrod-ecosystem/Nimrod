@@ -425,7 +425,7 @@ const toTab = (m, id) => {
       // picker. Mike: "Players should be its own tab in settings.")
       // (2026-12-10, deliberately: a Voice tab after Devices. Mike: "Voice settings should probably have their own tab".)
       check('tabs: this screen offers The panel, Sound, Display, Theme, Devices, Voice, People, Players and This screen (no host page here)',
-        tabsNow.map((t) => t.id).join() === 'module,audio,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
+        tabsNow.map((t) => t.id).join() === 'module,access,audio,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
       {
         const pl = kiosk.menu.items().filter((i) => i.tab === 'players');
         const row = pl.find((i) => i.id === 'screen-players');
