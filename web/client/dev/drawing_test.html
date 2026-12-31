@@ -104,10 +104,10 @@ const three = () => D.addItems(D.newDrawing('d1', 'Three'), null, [rect(100, 100
     }
     section('the picture stays while the buttons are scrolled');
     {
-      const p = await panel({ drawing: three() }), see = () => p.$('[data-see]').getBoundingClientRect(), rest = p.$('.dr-rest'), was = see(); for (const x of p.box.querySelectorAll('details')) x.open = true; p.press(`pick:${p.d().items[0].id}`);
+      const p = await panel({ drawing: three() }), see = () => ({ top: p.$('[data-see]').getBoundingClientRect().top - p.box.getBoundingClientRect().top }), rest = p.$('.dr-rest'), was = see(); for (const x of p.box.querySelectorAll('details')) x.open = true; p.press(`pick:${p.d().items[0].id}`);
       const last = [...p.box.querySelectorAll('.dr-rest .n-btn')].filter((b) => b.offsetParent).at(-1), key = last.dataset.act; last.scrollIntoView({ block: 'nearest' }); const b = last.getBoundingClientRect();
       check('*** the last button can be reached, and is not under the picture ***', rest.scrollTop > 0 && near(see().top, was.top) && b.top >= p.$('.dr-top').getBoundingClientRect().bottom - 1 && last.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)), J([rest.scrollTop, see().top, was.top, key]));
-      const at = rest.scrollTop; p.press('m:left'); check('...and pressing something does not lose the place', near(rest.scrollTop, at, 60), J([at, rest.scrollTop])); check('*** nothing solid is behind the picture, so the panel’s own background shows ***', getComputedStyle(p.$('.dr-top')).backgroundColor === 'rgba(0, 0, 0, 0)');
+      p.$('[data-act="see:less"]').scrollIntoView({ block: 'center' }); const at = rest.scrollTop; p.press('see:less'); check('...and pressing one far down does not lose the place', at > 200 && p.d().items[0].see < 1 && near(rest.scrollTop, at, 60), J([at, rest.scrollTop])); check('*** nothing solid is behind the picture, so the panel’s own background shows ***', getComputedStyle(p.$('.dr-top')).backgroundColor === 'rgba(0, 0, 0, 0)');
       p.box.style.height = '220px'; await wait(); check('in a short panel all of it scrolls, and the buttons keep some room', rest.clientHeight >= 100 && p.$('.dr').scrollHeight > p.$('.dr').clientHeight, J([rest.clientHeight]));
     }
     section('*** for a switch ***');
