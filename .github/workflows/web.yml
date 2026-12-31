@@ -118,6 +118,9 @@ jobs:
           # What the report page said (theme_missing: what some themes are missing), as a notice ship.py can read. It fails nothing.
           said=$(grep '^note    ' suites.log | cut -c9- | cut -c1-600 | head -60 || true)
           [ -z "$said" ] || echo "::notice title=Missing for some themes::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          # Which suites reached for the browser's own voice typing (quiet_browser.py's stand-in hears nothing). It fails nothing.
+          said=$(grep '^voice   ' suites.log | cut -c9- | cut -c1-300 | head -40 || true)
+          [ -z "$said" ] || echo "::notice title=Voice typing started::$(printf '%s' "$said" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
           # How long each took, for suite_parts.py --learn: the logs need a sign-in to read, and this does not.
           echo "::notice title=Seconds for each suite::$(grep '^took    ' suites.log | cut -c9-)"
           if [ "$status" -ne 0 ]; then
