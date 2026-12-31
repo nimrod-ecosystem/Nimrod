@@ -32,8 +32,13 @@ _held = {}                                                # folder -> its open, 
 _envs = {}
 
 
+def _full(path):
+    """One spelling for one folder: Windows also has a short one (CHRIST~1), and two programs may be given one each."""
+    return os.path.realpath(path)
+
+
 def root():
-    return os.path.abspath(os.environ.get(ROOT_KEY) or tempfile.gettempdir())
+    return _full(os.environ.get(ROOT_KEY) or tempfile.gettempdir())
 
 
 def _lock(f):
@@ -53,7 +58,9 @@ def _lock(f):
 def _ours(path):
     """Only a folder directly in the shared temp folder is ever removed, whatever a lock file says."""
     same = os.path.normcase
-    return bool(path) and same(os.path.dirname(os.path.abspath(path))) == same(root()) and not os.path.islink(path)
+    if not path or os.path.islink(path) or os.path.isjunction(path):
+        return False
+    return same(os.path.dirname(_full(path))) == same(root())
 
 
 def _rmtree(path):
@@ -83,7 +90,7 @@ def remove_if_free(path):
 
 def own(path):
     """This program's from now on: removed when it ends. For a folder something else has just made."""
-    path = os.path.abspath(path)
+    path = _full(path)
     if path in _held or not _ours(path):
         return path
     while True:
@@ -120,7 +127,7 @@ def env(base=None):
 
 def remove(path, wait=0):
     """Remove a folder this program owns, trying for `wait` seconds. One still in use is tried again at the end."""
-    path = os.path.abspath(path)
+    path = _full(path)
     until = time.monotonic() + wait
     while not (gone := remove_if_free(path)) and time.monotonic() < until:
         time.sleep(0.2)

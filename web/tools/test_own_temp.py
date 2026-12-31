@@ -73,6 +73,24 @@ class OwnTemp(unittest.TestCase):
         self.assertEqual(own_temp.sweep(), [str(d)])
         self.assertEqual(self.left(), [])
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows has two spellings of one folder')
+    def test_two_spellings_of_the_temp_folder_are_one_folder(self):
+        import ctypes
+        long = self.top / 'a long folder name'
+        long.mkdir()
+        buf = ctypes.create_unicode_buffer(300)
+        ctypes.windll.kernel32.GetShortPathNameW(str(long), buf, 300)
+        if os.path.normcase(buf.value) == os.path.normcase(str(long)):
+            self.skipTest('short names are off on this drive')
+        with mock.patch.dict(os.environ, {own_temp.ROOT_KEY: buf.value}):
+            p, d = self.start('print(own_temp.folder("a_"), flush=True); sys.stdin.read()')
+            p.kill()
+            p.communicate()
+        self.assertTrue(d.exists())
+        with mock.patch.dict(os.environ, {own_temp.ROOT_KEY: str(long)}):
+            own_temp.sweep()
+        self.assertEqual(list(long.iterdir()), [])
+
     def test_nothing_outside_the_shared_temp_folder_is_removed(self):
         with tempfile.TemporaryDirectory() as other:
             for i, path in enumerate((other, str(self.top), str(self.top / 'a' / 'b'), '')):
@@ -80,8 +98,8 @@ class OwnTemp(unittest.TestCase):
                 (self.top / f'{own_temp.LOCK_START}{i}{own_temp.LOCK_END}').write_text(path, encoding='utf-8')
             self.assertEqual(own_temp.sweep(), [])
             self.assertTrue(Path(other).exists() and (self.top / 'a' / 'b').exists())
-            self.assertEqual(own_temp.own(other), os.path.abspath(other))
-            self.assertNotIn(os.path.abspath(other), own_temp._held)
+            self.assertEqual(own_temp.own(other), os.path.realpath(other))
+            self.assertNotIn(os.path.realpath(other), own_temp._held)
 
     def test_what_a_started_program_leaves_in_temp_is_in_ours(self):
         with mock.patch.object(own_temp, '_envs', {}):
@@ -100,8 +118,8 @@ class OwnTemp(unittest.TestCase):
             for d in (new, old):
                 qb.launch(['chrome', f'--user-data-dir={d}'])
             self.assertTrue(Path(p.call_args.kwargs['env']['TEMP']).is_relative_to(self.top))
-        self.assertIn(str(new), own_temp._held)
-        self.assertNotIn(str(old), own_temp._held)
+        self.assertIn(os.path.realpath(new), own_temp._held)
+        self.assertNotIn(os.path.realpath(old), own_temp._held)
 
     @unittest.skipUnless(os.name == 'nt', 'Windows only')
     def test_a_program_still_running_at_the_end_is_ended_and_its_folder_goes(self):

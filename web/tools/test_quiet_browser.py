@@ -15,6 +15,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import own_temp  # noqa: E402
 import quiet_browser as qb  # noqa: E402
 
 HOLD = 'import sys; sys.path.insert(0, sys.argv[1]); import quiet_browser as q\nwith q.turn(folder=sys.argv[2]):\n    print("in", flush=True); sys.stdin.read()'
@@ -151,6 +152,7 @@ class Quiet(unittest.TestCase):
         tool.communicate()
         self.assertEqual(k.WaitForSingleObject(h, 10000), 0, 'the program outlived the tool that started it')
         k.CloseHandle(h)
+        own_temp.sweep()                                  # the stopped tool's temp folder: the next run would do this
 
     def test_the_server_takes_a_page_that_asks_for_many_files_at_once(self):
         with tempfile.TemporaryDirectory() as d:
