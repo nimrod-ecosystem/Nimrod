@@ -41,7 +41,7 @@ import { registerModule } from '../module.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import {
   createStory, storyAIFor, characterInfo, CHARACTER_IDS, townTheme, TIMEOUT_CHOICES, STORY_DEFAULTS, STORY_SOURCE,
-  saveStoryLocal, loadStoryLocal, forgetStoryLocal, storyText, NO_AI_LINE,
+  saveStoryLocal, loadStoryLocal, forgetStoryLocal, storyText, NO_AI_LINE, saveHeroLocal, loadHeroLocal, forgetHeroLocal,
   warmStoryteller, markStorytellerAnswered, storytellerAnswered,
 } from '../story_ai.js';
 import { SPEECH_TOPICS, DELIVERY_TOPIC } from '../nimrod_ai.js';
@@ -237,12 +237,12 @@ registerModule(
     let torn = false;
     // WHO THE HERO IS (character_pick.js, row 2.917): their own character, or one for this story. The storyteller is told what they look like, the name
     // somebody gave the character, and the class. A ready-made one is described and not named: it is a look here, and they are real characters with things
-    // they said they would not be put to saying (player_looks.js). Nobody's own name is sent.
+    // they said they would not be put to saying (player_looks.js). Nobody's own name is sent. It is kept on this device, beside the story.
     const HERO = { id: 'player', name: '', index: 0 };
     let characters = {}, avatars = null;
     const pick = createCharacterPick({ ctx, players: () => [HERO], avatars: () => avatars, render: () => render(),
       button: (a, label, { arg = '', main = false, name = '', pressed = null } = {}) => `<button type="button"${main ? ' class="primary" data-main' : ''} data-adv-act="${a}"${arg !== '' ? ` data-adv-arg="${esc(arg)}"` : ''}${name ? ` aria-label="${esc(name)}"` : ''}${pressed == null ? '' : ` aria-pressed="${pressed}"`}>${label}</button>`,
-      get: () => characters, set: (c) => { characters = c; try { ctx.state?.set?.({ characters }); } catch (err) { console.error('adventure: save', err); } },
+      get: () => characters, set: (c) => { characters = c; if (cfg.keepOnDevice) saveHeroLocal(saveKey(), c); },
       allow: (look) => !CHARACTER_IDS.includes(look), classes: CLASS_WORDS, stats: STAT_WORDS });
     function heroWords() {
       const c = pick.now(HERO), mine = c.look === 'own' && !c.figure ? avatars?.get(pick.idOf(HERO)) : null, figure = c.figure || lookFigure(c.look) || (mine?.show === 'figure' ? mine.figure : null), cls = classOf(c.playsAs);
@@ -774,7 +774,7 @@ registerModule(
             bar.set(cfg);
             if (was.listen !== cfg.listen || was.freeSpeech !== cfg.freeSpeech) announceGrammar();
             if (was.lightMoves !== cfg.lightMoves || was.scanMs !== cfg.scanMs) { if (cfg.lightMoves === 'off') stopLight(); else if (!holding) startLight(); }
-            if (was.keepOnDevice !== cfg.keepOnDevice) { if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); } else remember(); }
+            if (was.keepOnDevice !== cfg.keepOnDevice) { if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetHeroLocal(saveKey()); forgetTalks(); } else { saveHeroLocal(saveKey(), characters); remember(); } }
           });
           if (typeof off === 'function') offs.push(off);
         } catch { /* no state */ }
@@ -794,8 +794,7 @@ registerModule(
         } catch (err) { console.error('adventure: town talk', err); }
         on(SPEECH_TOPICS.answer, heard);
         on(DELIVERY_TOPIC, (rec) => { if (holding && rec && saidId != null && rec.id === saidId) release(); });
-        const readCharacters = (s) => { characters = s?.characters && typeof s.characters === 'object' ? { ...s.characters } : {}; };
-        try { readCharacters(st?.get?.()); const off = st?.subscribe?.((s) => { readCharacters(s); if (view === 'home') render(); }); if (typeof off === 'function') offs.push(off); } catch { /* no state */ }
+        if (cfg.keepOnDevice) characters = loadHeroLocal(saveKey());
         if (typeof ctx.makePersonState === 'function') {
           try {
             avatars = createAvatarCache({ makePersonState: ctx.makePersonState, user: ctx.user || null, ...(typeof ctx.avatarContext === 'function' ? { context: () => ctx.avatarContext() } : {}) });
@@ -835,7 +834,7 @@ registerModule(
         if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } }
         publish(SPEECH_TOPICS.grammar, { source: ADVENTURE_TYPE, instanceId: ctx.instanceId || null, open: false, words: [] });
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
-        if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetTalks(); }
+        if (!cfg.keepOnDevice) { forgetStoryLocal(saveKey()); forgetHeroLocal(saveKey()); forgetTalks(); }
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('submit', onSubmit);
         root?.removeEventListener('keydown', onKey);
