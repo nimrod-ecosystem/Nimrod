@@ -213,7 +213,7 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
 import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
@@ -10638,6 +10638,13 @@ export async function mountKiosk(root, {
         // (2026-12-13, notes JI 3 and JJ 5) somebody else's question to this screen's person: large, where their notifications
         // show (dnd.js askLookOf); in their space on this dashboard when they chose one and it is picked here.
         askLook: () => askLookOf(settings.get() || {}, notifyHost?.how?.() || 'popup'),
+        // Less movement only when a person asked for it: `sceneMotion` is also still on a slow device, and this light is cheap there.
+        askGlow: () => {
+          let calm = false;
+          try { const a = avatarContextNow(); calm = !!(a && (a.reduceMotion || a.deviceReduced)) || sceneSetting(SCENE_MOTION_KEY) === 'still'; } catch { calm = false; }
+          return askGlowOf(settings.get() || {}, calm);
+        },
+        chime: () => { if (askChimes(settings.get() || {}) && !quietNow()) playSound('chime-soft', { level: shortSoundLevel(audio) }); },
         askBox: () => {
           let how = 'popup';
           try { how = notifyHost?.how?.() || 'popup'; } catch { how = 'popup'; }
