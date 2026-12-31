@@ -44,6 +44,8 @@ import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
 import { createLocalVoice, withLocalVoice, localVoiceFrom } from './local_voice.js';
 import { switchURL, switchesByReload, writeTrail, takeTrail } from './screen_switch.js';   // row 2.89
+import { keptNow, keepFor, dashboardFor, rememberDashboard, offeredHere, createScreenPerson, PERSON_PATH } from './screen_person.js';   // row 2.923
+import { writeLastPerson } from './people.js';
 import { REMOTE_STREAM } from './output_remote.js';
 // (Row 2.38: `classifyLayoutChange` is layout.js's `layoutChange` plus doors -- a change that only moves a
 // room object's door is applied in place, like a move, never a reload. room_doors.js argues it.)
@@ -655,6 +657,7 @@ export async function mountKiosk(root, {
   // ROW 2.172 (2026-11-01): let in by this screen's own key (/api/me `screen`, which kiosk.html already reads), not a
   // person's sign-in. ⌂ Home then goes to the screen's first dashboard: a screen has no Home page of its own (goHomePage).
   screenKey = false,
+  personPost = null,   // (row 2.923) a suite's stand-in for POST /api/device/person
   // (2026-12-10, screen_sent.js) Seams for a suite: how the site is asked what was sent here (absent: POST
   // /api/device/shows with this screen's key), and how often (absent: SENT_EVERY_MS).
   sentPost = null, sentEveryMs = null,
@@ -4950,7 +4953,7 @@ export async function mountKiosk(root, {
   });
 
   async function listDashboards() {
-    try { return (await profiles.list()) || []; } catch (err) {
+    try { return offeredHere((await profiles.list()) || [], embedded ? null : keptNow(storage)); } catch (err) {
       console.error('kiosk: could not list screens', err);
       return null;                  // null = could not ask (offline), [] = asked, none
     }
@@ -5640,6 +5643,33 @@ export async function mountKiosk(root, {
     try { others = screenPlayersHost.seats().filter((s) => s.kind !== 'self').length; } catch { others = 0; }
     return whoWords(whoState && whoState.name, others);
   }
+  // WHO THIS SCREEN IS FOR, WITHOUT CHANGING WHOSE A DASHBOARD IS (row 2.923; screen_person.js argues it). Picking somebody opens a
+  // dashboard of theirs, in a new page, because their keys, voice, and calls are built at the start of one. Before, a pick gave
+  // the dashboard on show to them on the whole account, so another screen showing it changed person too. That is still there, by
+  // its own name ("Give this dashboard to somebody else"), and is what happens for somebody who has none.
+  async function openAs(person, { keep = undefined } = {}) {
+    const d = dashboardFor(await profiles.list(), person.id, storage);
+    if (!d) return false;
+    if (keep !== undefined) keepFor(keep ? person : null, storage);
+    writeLastPerson(person.id, storage || undefined);
+    if (d.id === profileId) { menu.refresh(); return true; }
+    let search = '';
+    try { search = launch?.search ?? location.search; } catch { /* no page */ }
+    navigate(switchURL(d.id, search));
+    return 'moving';
+  }
+  const screenPerson = screenKey && !embedded ? createScreenPerson({
+    news: push ? { on: (path, fn) => push.subscribe(path, fn) } : null,
+    now: () => ({ person_id: personKnown.get().personId || personId || '', locked: !!keptNow(storage) }),
+    busy: () => torn || !personKnown.get().settled || !!liveSession(),
+    apply: (want) => openAs({ id: want.person_id, name: want.name }, { keep: !!want.lock }),
+    post: personPost || (async (body) => {
+      const res = await fetch(PERSON_PATH, { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(user) }, body: JSON.stringify(body) });
+      return res.ok ? res.json() : null;
+    }),
+  }) : null;
+  if (screenPerson) offsScreen.push(personKnown.subscribe(() => { screenPerson.tick(); }));
   let whoBarSig = '';
   function paintWhoBar() {
     if (torn) return;
@@ -10075,6 +10105,14 @@ export async function mountKiosk(root, {
               // for the screen, made the first time this page is drawn (not at boot: nobody may ever
               // open it), one read per person. Somebody with no avatar gets an empty slot and the
               // name exactly as before.
+              const kept = onPage ? null : keptNow(storage);
+              if (kept) {
+                el.innerHTML = `<div class="st-hint">This screen is kept for ${esc(kept.name || 'one person')}.</div>
+                  <button class="st-item" type="button" data-person-free><span class="st-label">Let others use it</span></button>`;
+                el.querySelector('[data-person-free]').addEventListener('click', () => { keepFor(null, storage); screenPerson?.tick(); menu.openPage('who'); });
+                if (el.isConnected) walk.light(el.querySelector('[data-person-free]'));
+                return;
+              }
               const av = whoAvatars();
               const face = (id) => (av ? avatarHtml(av.get(id), { personId: id }) : '');
               el.innerHTML = peopleList.map((who) => {
@@ -10084,6 +10122,18 @@ export async function mountKiosk(root, {
                   ${on ? `<span class="st-hint">this ${onPage ? 'page' : 'screen'} is theirs</span>` : ''}
                 </button>`;
               }).join('');
+              // Two more, for the screen and not for a page (row 2.923): keep it to this person, and give the dashboard itself away.
+              const cur = !onPage && current ? peopleList.find((x) => x.id === current) : null;
+              let giving = false;
+              if (cur && peopleList.length > 1) {
+                el.insertAdjacentHTML('beforeend', `<button class="st-item" type="button" data-person-keep><span class="st-label">Keep this screen for ${esc(cur.name)}</span>
+                    <span class="st-hint">only their dashboards open here, until you change it back (beta)</span></button>
+                  <button class="st-item" type="button" data-person-give aria-pressed="false"><span class="st-label">Give this dashboard to somebody else</span>
+                    <span class="st-hint">then pick who. It becomes theirs on every screen</span></button>`);
+                el.querySelector('[data-person-keep]').addEventListener('click', () => { keepFor(cur, storage); screenPerson?.tick(); menu.openPage('who'); });
+                el.querySelector('[data-person-give]').addEventListener('click', (e) => { giving = !giving; e.currentTarget.setAttribute('aria-pressed', String(giving));
+                  e.currentTarget.querySelector('.st-hint').textContent = giving ? 'now pick who, above' : 'then pick who. It becomes theirs on every screen'; });
+              }
               if (el.isConnected) walk.light(el.querySelector('[data-person]'));
               // A face that arrives (or changes) later rewrites ONLY that person's slot; a picture that
               // will not decode falls back (bindErrors). Both let go when this page is gone - the next
@@ -10106,6 +10156,7 @@ export async function mountKiosk(root, {
                   if (id === current) return;
                   if (onPage) { menu.close(); onPage.pick(id); return; }
                   try {
+                    if (!giving && await openAs(peopleList.find((x) => x.id === id) || { id })) return;
                     await profiles.moveToPerson(profileId, id);
                     personId = id;
                     const who = peopleList.find((x) => x.id === id);
@@ -10810,6 +10861,9 @@ export async function mountKiosk(root, {
   (async () => {
     try {
       const p = await profiles.get(profileId);
+      // Kept for one person (row 2.923), and this dashboard is not theirs: theirs opens in its place, when they have one.
+      const kept = embedded || !profiles.moveToPerson ? null : keptNow(storage);
+      if (kept && p && kept.id !== p.person_id && await openAs(kept).catch(() => false) === 'moving') return;
       // *** A SCREEN WITH NO PERSON IS AN ANSWER, NOT A MISSING ONE. ***
       // This used to `return` here, which left `whoState` at null forever — and null renders
       // as "…", i.e. as "still loading". A screen that has never been handed to anybody then
@@ -10821,6 +10875,7 @@ export async function mountKiosk(root, {
         inputsKnown = true;   // the shipped keys are this screen's (row 2.836)
         whoState = false; menu.refresh(); paintWhoBar(); if (!torn) personKnown.settle(null, 'none'); return;
       }
+      if (!embedded) rememberDashboard(p.person_id, profileId, storage);
       personId = p.person_id;
       // The live answer (usually the same one the screen's row gave at boot, which changes nothing).
       if (!torn) personKnown.settle(p.person_id, 'found');
@@ -13598,6 +13653,7 @@ export async function mountKiosk(root, {
       controlsEl.removeEventListener('transitionend', onBarFaded);
       try { document.removeEventListener('fullscreenchange', onFsChange); } catch { /* no document */ }
       try { offDeviceRow?.(); } catch { /* already gone */ }
+      screenPerson?.stop();
       try { clearTimeout(sentFirst); sent?.stop(); } catch { /* already gone */ }   // sent from another device (screen_sent.js)
       try { skyFollow?.stop(); } catch { /* already gone */ }   // seasons and the sky (sky.js): its minute timer
       try { panelRing?.destroy(); } catch { /* already gone */ }   // panel ring: its wait and its listeners

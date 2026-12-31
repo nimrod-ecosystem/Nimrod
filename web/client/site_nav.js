@@ -34,6 +34,7 @@
 
 import { CLAUDE_PAGE, REVIEWS_PAGE } from './page_links.js';
 import { writeLastPerson } from './people.js';
+import { keptFor, keepFor } from './screen_person.js';
 import { pickInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s == null ? '' : s)
@@ -207,11 +208,13 @@ export function mountSiteSide(el, opts = {}) {
  *     scrolled a long list of people in a box of its own; here the sidebar grows and scrolls.
  *   PICKING SOMEBODY saves the pick (writeLastPerson, what the people bar writes) and reloads the page as theirs, the
  *     way a pick on the people bar already reloads Home (modules.html `followPicked` argues the reload over a swap).
+ *   KEPT FOR ONE PERSON (row 2.923, screen_person.js): the list ends with "Keep this device for Ann", and on a device that is
+ *     kept, the button says so and its one choice lets others use it again. `storage`: where that is kept.
  *   `onPick(id)` may refuse (Home with unsaved changes): return false and it stays who it was.
  * Markup only in the DOM, after the brand; `siteSideHTML` is unchanged, so a page that never calls this is as it was.
  * Returns the button, or null when there is nothing to choose.
  */
-export function mountPersonSwitch(nav, { people = [], personId = '', onPick = null, write = null, reload = null } = {}) {
+export function mountPersonSwitch(nav, { people = [], personId = '', onPick = null, write = null, reload = null, storage = undefined } = {}) {
   if (!nav) return null;
   try { nav.querySelector('.s-person + .aip')?.remove(); nav.querySelector('.s-person')?.remove(); } catch { /* none */ }
   const list = (Array.isArray(people) ? people : []).filter((p) => p && p.id);
@@ -222,14 +225,25 @@ export function mountPersonSwitch(nav, { people = [], personId = '', onPick = nu
   const cur = list.find((p) => p.id === personId) || list[0];
   const nameOf = (p) => p.name || p.profile_name || 'Somebody';
   wrap.innerHTML = `<span class="s-person-lab">For</span><button type="button" class="n-btn is-left s-person-pick" data-person="${esc(cur.id)}"
-    aria-expanded="false" aria-label="This page is for ${esc(nameOf(cur))}. Change who">${esc(nameOf(cur))}</button>`;
+    aria-expanded="false"></button>`;
   const btn = wrap.querySelector('button');
+  const isKept = () => keptFor(storage)?.id === cur.id;
+  const paint = () => {
+    btn.textContent = isKept() ? `${nameOf(cur)} only` : nameOf(cur);
+    btn.setAttribute('aria-label', `This page is for ${nameOf(cur)}${isKept() ? ' only' : ''}. Change who`);
+  };
+  paint();
   btn.addEventListener('click', async () => {
     const others = list.filter((p) => p.id !== cur.id);
     btn.setAttribute('aria-expanded', 'true');
-    const at = await pickInPlace(btn, { label: 'Who is this page for?', options: others.map(nameOf), cancel: `Keep ${nameOf(cur)}`, cls: 'n-btn is-left' });
+    const at = isKept()
+      ? await pickInPlace(btn, { label: `This device is kept for ${nameOf(cur)}.`, options: ['Let others use it'], cancel: 'Leave it', cls: 'n-btn is-left' })
+      : await pickInPlace(btn, { label: 'Who is this page for?', options: [...others.map(nameOf), `Keep this device for ${nameOf(cur)}`],
+        cancel: 'No change', cls: 'n-btn is-left' });
     btn.setAttribute('aria-expanded', 'false');
     if (at == null) return;
+    if (isKept()) { keepFor(null, storage); paint(); return; }
+    if (at === others.length) { keepFor({ id: cur.id, name: nameOf(cur) }, storage); paint(); return; }
     const id = others[at].id;
     let ok = true;
     try { ok = typeof onPick === 'function' ? onPick(id) !== false : true; } catch (err) { console.error('site nav: person', err); ok = false; }

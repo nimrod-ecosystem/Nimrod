@@ -970,6 +970,11 @@ def list_screens(request: Request, user: str = Depends(current_user)):
         if r["firmware"]:
             r["firmware_options"] = device_updates.options(_firmware_manifest.get(), r["firmware"])
             r["firmware_name"] = device_updates.name_of(_firmware_manifest.get(), r["firmware"])
+    names = {p["id"]: p["name"] for p in store.list_people(user)}      # (row 2.923) who each is for, by name
+    for r in rows:
+        for k, pid in (("person", "id"), ("person_want", "person_id")):
+            if r[k]:
+                r[k] = {"id": r[k].get(pid) or "", "lock": bool(r[k].get("lock")), "name": names.get(r[k].get(pid), "")}
     return {"screens": rows,
             "can_change": _screen_may_change(request, user)}
 
@@ -1062,6 +1067,65 @@ def set_screen_shows(key_id: str, body: ScreenShows, request: Request, user: str
     if state == "cannot":
         raise HTTPException(status_code=400, detail="that screen cannot show that")
     return {"ok": True, "shows": shows}
+
+
+# ------------------------------------------------------------- who a screen is for (row 2.923; client/screen_person.js)
+# Mike, 2026-12-31: pairing a screen ties it to the account and asks nothing. Who it is for is picked on it, and "hopefully you
+# could also force that from somewhere else". The screen says who it is for with its own key and is told what it was asked to be;
+# asking needs a person, as renaming does (SCREEN_CHANGE_REFUSAL). THIS DOES NOT LIMIT THE SCREEN'S KEY, which still opens the
+# whole account.
+DEVICE_PERSON_PATH = "/api/device/person"
+
+
+class DevicePerson(BaseModel):
+    person_id: str = ""
+    locked: bool = False
+    done: str = ""      # the order it has finished with (its `n`)
+
+
+class ScreenPerson(BaseModel):
+    person_id: str = ""     # "" = never mind
+    lock: bool = False
+
+
+@app.post(DEVICE_PERSON_PATH)
+def device_person(body: DevicePerson, request: Request, user: str = Depends(current_user)):
+    key = request.headers.get("X-Device-Key") or ""
+    if not key or not via_device_key(request):
+        raise HTTPException(status_code=400, detail="this is for a device signed in with its own key")
+    if body.person_id:
+        _check(body.person_id, ID_RE, "person id")
+    got = store.screen_person(key, body.person_id, body.locked, body.done[:40])
+    if got is None:
+        raise HTTPException(status_code=401, detail="unknown device")
+    want = got["want"]
+    if want:
+        who = store.get_person(user, str(want.get("person_id") or ""), profile=True)
+        want = {**want, "name": who["name"]} if who else None     # somebody taken off the account since
+    return {"want": want}
+
+
+@app.put("/api/screens/{key_id}/person")
+def set_screen_person(key_id: str, body: ScreenPerson, request: Request, user: str = Depends(current_user)):
+    """Ask a screen on this account to be for somebody, and maybe only them. A person only, as renaming."""
+    _check(key_id, ID_RE, "screen id")
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SCREEN_CHANGE_REFUSAL)
+    want = None
+    if body.person_id:
+        _check(body.person_id, ID_RE, "person id")
+        owned_person(user, body.person_id)
+        if not store.list_profiles(user, body.person_id):
+            raise HTTPException(status_code=409, detail="They have no dashboard yet. Make one for them first, then set this screen.")
+        want = {"person_id": body.person_id, "lock": body.lock, "n": secrets.token_hex(6)}
+    state = store.set_screen_person(user, key_id, want)
+    if state == "unknown":
+        raise HTTPException(status_code=404, detail="no such screen")
+    if state == "cannot":
+        raise HTTPException(status_code=409, detail="That screen has not said who it is for yet. Open its dashboard, then try again.")
+    if want:
+        _push.publish(user, DEVICE_PERSON_PATH)
+    return {"ok": True}
 
 
 # ------------------------------------------------------------- a controller's program, over Wi-Fi (device_updates.py)

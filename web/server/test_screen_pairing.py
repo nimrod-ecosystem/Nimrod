@@ -388,11 +388,14 @@ def main() -> None:
     # 2026-12-27: a controller's program and the one asked for (test_device_updates.py).
     check("...and which program a controller runs and which one was asked for", "which program it runs" in dk_what
           and "asked it to install" in dk_what, dk_what)
+    # row 2.923: who a screen is for (test_screen_person.py).
+    check("...and who a screen is for, whether only them, and a change that waits", "which person it is for" in dk_what
+          and "only them" in dk_what and "has not made yet" in dk_what, dk_what)
     with fstore._tx() as cur:
         cur.execute("PRAGMA table_info(device_keys)")
         dk_cols = sorted(r[1] for r in cur.fetchall())
     check("...and device_keys has no column beyond those (key, user, name, added, last seen, shows, can show, firmware, its choice) - a new one "
-          "fails here until the line above says it", dk_cols == ["can_show", "created_at", "firmware", "firmware_want", "key", "label", "last_seen", "shows", "user_id"],
+          "fails here until the line above says it", dk_cols == ["can_show", "created_at", "firmware", "firmware_want", "key", "label", "last_seen", "person_now", "person_want", "shows", "user_id"],
           str(dk_cols))
 
     section("naming, renaming and (this one), in the store")
