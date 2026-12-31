@@ -67,10 +67,10 @@ try {
   // ---- heard wrong (Mike, 2026-12-31: six tries, and "I do not know who ... Bud is")
   const N = ['Robin Hill', 'Lee', 'Pat'], hill = { act: 'start', to: 'robin hill' };
   for (const said of ['as robin about do not disturb', 'robin about the sturb', 'robin do not disturbed', 'task robin about due not disturb', 'ask robin if she needs to step out before do not disturb',
-    'i want do not disturb ask robin', 'ask if robin minds do not disturb', 'hey asked robin a boat the do not dis turb thing'])
+    'i want do not disturb ask robin', 'ask if robin minds do not disturb', 'ask robin about D&D', 'robin you are not allowed to disturb', 'let robin know i won\'t do not disturb', 'here is robin do not disturb the season', 'check with robin about doing not disturb', 'hey asked robin a boat the do not dis turb thing'])
     same(`*** "${said}" asks Robin ***`, dndFor(said, N)?.to && whomToAsk(dndFor(said, N).to, { owner: 's', people: [S, R, L].map((p) => ({ ...p, kind: 'mine' })) }), { id: 'r' });
   same('..."I want do not disturb, ask Robin" is the whole name', dndFor('i want do not disturb ask robin', N), hill);
-  for (const said of ['do not disturb robin', 'dont ask robin about do not disturb', 'is robin on do not disturb', 'tell robin do not disturb is over', 'open the photos', 'ask robin to come here', 'robin', 'show the curb'])
+  for (const said of ['do not disturb robin', 'dont ask robin about do not disturb', 'please do not ever ask robin about do not disturb', 'stop asking robin about do not the sturb please now', 'is robin on do not disturb', 'tell robin do not disturb is over', 'open the photos', 'ask robin to come here', 'robin', 'show the curb'])
     same(`*** "${said}" still does nothing here ***`, dndFor(said, N), null);
   same('two people named: whom is still what stands after "ask"', dndFor('ask robin if lee can have do not disturb', N)?.to, 'robin');
   same('the words alone, heard wrong', dndFor('ask about the sturb', N), start);
