@@ -105,6 +105,7 @@ export const houseId = (now = Date.now()) => `h${Math.round(now).toString(36)}${
 
 // ---- ids that last --------------------------------------------------------------------------------------------------------------
 const BRICK_AS = ['whole', 'smooth'];
+export const BODY = 'body';        // the `look` of one of our people who has a 3D body and is not paper (cast_body.js)
 const isId = (kind, v) => typeof v === 'string' && v[0] === kind && /^.[1-9]\d{0,8}$/.test(v);
 /** The highest number used in a place, by what is in it now or by what was. */
 export function lastOf(place) {
@@ -187,7 +188,7 @@ function cleanThing(t, i, taken, free = false) {
   let id = typeof t.id === 'string' && /^t\d{1,9}$/.test(t.id) ? t.id : `t${i + 1}`;
   for (let n = 1; taken.has(id); n++) id = `t${n}`;
   taken.add(id);
-  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : free && Number.isFinite(t.size) ? freeSize(t.size) : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
+  const both = { id, of: t.of, y: tidy(num(t.y, 0, 20, 0)), size: SIZES.includes(t.size) ? t.size : free && Number.isFinite(t.size) ? freeSize(t.size) : 1, mat: material(t.mat, ''), look: BRICK_AS.includes(t.look) || (t.look === BODY && t.of.startsWith('cast:')) ? t.look : '', ...(t.of === 'window' ? cleanWindow(t) : {}), ...hueAs('hue', t.hue), ...(t.off === true ? { off: true } : {}), ...hueAs('lighthue', t.lighthue), ...(Number.isFinite(t.brightness) && t.brightness < 1 ? { brightness: tidy(num(t.brightness, 0, 1, 1)) } : {}) };
   if (t.of.startsWith('mine:') && typeof t.move === 'string' && /^[\w-]{1,40}\.\d{1,4}$/.test(t.move)) both.move = t.move;        // which movement of whose: models_kept.js
   const said = readTags(t.tags); if (Object.keys(said).length) both.tags = said;
   if (typeof t.wall === 'string' && own(WALL, t.wall)) return { ...both, wall: t.wall, along: tidy(num(t.along, -50, 50, 0)) };

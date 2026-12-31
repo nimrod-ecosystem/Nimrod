@@ -18,6 +18,8 @@ import { nearest } from './model_tags.js';
 import { myModels, isMine, mineOf, mineId } from './models_kept.js';
 import { drawOutside, skyOf } from './window_view.js';
 import { PAPER, paperNode } from './cast_paper.js';
+import { bodyNode, hasBody } from './cast_body.js';
+import { BODY } from './world_place.js';
 
 const PLAIN_FIVE = Object.freeze(brickColoursFor('default').map((c) => c.hex));
 
@@ -63,8 +65,11 @@ export const THINGS = Object.freeze({
   button: { label: 'Button', is: ['button'], of: 'plastic', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
   wallclock: { label: 'Wall clock', is: ['clock'], group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', tells: true, make: P.wallClock },
   // The people we have, cut out of paper (cast_paper.js). `wide`: how much room one takes, across and deep; the drawing is wider, for an arm held out.
-  ...Object.fromEntries(PAPER.map((p) => [`cast:${p.id}`, { label: p.name, is: [p.cat ? 'animal' : 'person'], of: 'paper', group: 'People', paper: p.id, wide: [0.5, 0.4], make: (o) => paperNode({ ...o, paper: p.id }, o.later) }])),
+  ...Object.fromEntries(PAPER.map((p) => [`cast:${p.id}`, { label: p.name, is: [p.cat ? 'animal' : 'person'], of: 'paper', group: 'People', paper: p.id, wide: [0.5, 0.4], make: (o) => (o.look === BODY && hasBody(p.id) ? bodyNode({ ...o, body: p.id }) : paperNode({ ...o, paper: p.id }, o.later)) }])),
 });
+/** One of our people with a 3D body (cast_body.js), and whether a thing could be: its `look` says so. Paper is what they come as. */
+export const bodyOf = (t) => t?.look === BODY && canBody(t.of);
+export const canBody = (of) => hasBody(paperOf(of));
 /** Which of cast.js's people this is, or ''. */
 export const paperOf = (of) => known(of)?.paper || '';
 const BRICK = 'brick:';
@@ -196,7 +201,7 @@ export function createMaker({ row = () => null, five = () => PLAIN_FIVE, sky = (
     const k = known(t.of), look = isMine(t.of) ? myModels.look(mineId(t.of)) : null;
     if (look) return (name) => node(name, { parts: look.parts });
     if (!k) return (name) => node(name, { parts: [part(box(0.3, 0.3, 0.3, 0.01), 'linen', [0, 0.15, 0])] });      // a model that was deleted, or is still being read: a plain box
-    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.tells && Number.isFinite(t.time) ? { time: timeOf(t.time) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}), ...(k.paper ? { later } : {}) });
+    return (name) => k.make({ name, ...(k.wears && (t.mat || Number.isFinite(t.hue)) ? { [k.wears]: wear(t.mat || k.came, t.hue) } : {}), ...(k.light ? { lit: !t.off } : {}), ...(k.tells && Number.isFinite(t.time) ? { time: timeOf(t.time) } : {}), ...(k.own ? k.own(t, sky(), wear) : {}), ...(k.paper ? { later, look: t.look } : {}) });
   }
   return {
     wear, row,
