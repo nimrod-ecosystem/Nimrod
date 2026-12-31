@@ -18,6 +18,7 @@ import { sceneSvg } from '../village_kit.js';
 import { castSvg } from '../cast.js';
 import { villageOf, villageWords, taskLines, GROUPINGS, VALUES, SHOWN, CLOTHES, STAGE, PERSON } from '../living_village.js';
 import { readList, readFromHelper, allow, choose, TODO_DEFAULT_LIST } from '../todo_folder.js';
+import { available } from '../user_folders.js';
 import { parseTodo } from '../todo_md.js';
 import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
 import { threadName, whoWords } from '../office_room.js';
@@ -147,7 +148,7 @@ registerModule(
 
     function note() {
       const el = $('.lv-note'), ask = listState === 'ask';
-      const none = listState === 'none', canPick = none && (ctx.canPickFolder ?? typeof doc.defaultView?.showDirectoryPicker === 'function');
+      const none = listState === 'none', canPick = none && (ctx.canPickFolder ?? available(doc.defaultView));
       const words = ask ? 'This browser needs a press before it can read your to-do list.' : canPick ? 'This browser has not been shown your Nimrod folder yet. Each browser needs that once.'
         : none ? 'Your to-do list is a file in your Nimrod folder, and this browser cannot open folders.'
         : listState === 'error' || listState === 'too-big' ? 'Your to-do list could not be read just now.' : listState && !tasks.length ? 'There is nothing on your to-do list yet.' : '';

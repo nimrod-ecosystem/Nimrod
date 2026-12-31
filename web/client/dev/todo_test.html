@@ -529,8 +529,8 @@ try {
   const inst2 = mountModule('todo', { mount: host2, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
     instanceId: 'td2', folderStore: mapStore(), canPickFolder: true });
   await inst2.init();
-  check('*** no folder: a line saying where to choose one, no box, no gate ***', inst2.impl.__probe().say === 'none'
-    && !host2.querySelector('[data-td-add]') && /Your own folders/.test(host2.textContent));
+  check('*** no folder: a button that chooses one here, no box, no gate ***', inst2.impl.__probe().say === 'none'
+    && !host2.querySelector('[data-td-add]') && !!host2.querySelector('[data-td-choose]') && !/settings menu/.test(host2.textContent));
   check('...and no search or filters drawn (hidden wins over .sf-tools’ display:flex)', getComputedStyle(host2.querySelector('[data-td-tools]')).display === 'none');
   inst2.destroy(); host2.remove();
   const host4 = document.createElement('div'); host4.className = 'host'; document.body.append(host4);

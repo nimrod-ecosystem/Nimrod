@@ -583,8 +583,8 @@ const host = document.getElementById('host');
       check('*** picking Photos puts the real kiosk in the stage, with its bar ***',
         await until(() => stageOf()?.querySelector('.kiosk.k-embed .k-controls [data-act="settings"]')),
         stageOf()?.innerHTML.slice(0, 120));
-      check('the stage note says what is in the box (live, this one part, the bar below)',
-        /live/i.test(doc.getElementById('stagenote').textContent) && /bar below/i.test(doc.getElementById('stagenote').textContent),
+      check('the stage note says what is in the box (this one part, to try, the bar below)',
+        /live|try it here/i.test(doc.getElementById('stagenote').textContent) && /bar below/i.test(doc.getElementById('stagenote').textContent),
         doc.getElementById('stagenote').textContent);
       check('the stage box is positioned, so the embed can size to it', win.getComputedStyle(stageOf()).position === 'relative');
       const nkiosks = () => doc.querySelectorAll('.kiosk').length;
