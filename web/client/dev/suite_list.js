@@ -250,6 +250,7 @@ export const SUITES = [
   'own_verbs',    // row 2.894: the bar's Rewind, and the word said, reach a name in one
   'stranded',     // row 2.881: Stranded in Time
   'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
+  'living_village',   // row 2.902: data on a drawing, what each drawing can show, and a to-do list as the castle village
   'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place
   'world_builder',
   'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
