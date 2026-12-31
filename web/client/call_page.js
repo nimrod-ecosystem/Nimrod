@@ -29,6 +29,7 @@
 // is a tile beside the first (up to 3 others on video, 5 with sound only - call_group.js MESH_MAX_OTHERS). When the
 // first screen leaves and others stay, the call carries on. With an older site (no group messages on the socket),
 // nothing here changes: the page places one call, exactly as before.
+import { callablePeople } from './callable.js';
 import { PASSED } from './page_switch.js';
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
@@ -331,14 +332,9 @@ export async function mountCallPage(root, {
     const mine = await getJSON('/api/people');
     let shared = { people: [] };
     try { shared = await getJSON('/api/drive/shared'); } catch { /* none shared is fine */ }
-    const out = [];
     // row 2.144: the login's own card (/api/people `kind: 'you'`), whose row keeps this person's subtitle choice.
     youId = String(((mine.people || []).find((p) => p && p.kind === 'you') || {}).id || '');
-    for (const p of mine.people || []) if (p && p.id) out.push({ id: p.id, name: p.name || 'My screen' });
-    for (const p of shared.people || []) {
-      if (p && p.person_id && !out.some((x) => x.id === p.person_id)) out.push({ id: p.person_id, name: p.name || 'A shared screen' });
-    }
-    return out;
+    return callablePeople(mine.people, shared.people);
   }
 
   // ---- the setup view ----------------------------------------------------------------------------

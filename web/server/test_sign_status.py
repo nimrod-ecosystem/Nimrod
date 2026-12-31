@@ -80,6 +80,7 @@ def H_(u):
 
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()["id"]
+appmod.store.create_link("pat", "mike", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "mike"}, headers=H_("pat"))
 r0 = c.get(f"/api/device/sign/{robin}", headers=H_("pat"))
 check("*** nothing on: an empty status ***", r0.status_code == 200 and r0.json() == {"status": ""}, r0.text)

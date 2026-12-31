@@ -29,6 +29,7 @@ import {
   videoOf, aboutText, libraryEntry, addableEntries, mergePageDoc,
   THEME_KEY, OLDER_KEY, DEFAULT_OLDER, ACCESS_THEMES, PAGE_LOOK_WORDS, themeOf, pageColours, olderOf,
 } from '../page_sections.js';
+import { connectLogins } from './connect_logins.js';
 import { THEMES, listThemes, applyTheme, paintedTheme } from '../theme.js';
 import { wearColours, viewerThemeOf } from '../page_visit.js';
 import { setTheirTheme, theirThemeOn, THEIR_WORDS } from '../their_theme.js';
@@ -237,6 +238,7 @@ try {
   await call('POST', `/api/profiles/${sa1.id}/events/note`, A, { kind: 'note', data: { text: 'Hello from the garden', author: 'Sam' } });
   const b1 = (await call('GET', '/api/people', B)).people[0];
   await call('PATCH', `/api/people/${b1.id}`, B, { name: 'Sam' });
+  await connectLogins(B, A);
   await call('POST', `/api/people/${b1.id}/drive-grants`, B, { subject_id: A });
   check('(setup) seeded', !!(a1 && b1));
   const pageURL = `/api/people/${a1.id}/state/${PAGE_KEY}`;

@@ -829,6 +829,7 @@ with c.websocket_connect(f"/api/game?t={ticket('pat')}") as hostws, \
     check("...and Pat's phone", until(phonews, "closed") is not None)
 
 section("*** on a call: the invitation reaches the CALLER on the drive socket, never a screen ***")
+appmod.store.create_link("pat", "dana", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "dana"}, headers=H("pat"))
 
 
@@ -855,6 +856,12 @@ with drive_ws("pat", "screen") as screenws, drive_ws("dana", "driver") as caller
     danaws.send_text(J({"kind": "join", "code": code, "seats": [{"name": "Dana"}]}))
     check("*** the caller joins at once: may call that screen, and the screen offered the game to the call ***",
           until(danaws, "joined") is not None)
+    until(hostws, "room")
+    appmod.store.create_link("pat", "quinn-c", "pat")
+    with c.websocket_connect(f"/api/game?t={ticket('quinn-c')}") as quinnws:
+        quinnws.send_text(J({"kind": "join", "code": code, "seats": [{"name": "Q"}]}))
+        check("*** connected, but not on the call: waits for the host's yes ***", quinnws.receive_json().get("kind") == "waiting")
+        until(hostws, "room")
     until(hostws, "room")
     malws.send_text(J({"kind": "join", "code": code, "seats": [{"name": "M"}]}))
     check("somebody who may not call it: refused", malws.receive_json() == {"kind": "refused", "why": "no-room"})

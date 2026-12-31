@@ -12,6 +12,7 @@
 // It plays the room's sound on this phone - that is the point of an intercom. It opens this phone's camera only when
 // "Send my video too" is ticked (2026-10-13, video as an option); the room shows it only if its settings allow.
 
+import { callablePeople } from './callable.js';
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createIntercomSender, newSession, END_REASONS } from './intercom.js';
@@ -71,12 +72,7 @@ export async function mountIntercomPage(root, {
     const mine = await getJSON('/api/people');
     let shared = { people: [] };
     try { shared = await getJSON('/api/drive/shared'); } catch { /* none shared is fine */ }
-    const out = [];
-    for (const p of mine.people || []) if (p && p.id) out.push({ id: p.id, name: p.name || 'My screen' });
-    for (const p of shared.people || []) {
-      if (p && p.person_id && !out.some((x) => x.id === p.person_id)) out.push({ id: p.person_id, name: p.name || 'A shared screen' });
-    }
-    return out;
+    return callablePeople(mine.people, shared.people);
   }
 
   function renderSignIn() {

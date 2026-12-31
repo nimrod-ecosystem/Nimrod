@@ -242,6 +242,7 @@ link = f"https://youtu.be/{VID}?si=x"
 
 r = c.post(url, json={"link": link}, headers=H(VIS))
 check("*** no grant, no tick: refused (403) ***", r.status_code == 403, r.text)
+appmod.store.create_link(OWN, VIS, OWN)        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{person}/drive-grants", json={"subject_id": VIS}, headers=H(OWN))
 r = c.post(url, json={"link": link}, headers=H(VIS))
 check("*** a drive grant but NOT ticked for notes: still refused - the note's own rule ***", r.status_code == 403, r.text)

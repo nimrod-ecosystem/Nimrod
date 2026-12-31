@@ -238,6 +238,7 @@ def J(o):
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()["id"]
 gran = c.post("/api/people", json={"name": "Gran"}, headers=H_("quinn")).json()["id"]
+appmod.store.create_link("pat", "mike", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "mike"}, headers=H_("pat"))
 # Since 2026-10-12 (screen_access.py) a driver sees a screen only from "who may see this screen", and the screen asks
 # first by default. Mike is put on Robin's list with "ask first" off, so this file keeps testing the relay itself;

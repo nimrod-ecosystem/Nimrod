@@ -814,18 +814,23 @@ class _Store:
 
     def _messages_upsert(self, cur, link_id: str, person_id: str, subject_id: str, ts: str) -> None:
         """links.py's `messages` switch, on: `subject_id` may leave messages for `person_id` (idempotent)."""
+        self._switch_upsert(cur, link_id, person_id, "messages", subject_id, ts)
+
+    def _switch_upsert(self, cur, link_id: str, person_id: str, cap: str, subject_id: str, ts: str) -> None:
+        """One of links.py's switches on, for `subject_id` on `person_id` (idempotent)."""
+        cap = links.normalize_capability(cap)
         cur.execute(self._q(
-            "SELECT id FROM link_permissions WHERE link_id=? AND person_id=? AND capability='messages' "
-            "AND subject_kind='account' AND subject_id=?"), (link_id, person_id, subject_id))
+            "SELECT id FROM link_permissions WHERE link_id=? AND person_id=? AND capability=? "
+            "AND subject_kind='account' AND subject_id=?"), (link_id, person_id, cap, subject_id))
         if cur.fetchone():
             return
         cur.execute(self._q(
             "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
-            "expires_at, created_at) VALUES(?,?,?,'messages','account',?,NULL,?)"),
-            (_new_id(), link_id, person_id, subject_id, ts))
+            "expires_at, created_at) VALUES(?,?,?,?,'account',?,NULL,?)"),
+            (_new_id(), link_id, person_id, cap, subject_id, ts))
 
     def accept_invite(self, invite_id: str, account_id: str, *, messages_back: bool = True,
-                      scores_back: list[str] | None = None) -> tuple[str, dict | None]:
+                      scores_back: list[str] | None = None, calls_back: bool = False) -> tuple[str, dict | None]:
         """("ok", {kind, link_id, joined, first}) | ("gone", None) | ("claimed", None) | ("ended", None).
 
         SINGLE USE BY CONSTRUCTION: the invite is marked used by an UPDATE that only matches an unused,
@@ -910,6 +915,8 @@ class _Store:
                     self._add_linked_row(cur, account_id, home_id=q, source_id=q, link_id=lid, ts=ts)
                     if s.get("messages"):
                         self._messages_upsert(cur, lid, q, account_id, ts)
+                    if s.get("calls"):
+                        self._switch_upsert(cur, lid, q, "call_video", account_id, ts)
                     for g in s.get("scores") or []:
                         if g in score_pass.GAMES:            # a game that stopped sharing since the link was made
                             self._scores_upsert(cur, lid, q, account_id, g, ts)
@@ -917,6 +924,8 @@ class _Store:
                     self._add_linked_row(cur, owner, home_id=my_home, source_id=me["id"], link_id=lid, ts=ts)
                 if messages_back:
                     self._messages_upsert(cur, lid, me["id"], owner, ts)
+                if calls_back:
+                    self._switch_upsert(cur, lid, me["id"], "call_video", owner, ts)
                 if not me["home_id"]:
                     for g in scores_back or []:
                         self._scores_upsert(cur, lid, me["id"], owner, g, ts)
@@ -989,6 +998,8 @@ class _Store:
             that account called it, with whatever picture and page it had before the claim (the claimer's
             later changes stay the claimer's), and rows that were shared FROM it point at it again;
           * links.py's break: every permission on the link goes, and the link is marked broken.
+          * and every grant to use or ring each other's screens goes too (2026-12-31): somebody no longer connected has no
+            way to call (Mike, row 2.914). It used to stay, and the Remote page was the only place that showed it.
         Never a home row. Message history is left alone (break_link says why). 1 if a link was broken, else 0."""
         link = self.get_link(a, b)
         if not link or not links.link_is_active(link):
@@ -1016,6 +1027,9 @@ class _Store:
                 cur.execute(self._q("DELETE FROM people WHERE id=? AND account_id=?"), (r["id"], r["account_id"]))
             cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=?"), (lid,))
             cur.execute(self._q("DELETE FROM score_letters WHERE link_id=?"), (lid,))
+            for owner, subject in ((a, b), (b, a)):
+                cur.execute(self._q("DELETE FROM drive_grants WHERE owner_id=? AND subject_kind='account' AND subject_id=?"),
+                            (owner, subject))
             cur.execute(self._q("UPDATE links SET broken_at=?, broken_by=? WHERE id=?"), (ts, broken_by, lid))
         return 1
 
@@ -1140,26 +1154,59 @@ class _Store:
 
     def link_messages(self, link_id: str, owner: str, other: str) -> bool:
         """May `other` leave messages for any of `owner`'s people through this connection?"""
+        return self._link_any(link_id, owner, other, "messages")
+
+    def link_calls(self, link_id: str, owner: str, other: str) -> bool:
+        """May `other` call any of `owner`'s people through this connection?"""
+        return self._link_any(link_id, owner, other, "call_video")
+
+    def _link_any(self, link_id: str, owner: str, other: str, cap: str) -> bool:
         with self._tx() as cur:
             cur.execute(self._q(
                 "SELECT lp.id FROM link_permissions lp JOIN people p ON p.id = lp.person_id "
-                "WHERE lp.link_id=? AND lp.capability='messages' AND lp.subject_id=? AND p.account_id=? LIMIT 1"),
-                (link_id, other, owner))
+                "WHERE lp.link_id=? AND lp.capability=? AND lp.subject_id=? AND p.account_id=? LIMIT 1"),
+                (link_id, cap, other, owner))
             return cur.fetchone() is not None
+
+    def callers_by_connection(self, person_id: str) -> list[str]:
+        """The logins an unbroken connection lets call this person."""
+        return [r["account"] for r in self._call_links("lp.person_id=?", person_id)]
+
+    def callable_by_connection(self, account: str) -> list[dict]:
+        """[{owner, person_id}]: whom this login may call because of a connection."""
+        return [{"owner": r["owner"], "person_id": r["person_id"]} for r in self._call_links("lp.subject_id=?", account)]
+
+    def _call_links(self, where: str, value: str) -> list[dict]:
+        # The person's login has to be an end of the link, and the caller the other: links.may's rule, for a whole list.
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "SELECT lp.subject_id, p.account_id, p.id FROM link_permissions lp JOIN links l ON l.id = lp.link_id "
+                "JOIN people p ON p.id = lp.person_id "
+                f"WHERE {where} AND lp.capability='call_video' AND lp.subject_kind='account' AND lp.expires_at IS NULL "
+                "AND l.broken_at IS NULL AND ((l.account_lo = p.account_id AND l.account_hi = lp.subject_id) "
+                "OR (l.account_hi = p.account_id AND l.account_lo = lp.subject_id)) ORDER BY lp.created_at, lp.id"), (value,))
+            return [{"account": r[0], "owner": r[1], "person_id": r[2]} for r in cur.fetchall()]
 
     def set_link_messages(self, link_id: str, owner: str, other: str, on: bool) -> int:
         """Turn "may leave messages" on or off for every one of `owner`'s people `other` holds through this
         connection. Touches only `messages` rows whose subject is `other` on `owner`'s people."""
+        return self._set_link_all(link_id, owner, other, "messages", on)
+
+    def set_link_calls(self, link_id: str, owner: str, other: str, on: bool) -> int:
+        """...and "may call", the same way."""
+        return self._set_link_all(link_id, owner, other, "call_video", on)
+
+    def _set_link_all(self, link_id: str, owner: str, other: str, cap: str, on: bool) -> int:
         ts = _now()
         with self._tx() as cur:
             sources = self._shared_sources(cur, link_id, owner, other)
             if on:
                 for s in sources:
-                    self._messages_upsert(cur, link_id, s, other, ts)
+                    self._switch_upsert(cur, link_id, s, cap, other, ts)
                 return len(sources)
             cur.execute(self._q(
-                "DELETE FROM link_permissions WHERE link_id=? AND capability='messages' AND subject_id=? "
-                "AND person_id IN (SELECT id FROM people WHERE account_id=?)"), (link_id, other, owner))
+                "DELETE FROM link_permissions WHERE link_id=? AND capability=? AND subject_id=? "
+                "AND person_id IN (SELECT id FROM people WHERE account_id=?)"), (link_id, cap, other, owner))
             return cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
 
     def link_games(self, link_id: str, owner: str, other: str) -> bool:

@@ -29,6 +29,7 @@
 // (`createWakeHold`), says so when it cannot, and the setup page explains the stand arrangement
 // (charging, screen timeout, Android screen pinning) that keeps it alive for days.
 
+import { callablePeople } from './callable.js';
 import { connectDrive } from './drive.js';
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { createPhoneMicSender, newSession } from './phone_mic.js';
@@ -103,12 +104,8 @@ export async function mountPhoneMic(root, {
     const mine = await getJSON('/api/people');
     let shared = { people: [] };
     try { shared = await getJSON('/api/drive/shared'); } catch { /* none shared is fine */ }
-    const out = [];
-    for (const p of mine.people || []) if (p && p.id) out.push({ id: p.id, name: p.name || 'My screen' });
-    for (const p of shared.people || []) {
-      if (p && p.person_id && !out.some((x) => x.id === p.person_id)) out.push({ id: p.person_id, name: p.name || 'A shared screen' });
-    }
-    return out;
+    // A connection lets somebody ring a screen, not be its microphone (callable.js `connected`).
+    return callablePeople(mine.people, (shared.people || []).filter((p) => p && !p.connected));
   }
 
   // ---- rendering ------------------------------------------------------------------------

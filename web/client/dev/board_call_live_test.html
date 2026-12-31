@@ -33,6 +33,7 @@
 <div id="caller"></div>
 
 <script type="module">
+import { connectLogins } from './connect_logins.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
 import { mountCallPage } from '../call_page.js';
@@ -71,6 +72,7 @@ const settled = async (fn, ms = 8000) => { const until = Date.now() + ms; while 
     const m1 = await profiles.addModule(p.id, 'board');
     check('(setup) the screen has a Board panel', !!m1?.id, JSON.stringify(m1));
     await api(CALLER, '/api/me/display-name', { method: 'PUT', body: JSON.stringify({ name: 'Tess' }) });
+    await connectLogins(OWNER, CALLER);
     const g = await (await api(OWNER, `/api/people/${person.id}/drive-grants`, { method: 'POST',
       body: JSON.stringify({ subject_id: CALLER, label: 'Tess', days: 1, role: 'caller' }) })).json();
     check('(setup) the caller holds a CALL-ONLY permission (role "caller")', g?.role === 'caller', JSON.stringify(g));

@@ -32,6 +32,7 @@ import {
   mountCallPage, endText, CALLER_GIVE_UP_MS, CALLER_END_TEXT, CALL_MODES, CONNECT_MS, PRESENCE_MS,
   GAME_ASK_WAIT_MS, GAME_NOTE_MS, GAME_ASK_GAME, CALL_GAMES, iceWords, callSwitch,
 } from '../call_page.js';
+import { connectLogins } from './connect_logins.js';
 import { mountPageSwitch, mountAccountPageSwitch, SWITCH_HINT, PASSED } from '../page_switch.js';
 import { CALL_BLOCKED_TEXT, CALL_UP_FRONT, privateNetworkHTML, PRIVATE_NETWORK_URL } from '../private_network.js';
 import { createCallTransport, CALL_PURPOSE, CALL_CLAIM_MS, GATHER_TIMEOUT_MS, ANSWER_CONNECT_MS } from '../call_transport.js';
@@ -1050,6 +1051,7 @@ try {
     sneak.close();
 
     // 2. THE OWNER GRANTS. Now the caller's page lists the person and the call goes through.
+    await connectLogins(OWNER, CALLER);
     const g = await (await api(OWNER, `/api/people/${person.id}/drive-grants`, { method: 'POST', body: JSON.stringify({ subject_id: CALLER, label: 'test' }) })).json();
     check('(setup) the owner granted the caller', !!g?.id, JSON.stringify(g));
     const P = await mk();

@@ -31,6 +31,7 @@ import { remotePressNow } from '../sender.js';
 import { mountRemote, statusLine, PANEL_ORDER } from '../remote.js';
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
+import { connectLogins } from './connect_logins.js';
 import { verbTopic } from '../actions.js';
 import { senderOf } from '../sender.js';
 import { ACTIVATION_TOPIC } from '../input.js';
@@ -862,6 +863,7 @@ try {
   } catch { /* handled by the flag */ }
   check('CONTROL: with no grant, another account is REFUSED a ticket', refused);
 
+  await connectLogins(OWNER, OT);
   const g = await ownerApi.grantDrive(person.id, OT, { label: 'day room', days: 7 });
   check('the owner can grant', !!g.id);
 
