@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signed out, the folders somebody chose are not opened</title>
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;margin:20px;max-width:900px;background:#fff;color:#111}
+  h2{font-size:.95rem;margin:18px 0 6px}
+  .pass{color:#186a3b}.fail{color:#a32b2b;font-weight:600}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Signed out, the folders somebody chose are not opened</h1>
+<p>Somebody chooses a health folder and a Nimrod folder while signed in, and signs out. Every folder and every word in it is made up
+here, in the browser's own private storage, and the folders are remembered in a database of this page's own.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage"></div>
+<script type="module">
+import { handleStore, kindFolder, recallRoot, ROOT_KEY } from '../user_folders.js';
+import { rememberFolder, recallFolder, forgetFolder } from '../fs_sink.js';
+import { rememberedHealth, HEALTH_FOLDER_KEY } from '../health_folder.js';
+import { rememberedSources } from '../data_hub.js';
+import { mountBriefWithFolder } from '../brief_open.js';
+import { mountDataManager } from '../modules/data_manager.js';
+
+const box = document.getElementById('results'), stage = document.getElementById('stage');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  box.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; box.append(h); };
+const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return !!fn(); };
+
+// The mark the site leaves beside a sign-in, held here: a real server beside this page takes away a mark it did not make.
+let mark = '';
+Object.defineProperty(document, 'cookie', { configurable: true, get: () => (mark ? `nimrod_login=${mark}` : ''), set: () => {} });
+const signIn = () => { mark = 'mark-ann'; }, signOut = () => { mark = ''; };
+
+// The browser's own database, under a name of this page's, so nobody's real folders are touched.
+const names = new Set();
+const idb = { open: (n, v) => { names.add(`test-${n}`); return indexedDB.open(`test-${n}`, v); } };
+const WORDS = 'Made-up line for this page', TABLE = 'made-up-table';
+async function write(dir, name, text) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
+const top = await navigator.storage.getDirectory();
+const made = ['made-up-health', 'made-up-nimrod', 'made-up-visitor-nimrod'];
+async function folder(name) { return top.getDirectoryHandle(name, { create: true }); }
+const nameOf = (h) => h?.name || null;
+
+try {
+  const store = handleStore({ idb });
+  const health = await folder(made[0]), root = await folder(made[1]), visitors = await folder(made[2]);
+  await write(health, 'brief.md', `# Brief\n\n## Now\n\n- ${WORDS}\n`);
+  await write(health, `${TABLE}.csv`, 'date,steps\n2026-01-01,10\n2026-01-02,12\n');
+  await root.getDirectoryHandle('Fonts', { create: true });
+
+  const brief = async () => {
+    const el = document.createElement('div'); stage.replaceChildren(el);
+    const shown = mountBriefWithFolder(el, { store });
+    await shown.ready; await until(() => shown.state().stage !== 'opening', 5000);
+    const got = { stage: shown.state().stage, where: shown.state().where, text: el.textContent };
+    shown.destroy();
+    return got;
+  };
+  const manager = async () => {
+    const el = document.createElement('div'); stage.replaceChildren(el);
+    let row = {}, hub = {};
+    const shown = mountDataManager(el, { store, state: { get: () => row, set: (p) => { row = { ...row, ...p }; } },
+      hub: { get: () => hub, set: (p) => { hub = { ...hub, ...p }; }, subscribe: () => () => {} } });
+    await shown.ready;
+    const got = { tables: (hub.allTables || []).length, text: el.textContent };
+    shown.destroy();
+    return got;
+  };
+
+  section('signed in');
+  signIn();
+  await store.put(HEALTH_FOLDER_KEY, health); await store.put(ROOT_KEY, root); await rememberFolder(root, { idb });
+  check('both folders are remembered', nameOf((await rememberedHealth({ store })).own) === made[0] && nameOf((await recallRoot({ idb })).handle) === made[1]);
+  let b = await brief();
+  check('the health brief opens', b.stage === 'open' && b.where === 'own', JSON.stringify(b));
+  let m = await manager();
+  check('the Data manager reads its table', m.tables > 0, JSON.stringify(m));
+
+  section('signed out');
+  signOut();
+  let had = await rememberedHealth({ store });
+  check('*** neither the health folder nor the Nimrod folder ***', had.own === null && had.root === null, `${nameOf(had.own)} ${nameOf(had.root)}`);
+  b = await brief();
+  check('*** the health brief asks for a folder, and shows and names nothing ***', b.stage === 'asking' && b.where === 'none' && !b.text.includes(WORDS) && !b.text.includes(made[0]), JSON.stringify(b));
+  m = await manager();
+  check('*** the Data manager has no tables and names no folder ***', m.tables === 0 && !m.text.includes(made[0]) && !m.text.includes(TABLE), JSON.stringify(m));
+  check('no sources', (await rememberedSources({ store })).length === 0);
+  check('no kind of folder, no recordings folder, no root', (await kindFolder('fonts', { store })).source === 'none'
+    && (await recallFolder({ idb })).handle === null && (await recallRoot({ idb })).handle === null);
+
+  section('a visitor chooses a folder of their own');
+  await store.put(ROOT_KEY, visitors);
+  check('it is theirs, and it stays', nameOf((await rememberedHealth({ store })).root) === made[2]);
+  await store.del(HEALTH_FOLDER_KEY); await forgetFolder({ idb });
+  signIn();
+  had = await rememberedHealth({ store });
+  check('*** signed in again: everything is as it was, whatever the visitor chose or forgot ***', nameOf(had.own) === made[0] && nameOf(had.root) === made[1]
+    && nameOf((await recallFolder({ idb })).handle) === made[1], `${nameOf(had.own)} ${nameOf(had.root)}`);
+  signOut();
+  check('...and the visitor\'s is still the visitor\'s', nameOf((await rememberedHealth({ store })).root) === made[2]);
+
+  section('what was typed while trying a module on the Modules page');
+  const { createLocalBackend, clearLocalScope } = await import('../local_store.js');
+  const trying = async (patch) => { const h = createLocalBackend().makeState('made-up-try', {}, 'try-made-up'); await h.load(); if (patch) { h.set(patch); await h.flush(); } const got = h.get(); h.destroy(); return got; };
+  signIn(); await trying({ remote: 'https://made-up.example' });
+  signOut(); let typed = await trying();
+  check('*** signed out: not there ***', !typed.remote, JSON.stringify(typed));
+  await trying({ note: 'a visitor' });
+  typed = await trying();
+  check('a visitor\'s own is kept', typed.note === 'a visitor');
+  signIn(); typed = await trying();
+  check('signed in again: as it was', typed.remote === 'https://made-up.example' && !typed.note, JSON.stringify(typed));
+  for (const p of ['try-made-up', 'visitor:try-made-up']) await clearLocalScope(p);
+  signOut();
+
+  section('a paired screen, which has a key and no sign-in');
+  const src = await (await fetch('../auth.js')).text();
+  check('counts as somebody\'s (auth.js whoseHere reads the key first)', /const key = getDeviceKey\(\);\s*return key \? keyMark\(key\)/.test(src));
+  const page = await (await fetch('../brief.html')).text();
+  check('the page of its own asks who is here before it opens the brief', page.indexOf('await whoIsHere()') > 0 && page.indexOf('await whoIsHere()') < page.indexOf('mountBriefWithFolder(document'));
+} catch (err) {
+  check(`it ran to the end: ${err?.stack || err}`, false);
+} finally {
+  delete document.cookie; stage.replaceChildren();
+  for (const n of made) await top.removeEntry(n, { recursive: true }).catch(() => {});
+  for (const n of names) indexedDB.deleteDatabase(n);
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+}
+</script>
+</body>
+</html>

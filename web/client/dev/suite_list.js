@@ -503,6 +503,7 @@ export const SUITES = [
   'page_visit',
   'same_login',      // 2026-12-30: a page saves only as the login it was opened as (auth.js, state.js, events.js)
   'signed_out_photos',      // 2026-12-31: signed out, the folders kept in this browser are not shown (folder_source.js, media_sources.js)
+  'signed_out_folders',     // 2026-12-31: signed out, the folders somebody chose are not opened (auth.js placeFor, fs_sink.js)
   'leaving_page',   // 2026-12-30: a change made just before the page closes is kept (state.js leave, last_changes.py)
   'first_board',     // 2026-12-30: the talking board drawn before the rest of the dashboard, and whose it may be (first_board.js)
   'state_save_order',   // 2026-12-30: one save at a time for a row, and what is said about a late one (state.js)
