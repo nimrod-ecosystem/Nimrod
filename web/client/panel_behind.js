@@ -38,7 +38,7 @@ export function behindOf(row, first = '') {
 export function behindFields(row, { mine = null, solid = false, contrast = false, place = false } = {}) {
   const r = row || {}, kind = r[BEHIND.kind] || (place ? 'two' : ''), level = 'standard', choice = (key, label, options, d, more = {}) => ({ key, label, kind: 'choice', level, default: d, options: options.map(([value, l]) => ({ value, label: l })), ...more });
   const said = !kind ? undefined : contrast ? 'High contrast is on, and it comes first' : solid ? place ? 'The panels are solid, so it shows only between them' : 'This panel is see-through while something is behind it' : undefined;
-  const out = [place ? choice(BEHIND.kind, 'Behind the panels (beta)', KINDS.slice(1), 'two', { status: said }) : choice(BEHIND.kind, 'What is behind it (beta)', KINDS, '', { status: said })];
+  const out = [place ? choice(BEHIND.kind, 'Behind the panels (beta)', KINDS.slice(1), 'two', { status: said }) : choice(BEHIND.kind, 'What is behind it (beta)', KINDS, '', { status: said, level: r[BEHIND.kind] ? level : 'advanced' })];      // one more press for a switch on every panel's menu, so it waits under "Everything" (and Search has it) until it is used
   if (kind === 'color' || kind === 'two') out.push({ key: BEHIND.color, label: kind === 'two' ? 'The first color' : 'The color behind it', kind: 'color', level, default: FIRST.color });
   if (kind === 'two') out.push({ key: BEHIND.second, label: 'The second color', kind: 'color', level, default: FIRST.second }, choice(BEHIND.way, 'Which way they go', Object.entries(WAYS).map(([k, w]) => [k, w[0]]), FIRST.way));
   if (kind === 'stuff') out.push(choice(BEHIND.stuff, 'Which material', materialNames().map((n) => [n, material(n).label]), FIRST.stuff));
