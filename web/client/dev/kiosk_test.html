@@ -635,11 +635,21 @@ const toTab = (m, id) => {
         check('*** one switch reaches every row it can use: a lap of each tab lights each one once ***',
           wrong.length === 0 && missed.length === 0 && reached.size > lapStops.length,
           `${reached.size} rows | ${wrong.join(' | ')} | never lit: ${missed.join(',')}`);
-        const dialRow = kiosk.menu.items().find((i) => i.id === 'set:dialPopup');
-        check('the Dial\'s menu row is on Devices, is reached by that walk, and says what it is and what it is set to',
-          dialRow?.tab === 'devices' && reached.has('set:dialPopup')
-            && dialRow.label === 'Show the Dial’s menu when the Dial is used (beta)' && /^For 6 seconds · for a dashboard with no Dial panel/.test(dialRow.hint || ''),
-          JSON.stringify(dialRow && [dialRow.tab, dialRow.label, dialRow.hint]));
+        const dialRow = () => kiosk.menu.items().find((i) => i.id === 'device-dial');
+        check('*** this account has no Dial: nothing about one is in the menu ***',
+          !dialRow() && !kiosk.menu.items().some((i) => i.id === 'set:dialPopup' || i.id === 'own-devices-head'));
+        bus.publish('dial/next', {});
+        kiosk.menu.refresh();
+        check('*** a Dial is used here: it has a page of its own on Devices ***', dialRow()?.tab === 'devices' && dialRow()?.page === 'device:dial',
+          JSON.stringify(dialRow() || null));
+        kiosk.menu.showTab('devices');
+        kiosk.menu.focusRow('device-dial');
+        kiosk.menu.select();
+        const dpField = document.querySelector('[data-dp-field]');
+        check('...and on it, how long the Dial’s menu shows, set to six seconds', kiosk.menu.page() === 'device:dial' && dpField?.value === '6', String(dpField?.value));
+        kiosk.menu.next();
+        check('...a switch’s turn lights something on it', !!document.querySelector('.st-page .on'));
+        kiosk.menu.closePage();
         kiosk.menu.showTab('module');
         kiosk.menu.focusRow('tabs');
       }
