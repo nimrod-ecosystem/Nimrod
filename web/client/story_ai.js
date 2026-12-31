@@ -548,6 +548,20 @@ export function forgetStoryLocal(key, storage = deviceStorage()) {
   try { storage?.removeItem?.(STORY_SAVE_PREFIX + key); } catch { /* read-only */ }
 }
 
+// WHO THE HERO IS IN THIS PANEL'S STORIES (row 2.917): a look, a name, a class. Beside the story and by the same rule, so the Adventure module still puts
+// nothing on the server. A character somebody keeps for every game is on their own row (characters.js), and that is a press of its own.
+export const STORY_HERO_PREFIX = 'nimrod.story_hero.';
+export function saveHeroLocal(key, hero, storage = deviceStorage()) {
+  if (!key) return false;
+  try { storage?.setItem(STORY_HERO_PREFIX + key, JSON.stringify(hero || {})); return true; } catch { return false; }
+}
+export function loadHeroLocal(key, storage = deviceStorage()) {
+  try { const v = key ? JSON.parse(storage?.getItem(STORY_HERO_PREFIX + key) || 'null') : null; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+export function forgetHeroLocal(key, storage = deviceStorage()) {
+  try { storage?.removeItem?.(STORY_HERO_PREFIX + key); } catch { /* read-only */ }
+}
+
 // HAS THE STORYTELLER ANSWERED ON THIS DEVICE? (2026-10-14) The warm-up's guard: a panel loads the model ahead only on a
 // device where a press has already reached it, so it never reaches for an address this browser has not used (and been
 // allowed to use) before. A time, kept in this browser; nothing about the story.

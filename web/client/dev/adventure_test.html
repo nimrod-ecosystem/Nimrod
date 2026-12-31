@@ -22,7 +22,7 @@
 import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
 import { readHeard, ADVENTURE_DEFAULTS, ADVENTURE_VERB_TOPICS, LIGHT_LAPS, ADVENTURE_TALK_TOPIC } from '../modules/adventure.js';
-import { FALLBACK_LINE, CARE_LINE, STORY_SAVE_PREFIX, STORY_FORMAT } from '../story_ai.js';
+import { FALLBACK_LINE, CARE_LINE, STORY_SAVE_PREFIX, STORY_FORMAT, STORY_HERO_PREFIX } from '../story_ai.js';
 import { SPEECH_TOPICS, DELIVERY_TOPIC } from '../nimrod_ai.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC } from '../input_speech.js';
 import { MODULE_VERBS } from '../actions.js';
@@ -277,6 +277,7 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
   {
     const rows = { avatar: { use: 'none', playsAs: 'bard' } }, sent = stubAI([{ ok: false, reason: 'Could not reach the AI program.' }]);
     const open = (who, k) => ({ get: () => rows[k] || {}, set(p) { rows[k] = { ...rows[k], ...p }; }, load: async () => rows[k] || {}, subscribe: () => () => {}, flush: async () => {}, destroy() {} });
+    const kept = () => localStorage.getItem(`${STORY_HERO_PREFIX}advtestC`); localStorage.removeItem(`${STORY_HERO_PREFIX}advtestC`);
     const HC = host({ ai: sent, id: 'advtestC', state0: { lightMoves: 'off' }, extra: { personId: 'p1', makePersonState: open, writtenStories: () => [W], aiStorage: memStore() } });
     const q = (s) => HC.mount.querySelector(s), go = (a, arg) => [...HC.mount.querySelectorAll(`[data-adv-act="${a}"]`)].find((b) => arg == null || b.dataset.advArg === arg).click();
     await until(() => q('.cp-words')?.textContent.includes('a bard'));
@@ -286,7 +287,12 @@ section('*** no storyteller: it says how to set one up, instead of failing ***')
     HC.inst.impl.__press('adventure'); await until(() => sent.calls.length > 0);
     const sys = sent.calls[0].messages[0].content;
     check('*** the storyteller is told the look and the class, and not the name of a ready-made one ***', /looks like this: .*skin/.test(sys) && sys.includes('The hero is a wizard') && !sys.includes('Splice is') && !/called/.test(sys.split('The hero is a wizard')[0].split('looks like this')[1]) && rows.avatar.playsAs === 'bard', sys.slice(0, 700));
+    check('*** who the hero is stays on this device: the panel writes nothing to its settings on the server ***', !HC.state.sets.length && JSON.parse(kept()).player.playsAs === 'wizard', J([HC.state.sets, kept()]));
     HC.inst.destroy(); HC.mount.remove();
+    const again = host({ ai: stubAI([]), id: 'advtestC', state0: { lightMoves: 'off' }, extra: { personId: 'p1', makePersonState: open } });
+    check('... and is there the next time', again.mount.querySelector('.cp-words').textContent.includes('a wizard'), again.mount.textContent.slice(0, 200));
+    again.state.set({ keepOnDevice: false }); check('*** "Keep the story on this device" turned off forgets it as well ***', kept() === null, kept());
+    again.inst.destroy(); again.mount.remove();
   }
   const slowW = stubAI([{ ok: false, timedOut: true, reason: 'The AI model took longer than 2 minutes and was stopped.' }]);
   const HT = host({ ai: slowW, id: 'advtestT', state0: { lightMoves: 'off', warmUp: false }, extra: { writtenStories: () => [W] } });
