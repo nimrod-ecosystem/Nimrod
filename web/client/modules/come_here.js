@@ -46,6 +46,7 @@ import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, comeReachable, canAsk, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
 import { panelAccount, signInHref } from '../panel_account.js';
+import { dndFor, DND_COMMAND_TOPIC } from '../dnd.js';
 import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, askName, normalize } from '../input_speech.js';
 
 export const COME_HERE_TYPE = 'come_here';
@@ -311,6 +312,9 @@ registerModule(
     };
     const onAsk = (p) => {
       if (torn || !p || typeof p !== 'object' || p.kind !== 'ask' || (p.to ?? null) !== (ctx.instanceId || null)) return;
+      // "Ask Robin about do not disturb" is not these buttons' to send: it goes to the screen, as it does with no panel here.
+      const dn = dndFor(`ask ${askName(p.name)} ${p.text || ''}`);
+      if (dn) { try { bus?.publish?.(DND_COMMAND_TOPIC, { ...dn, text: p.text }); } catch (err) { console.error('come here: do not disturb', err); } return; }
       panel?.byVoice(p.name, p.text || '');
     };
     return {

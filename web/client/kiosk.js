@@ -209,7 +209,7 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
 import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
@@ -11969,7 +11969,21 @@ export async function mountKiosk(root, {
   // switch, a key or the Dial can be bound to. Nothing happens on a screen with no person yet (`dndHost` is null).
   try {
     const dndAct = (act, extra = {}) => { dndHost?.command(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
-    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => { if (m && m.act) dndAct(m.act, { minutes: m.minutes }); }));
+    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => {
+      if (m && m.act && m.to) dndAskOne(m.act, m.to).catch((err) => console.error('kiosk: do not disturb', err));
+      else if (m && m.act) dndAct(m.act, { minutes: m.minutes });
+    }));
+    // "Ask <name> about do not disturb": that person only. Who is being asked is said by dnd_host; nobody asked is said here.
+    const dndAskOne = async (act, name) => {
+      const no = (t) => { try { output?.say?.(t, { source: 'dnd' }); } catch { /* none */ } };
+      const me = personId || '';
+      if (!me || !dndHost) { no('This screen is nobody’s, so it cannot ask about do not disturb.'); return; }
+      let who;
+      try { who = whomToAsk(name, { owner: me, people: (await profiles.people(me)) || [] }); }
+      catch (err) { console.error('kiosk: do not disturb, the people', err); no('I could not read who is on this account just now, so nobody was asked.'); return; }
+      if (who.why) { no(who.why); return; }
+      if (!(await dndHost.command(act, { ask: [who.id] }))) no('That could not be saved, so nobody was asked. Check the connection.');
+    };
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
     offsShell.push(bus.subscribe(DND_ASK_TOPIC, () => { try { dndHost?.tell(); } catch { /* not load-bearing */ } }));
     // (note IB 2) "request intercom with <name>": the ask goes to that person's own mailbox (notify.js kind 'intercom'),

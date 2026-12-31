@@ -503,6 +503,16 @@ function fakeStore() {
       check('*** "ask about do not disturb", and "do not disturb" alone, start the person\'s OWN way ***',
         dndFor('ask about do not disturb')?.act === 'start' && dndFor('ask everybody about do not disturb')?.act === 'start'
         && dndFor('do not disturb')?.act === 'start', J([dndFor('ask about do not disturb'), dndFor('do not disturb')]));
+      const one = ['ask Robin about do not disturb', 'please ask Robin about do not disturb', 'notify Robin about do not disturb', 'let Robin know about do not disturb',
+        'ask Robin do not disturb', 'tell Robin about my do not disturb', 'ask Robin if I can go on do not disturb'];
+      check('*** "ask Robin about do not disturb", and its other forms: that question, to Robin ***', one.every((s) => J(dndFor(s)) === J({ act: 'start', to: 'robin' })), J(one.map(dndFor)));
+      check('...everybody is everybody, "let me know" is nobody, and "ask me about it" is not this', J(dndFor('notify everybody about do not disturb')) === J({ act: 'start' })
+        && dndFor('let me know about do not disturb') === null && dndFor('tell Robin that do not disturb is over') === null);
+      const { whomToAsk } = await import('../dnd.js');
+      const folk = [{ id: 'a', name: 'Sam', kind: 'you' }, { id: 'b', name: 'Robin Smith', kind: 'mine' }, { id: 'x', name: 'Pat', kind: 'connected' }];
+      const whom = (n) => whomToAsk(n, { owner: 'a', people: folk });
+      check('*** whom: the one named; nobody, with the reason, for a stranger, another login, or themselves ***', whom('robin').id === 'b' && /do not know who the nurse/.test(whom('the nurse').why)
+        && /own login/.test(whom('pat').why) && /nobody was asked/.test(whom('sam').why), J(['robin', 'the nurse', 'pat', 'sam'].map(whom)));
       check('...minutes said out loud still give the timed warning', dndFor('give two minute warning for do not disturb')?.act === 'warn'
         && dndFor('do not disturb in five minutes')?.minutes === 5);
       check('*** "respond no" / "respond yes" / "respond done" answer; a bare "no" is not a Do not disturb answer ***',
