@@ -23,7 +23,7 @@ export function creditWords(item) {
     if (!item.asWritten) return `Meaning based on ${s.title || s.publisher || 'a source'}${licenceOf(s)}, reworded`;
     return written(all);
   }
-  if (item.kind === 'proverb' && s) return `From ${s.title}, at ${s.publisher}${licenceOf(s)}`;      // which old book, not only who has it now
+  if (item.kind === 'proverb' && s) return `From ${s.title}, at ${s.publisher}${licenceOf(s)}${item.meansSource && item.meansSource.title !== s.title ? `. What it means: from ${item.meansSource.title}, at ${item.meansSource.publisher}` : ''}`;      // which old book, not only who has it now
   return s ? `From ${s.publisher || s.title || 'a source'}${licenceOf(s)}` : '';
 }
 

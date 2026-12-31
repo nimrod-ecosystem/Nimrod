@@ -36,8 +36,23 @@ class Proverbs(unittest.TestCase):
     def test_every_line_is_in_the_pack_and_says_whose_and_who_wrote_it_down(self):
         self.assertEqual(len(ITEMS), len(P.LINES))
         for it, (book, _, _, own) in zip(ITEMS, P.LINES):
-            self.assertEqual((it['people'], it['note'], it.get('means')), (book['people'], book['told'], own.get('means')))
+            means = {'en': own['means']} if own.get('plain') else own.get('means')
+            self.assertEqual((it['people'], it['note'], it.get('means')), (book['people'], book['told'], means))
             self.assertTrue(it['when']['source'] and it['sources'][0]['url'])
+
+    def test_a_saying_in_a_dialect_has_plain_english_and_a_sourced_meaning(self):
+        theirs = [it for it in ITEMS if it['people'] in P.DIALECT]
+        self.assertGreater(len(theirs), 3)
+        for it in theirs:
+            self.assertTrue(it['plain']['en'] and it['means']['en'] and it['means_source']['url'], it['id'])
+        b = {**P.SCOTS, 'file': 'made_up.txt'}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(P, 'LINES', [(b, 'As lang', 'auld.', {})]):
+            Path(d, 'made_up.txt').write_text('As lang as it is auld.', encoding='utf-8')
+            self.assertEqual(len(P.build(Path(d))[1]), 1)
+        with tempfile.TemporaryDirectory() as d:
+            one = {**theirs[0], 'means_source': {}}
+            Path(d, 'p.json').write_text(json.dumps({**HAVE, 'items': [one]}), encoding='utf-8')
+            self.assertTrue(any('no source' in e for e in C.check_packs([Path(d, 'p.json')])['p.json']['errors']))
 
     def test_the_pack_is_a_good_one_and_the_site_reads_it(self):
         self.assertEqual(C.validate(HAVE, C.load_schema(), C.load_schema()), [])
