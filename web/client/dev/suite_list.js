@@ -145,7 +145,7 @@ export const SUITES = [
   // Infrastructure: sign-in, the bus, server push, and the two polling back-offs.
   'auth', 'bus', 'push', 'poll_backoff', 'state_events_backoff',
   // 2026-10-04: two clients on one settings doc -- a refused write is merged, never laid over the other's.
-  'doc_merge',
+  'doc_merge', 'settings_row',
   // Input devices and the press primitives every control is built from.
   'keyboard', 'input_pointer', 'input_facegesture', 'button', 'pressable', 'choice_card', 'hide_sound', 'user_folders', 'color_picker',
   // Modules as things: the module contract, try-before-add, prefabs, presets, the editor windows,
@@ -250,6 +250,7 @@ export const SUITES = [
   'own_verbs',    // row 2.894: the bar's Rewind, and the word said, reach a name in one
   'stranded',     // row 2.881: Stranded in Time
   'inventory',    // row 2.896: one inventory, what a game hands over, and using it from another screen
+  'living_village',   // row 2.902: data on a drawing, what each drawing can show, and a to-do list as the castle village
   'stranded_buildings',     // row 2.883: its buildings, in the shape of each time and place
   'world_builder',
   'makes_sense',   // row 2.867: would a scene work if it were real? Roads reach doors, nothing covers a window
@@ -472,7 +473,7 @@ export const SUITES = [
   // 2026-10-25 (row 2.123): change the site's words where they are, `?wording=1`; copied for --apply-page-edits.
   'wording_edit',
   // 2026-10-25 (row 2.125): Home controls, through the screen's Home Assistant bridge (sends nothing unless told where).
-  'home_controls',
+  'home_controls', 'setup_steps',
   // 2026-10-25 (row 2.124): "this game can flash", a note over the game that goes by itself (never a gate).
   'flash_warning',
   // 2026-10-26 (notes CW/CX): which microphone, by name, and "Test the microphones" with a live level.
@@ -501,9 +502,11 @@ export const SUITES = [
   // 2026-10-04 (night): See their page (only what they opened to you), Who can see my page / Who sees this, See older messages.
   'page_visit',
   'same_login',      // 2026-12-30: a page saves only as the login it was opened as (auth.js, state.js, events.js)
+  'signed_out_photos',      // 2026-12-31: signed out, the folders kept in this browser are not shown (folder_source.js, media_sources.js)
   'leaving_page',   // 2026-12-30: a change made just before the page closes is kept (state.js leave, last_changes.py)
   'first_board',     // 2026-12-30: the talking board drawn before the rest of the dashboard, and whose it may be (first_board.js)
   'state_save_order',   // 2026-12-30: one save at a time for a row, and what is said about a late one (state.js)
+  'blurred_start',   // 2026-12-31: a call that answered by itself sends the room blurred at first (blurred_start.js, call.js, intercom.js)
   'access_save',     // 2026-12-30: who may do what is said to be done only once it is saved (access_save.js, state.js saveNow)
   // 2026-10-04: Home follows the person picked on the people bar (their screen, theme, Home; one made if none).
   'home_person',

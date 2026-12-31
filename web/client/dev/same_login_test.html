@@ -21,6 +21,8 @@ import * as auth from '../auth.js';
 import { createState } from '../state.js';
 import { createEvents } from '../events.js';
 import { createOutputBus } from '../output.js';
+import { connectDrive } from '../drive.js';
+import { connectGameRoom } from '../game_room.js';
 
 const box = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -250,6 +252,45 @@ try {
     m = await marked(); await until(() => asked, 3000);
     check('*** they are fetched beforehand, while the site answers ***', asked === 1 && !cover() && !auth.loginPaused());
     auth.noticeFrom(null); m.t.out.destroy(); auth.forgetLogins(); }
+  section('a call, and a game, when the login leaves');
+  {
+    const socks = [];
+    class Sock {
+      constructor(url) { this.url = url; this.sent = []; socks.push(this); setTimeout(() => this.onopen?.(), 1); }
+      send(t) { this.sent.push(JSON.parse(t)); }
+      close() { if (this.shut) return; this.shut = true; this.onclose?.(); }
+      deliver(o) { this.onmessage?.({ data: J(o) }); }
+    }
+    const tickets = async () => new Response('{"ticket":"t"}');
+    const opts = { fetchImpl: tickets, SocketImpl: Sock, backoff: [30] };
+    const calling = async () => {
+      socks.length = 0; const heard = [];
+      const link = connectDrive({ personId: 'p1', role: 'driver', ...opts }); link.onSignal((sig) => heard.push(sig));
+      await until(() => link.state() === 'connected');
+      link.sendSignal({ kind: 'offer', sdp: 'v=0', purpose: 'call', session: 'over-already' });
+      socks[0].deliver({ type: 'signal', signal: { kind: 'bye', purpose: 'call', session: 'over-already' } });
+      link.sendSignal({ kind: 'offer', sdp: 'v=0', purpose: 'call', session: 's1' });
+      socks[0].deliver({ type: 'signal', signal: { kind: 'answer', sdp: 'v=0', purpose: 'call', session: 's1' } });
+      const game = connectGameRoom({ ...opts });
+      await until(() => game.state() === 'connected');
+      heard.length = 0;
+      return { link, game, heard, byes: () => socks[0].sent.filter((x) => x.signal?.kind === 'bye').map((x) => x.signal.session).join(),
+        ends: () => heard.filter((x) => x.kind === 'bye').map((x) => x.session).join(), done() { link.close(); game.close(); } };
+    };
+    m = await marked(); let c = await calling(); setMark('');
+    await until(() => auth.loginPaused()); await until(() => !auth.loginPaused()); await sleep(100);
+    check('*** the mark alone was lost: the call and the game go on ***', !socks[0].shut && !socks[1].shut && c.byes() === '' && socks.length === 2, J([c.byes(), socks.length]));
+    m.w.who = 'bob'; setMark('mark-bob'); await until(() => over); await sleep(100);
+    check('*** somebody else signs in: the call is hung up at both ends, and only the one still on ***', c.byes() === 's1' && c.ends() === 's1', J([c.byes(), c.ends()]));
+    check('*** ...the game is left, and both stay closed ***', socks[0].shut && socks[1].shut && socks[1].sent.some((x) => x.kind === 'leave') && socks.length === 2, J([socks.map((x) => x.shut), socks[1].sent, socks.length]));
+    c.done(); m.t.out.destroy(); auth.forgetLogins();
+    m = await marked(); c = await calling(); m.w.down = true; setMark(''); await sleep(auth.QUIET_MS + 600);
+    check('*** the site down, and the mark only gone: the call goes on ***', !socks[0].shut && c.byes() === '', J([c.byes()]));
+    document.cookie = 'nimrod_leave=mark-ann; path=/'; await until(() => socks[0].shut, 2 * auth.QUIET_MS);
+    check('*** the site down, and Sign out pressed: it is hung up without waiting for the site ***', socks[0].shut && c.byes() === 's1' && c.ends() === 's1' && !over, J([c.byes(), c.ends(), over]));
+    document.cookie = 'nimrod_leave=; path=/; Max-Age=0'; m.w.down = false;
+    c.done(); (await import('../login_notice.js')).uncover(); m.t.out.destroy(); auth.forgetLogins();
+  }
   localStorage.setItem('nimrod:deviceKey', 'nk_test_same_login');
   { const w = site(null); w.screen = 'hall'; await open(w); const t = talk(); setMark('mark-bob'); await sleep(3 * auth.WHOSE_MS); t.out.say('hello');
     check('*** a paired screen goes on, whoever signs in ***', !over && !auth.loginPaused() && t.said.length === 1); t.out.destroy(); }

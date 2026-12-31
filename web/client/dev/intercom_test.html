@@ -31,7 +31,7 @@ relay below is a fake of the server's fan-out that stamps <code>by</code> the wa
 import {
   createIntercomSender, createIntercomReceiver, mountIntercomNotice, intercomText, intercomOptionsFrom, normalizeAllowed,
   admits, isIntercomSignal, newSession, INTERCOM_PURPOSE, INTERCOM_TOPIC, INTERCOM_END_TOPIC, INTERCOM_ACTIONS,
-  INTERCOM_DEFAULTS, INTERCOM_FIELDS, INTERCOM_CONSTRAINTS, END_REASONS, CLAIM_MS,
+  SWITCH_RETURN_MS, INTERCOM_DEFAULTS, INTERCOM_FIELDS, INTERCOM_CONSTRAINTS, END_REASONS, CLAIM_MS,
   VIDEO_CHOICES, admitFor, intercomOfferCheck,
 } from '../intercom.js';
 import { connectDrive } from '../drive.js';
@@ -45,6 +45,7 @@ import { createCallTransport } from '../call_transport.js';
 import { PROFILES as MIC_PROFILES } from '../mic_owner.js';
 import { SIGNAL_KINDS } from '../drive.js';   // (connectDrive, above, for the LIVE section)
 import { createBus } from '../bus.js';
+import { asRemotePress } from '../sender.js';
 import { normalizeField } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
 
@@ -113,6 +114,9 @@ function fakeRoom({ stamp = true, arbiter = true, names = {} } = {}) {
         if (stamp) copy.by = account; else delete copy.by;
         // 2026-10-14: the server also says whether the sender owns these screens (app.py `byOwner`), never the page.
         if (stamp && role === 'driver') copy.byOwner = account === 'owner@x'; else delete copy.byOwner;
+        // 2026-12-29: ...and, on an intercom offer, whether the sender may call (app.py `byMayCall`). The real one refuses eve
+        // before any screen hears it; this fake passes the offer on, so the screen's own check is what is tested.
+        if (stamp && role === 'driver' && s.kind === 'offer') copy.byMayCall = account !== 'eve@x'; else delete copy.byMayCall;
         delete copy.byName; delete copy.byPerson;
         if (stamp && role === 'driver' && names[account]) Object.assign(copy, names[account]);
         if (arbiter && arb(s)) {
@@ -283,9 +287,12 @@ try {
       && INTERCOM_FIELDS.some((f) => f.key === 'intercomVideo'));
     check('an offer needs sound; video may ride along', intercomOfferCheck(VIDEO_SDP).ok && intercomOfferCheck(VIDEO_SDP).video
       && !intercomOfferCheck('v=0\r\nm=video 9 UDP 96\r\n').ok);
-    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', guardian: true }] };
+    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', autoAnswer: true }, { account: 'own@x', autoAnswer: true }] };
     const opts = intercomOptionsFrom(row);
-    check('*** admitFor: the list, the guardian set, the owner by the server\'s word - and nobody by their own ***',
+    check('*** nobody has it by being a guardian or the owner (Mike, 2026-12-29) ***',
+      admitFor(intercomOptionsFrom({}), { by: 'own@x', byOwner: true }) === null
+      && admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'g@x', guardian: true }] }), { by: 'g@x' }) === null);
+    check('*** admitFor: the older list and Auto answer, by the server\'s stamp - and nobody by their own word ***',
       admitFor(opts, { by: 'mike@x' })?.name === 'Mike' && admitFor(opts, { by: 'g@x' })?.name === 'Gran'
       && admitFor(opts, { by: 'own@x', byOwner: true, byName: 'Pat' })?.name === 'Pat'
       && admitFor(opts, { by: 'eve@x', byName: 'Pat' }) === null && admitFor(opts, { byOwner: true }) === null);
@@ -293,6 +300,13 @@ try {
       admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', name: 'Mike', autoAnswer: true }] }), { by: 'mike@x' })?.name === 'Mike'
       && admitFor(intercomOptionsFrom({ ...row, screenPeople: [{ account: 'mike@x', autoAnswer: false }] }), { by: 'mike@x' }) === null
       && admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'own@x', autoAnswer: false }] }), { by: 'own@x', byOwner: true }) === null);
+    const ringRow = intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', name: 'Mike' }] });
+    check('*** to ring: the server\'s word that they may call, on this offer - without it nobody rings, listed or not ***',
+      admitFor(ringRow, { by: 'mike@x', byMayCall: true }, { ring: true })?.name === 'Mike'
+      && admitFor(ringRow, { by: 'mike@x' }, { ring: true }) === null && admitFor(ringRow, { by: 'eve@x' }, { ring: true }) === null
+      && admitFor(ringRow, { by: 'own@x', byOwner: true }, { ring: true }) === null
+      && admitFor(ringRow, { byMayCall: true }, { ring: true }) === null);
+    check('...and that word opens nothing by itself', admitFor(ringRow, { by: 'mike@x', byMayCall: true }) === null);
     check('calling gives no intercom: a call-only person is not admitted', admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'c@x', call: true }] }), { by: 'c@x' }) === null);
   }
   for (const [video, shown] of [['off', false], ['theirs', true]]) {
@@ -311,7 +325,7 @@ try {
   // them by the server's card lookup. Now the same lookup, the same picture; the older names stay as the fallbacks.
   section('*** who it is: the server\'s name and card, as a call - the list\'s names only as fallbacks ***');
   {
-    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', guardian: true }] };
+    const row = { intercomAllowed: [{ account: 'mike@x', name: 'Mike' }], screenPeople: [{ account: 'g@x', name: 'Gran', autoAnswer: true }] };
     const opts = intercomOptionsFrom(row);
     const m = admitFor(opts, { by: 'mike@x', byName: 'Uncle Mike', byPerson: 'p-mike' });
     check('*** the server\'s name wins over the older list\'s, and its card comes with it ***',
@@ -322,7 +336,7 @@ try {
       admitFor(opts, { by: 'mike@x' })?.name === 'Mike' && admitFor(opts, { by: 'mike@x' })?.personId === null
       && admitFor(opts, { by: 'g@x', byName: '  ' })?.name === 'Gran');
     check('nobody known at all: the words for nobody, as before',
-      admitFor(intercomOptionsFrom({}), { by: 'own@x', byOwner: true })?.name === 'Your other device');
+      admitFor(intercomOptionsFrom({ screenPeople: [{ account: 'own@x', autoAnswer: true }] }), { by: 'own@x', byOwner: true })?.name === 'Your other device');
     check('a card id that is not one draws nothing (no personId)',
       admitFor(opts, { by: 'mike@x', byName: 'Mike', byPerson: 'bad id!' })?.personId === null
       && admitFor(opts, { by: 'mike@x', byPerson: 42 })?.personId === null);
@@ -368,7 +382,7 @@ try {
     check('*** the room\'s microphone was never opened, no chime, nothing said, nothing shown ***',
       r.mic.acquired.length === 0 && r.chimes.length === 0 && r.said.length === 0 && r.recv.sessions().length === 0);
     check('the phone let go of its own microphone', p.s.micOpen() === false);
-    check('the words the phone shows say how to be added', /has not added you/.test(END_REASONS['not-approved']));
+    check('the words the phone shows say who can allow it', /Whoever looks after the screen can allow it/.test(END_REASONS['not-approved']));
     r.recv.destroy();
   }
   {
@@ -380,41 +394,65 @@ try {
     r.recv.destroy();
   }
   {
-    const r = rig({ allowed: [] });
+    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'owner@x', autoAnswer: true }] } });
     const p = r.phone('owner@x');
     await p.s.start(); await flush();
-    check('*** 2026-10-14: the OWNER\'s own device may announce by default (any device in the household), by the server\'s word ***',
+    check('*** the OWNER\'s own device may announce once Auto answer is ticked for them ***',
       p.s.reason() !== 'not-approved' && r.recv.sessions().length === 1, JSON.stringify(p.states));
     r.recv.destroy();
   }
   {
-    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'owner@x', intercom: false }] } });
+    const r = rig({ allowed: [], row: {} });
     const p = r.phone('owner@x');
-    await p.s.start(); await flush();
-    check('...and the owner can switch their own off: refused', p.s.reason() === 'not-approved');
+    await p.s.start(); await flush(); r.clock.advance(5000); await flush();
+    check('*** ...and not before (Mike, 2026-12-29): it rings, and opens nothing by itself ***',
+      r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0, JSON.stringify(r.recv.sessions()));
     r.recv.destroy();
   }
   {
     const r = rig({ allowed: [] });
-    const p = r.phone('eve@x', { claim: 'owner@x' });
-    await p.s.start(); await flush();
-    check('*** an empty list refuses everybody the server did not say owns these screens ***', p.s.reason() === 'not-approved');
+    const p = r.phone('cal@x', { claim: 'owner@x' });
+    await p.s.start(); await flush(); r.clock.advance(5000); await flush();
+    check('*** nobody has Auto answer: somebody who may call rings, and no microphone opens without an Answer ***',
+      r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0 && !r.screenLink.sent.some((x) => x.kind === 'answer'));
     r.recv.destroy();
   }
   {
     const r = rig({ allowed: [], row: { screenPeople: [{ account: 'gina@x', name: 'Gina', guardian: true }] } });
     const p = r.phone('gina@x');
     await p.s.start(); await flush();
-    check('*** the guardian set includes the intercom, named as the list names them ***',
-      r.recv.sessions()[0]?.name === 'Gina', JSON.stringify(r.recv.sessions()));
+    check('*** a guardian without Auto answer rings too, named as the list names them ***',
+      r.recv.sessions()[0]?.name === 'Gina' && r.recv.sessions()[0]?.phase === 'asking', JSON.stringify(r.recv.sessions()));
     r.recv.destroy();
   }
   {
-    const r = rig({ row: { screenPeople: [{ account: 'mike@x', intercom: false }] } });
+    const r = rig({ row: { screenPeople: [{ account: 'mike@x', autoAnswer: false }] } });
     const p = r.phone('mike@x');
     await p.s.start(); await flush();
-    check('an untick on the people list wins over the older intercom list', p.s.reason() === 'not-approved');
+    check('Auto answer set to no wins over the older intercom list: it rings', r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0);
+    r.setRow({ screenPeople: [{ account: 'mike@x', call: false }] });
+    check('*** "May call" taken away while it rings: it stops ***', r.recv.recheck() === true && r.recv.sessions().length === 0);
     r.recv.destroy();
+  }
+  {
+    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'mike@x', name: 'Mike' }] } });
+    const host = document.getElementById('host');
+    const note = mountIntercomNotice(host, { receiver: r.recv, bus: r.bus });
+    const p = r.phone('mike@x');
+    await p.s.start(); await flush();
+    check('*** the ring says what Answer would do ***', note.text() === 'Intercom from Mike. Answer lets them hear this room.', note.text());
+    asRemotePress(() => host.querySelector('[data-ic-answer]').click());
+    await flush();
+    check('*** a press from another screen cannot answer it ***', r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0);
+    host.querySelector('[data-ic-answer]').click(); await flush();
+    check('*** Answer in the room: it opens, and the screen says they can hear this room ***',
+      r.recv.open() && note.text() === 'Intercom open: Mike. They can hear this room.', note.text());
+    await p.s.reconnect(); await flush();
+    check('a reconnect of one the room answered goes on, with no second Answer', r.recv.open() && r.recv.recheck() === false);
+    check('End is there the whole time', !note.button().hidden);
+    note.button().click(); await flush();
+    check('...and ends it, letting go of the microphone', !r.recv.open() && r.mic.held.size === 0 && p.s.reason() === 'room-ended');
+    note.destroy(); r.recv.destroy();
   }
   {
     const r = rig({ row: { intercomAutoAnswer: false } });
@@ -423,7 +461,7 @@ try {
     const p = r.phone('mike@x');
     await p.s.start(); await flush();
     check('*** auto answer OFF: it rings like a call - "Intercom from Mike", Answer and Not now, nothing open ***',
-      r.recv.sessions()[0]?.phase === 'asking' && note.text() === 'Intercom from Mike' && r.mic.acquired.length === 0
+      r.recv.sessions()[0]?.phase === 'asking' && note.text().startsWith('Intercom from Mike') && r.mic.acquired.length === 0
       && !host.querySelector('[data-ic-answer]').hidden && !host.querySelector('[data-ic-decline]').hidden, note.text());
     check('...the room is still told who it is (chime and name)', r.chimes.length === 1 && r.said.includes('Intercom from Mike'));
     host.querySelector('[data-ic-answer]').click();
@@ -442,6 +480,58 @@ try {
     check('*** nobody answers: it goes BY ITSELF after its time (never a state only a press can leave) ***',
       r.recv.sessions().length === 0 && w.s.reason() === 'unanswered' && r.mic.acquired.length === 1, w.s.reason());
     check(`...and that time ends before the phone gives up (${INTERCOM_DEFAULTS.answerWaitMs} ms < 30 s)`, INTERCOM_DEFAULTS.answerWaitMs < 30000);
+    note.destroy(); r.recv.destroy();
+  }
+
+  // ======================================================================================
+  section('*** by switch, as a call: answer it, ignore it, and end it ***');
+  {
+    const r = rig({ allowed: [], row: { screenPeople: [{ account: 'mike@x', name: 'Mike' }] } });
+    const host = document.getElementById('host');
+    const holds = [];
+    const note = mountIntercomNotice(host, { receiver: r.recv, bus: r.bus, holdScan: (on) => holds.push(on), returnMs: SWITCH_RETURN_MS,
+      setTimer: r.clock.setTimer, clearTimer: r.clock.clearTimer });
+    check('no intercom: the switch is the screen\'s, and a verb is not taken', holds.length === 0 && note.verb('back') === false);
+    const ringIt = async () => { const p = r.phone('mike@x'); await p.s.start(); await flush(); return p; };
+    let p = await ringIt();
+    check('*** ringing: the notice has the switch, with nothing lit ***', holds.at(-1) === true && note.lit() === null);
+    note.verb('select'); await flush();
+    check('*** a stray first press does nothing ***', r.recv.sessions()[0]?.phase === 'asking' && r.mic.acquired.length === 0);
+    note.verb('next');
+    check('the first stop is Not now, drawn as lit', note.lit() === 'decline' && host.querySelector('[data-ic-decline]').dataset.lit === '1');
+    note.verb('select'); await flush();
+    check('*** ignored by switch: it ends, nothing opened, and the switch goes back ***',
+      p.s.reason() === 'declined' && r.mic.acquired.length === 0 && holds.at(-1) === false);
+    p = await ringIt();
+    note.verb('back'); await flush();
+    check('Back is Not now too', p.s.reason() === 'declined');
+    p = await ringIt();
+    note.verb('next'); note.verb('next');
+    asRemotePress(() => note.verb('select')); await flush();
+    check('*** a switch press from another screen cannot answer it ***', r.mic.acquired.length === 0 && r.recv.sessions()[0]?.phase === 'asking');
+    note.verb('select'); await flush();
+    check('*** answered by switch: it opens, and nothing is lit, so a second press ends nothing ***',
+      r.recv.open() && note.lit() === null && (note.verb('select'), r.recv.open()));
+    p.peers.last().fire('connected'); r.peers.last().fire('connected');     // or the stall window ends it before the switch returns
+    note.verb('next');
+    check('open: End is the first stop', note.lit() === 'end' && holds.at(-1) === true);
+    note.verb('next');
+    check('...then Use the screen', note.lit() === 'use' && !host.querySelector('[data-ic-use]').hidden);
+    note.verb('select');
+    check('*** Use the screen: the panels have the switch, and the intercom is still open and still says so ***',
+      holds.at(-1) === false && r.recv.open() && note.shown() && note.verb('next') === false);
+    r.clock.advance(SWITCH_RETURN_MS - 1000); note.pressed(); r.clock.advance(SWITCH_RETURN_MS - 1000);
+    check('somebody pressing keeps it theirs', holds.at(-1) === false);
+    r.clock.advance(1001);
+    check('*** nobody pressing: the walk comes back by itself, so End is in reach of one switch ***', holds.at(-1) === true && note.lit() === null);
+    note.verb('next'); note.verb('select'); await flush();
+    check('*** ended by switch: the microphone is let go, and the switch goes back ***',
+      !r.recv.open() && r.mic.held.size === 0 && p.s.reason() === 'room-ended' && holds.at(-1) === false);
+    p = await ringIt();
+    note.verb('next'); note.verb('next'); note.verb('select'); await flush();
+    note.verb('next'); note.verb('next'); note.verb('select');
+    note.verb('back'); await flush();
+    check('*** Back ends it even while the panels have the switch ***', !r.recv.open() && r.mic.held.size === 0);
     note.destroy(); r.recv.destroy();
   }
 
@@ -472,7 +562,8 @@ try {
     const screenPc = r.peers.last();
     check('*** the room sends its microphone back (two-way) ***', screenPc.senders.length === 1 && screenPc.senders[0].track.kind === 'audio');
     check('the answer went to the phone', r.screenLink.sent.some((s) => s.kind === 'answer' && s.session === p.s.session));
-    check('*** "Intercom open: Mike", for the whole time ***', notice.text() === 'Intercom open: Mike' && r.recv.open());
+    check('*** "Intercom open: Mike", and that they can hear this room, for the whole time ***',
+      notice.text() === 'Intercom open: Mike. They can hear this room.' && r.recv.open(), notice.text());
     check('*** the caller\'s voice is on the CALL tier (music pauses under it) ***', r.audio.reg.intercom?.tier === 'call' && r.audio.active.intercom === true);
     screenPc.fireTrack(track(), [new FakeStream()]);
     check('the caller is played in the room', r.els.length === 1 && !!r.els[0].srcObject && r.els[0].playing === 1);
@@ -622,7 +713,7 @@ try {
     const zp = z.phone('mike@x');
     await zp.s.start(); await flush();
     check('warning 0: opens straight away; chime and name can be turned off', z.mic.acquired.length === 1 && z.chimes.length === 0 && z.said.length === 0);
-    check('...but the notice STILL shows (no setting hides it)', intercomText(z.recv.sessions()) === 'Intercom open: Mike');
+    check('...but the notice STILL shows (no setting hides it)', intercomText(z.recv.sessions()).startsWith('Intercom open: Mike'));
     z.recv.destroy();
     check('destroy ends it and tells the phone', zp.s.reason() === 'room-ended' && z.mic.held.size === 0);
     r.recv.destroy();
@@ -690,6 +781,20 @@ try {
     clock.advance(3000); await flush();
     check('...then opens; still exactly one microphone open across the two screens',
       B.mic.held.size === 1 && A.mic.held.size === 0 && A.mic.acquired.length === 1);
+    A.recv.destroy(); B.recv.destroy();
+  }
+  {
+    // Without Auto answer it rings on every screen, like a call; the one where somebody answers is the one that opens.
+    const room = fakeRoom(); const clock = fakeClock();
+    const row = { screenPeople: [{ account: 'mike@x', name: 'Mike' }] };
+    const A = screenOf(room, clock, { row }), B = screenOf(room, clock, { row });
+    const p = phoneOf(room, clock);
+    await p.s.start(); await flush();
+    check('*** no Auto answer: BOTH screens ring, and neither opens a microphone ***',
+      [A, B].every((x) => x.recv.sessions()[0]?.phase === 'asking' && x.chimes.length === 1 && x.mic.acquired.length === 0));
+    B.recv.accept(); await flush();
+    check('*** answered on one: that one opens, the other stops ringing and opened nothing ***',
+      B.recv.open() && B.mic.held.size === 1 && A.recv.sessions().length === 0 && A.mic.acquired.length === 0 && p.answers() === 1);
     A.recv.destroy(); B.recv.destroy();
   }
   {
@@ -778,6 +883,9 @@ try {
     check('none', intercomText([]) === '');
     check('opening', intercomText([{ name: 'Mike', phase: 'warning' }]) === 'Intercom opening: Mike');
     check('open', intercomText([{ name: 'Mike', phase: 'open' }]) === 'Intercom open: Mike');
+    check('*** open: what is going out, in words ***',
+      intercomText([{ name: 'Mike', phase: 'open', hear: true, see: true }]) === 'Intercom open: Mike. They can hear and see this room.'
+      && intercomText([{ name: 'Mike', phase: 'open', hear: false, see: false }]) === 'Intercom open: Mike. They can’t hear this room.');
     const bus = createBus();
     const n = mountIntercomNotice(document.getElementById('host'), { bus });
     bus.publish(INTERCOM_TOPIC, { sessions: [{ name: 'Bea', phase: 'open' }] });
@@ -827,7 +935,7 @@ try {
     const room = fakeRoom();
     const clock = fakeClock();
     const screen = room.join('screen');
-    const ic = createIntercomReceiver({ link: screen, options: () => intercomOptionsFrom({ intercomAllowed: [] }), micOwner: fakeMicOwner(),
+    const ic = createIntercomReceiver({ link: screen, options: () => intercomOptionsFrom({ screenPeople: [{ account: 'mike@x', call: false }] }), micOwner: fakeMicOwner(),
       PeerConnection: fakePeers().PC, makeAudio: fakeAudioEl, chime: () => {}, setTimer: clock.setTimer, clearTimer: clock.clearTimer });
     const root = document.getElementById('page');
     const page = await mountIntercomPage(root, {
@@ -839,8 +947,8 @@ try {
     check('setup: pick the room, one big button, and the room is told first', !!root.querySelector('[data-start]') && /chime/.test(root.textContent));
     root.querySelector('[data-start]').click();
     await flush(); await flush();
-    check('*** not on the list: the page says so plainly, and is back at setup ***',
-      page.state() === 'idle' && /has not added you/.test(root.textContent) && root.dataset.live === '0', root.textContent.slice(0, 200));
+    check('*** not allowed to call: the page says so plainly, and is back at setup ***',
+      page.state() === 'idle' && /may not call this screen/.test(root.textContent) && root.dataset.live === '0', root.textContent.slice(0, 200));
     page.destroy(); ic.destroy();
   }
   {

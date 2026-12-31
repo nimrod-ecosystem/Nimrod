@@ -252,6 +252,7 @@ export function createOutputBus({
   // Anybody else, or nobody: dropped.
   let kept = [];                 // { name, item }
   const offLogin = onLoginPause((what) => {
+    if (what === 'left') return;                   // quiet still
     if (what === 'quiet') {
       const was = [...running].flatMap(([name, list]) => list.map((r) => ({ name, item: r.item })));
       for (const [name, q] of queues) was.push(...q.splice(0).map((item) => ({ name, item })));

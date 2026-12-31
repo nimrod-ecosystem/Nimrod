@@ -125,6 +125,7 @@ export function loginPaused() { return [...logins.values()].some((l) => l.over |
 export function loginOver() { return [...logins.values()].some((l) => l.over); }
 const onPause = new Set();
 /** fn('quiet'): stop, and keep what is left to say. fn('on'): the same person, so say it. fn('over'): it is not to be said.
+ *  fn('left'): still quiet, the site does not answer, and the browser itself says that this login left: a call is not kept up for it.
  *  Returns the way to stop hearing it. */
 export function onLoginPause(fn) { onPause.add(fn); return () => onPause.delete(fn); }
 function told(what) { for (const fn of [...onPause]) { try { fn(what); } catch (err) { console.error('login pause', err); } } }
@@ -186,7 +187,7 @@ function lookAtMark() {
       if (!is.quiet && (!is.asking || saysLeft())) { is.quiet = true; told('quiet'); }
       if (!is.asking) { is.asking = true; is.since = Date.now(); askWho(key, ASK_MS); }
       if (is.quiet && Date.now() - is.since >= QUIET_MS) {
-        if (saysLeft()) coverLeft(is); else { is.quiet = false; if (!loginPaused()) told('on'); }
+        if (saysLeft()) coverLeft(is); else { is.quiet = is.covered = false; if (!loginPaused()) told('on'); }
       }
     }
   }
@@ -195,6 +196,7 @@ function lookAtMark() {
 function coverLeft(is) {
   if (is.covered || is.over) return;
   is.covered = true;
+  told('left');
   notice((n) => { if (is.covered && !is.over) n.cover('Somebody signed out or in on this browser. This page will load again when the site answers.', () => location.reload()); });
 }
 async function askWho(key, wait) {

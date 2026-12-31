@@ -29,17 +29,23 @@ A FEW AT A TIME. `turn()` is a place in a short line shared by every tool on the
 (one busy suite was seen to use about two, and the rest is left for the person), and at least two. The first place is kept for
 publishing (ship.py), so tests never hold up a publish. A stopped tool gives its place back by itself. SUITE_SLOTS changes it.
 
+LEAVES NOTHING BEHIND (2026-12-30). The browser's temp folder is one of ours, and so is its profile when that is a new, empty folder in
+the shared temp folder. Both go when the tool ends, or at the next tool's start if it was stopped (own_temp.py).
+
 THE SERVER. Python's own `http.server` lets 5 connections wait and turns the rest away; a page here asks for about 100 files at
 once, so a test could stall at random. `serve()` lets 256 wait, which is over twice what one page asks for.
 """
+import atexit
 import contextlib
 import functools
 import http.server
 import os
 import subprocess
 import sys
-import tempfile
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import own_temp
 
 QUIET_ARGS = ('--mute-audio',)
 DEAF_ARGS = ('--use-fake-device-for-media-stream', '--block-new-web-contents')
@@ -115,6 +121,7 @@ def _low_job():
     k.CreateJobObjectW.argtypes = [ctypes.c_void_p, w.LPCWSTR]
     k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
     k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+    k.TerminateJobObject.argtypes = [w.HANDLE, w.UINT]
     job = k.CreateJobObjectW(None, None)
     info = Extended()
     info.Basic.LimitFlags = 0x2000                       # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
@@ -127,6 +134,24 @@ def _low_job():
     return _job
 
 
+def _own_profile(args):
+    """A new, empty profile folder is this run's to remove. One with anything in it is somebody's, and is left alone."""
+    for a in args:
+        if str(a).startswith('--user-data-dir='):
+            p = str(a).split('=', 1)[1]
+            if os.path.isdir(p) and not os.listdir(p):
+                own_temp.own(p)
+
+
+def _end_browsers():
+    """Windows ends them with this program anyway; a moment sooner lets their folders go too."""
+    if _job:
+        _job[0].TerminateJobObject(_job[1], 0)
+
+
+_ends = False
+
+
 def launch(args, **kw):
     """subprocess.Popen for a browser: muted, with no real microphone or camera, low priority, and it ends with this program."""
     args = list(args)
@@ -137,6 +162,12 @@ def launch(args, **kw):
     kw.setdefault('stderr', subprocess.DEVNULL)
     if os.name == 'nt' and not os.environ.get('SUITE_FAST'):
         kw['creationflags'] = kw.get('creationflags', 0) | subprocess.BELOW_NORMAL_PRIORITY_CLASS
+    _own_profile(args)
+    kw['env'] = own_temp.env(kw.get('env'))
+    global _ends
+    if not _ends:                                         # after own_temp's, so it runs before it
+        atexit.register(_end_browsers)
+        _ends = True
     proc = subprocess.Popen(args, **kw)
     job = _low_job()
     if job:
@@ -162,7 +193,7 @@ def turn(say=print, folder=None):
     """Wait for a place in the line, hold it, give it back. The system gives it back too if this program is stopped."""
     n = slots()
     first = 0 if os.environ.get('NIMROD_SHIP') or n == 1 else 1
-    folder = folder or tempfile.gettempdir()
+    folder = folder or own_temp.root()                    # the shared one, whatever this program's own TEMP is: it is one line for all
     held, told = None, False
     while held is None:
         for i in range(first, n):

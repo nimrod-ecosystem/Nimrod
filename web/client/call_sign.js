@@ -20,7 +20,9 @@ export function callSignText(s) {
   if (!s || !s.live) return '';
   const hear = !!s.hasMic && s.mic !== false;
   const see = !!s.sending && s.myVideo !== false;
-  const what = hear && see ? 'They can hear and see this room'
+  const blurred = see && s.blurred === true;       // it answered by itself, just now (blurred_start.js)
+  const what = blurred ? `${hear ? 'They can hear this room. ' : ''}The picture is blurred for a moment, then they can see this room`
+    : hear && see ? 'They can hear and see this room'
     : hear ? 'They can hear this room'
       : see ? 'They can see this room, not hear it' : 'They can’t hear or see this room';
   return `On a call with ${s.name || 'someone'}. ${what}.`;

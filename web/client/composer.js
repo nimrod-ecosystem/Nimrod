@@ -47,6 +47,7 @@ export function mountComposer(root, {
   let list = [];          // profiles (with modules)
   let current = null;     // the profile being arranged
   let settings = null;    // its settings state handle
+  let gaveWay = [];       // what was changed here and gave way when the save was refused, not yet said
   let layout = { preset: 'full', slots: [null] };
   let base = undefined;   // the layout AS SAVED that `layout` was made from (see the header); undefined: not loaded
   let dirty = false;
@@ -217,8 +218,13 @@ export function mountComposer(root, {
       const mine = layout;
       const next = isArranged(mine) ? mine : null;
       const m = mergeLayoutSave(base, next, cur.layout ?? null, { prefer: COMPOSER_CONFLICT_PREFER, byId: true });
+      gaveWay = [];
       settings.set({ kiosk: { ...cur, layout: m.layout } });
       await settings.flush();
+      // Another device may have saved since that read: the save is then merged onto theirs (settings_row.js), so what is kept is read back.
+      const kept = ((settings.get() || {}).kiosk || {}).layout ?? null;
+      if (JSON.stringify(kept) !== JSON.stringify(m.layout ?? null)) Object.assign(m, { layout: kept, merged: true });
+      m.lost = [...m.lost, ...gaveWay];
       base = m.layout ?? null;
       // The copy becomes what was saved -- with anything changed HERE while the save was out laid back on top
       // (merged as this page's own, onto the save it was made against).
@@ -252,7 +258,8 @@ export function mountComposer(root, {
     if (!p) return;
     current = p;
     if (settings) settings.destroy();
-    settings = makeSettings(p.id);
+    gaveWay = [];
+    settings = makeSettings(p.id, { onLost: (lost) => { gaveWay.push(...lost); } });
     await settings.load().catch(() => {});
     base = ((settings.get() || {}).kiosk || {}).layout ?? null;
     // One added since this page read its lists has its name here.

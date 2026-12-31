@@ -20,7 +20,7 @@
 //                       answers, coming back after a dropped socket (its key), and THE CLOCKS THAT END A WAIT when
 //                       the server can no longer be heard (see the constants).
 
-import { authHeaders, httpError } from './auth.js';
+import { authHeaders, httpError, onLoginPause } from './auth.js';
 
 // Mirrored from game_rooms.py, and deliberately duplicated: a boundary that widens because another file grew an entry
 // is not a boundary.
@@ -119,20 +119,30 @@ export function connectGameRoom({
     if (!res.ok) throw httpError(res, `game ticket -> ${res.status}`);
     return (await res.json()).ticket;
   }
+  // Whoever this page was opened for has signed out: they leave the game, and it stays closed (drive.js does the same for a call).
+  let left = false;
+  const offLogin = guest ? null : onLoginPause((what) => {
+    if (what === 'on' && left) { left = false; open(); return; }
+    if ((what !== 'left' && what !== 'over') || left) return;
+    send({ kind: 'leave' });
+    left = true;
+    clearTimer(timer);
+    try { sock?.close(); } catch { /* gone */ }
+  });
   function retry() {
-    if (closed) return;
+    if (closed || left) return;
     const wait = backoff[Math.min(attempt, backoff.length - 1)];
     attempt += 1;
     clearTimer(timer);
     timer = setTimer(() => open(), wait);
   }
   async function open() {
-    if (closed) return;
+    if (closed || left) return;
     setState('connecting');
     let path;
     try { path = guest ? '/guest' : `?t=${encodeURIComponent(await ticketFor())}`; authFailed = false; }
     catch (err) { authFailed = err?.status === 401 || err?.status === 403; setState('offline'); retry(); return; }
-    if (closed) return;
+    if (closed || left) return;
     try { sock = new SocketImpl(wsURL(base, path)); }
     catch { setState('offline'); retry(); return; }
     const mine = sock;
@@ -161,6 +171,7 @@ export function connectGameRoom({
     close() {
       closed = true;
       clearTimer(timer);
+      offLogin?.();
       msgSubs.clear();
       try { sock?.close(); } catch { /* gone */ }
       sock = null;

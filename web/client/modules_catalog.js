@@ -377,7 +377,8 @@ export const CATALOG = [
     group: 'comfort',
     use: 'touch',
     lead: 'The lights, the fan, the TV: big buttons for the things in your Home Assistant.',
-    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked.',
+    needs: 'Home Assistant, and the Nimrod bridge to it on the screen\'s computer, with the things this screen may use ticked. '
+      + 'The panel lists the steps the first time you open it.',
     why: 'One press turns on a lamp or makes the TV quieter, with a switch, a touch or a pointer, and it says what it did.',
   },
   // story (2026-10-12): Story time. `watch`: it turns its own pages by default, so somebody who can only watch hears the
@@ -1633,6 +1634,17 @@ export const CATALOG = [
     needs: 'Nothing for the site’s own things. A game that hands over what you carry, for that part.',
     why: 'Put it beside a game, or open it on a phone signed in to the same account and use your things from there. Set it to hold one kind, such as songs, or all of them. '
       + 'Wire it to another panel and it sends the name of what you pick.',
+  },
+  // row 2.902 (2026-12-30): a to-do list you can see from across the room.
+  {
+    type: 'living_village',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Your to-do list as a castle village: one person for each task, grouped by how soon it matters.',
+    needs: 'A to-do list in your Nimrod folder. A place set for the weather, and the device team on this computer for the AIs, if you want those.',
+    why: 'See what is piling up without reading a list. Point at somebody to read their task, and press to open the real list. Flowers come up for what you finish. '
+      + 'The flowers, the wall, and the apples can each show something else, or a number from another panel.',
   },
   // row 2.881 (2026-12-28): seasons, workers, and a camp in some year of history.
   {
