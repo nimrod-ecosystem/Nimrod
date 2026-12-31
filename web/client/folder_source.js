@@ -23,6 +23,33 @@
 // assumes it — `folderPermission()` reports the truth and the UI is expected to say so
 // plainly rather than show an empty screen.
 
+import { whoseHere } from './auth.js';
+
+// SIGNED OUT, THE FOLDERS KEPT HERE ARE NOT SHOWN (2026-12-31). A folder stays connected in this browser after somebody signs out,
+// so a signed-out page listed that person's own photos. Now it lists only a folder picked in this same tab while nobody was signed
+// in ("Use my own photos"), and signing in ends that. The folders themselves stay connected for the next sign-in.
+// FOR the tab only: whoever comes to this browser next does not see the last person's pictures. AGAINST: a visitor with no account
+// picks their folder again in a new tab. A default, not a rule.
+const VISITOR_KEY = 'nimrod:visitor-folders';
+function visitorIds() {
+  try {
+    if (whoseHere()) { sessionStorage.removeItem(VISITOR_KEY); return []; }
+    const ids = JSON.parse(sessionStorage.getItem(VISITOR_KEY) || '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch { return []; }          // no storage: nothing was noted
+}
+function noteVisitorFolder(id) {
+  const ids = visitorIds();
+  if (whoseHere()) return;
+  try { sessionStorage.setItem(VISITOR_KEY, JSON.stringify([...ids, id])); } catch { /* as above */ }
+}
+visitorIds();                     // a page opened signed in forgets what was picked in this tab before
+/** The folder sources a signed-out page may list. */
+export async function listVisitorFolders() {
+  const ids = visitorIds();
+  return ids.length ? (await listFolderSources()).filter((s) => ids.includes(s.id)) : [];
+}
+
 const DB_NAME = 'nimrod-media';
 const DB_VERSION = 1;
 const STORE = 'folders';
@@ -177,6 +204,7 @@ export async function addFolderSource(handle, label = '') {
     created_at: new Date().toISOString(),
   };
   await tx('readwrite', (s) => s.put(row));
+  noteVisitorFolder(id);
   return toSource(row);
 }
 

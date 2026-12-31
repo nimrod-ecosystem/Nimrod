@@ -454,7 +454,7 @@ import { mountEmbeddedKiosk, ensureModuleInstance } from './module_try.js';
 import { openPersonLook } from './person_look.js';
 import { createBus } from './bus.js';
 import { createLocalBackend } from './local_store.js';
-import { authHeaders } from './auth.js';
+import { authHeaders, sawLogin } from './auth.js';
 import { mountShowOn } from './show_on_device.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { createState } from './state.js';
@@ -483,7 +483,8 @@ let siteOwner = false;   // (2026-12-14) /api/me `site_owner`: the accounts page
 const signedIn = (async () => {
   try {
     const r = await fetch('/api/me', { headers: authHeaders(devUser) });
-    if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true;
+    if (r.ok) { sawLogin(devUser, r, '/api/me');   // so this page, left open, loads again when somebody signs out in another tab (auth.js)
+      const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true;
       if (user) import('./talk_note.js').then((m) => m.mountNoteButton({ user, owner: siteOwner })).catch((err) => console.error('comment button', err)); }   // row 2.856
   } catch { /* offline: the signed-out page is still a working page */ }
 })();
@@ -641,7 +642,7 @@ async function show(item) {
   try {
     if (!live) await seedTry(item);
     const e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: item.type, profileId: live ? SCREEN.id : null,
-      personLook: SCREEN.look, person: user && SCREEN.person ? { personId: SCREEN.person.id, user, dashboardId: SCREEN.id } : null });
+      personLook: SCREEN.look, person: user ? { personId: SCREEN.person?.id || null, user, dashboardId: SCREEN.id } : null });
     if (mine !== seq) { e.destroy(); return false; }
     embed = e;
     mountSettings();
