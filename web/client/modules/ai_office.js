@@ -25,7 +25,7 @@ import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
 import { teamFrom, createTeamFeed, createAccountFeed, joinOffices, lookHere, OFFICE_PATH, TEAM_EVERY_MS } from '../team_office.js';
-import { officeRoom, roomWords, threadName, whoWords, ROOM_MOVING } from '../office_room.js';
+import { officeRoom, roomWords, threadName, threadTitle, ON_MAX, whoWords, ROOM_MOVING } from '../office_room.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
@@ -206,7 +206,7 @@ export function teamWords(team, anyLinked) {
  * a link has set keeps the link's value, and the team fills the rest. `account(answer)` is what the site says of the whole account
  * (createAccountFeed), which every screen on it gets; `onShow` is a press on "Show it to them".
  */
-export function mountOffice(mount, { state, team = 'none', onLook = null, onShow = null, onNames = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
+export function mountOffice(mount, { state, team = 'none', onLook = null, onShow = null, onNames = null, onLabel = null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
   now = () => new Date(), storage = pageStorage() } = {}) {
   const linked = {};
   let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
@@ -229,7 +229,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
   let places = {};          // where each worker stood at the last draw (office_room.js)
   let timer = null;
   let who = null, nicks = readNicks(storage);     // whose card is open; what the owner calls them
-  const typing = () => !!mount?.contains?.(document.activeElement) && document.activeElement.matches('[data-ao-nick]');
+  const typing = () => !!mount?.contains?.(document.activeElement) && document.activeElement.matches('[data-ao-nick],[data-ao-label]');
   let torn = false;
   let draws = 0;
   let drawn = { w: 0, h: 0 };          // the panel's size at the last draw
@@ -249,7 +249,7 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
     // Names are the owner's to see, or anybody's who sees the office once the account shows them (`told`). Any other that came is dropped.
-    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.told ? { ...(t.ai ? { ai: t.ai } : {}), ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
+    const threads = fromTeam.threads?.map((t) => (owner ? { ...t, ...(t.open && nicks[t.open] ? { nick: nicks[t.open] } : {}) } : { id: t.id, state: t.state, work: t.work, ...(t.local ? { local: true } : {}), ...(t.room ? { room: true } : {}), ...(t.told ? { ...(t.ai ? { ai: t.ai } : {}), ...(t.on ? { on: t.on } : {}), ...(t.label ? { label: t.label } : {}), ...(t.name ? { name: t.name } : {}), ...(t.private ? { private: true } : {}) } : {}) })) || null;
     // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
     const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
     drawn = sizeNow();
@@ -278,10 +278,11 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
   }
   // A cubicle's card: who it is, the way to its chat, and what to call it.
   function whoCard(t) {
-    return `<div class="ao-who" data-ao-whocard role="dialog" aria-label="${esc(threadName(t))}"><h3>${esc(threadName(t))}</h3><p>${t.name ? `Working on: ${esc(t.name)}. ` : ''}${esc(whoWords(t))}`
+    return `<div class="ao-who" data-ao-whocard role="dialog" aria-label="${esc(threadName(t))}"><h3>${esc(threadName(t))}</h3><p>${t.label || t.on || t.name ? `Working on: ${esc(threadTitle(t))}. ` : ''}${t.name && t.name !== threadTitle(t) ? `Its chat is called: ${esc(t.name)}. ` : ''}${esc(whoWords(t))}`
       + `${t.private ? ' Its title looks private, so it is not shown here.' : ''}</p>`
       + (t.open ? `<a class="ao-look" data-ao-open href="${chatAddress(t.open)}" target="_blank" rel="noopener noreferrer">Open this chat in Claude</a>`
         + `<label>Nickname <input data-ao-nick maxlength="${NICK_MAX}" value="${esc(t.nick || '')}" placeholder="${esc(t.ai || 'What to call it here')}"></label>` : '')
+      + (onLabel && account?.may && account.can && account.names ? `<label>What it is working on <input data-ao-label maxlength="${ON_MAX}" value="${esc(t.label || '')}" placeholder="${esc(t.on || t.name || 'In your own words')}"></label>` : '')
       + (onNames && account?.may && account.can ? `<label class="ao-names"><input type="checkbox" data-ao-names${account.names ? ' checked' : ''}> Show names on all my screens</label>`
         + `<p>${account.names ? 'The names go through the website, which does not store them.' : 'Off: names are not sent to the website.'} Private titles are never sent.</p>` : '')
       + '<button type="button" class="ao-look" data-ao-shut>Close</button></div>';
@@ -296,7 +297,10 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
   function shutWho() {
     const box = mount.querySelector('[data-ao-nick]'), t = (fromTeam.threads || []).find((x) => x.id === who);
     if (box && t?.open && box.value.trim() !== (nicks[t.open] || '')) nicks = keepNick(storage, t.open, box.value);
-    box?.blur(); who = null;
+    // The owner's own words for what it is on go to the account, for every screen; an empty box goes back to the AI's own.
+    const told = mount.querySelector('[data-ao-label]'), said = told?.value.trim();
+    if (told && t && said !== (t.label || '')) onLabel?.(t.id, said);
+    box?.blur(); told?.blur(); who = null;
     if (cardTimer != null) { clearTimer(cardTimer); cardTimer = null; }
     draw();
   }
@@ -426,6 +430,7 @@ registerModule(
         panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none',
           onShow: (on) => sendToSite('PUT', `${OFFICE_PATH}/people`, { person: person(), on }, site)
             .then((r) => { if (listTorn) return; if (r.ok) accountFeed?.read(); else panel?.notShown(); }),
+          onLabel: (id, words) => sendToSite('PUT', `${OFFICE_PATH}/label`, { id, words }, site).then(() => { if (!listTorn) accountFeed?.read(); }),
           onNames: (on) => sendToSite('PUT', `${OFFICE_PATH}/names`, { on }, site)
             .then((r) => { if (listTorn) return; if (r.ok) accountFeed?.read(); else panel?.redraw(); }),
           onLook: () => lookHere({ stations: AO_STATIONS }).then(async (at) => {

@@ -116,13 +116,22 @@ check("*** the only thing kept is that list ***", row == {"people": [me]}, row)
 os.environ["NIMROD_SITE_OWNERS"] = "ownerone"
 check("*** never chosen: on for the site's owner, off for anybody else ***", c.get(R, headers=ME).json()["names"] is True and c.get(R, headers=OTHER).json()["names"] is False)
 os.environ.pop("NIMROD_SITE_OWNERS")
-NAMED = rep(T("ab", ai="Splice", name="A  title\n", open="session_12345678"), T("cd", private=True, name="x", ai="<b>"))
+NAMED = rep(T("ab", ai="Splice", on=" Photos  module ", name="A  title\n", open="session_12345678"), T("cd", private=True, name="x", ai="<b>"))
 look = lambda: c.get(R, params={"person": me}, headers=TV)  # noqa: E731
 check("*** a screen cannot turn the names on; a person signed in can ***", c.put(R + "/names", json={"on": True}, headers=TV).status_code == 403
       and c.put(R + "/names", json={"on": True}, headers=ME).json() == {"ok": True, "names": True})
 check("...and the computer is told so", c.post(R + "/report", json=NAMED, headers=PC).json()["names"] is True)
 check("...then every screen that shows it has them, never a chat's address, and a private one only as private",
-      look().json()["view"]["threads"] == [T("ab", ai="Splice", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
+      look().json()["view"]["threads"] == [T("ab", ai="Splice", on="Photos module", name="A title"), T("cd", private=True)] and look().json()["names"] is True, look().text)
+LOC = ob.clean(rep(T("ab", local=True, room=True), T("cd", local="yes")))["threads"]
+check("an AI of the computer's own is marked, and one that gives way", LOC == [T("ab", local=True, room=True), T("cd")], str(LOC))
+LAB = lambda id, words, h=ME: c.put(R + "/label", json={"id": id, "words": words}, headers=h)  # noqa: E731
+check("*** the owner's own words for one of them are on every screen; a screen cannot say them ***", LAB("ab", "x", TV).status_code == 403
+      and LAB("ab", " The <b>art ").status_code == 200 and look().json()["view"]["threads"][0]["label"] == "The <b>art" and "label" not in look().json()["view"]["threads"][1], look().text)
+check("...they stay when the computer reports again, and what is no thread is refused", c.post(R + "/report", json=NAMED, headers=PC).status_code == 200
+      and look().json()["view"]["threads"][0]["label"] == "The <b>art" and LAB("../x", "x").status_code == 400)
+check("...and none puts it back", LAB("ab", " ").status_code == 200 and "label" not in look().text)
+LAB("ab", "Kept")
 c.put(R + "/names", json={"on": False}, headers=ME)
 check("*** off again: those held are forgotten at once, and new ones dropped ***", look().json()["view"]["threads"] == [T("ab"), T("cd")]
       and c.post(R + "/report", json=NAMED, headers=PC).json()["names"] is False and "title" not in look().text, look().text)

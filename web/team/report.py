@@ -24,7 +24,7 @@ AFTER_NO_S = 60     # and this long after a refusal or no answer, so a site that
 
 
 def _one(t: dict, names: bool) -> dict:
-    return {k: t[k] for k in ('id', 'state', 'work', *(('ai', 'name', 'private') if names else ())) if k in t}
+    return {k: t[k] for k in ('id', 'state', 'work', 'local', 'room', *(('ai', 'on', 'name', 'private') if names else ())) if k in t}
 
 
 def told(view: dict, names: bool = False) -> dict:

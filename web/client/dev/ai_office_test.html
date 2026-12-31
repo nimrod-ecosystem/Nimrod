@@ -221,10 +221,16 @@ try {
       && !room([T('a1'), T('c3', 'finished'), T('d4', 'resting')]).svg.includes('ao-lamp') && roomWords([T('b2', 'waiting')]) === 'AIs here: 1 waiting for an answer.');
     const named = readThreads([{ ...T('a1'), name: 'Fix the <b>lamp', open: 'session_01AbCdEfGh' }, { ...T('b2'), private: true, open: 'javascript:alert(1)' }]);
     check('*** a title is read when it is told, escaped on its nameplate; a private one says so; an address that is not one is dropped ***', named[0].open === 'session_01AbCdEfGh' && !('open' in named[1])
-      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'Claude' && room(named).svg.includes('>Private<') && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'New here' && room(named).svg.includes('>Private<') && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
     const ai = readThreads([{ ...T('a1'), name: 'Fix the lamp', ai: 'Splice' }, { ...T('b2'), name: 'Songs', ai: '<b>' }]), plate = room(ai).svg, size = (w) => +new RegExp(`font-size="([\\d.]+)"[^>]*>${w}<`).exec(plate)?.[1];
-    check('*** the AI’s own name is the big one, and what it works on the small one under it; one that picked none is Claude ***', size('Splice') > size('Fix the lamp') && size('Claude') > size('Songs')
+    check('*** the AI’s own name is the big one, and what it works on the small one under it; one that picked none is New here ***', size('Splice') > size('Fix the lamp') && size('New here') > size('Songs')
       && plate.includes('Splice. Fix the lamp. Working right now.') && !('ai' in ai[1]), J([size('Splice'), size('Fix the lamp')]));
+    const on = readThreads([{ ...T('a1'), name: 'Fix five things', on: 'Photos module' }, { ...T('b2'), name: 'Fix five things', on: 'Photos module', label: 'Art' }, { ...T('c3'), private: true, on: ' ' }]);
+    check('*** what it is on: the owner’s words, then the AI’s, then the title ***', room(on).svg.includes('>Photos module<') && room(on).svg.includes('>Art<') && room(on).svg.includes('>Private<') && !room(on).svg.includes('>Fix five things<'));
+    const own = readThreads([{ ...T('a1', 'resting'), local: true, ai: 'Qwen 3B' }, { ...T('b2', 'resting'), local: true, room: true }, { ...T('c3'), local: true, ai: 'Pebble' }, T('d4'), { ...T('e5'), local: 'yes' }]), os = room(own).svg;
+    check('*** an AI of the house’s own has a desk, with its computer on it, and says when it gives way ***', own.map((x) => !!x.local).join() === 'true,true,true,false,false' && os.includes('>Qwen 3B<') && os.includes('>Local AI<')
+      && os.includes('>Asleep, no work yet<') && os.includes('>Making room for you<') && (os.match(/M-8 -38h16M-8 -31h16/g) || []).length === 3);
+    check('...and those asleep are counted apart', roomWords(own) === 'AIs here: 3 working, 2 of your own asleep.', roomWords(own));
     check('a long title takes two lines, and then is cut', J(nameLines('Make modules follow my main settings', 21)) === J(['Make modules follow', 'my main settings']) && nameLines('one two three four five six seven eight nine ten eleven twelve', 12).length === 2
       && nameLines('Supercalifragilisticexpialidocious', 12)[0].length <= 12);
     const pace = (x) => [...x.matchAll(/animation:fg\d+-[\w-]+ (\d+)ms ease-in-out (-?\d+)ms infinite/g)].map((m) => [+m[1], +m[2]]);
@@ -375,7 +381,17 @@ try {
     check('*** somebody signed in has the choice on a cubicle’s card, off to begin with ***', !!namesBox && !namesBox.checked && !stage.innerHTML.includes('Fix the lamp') && namesBox.closest('label').getBoundingClientRect().height >= 44);
     namesBox.click();
     check('a tick asks for it once', J(ticks) === J([true]));
-    n.destroy(); stage.innerHTML = '';
+    n.destroy(); stage.innerHTML = ''; ts.length = 0;
+    const typed = [], w = mountOffice(stage, { state: { get: () => ({}) }, onLabel: (id, words) => typed.push([id, words]), setTimer: (fn) => { ts.push(fn); return ts.length; }, clearTimer: () => {} });
+    const labelBox = () => stage.querySelector('[data-ao-label]');
+    w.account({ ...shown, can: false }); run(); press();
+    const noBox = !labelBox(); stage.querySelector('[data-ao-shut]').click();
+    w.account({ ...shown, can: true }); run(); press();
+    check('the box for its label is there only for somebody signed in, and suggests the title', noBox && labelBox()?.placeholder === 'Fix the lamp' && labelBox().getBoundingClientRect().height >= 44);
+    stage.querySelector('[data-ao-shut]').click(); const none = typed.length; press();
+    labelBox().value = ' Lamp module '; stage.querySelector('[data-ao-shut]').click();
+    check('*** words typed there are sent once, and nothing typed sends nothing ***', none === 0 && J(typed) === J([['a1', 'Lamp module']]), J(typed));
+    w.destroy(); stage.innerHTML = '';
   }
 
   section('the ports: any data can drive any station');
