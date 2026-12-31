@@ -44,3 +44,7 @@ export function newWords(el, words, now = el.textContent) {
   if (now === w) return false;
   return !(before === w && now !== '' && pageTranslated(el.ownerDocument));
 }
+/** Puts words in an element, for a panel that does it every second whether they changed or not (a clock). */
+export function putWords(el, words) {
+  if (el && newWords(el, words)) el.textContent = String(words ?? '');
+}

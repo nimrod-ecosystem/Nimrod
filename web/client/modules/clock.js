@@ -50,6 +50,7 @@ import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { shortSoundLevel } from '../audio_bus.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
+import { putWords } from '../browser_translate.js';
 
 // *** THE ALERT PULSE AND THE FLASH LIMIT (photosensitivity audit, 2026-09-30). *** The finished
 // timer's number pulses (opacity 1 > .3 > 1): one flash a period. Design's period is one second;
@@ -741,9 +742,9 @@ registerModule(
       dateEl.hidden = !clockOn || !cfg.showDate;
       if (clockOn || worldOn) {
         const { time, when, date } = fmt(cfg, new Date(nowMs));
-        mount.querySelector('[data-time]').textContent = time;
-        mount.querySelector('[data-when]').textContent = when;
-        dateEl.textContent = date;
+        putWords(mount.querySelector('[data-time]'), time);
+        putWords(mount.querySelector('[data-when]'), when);
+        putWords(dateEl, date);
       }
 
       const worldEl = mount.querySelector('[data-world]');
@@ -776,18 +777,18 @@ registerModule(
       const alarmEl = mount.querySelector('[data-alarm]');
       alarmEl.hidden = !alarmOn && !ringing();
       if (alarmOn || ringing()) {
-        mount.querySelector('[data-alarm-time]').textContent = alarmShown(cfg.alarmAt, cfg.hour12);
+        putWords(mount.querySelector('[data-alarm-time]'), alarmShown(cfg.alarmAt, cfg.hour12));
         const days = ALARM_DAYS.find((d) => d.value === cfg.alarmDays)?.label || '';
-        mount.querySelector('[data-alarm-status]').textContent = ringing() ? 'Alarm'
-          : (cfg.alarmOn ? `On · ${days}` : 'Off');
-        mount.querySelector('[data-alarm-now]').textContent = `Now ${fmt(cfg, new Date(nowMs)).time}`;
+        putWords(mount.querySelector('[data-alarm-status]'), ringing() ? 'Alarm'
+          : (cfg.alarmOn ? `On · ${days}` : 'Off'));
+        putWords(mount.querySelector('[data-alarm-now]'), `Now ${fmt(cfg, new Date(nowMs)).time}`);
         const tog = mount.querySelector('[data-alarm-toggle]');
-        tog.textContent = ringing() ? 'Stop' : (cfg.alarmOn ? 'Turn off' : 'Turn on');
+        putWords(tog, ringing() ? 'Stop' : (cfg.alarmOn ? 'Turn off' : 'Turn on'));
         tog.setAttribute('aria-pressed', cfg.alarmOn ? 'true' : 'false');
       }
 
       const noteEl = mount.querySelector('[data-note]');
-      noteEl.textContent = nowMs < noteUntil ? noteText : '';
+      putWords(noteEl, nowMs < noteUntil ? noteText : '');
 
       const cdEl = mount.querySelector('[data-cd]');
       cdEl.hidden = !counting;
@@ -816,10 +817,10 @@ registerModule(
           label = pomoPhase === 'work' ? 'Pomodoro — work' : 'Pomodoro — break';
           running = pomoRunning; doneAtZero = false;
         }
-        mount.querySelector('[data-cd-label]').textContent = label;
-        mount.querySelector('[data-cd-value]').textContent = fmtDuration(valueMs);
+        putWords(mount.querySelector('[data-cd-label]'), label);
+        putWords(mount.querySelector('[data-cd-value]'), fmtDuration(valueMs));
         const toggleBtn = mount.querySelector('[data-cd-toggle]');
-        toggleBtn.textContent = running ? 'Pause' : 'Start';
+        putWords(toggleBtn, running ? 'Pause' : 'Start');
         // A finished, un-reset timer disables Start rather than silently refilling — see
         // `timerStartedOnce` above. Pomodoro and the stopwatch never reach this state: the
         // stopwatch has no "finished", and Pomodoro rolls into its next phase on its own.

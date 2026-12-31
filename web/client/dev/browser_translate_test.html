@@ -153,7 +153,8 @@ try {
   // Each kind that is asked to draw many times a second, on a real screen. 4 seconds: long enough for a panel that redraws once a second to
   // be seen doing it, and "more than 3 times" lets one come and go once or twice.
   const SETS = [['story', 'hello_window', 'crossword', 'didyouknow'], ['beanstalk', 'lamplighter', 'postcard_train', 'brickbuilder'],
-    ['stems', 'mixing_board', 'bedtime', 'living_village'], ['clock', 'note', 'timeline', 'word_hands']];
+    ['stems', 'mixing_board', 'bedtime', 'living_village'], ['clock', 'note', 'timeline', 'word_hands'],
+    ['weather', 'sprint', 'quests', 'night_sky'], ['solitaire', 'rhythm', 'indoor_weather', 'whats_left'], ['voice_model', 'people', 'adventure', 'world_builder']];
   for (const [i, types] of SETS.entries()) {
     section(`a real screen: ${types.join(', ')}`);
     const scr = await quadScreen(`Translate ${i}`, types), k = await mountAt(scr.id, 1280, 720);

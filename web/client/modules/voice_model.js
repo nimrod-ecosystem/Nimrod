@@ -70,6 +70,7 @@ import { available as fsAvailable, pickFolder } from '../fs_sink.js';
 import { qrSVG } from '../qr.js';
 import { themeQrColours } from '../page_links.js';
 import { followPerson } from '../person_known.js';
+import { putWords } from '../browser_translate.js';
 
 export const VOICE_MODEL_TYPE = 'voice_model';
 export const VOICE_MODEL_TITLE = 'Voice model';
@@ -410,7 +411,7 @@ export function mountVoiceModelGuide(root, {
           <span class="vmg-soft" data-vmg-phrase-summary></span>
         </div>
         <p class="vmg-soft" data-vmg-progress></p>
-        <p class="vmg-phrase" data-vmg-phrase aria-live="polite"></p>
+        <p class="vmg-phrase" data-vmg-phrase translate="no" aria-live="polite"></p>
         <p data-vmg-status role="status" aria-live="polite"></p>
         <div class="vmg-row">
           <button type="button" class="n-btn is-soft primary" data-vmg-act="start">Start reading</button>
@@ -567,10 +568,10 @@ export function mountVoiceModelGuide(root, {
     const st = prompter ? prompter.state() : { index: Math.min(phrases.length, load().index || 0), total: phrases.length, phrase: null,
       running: false, done: phrases.length > 0 && (load().index || 0) >= phrases.length, last: null,
       blocked: prompterBlocker(recorder ? recorder.state?.() : null) };
-    $('[data-vmg-progress]').textContent = !st.total ? '' : st.done ? `All ${st.total} phrases read.` : `Phrase ${st.index + 1} of ${st.total}`;
-    $('[data-vmg-phrase]').textContent = st.running ? (st.phrase || '') : '';
+    putWords($('[data-vmg-progress]'), !st.total ? '' : st.done ? `All ${st.total} phrases read.` : `Phrase ${st.index + 1} of ${st.total}`);
+    putWords($('[data-vmg-phrase]'), st.running ? (st.phrase || '') : '');
     const lastLine = st.last ? (st.last.ok ? `Saved. It heard: “${st.last.heard || 'nothing it could make out'}”.` : 'That one was not saved.') : '';
-    $('[data-vmg-status]').textContent = st.blocked || (st.running ? `Read it now. ${lastLine}` : lastLine);
+    putWords($('[data-vmg-status]'), st.blocked || (st.running ? `Read it now. ${lastLine}` : lastLine));
     const set = (act, hidden, disabled = false) => { const b = root.querySelector(`[data-vmg-act="${act}"]`); if (b) { b.hidden = hidden; b.disabled = disabled; } };
     set('start', st.running, !st.total || !recorder);
     set('stop', !st.running);
