@@ -471,7 +471,12 @@ const mouseNearBar = async (bar) => {
       const untold = hint('set:cursor_show');
       await bigger();
       check('*** a bigger size picked with a mouse shows the cursor to the mouse ***', /not a mouse/.test(untold || '') && /^always/.test(hint('set:cursor_show') || ''), `${untold} -> ${hint('set:cursor_show')}`);
-      check('...and it is kept on this device too, for Home and the other dashboards', JSON.parse(localStorage.getItem('nimrod:cursor') || '{}').show === 'always', localStorage.getItem('nimrod:cursor'));
+      const theirs = createState({ url: profiles.personStateURL(p.person_id, 'input-bindings'), user: USER });
+      const own = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
+      const saved = async (st, ok) => { for (let i = 0; i < 40; i += 1) { await st.load(); if (ok(st.get()?.cursor)) return true; await sleep(100); } return false; };
+      check('*** ...and it is the person\'s, for every screen of theirs, not this dashboard\'s ***',
+        await saved(theirs, (c) => c?.show === 'always' && c.size > 44) && !(await own.load(), own.get()?.cursor?.show), J([theirs.get()?.cursor, own.get()?.cursor]));
+      check('...which its row says', hint('set:cursor_where') === 'On all my screens', hint('set:cursor_where'));
       walkTo('set:cursor_show', 'access');
       for (let i = 0; i < 4 && hint('set:cursor_show') !== 'never'; i += 1) k.menu.select();
       await bigger();

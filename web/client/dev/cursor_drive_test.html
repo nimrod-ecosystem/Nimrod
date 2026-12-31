@@ -29,7 +29,7 @@ import { createInputBus } from '../input.js';
 import { attachPointer } from '../input_pointer.js';
 import { createDefaultRegistry, CURSOR_ACTIONS, CURSOR_TOPICS, verbTopic } from '../actions.js';
 import { attachCursorDrive, CURSOR_DEVICE, STICK_DEVICE, CURSOR_DRIVE_DEFAULTS, CURSOR_DRIVE_FIELDS, scrollableFrom, GLIDE_STALE_MS } from '../cursor_drive.js';
-import { mountCursor, IDLE_BY_DEVICE, SYSTEM_DRAWN } from '../cursor.js';
+import { mountCursor, IDLE_BY_DEVICE, SYSTEM_DRAWN, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from '../cursor.js';
 import { normalizeField } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
 
@@ -48,6 +48,22 @@ const stage = document.getElementById('stage');
 
 try {
   const W = window.innerWidth, H = window.innerHeight, S = Math.min(W, H);
+
+  section('whose cursor it is (row 2.913)');
+  {
+    const J = JSON.stringify;
+    const person = { show: 'always', size: 80 };
+    check('*** nothing set here: the person\'s cursor, on every screen of theirs ***', cursorInForce({ own: {}, person, device: { size: 20 } }).size === 80 && !cursorIsHere({}));
+    check('*** a cursor set on a screen before this stays as it was ***', cursorInForce({ own: { size: 60 }, person }).size === 60 && cursorIsHere({ size: 60 }));
+    check('a pick is the person\'s', J(cursorPick({ size: 90 }, { own: {}, person })) === J({ person: { show: 'always', size: 90 } }));
+    check('...or this screen\'s, where it has its own', J(cursorPick({ size: 90 }, { own: { size: 60 }, person })) === J({ own: { size: 90 } }));
+    check('...or kept on the screen and the device, with nobody known', J(cursorPick({ size: 90 }, { own: {}, device: {} })) === J({ own: { size: 90 }, device: { size: 90 } }));
+    const here = cursorWhere('here', { own: { stepSmall: 9 }, person });
+    check('"Only on this screen" keeps the one showing, and leaves the person\'s alone', here.own.size === 80 && here.own.show === 'always' && !here.person && cursorIsHere(here.own));
+    const all = cursorWhere('all', { own: { ...here.own, size: 120 }, person });
+    check('"On all my screens" gives them this one, and the screen keeps only how far a spoken move goes',
+      all.person.size === 120 && J(all.own) === J({ stepSmall: 9 }), J(all));
+  }
 
   section('moving: a bit, a lot, and held to the screen');
   {

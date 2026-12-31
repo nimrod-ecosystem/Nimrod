@@ -328,7 +328,7 @@ import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
-import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN } from './cursor.js';
+import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
 import { DEFAULT_BINDINGS, isTyping, keyControl, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachDriveToBus, connectDrive } from './drive.js';
@@ -2092,6 +2092,7 @@ export async function mountKiosk(root, {
     personRow = r;
     gameVoice.sync();
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
+    try { cursor?.refresh(); } catch { /* never fatal */ }   // (row 2.913) theirs, picked on another screen
     // The person is a level of the chain (2026-10-02): a screen, dashboard and device that never picked
     // follow the person's colours and backgrounds.
     try { syncShownTheme(); } catch (err) { console.error('kiosk: the person level', err); }
@@ -2588,6 +2589,7 @@ export async function mountKiosk(root, {
     embedSig = sig;
     try { gameVoice.sync(); } catch { /* the row answered before this screen was put together: it reads the row when it is */ }
     try { myPlace.changed(); } catch (err) { console.error('kiosk: location', err); }
+    try { cursor?.refresh(); } catch { /* not drawn yet: it reads the row when it is */ }
     try { menu.refresh(); } catch { /* no menu yet */ }
   }
   // A module or a Home that is only being tried: the page says who is looking. (A real dashboard's person is read further down.)
@@ -3694,14 +3696,25 @@ export async function mountKiosk(root, {
   let offDeviceRow = null;
   // The hold-to-talk button (row 2.806): this device's choice, on Home too, saved or not (`historyOf`: Home says who is looking).
   // Home hands its screen a storage that forgets, so there the row is read from this browser's own.
-  // *** THE CURSOR, KEPT ON THIS DEVICE AS WELL AS ON THE DASHBOARD (row 2.913). *** Each dashboard kept its own, so somebody who
-  // made the cursor bigger on one lost it on the next, and on Home. A dashboard's own answer still comes first (a screen by a bed
-  // is set up from another computer); what it has none for is what was last picked on this device. AGAINST keeping it on the
-  // device alone: every cursor already set lives on a dashboard, and that other computer could no longer change it. A record of
-  // its own, because a page draws several of these at once and each writes the whole of the row it holds.
+  // *** THE CURSOR FOLLOWS THE PERSON (row 2.913; cursor.js "WHOSE CURSOR IT IS" argues it). *** Their own row, which every screen
+  // of theirs reads; this screen's row for one that has its own; and where nobody is known (signed out), a record on this device,
+  // so it holds on Home and on the next dashboard there too. A record of its own, because a page draws several of these at once
+  // and each writes the whole of the row it holds.
   const cursorRow = (() => { try { return createLocalRow({ ...(storage && !embedded ? { storage } : {}), key: 'nimrod:cursor' }); } catch { return null; } })();
-  const cursorOwn = () => (settings.get() || {}).cursor || {};
-  const cursorNow = () => ({ ...(cursorRow?.get() || {}), ...cursorOwn() });
+  const cursorRows = () => {
+    const mine = menuPerson();
+    return { own: (settings.get() || {}).cursor || {}, device: cursorRow?.get() || {},
+      person: typeof mine?.set === 'function' ? (mine.get?.() || {}).cursor || {} : null };
+  };
+  const cursorNow = () => cursorInForce(cursorRows());
+  function cursorWrite(rows) {
+    try {
+      if (rows.person) menuPerson()?.set?.({ cursor: rows.person });
+      if (rows.device) cursorRow?.set(rows.device);
+      if (rows.own) settings.set({ cursor: rows.own });
+    } catch (err) { console.error('kiosk: cursor', err); }
+    try { cursor?.refresh(); } catch { /* never fatal */ }
+  }
   const holdRow = deviceRow || (realRow || historyOf ? (() => { try { return createLocalRow(); } catch { return null; } })() : null);
   let holdBtn = null;
   function syncHoldButton() {
@@ -9989,13 +10002,13 @@ export async function mountKiosk(root, {
       // *** THE BIG CURSOR (Mike, 2026-11-08: "How do I turn on the setting for the big cursor like we used to have for
       // the comet game?"). *** The screen has drawn it all along (cursor.js, mounted below, reading `cursor`), but its
       // rows were only on the Talk page: nothing on a screen's own menu could turn it on. Here, first on Accessibility (row 2.913), the same
-      // four rows cursor.js declares, written to the same `cursor` the screen reads. Keys prefixed so they cannot meet
+      // four rows cursor.js declares, and whose they are (`cursorRows`). Keys prefixed so they cannot meet
       // another row's `size` or `color`. "always, including with a mouse" is the choice for a mouse on a TV.
       // (row 2.913) On a new account's Home too, before it has a dashboard of its own: it was left out there, with the rest of a
       // real screen's rows, and somebody who cannot find the cursor has to find it before they can set anything up.
       ...tagged([{ kind: 'heading', id: 'cursor-head', label: 'Big cursor' },
-        ...fieldItems(CURSOR_SETTINGS.map((f) => normalizeField({ ...f, key: `cursor_${f.key}` })).filter(Boolean), {
-          values: () => Object.fromEntries(Object.entries(cursorNow()).map(([k, v]) => [`cursor_${k}`, v])),
+        ...fieldItems([...CURSOR_SETTINGS, ...(cursorRows().person ? [WHERE_FIELD] : [])].map((f) => normalizeField({ ...f, key: `cursor_${f.key}` })).filter(Boolean), {
+          values: () => Object.fromEntries(Object.entries({ ...cursorNow(), [WHERE_FIELD.key]: cursorIsHere(cursorRows().own) ? 'here' : 'all' }).map(([k, v]) => [`cursor_${k}`, v])),
           level: complexity(),
           onStep: (key, value) => {
             const k = String(key).replace(/^cursor_/, '');
@@ -10003,11 +10016,10 @@ export async function mountKiosk(root, {
             // making it bigger with one changed nothing anybody could see. Only while nobody has answered that row: an answer
             // there, "never" included, stands.
             const mouse = SYSTEM_DRAWN.includes(runtime?.aim?.latest?.()?.device);
-            const change = { ...(k !== 'show' && cursorNow().show == null && mouse ? { show: 'always' } : {}), [k]: value };
-            cursorRow?.set(change);
-            settings.set({ cursor: { ...cursorOwn(), ...change } });
+            if (k === WHERE_FIELD.key) { cursorWrite(cursorWhere(value, cursorRows())); return; }
+            cursorWrite(cursorPick({ ...(k !== 'show' && cursorNow().show == null && mouse ? { show: 'always' } : {}), [k]: value }, cursorRows()));
           },
-        })], 'access', 0),
+        }).map((it) => ({ ...it, scope: cursorRows().person && !cursorIsHere(cursorRows().own) ? 'person' : 'screen' }))], 'access', 0),
       ...tagged([{ kind: 'heading', id: 'recovery-head', label: 'When something stops working' },
         ...fieldItems(RECOVERY_SETTINGS.map(normalizeField).filter(Boolean), {
           values: () => (settings.get() || {}).recovery || {},

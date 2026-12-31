@@ -168,6 +168,35 @@ export const SETTINGS = [
     ] },
 ];
 
+// ---------------------------------------------------------------------------------------------------
+// WHOSE CURSOR IT IS (row 2.913). Mike, 2026-12-30: "You want to be wiring everything at the account level". A cursor picked on
+// one screen is the person's, on every screen of theirs. A screen may have its own instead ("Only on this screen"): the size that
+// is right across a room is not the one for a phone. A cursor set on a screen before this was only ever that screen's, so it is
+// read as its own and nothing changes there until somebody says otherwise. Pure: the host reads and writes the rows.
+// ---------------------------------------------------------------------------------------------------
+const PICKED = SETTINGS.map((f) => f.key);
+const some = (row) => PICKED.filter((k) => row?.[k] != null);
+export const WHERE_FIELD = Object.freeze({ key: 'where', label: 'Where this cursor is used', kind: 'choice', default: 'all', level: 'standard',
+  options: [{ value: 'all', label: 'On all my screens' }, { value: 'here', label: 'Only on this screen' }] });
+/** Has this screen a cursor of its own? */
+export const cursorIsHere = (own) => some(own).length > 0;
+/** The cursor in force: the screen's own answers, then the person's, then what was picked on this device with nobody known. */
+export const cursorInForce = ({ own, person, device } = {}) => ({ ...(device || {}), ...(person || {}), ...(own || {}) });
+/** What to write for a pick: `{ own?, person?, device? }`, whole rows. `person` is null where the screen has nobody. */
+export function cursorPick(change, { own, person = null, device } = {}) {
+  if (!person) return { own: { ...own, ...change }, device: { ...device, ...change } };
+  return cursorIsHere(own) ? { own: { ...own, ...change } } : { person: { ...person, ...change } };
+}
+/** "Only on this screen" keeps the cursor showing as this screen's; "On all my screens" gives it to the person. */
+export function cursorWhere(where, rows = {}) {
+  const now = cursorInForce(rows);
+  const shown = Object.fromEntries(PICKED.map((k) => [k, now[k] ?? CURSOR_DEFAULTS[k]]));
+  if (where === 'here') return { own: { ...rows.own, ...shown } };
+  const own = { ...rows.own };
+  for (const k of PICKED) delete own[k];      // (how far a spoken "cursor left" goes is kept beside these, and stays)
+  return { own, person: { ...rows.person, ...shown } };
+}
+
 // A ring is drawn as a ring rather than a filled circle on purpose: it does not hide what it is
 // pointing at, which matters when the thing under it is a photograph of somebody's family.
 // Every style carries a dark outline as well as its color, so it reads against a white sheet
