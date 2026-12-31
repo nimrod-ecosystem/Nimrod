@@ -441,7 +441,8 @@ const logText = (r) => r.q('[data-log]').textContent;
           // (set notifications, 2026-12-01, row 2.387, deliberately: thirteen - the bar's "Set notifications", bindable.)
           // (Voice tab, 2026-12-10, Mike, deliberately: fourteen - "Settings menu: voice", the new Voice tab.)
           // (Shuffle, 2026-12-26, row 2.714, Mike, deliberately: fifteen - the bar's Shuffle, bindable.)
-          MENU_ACTIONS.length === 15 && MENU_ACTIONS.every((a) => vals(inGroup('The settings menu')).includes(a.id))
+          // (Accessibility tab, 2026-12-30, row 2.913, Mike, deliberately: sixteen - "Settings menu: accessibility".)
+          MENU_ACTIONS.length === 16 && MENU_ACTIONS.every((a) => vals(inGroup('The settings menu')).includes(a.id))
           && MENU_ACTIONS.some((a) => a.id === 'menu/quick-swap') && MENU_ACTIONS.some((a) => a.id === 'menu/notify-space')
           && MENU_ACTIONS.some((a) => a.id === 'menu/tab-voice'));
         // 9 since row 2.780, deliberately: "A controller’s cross pad" (actions.js DIRECTION_ACTIONS).
