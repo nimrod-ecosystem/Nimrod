@@ -11996,7 +11996,7 @@ export async function mountKiosk(root, {
     // "Make the sign say welcome home" (sign_words.js), and the screen says what it did: the sign may be out of sight.
     offsShell.push(bus.subscribe(SIGN_SAY_TOPIC, (m) => {
       if (!personSign || !m?.words) return;
-      personSign.set({ words: m.words }).then((ok) => { output?.status?.(ok ? `The sign says: ${m.words}` : 'The sign could not be changed just now', { source: 'sign' }); })
+      personSign.set({ words: m.words }).then((ok) => { output?.say?.(ok ? `The sign says: ${m.words}` : 'The sign could not be changed just now', { source: 'sign' }); })
         .catch((err) => console.error('kiosk: the sign', err));
     }));
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
