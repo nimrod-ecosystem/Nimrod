@@ -51,6 +51,7 @@ const GRAIN = '<pattern id="vg-grain" width="7" height="7" patternUnits="userSpa
 
 /* ---------- path helpers ---------- */
 const R = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}Z`;
+const n1 = (v) => Math.round(v * 10) / 10;
 const E = (cx, cy, rx, ry = rx) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
 const PL = (...p) => 'M' + p.map((v, i) => v + (i % 2 ? (i < p.length - 1 ? 'L' : '') : ' ')).join('') + 'Z';
 /* crenellated top edge across [x0, x1] at height y, teeth `t` wide and `h` tall */
@@ -106,7 +107,36 @@ export const PIECES = {
   castleKeep: { is: ['building'], of: 'stone', label: 'Castle keep', group: 'Castle', vb: [360, 420], draw: (P, t) => [[R(40, 90, 280, 330), P.stone, { side: R(230, 90, 90, 330) }], [cren(40, 320, 90, 20, 22), P.stone, { side: cren(230, 320, 90, 20, 22) }], door(140, 290, 80, 130, P), win(80, 150, 36, 60, t, P), win(244, 150, 36, 60, t, P), win(162, 150, 36, 60, t, P), flag(176, 10, P.banner, P)] },
   tower: { is: ['building'], of: 'stone', label: 'Round tower', group: 'Castle', vb: [160, 480], draw: (P, t) => [[`M30 480V150Q80 140 130 150V480Z`, P.stone, { side: 'M90 145Q112 146 130 150V480H90Z' }], [`M18 156L80 30L142 156Q80 168 18 156Z`, P.roofB, { stitch: true, side: 'M80 30L142 156Q112 164 80 164Z' }], win(66, 220, 28, 50, t, P), win(66, 330, 28, 50, t, P), flag(78, -24, P.banner, P)] },
   wall: { is: ['wall'], of: 'stone', label: 'Castle wall', group: 'Castle', vb: [420, 200], draw: (P) => [[R(0, 50, 420, 150), P.stone, { side: R(0, 170, 420, 30) }], [cren(0, 420, 50, 22, 20), P.stone], ...[[30, 80], [120, 110], [230, 90], [330, 120], [80, 140], [290, 150]].map(([x, y]) => `<path d="M${x} ${y}h40" stroke="${P.stoneDk}" stroke-width="3" opacity=".7"/>`)] },
-  gatehouse: { is: ['building', 'door'], of: 'stone', label: 'Gatehouse', group: 'Castle', vb: [300, 320], draw: (P, t) => [[R(0, 60, 90, 260), P.stone, { side: R(60, 60, 30, 260) }], [R(210, 60, 90, 260), P.stone, { side: R(270, 60, 30, 260) }], [cren(0, 90, 60, 15, 18) + cren(210, 300, 60, 15, 18), P.stone], [R(80, 110, 140, 210), P.stoneDk, { side: R(190, 110, 30, 210) }], [`M100 320V200a50 50 0 0 1 100 0V320Z`, '#3a2a1e', { noShadow: true, raw: `<path d="M110 196V320M130 168V320M150 160V320M170 168V320M190 196V320M100 230H200M100 270H200M100 300H200" stroke="${P.wood}" stroke-width="5"/>` }], win(30, 120, 30, 46, t, P), win(240, 120, 30, 46, t, P)] },
+  gatehouse: { is: ['building', 'door'], of: 'stone', label: 'Gatehouse', group: 'Castle', vb: [300, 320], door: { x: 100, w: 100 }, draw: (P, t, item = {}) => [[R(0, 60, 90, 260), P.stone, { side: R(60, 60, 30, 260) }], [R(210, 60, 90, 260), P.stone, { side: R(270, 60, 30, 260) }], [cren(0, 90, 60, 15, 18) + cren(210, 300, 60, 15, 18), P.stone], [R(80, 110, 140, 210), P.stoneDk, { side: R(190, 110, 30, 210) }], [`M100 320V200a50 50 0 0 1 100 0V320Z`, '#3a2a1e', { noShadow: true, raw: item.open
+      /* (2026-12-27) `open: true`: the portcullis is raised, so the gateway can be walked through; only its spiked foot shows. */
+      ? `<path d="M110 196V214M130 168V214M150 160V214M170 168V214M190 196V214M100 210H200" stroke="${P.wood}" stroke-width="5"/><path d="M106 214l4 8l4-8M126 214l4 8l4-8M146 214l4 8l4-8M166 214l4 8l4-8M186 214l4 8l4-8" fill="${P.wood}"/><path d="M104 320V236Q150 226 196 236V320Z" fill="#6a5a48" opacity=".5"/>`
+      : `<path d="M110 196V320M130 168V320M150 160V320M170 168V320M190 196V320M100 230H200M100 270H200M100 300H200" stroke="${P.wood}" stroke-width="5"/>` }], win(30, 120, 30, 46, t, P), win(240, 120, 30, 46, t, P)] },
+  /* (Design, 2026-12-27, row 2.867; Mike's castle) A moat, a drawbridge and a road that forks, so the castle can be set back across
+     water and everything comes out one at a time over the bridge, then goes down its own road. `door` on a piece is its doorway in the
+     piece's own box (left edge and width), for a program that checks a road ends at a door. */
+  moat: { is: ['water'], of: 'water', ground: true, label: 'Moat', group: 'Castle', vb: [1600, 140], draw: (P) => [
+    [`M0 30Q800 0 1600 30V48Q800 18 0 48Z`, P.stoneDk, { noShadow: true, bank: true }],
+    [`M0 46Q800 16 1600 46V116Q800 140 0 116Z`, P.water, { noShadow: true, raw: `<g class="vk-shimmer"><path d="M180 84q30-8 60 0M560 70q30-8 60 0M1020 72q30-8 60 0M1380 88q30-8 60 0" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/></g>` }],
+    [`M0 112Q800 136 1600 112V140H0Z`, P.grassDk, { noShadow: true, bank: true }]] },
+  drawbridge: { is: ['bridge', 'door'], of: 'oak', label: 'Drawbridge (down)', group: 'Castle', vb: [180, 110], door: { x: 40, w: 100, at: 'top' },
+    /* Lies from a gateway 100 wide at its top edge (the gatehouse's, at the same scale) to the far bank at its foot. Its chains run
+       from the end on the bank up to the wall above the gate, as on a real one. Use it with the gatehouse's `open: true`. */
+    draw: (P) => [[`M40 0H140L165 110H15Z`, P.wood, { raw: [22, 44, 66, 88].map((y) => `<path d="M${n1(40 - y * 25 / 110)} ${y}H${n1(140 + y * 25 / 110)}" stroke="${dk(P.wood, 0.7)}" stroke-width="3"/>`).join('') }],
+      // The chains lift the bridge's far end, the one on the bank: from its outer corners up to the wall above the gate.
+      `<path d="M20 106L30 -150M160 106L150 -150" stroke="#4a4a52" stroke-width="5" stroke-dasharray="7 4" fill="none"/><circle cx="20" cy="106" r="5" fill="#4a4a52"/><circle cx="160" cy="106" r="5" fill="#4a4a52"/>`] },
+  roadFork: { is: ['path', 'ground'], of: 'stone', ground: true, label: 'Road that forks', group: 'Land', vb: [1600, 300],
+    /* One road comes in at the top middle (150 wide, to meet the drawbridge's foot) and splits into `ways` roads (2 to 5) that leave
+       by the bottom edge, evenly spread. */
+    draw: (P, t, item = {}) => { const n = Math.max(2, Math.min(5, Math.round(item.ways || 4))), fork = 96, edge = dk(P.path, 0.86);
+      const ends = Array.from({ length: n }, (_, i) => 200 + (1200 * i) / (n - 1));
+      const roads = ends.map((x) => { const w = 130, dx = x - 800;
+        return `M${n1(800 - 40 + dx * 0.05)} ${fork}C${n1(800 - 40 + dx * 0.35)} ${fork + 80} ${n1(x - w / 2 - dx * 0.12)} 220 ${n1(x - w / 2)} 300H${n1(x + w / 2)}C${n1(x + w / 2 - dx * 0.12)} 220 ${n1(800 + 40 + dx * 0.35)} ${fork + 80} ${n1(800 + 40 + dx * 0.05)} ${fork}Z`; });
+      const all = [`M725 0H875L860 ${fork + 10}H740Z`, ...roads];
+      /* (2026-12-28, Mike) In the cartoon look one road is one thing: every outline is drawn first and every fill over it, so only the
+         road's outside edge has a line and none crosses where the roads join. The paper look keeps its laid-on pieces. */
+      if (P === BASE.toon) return [all.map((d) => `<path d="${d}" fill="none" stroke="#2b1d16" stroke-width="7" stroke-linejoin="round"/>`).join('') + all.map((d) => `<path d="${d}" fill="${P.path}"/>`).join('')];
+      return [[all[0], P.path, { noShadow: true }], ...roads.map((d) => [d, P.path, { noShadow: true }]),
+        `<path d="M725 0L740 ${fork + 10}M875 0L860 ${fork + 10}" stroke="${edge}" stroke-width="4"/>`]; } },
   banner: { is: ['banner'], of: 'cloth', label: 'Banner pole', group: 'Castle', vb: [80, 220], draw: (P) => [[R(36, 10, 8, 210), P.wood, { noShadow: true }], [E(40, 10, 8), P.gold, { noShadow: true }], `<g class="vk-flag" style="transform-origin:44px 26px"><path d="M44 24h32v80l-16-12l-16 12Z" fill="${P.banner2}"/><path d="M60 40l6 12h12l-10 8l4 12l-12-8l-12 8l4-12l-10-8h12Z" fill="${P.gold}" transform="translate(-6 0) scale(.9)"/></g>`] },
   tent: { is: ['tent'], of: 'cloth', label: 'Knight tent', group: 'Castle', vb: [240, 200], draw: (P) => [[`M10 200L120 40L230 200Z`, P.plaster, { stitch: true, side: 'M120 40L230 200H120Z', raw: [40, 80, 160, 200].map((x) => `<path d="M120 40L${x} 200" stroke="${P.banner}" stroke-width="12" opacity=".85"/>`).join('') }], [`M96 200L120 120L144 200Z`, '#3a2a1e', { noShadow: true }], flag(118, -10, P.banner2, P)] },
   dummy: { is: ['toy'], of: 'oak', label: 'Training dummy', group: 'Castle', vb: [90, 180], draw: (P) => [[R(41, 60, 8, 120), P.wood, { noShadow: true }], [R(10, 80, 70, 8), P.wood], [E(45, 44, 20), P.thatch, { stitch: true }], [`M24 96h42v40q-21 22-42 0Z`, P.banner, { stitch: true, raw: `<path d="M45 104v28M32 116h26" stroke="${P.gold}" stroke-width="5"/>` }]] },
@@ -227,6 +257,22 @@ export const VILLAGE_SCENES = {
       { cast: 'baker', x: 240, y: 860, scale: 0.6, pose: 'point' }, { cast: 'shopkeeper', x: 620, y: 860, scale: 0.6, pose: 'talk' },
       { cast: 'jess', x: 930, y: 880, scale: 0.6, pose: 'puzzled' }, { cast: 'vince', x: 1020, y: 880, scale: 0.6, pose: 'happy' },
       { cast: 'player', x: 860, y: 890, scale: 0.62, pose: 'wave' }, { cast: 'farmer', x: 1300, y: 880, scale: 0.6, pose: 'stand' },
+    ] },
+  },
+  // (Design, 2026-12-27; Mike's idea, row 2.867) The castle set back across a moat. Its one gate has a drawbridge, and the roads meet in
+  // a V before it, so everything crosses one at a time and then takes its own road. The meadow is sorted first (ground: 0) so the
+  // moat and the roads lie on it.
+  castleMoat: {
+    label: 'The castle across the moat',
+    recipe: { look: 'crafted', time: 'day', frame: true, pieces: [
+      p('sun', 260, 220), p('cloud', 1220, 170), p('cloud', 700, 120, 0.7), p('birds', 980, 220),   // the sun on the left: the crafted look's shadows fall to the right
+      p('farHills', 800, 520), { ...p('meadow', 800, 760, 1), ground: 0 }, { ...p('meadow', 800, 900, 1), ground: 0 }, { ...p('hill', 800, 540, 1.3), ground: 1 },
+      p('tower', 520, 470, 0.78), p('tower', 1080, 470, 0.78, { flip: true }), p('wall', 660, 462, 0.9), p('wall', 940, 462, 0.9),
+      p('castleKeep', 800, 420, 0.82), p('gatehouse', 800, 488, 1, { open: true }),
+      p('moat', 800, 606, 1), p('drawbridge', 800, 598, 1), p('roadFork', 800, 900, 1, { ways: 4 }),
+      p('banner', 600, 620, 0.8), p('banner', 1000, 620, 0.8), p('pine', 230, 650, 0.8), p('pine', 1380, 646, 0.75),
+      // Never on a road: the roads curve out and leave the bottom at 200, 600, 1000 and 1400, so the trees stand outside the outer two.
+      p('tree', 70, 900, 0.9), p('tree', 1530, 900, 0.9, { flip: true }), p('bush', 330, 720, 0.7), p('bush', 1270, 724, 0.7), p('flowers', 800, 896),
     ] },
   },
   village: {

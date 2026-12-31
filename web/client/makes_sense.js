@@ -95,7 +95,7 @@ export const DOORS_IN = Object.freeze({
   castleKeep: { x: 140, w: 80 }, gatehouse: { x: 100, w: 100 }, cottage: { x: 108, w: 44 }, timberHouse: { x: 96, w: 48 }, wizardTower: { x: 74, w: 44 },
   windmill: { x: 102, w: 36 }, bakery: { x: 208, w: 54 },
 });
-const HANGS = new Set(['archWindow', 'hangingBanner', 'wallTorch']), WATER = new Set(['river', 'pond']), INDOORS = new Set(['hallWall', 'cutawayFrame']);
+const HANGS = new Set(['archWindow', 'hangingBanner', 'wallTorch']), WATER = new Set(['river', 'pond', 'moat']), BRIDGES = new Set(['bridge', 'drawbridge']), INDOORS = new Set(['hallWall', 'cutawayFrame']);
 // Made to be seen lying on the land. A hill may well be half behind another, so the land itself is not asked.
 const LAID = new Set(['river', 'pond', 'path', 'marketSquare', 'carpet', 'dais']), SPECK = 0.05;
 const STOPS = new Set([...Object.keys(DOORS_IN), 'tower', 'wall', 'marketStall', 'well', 'fence', 'wallBuild', 'pillar']);
@@ -106,9 +106,10 @@ const PERSON = 124;
 const THICK = 2 * STEP;
 const PLAIN = new Proxy({}, { get: (_, k) => (k === 'flower' ? ['#888888', '#888888', '#888888', '#888888'] : '#888888') });
 const outlines = new Map();
-/** The outlines of a piece of ground, as Path2D. The colors do not matter here. */
+/** The outlines of a piece of ground, as Path2D. The colors do not matter here. A part marked `bank` (the moat's stone rim and its grass
+    edge, Design 2026-12-31) is the land beside the piece, not the piece, so something standing on it is not standing in the water. */
 function outlineOf(item) {
-  if (!outlines.has(item.piece)) outlines.set(item.piece, PIECES[item.piece].draw(PLAIN, { window: '#888888' }, item).filter(Array.isArray).map(([d]) => new Path2D(d)));
+  if (!outlines.has(item.piece)) outlines.set(item.piece, PIECES[item.piece].draw(PLAIN, { window: '#888888' }, item).filter((e) => Array.isArray(e) && !e[2]?.bank).map(([d]) => new Path2D(d)));
   return outlines.get(item.piece);
 }
 /** A piece where it stands: its box as sceneSvg draws it (a margin of 2 before it and 6 after), and its own places on the stage. */
@@ -130,7 +131,7 @@ export function measured(recipe, pen = document.createElement('canvas').getConte
 }
 /** Everywhere a walker can get to from the front of the scene: (x, y) -> true or false. */
 function walkFrom(scene) {
-  const cols = STAGE_W / STEP, rows = STAGE_H / STEP, open = new Uint8Array(cols * rows), bridges = scene.stood.filter((a) => a.it.piece === 'bridge'), gates = scene.stood.filter((a) => a.it.piece === 'gatehouse');
+  const cols = STAGE_W / STEP, rows = STAGE_H / STEP, open = new Uint8Array(cols * rows), bridges = scene.stood.filter((a) => BRIDGES.has(a.it.piece)), gates = scene.stood.filter((a) => a.it.piece === 'gatehouse');
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const x = (c + 0.5) * STEP, y = (r + 0.5) * STEP, g = scene.under(x, y);
     open[r * cols + c] = (g && !WATER.has(g.it.piece) && !INDOORS.has(g.it.piece)) || bridges.some((b) => x > b.box.l && x < b.box.r && y > b.box.t && y < b.box.b) ? 1 : 0;
@@ -161,7 +162,7 @@ export function villageProblems(recipe) {
     }
     // Its middle, and a third of the way to each side: a corner may hang over a bank, half a house may not. Just above the foot, where it stands.
     const wide = (a.box.r - a.box.l) / 6, seen = [0, -wide, wide].map((dx) => under(a.it.x + dx, a.foot - 2)?.it.piece || ''), hidden = stood.some((b) => b.foot > a.foot && !b.it.cast && a.it.x > b.box.l && a.it.x < b.box.r && a.foot > b.box.t);
-    if (a.it.piece !== 'bridge' && seen.some((p) => WATER.has(p))) out.push(found('in the water', a.name, `The ${a.name} stands in the ${seen.find((p) => WATER.has(p))}.`));
+    if (!BRIDGES.has(a.it.piece) && seen.some((p) => WATER.has(p))) out.push(found('in the water', a.name, `The ${a.name} stands in the ${seen.find((p) => WATER.has(p))}.`));
     else if (!seen[0] && !hidden) out.push(found('nothing under it', a.name, `The ${a.name} has only sky under it.`));
     else if (seen[0] === 'hallWall') out.push(found('nothing under it', a.name, `The ${a.name} stands on the wall, not the floor.`));
   }

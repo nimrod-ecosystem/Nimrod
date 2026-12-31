@@ -86,6 +86,17 @@ try {
     const hid = villageProblems(v).filter((f) => f.rule === 'cannot be seen').map((f) => f.what);
     check('*** the picture agrees about what is hidden in the village ***', (water < 0.01) === hid.includes('river') && (stones < 0.001) === hid.includes('stepping stones') && house > 0.01, J({ water, stones, house, hid }));
   }
+  if (VILLAGE_SCENES.castleMoat) {
+    // CHECK BRANCH ONLY: Design's moat castle, what the note says, and three things the note does not say.
+    const m = VILLAGE_SCENES.castleMoat.recipe, but = (fn) => says(villageProblems({ ...m, pieces: m.pieces.map(fn).filter(Boolean) })), found = (fn) => villageProblems({ ...m, pieces: m.pieces.map(fn).filter(Boolean) }).map((f) => `${f.rule}: ${f.what}`).sort().join('; ');
+    check('note: the castle finds nothing', !villageProblems(m).length, says(villageProblems(m)));
+    check('note: no drawbridge, no way in', found((q) => (q.piece === 'drawbridge' ? null : q)) === 'no way there: castle keep; no way there: gatehouse', found((q) => (q.piece === 'drawbridge' ? null : q)));
+    check('note: the gatehouse in the water is found', found((q) => (q.piece === 'gatehouse' ? { ...q, y: 580 } : q)).includes('in the water: gatehouse'), found((q) => (q.piece === 'gatehouse' ? { ...q, y: 580 } : q)));
+    const g = { piece: 'meadow', x: 800, y: 900, scale: 2.5 }, at = (piece, x, y, more) => ({ piece, x, y, scale: 1, ...more }), sc = (...q) => rules(villageProblems({ pieces: [g, ...q] })), st = at('path', 960, 760, { ground: 901 });
+    check('gap 1: stones that end at a bridge are right, and at a drawbridge are not', sc(at('bridge', 800, 700), st) === '' && sc(at('drawbridge', 800, 700), st) === 'goes nowhere', `${sc(at('bridge', 800, 700), st)} | ${sc(at('drawbridge', 800, 700), st)}`);
+    check('gap 2: a river under the grass is found, and a moat or a forked road is not', sc(at('river', 800, 800)) === 'cannot be seen' && sc(at('moat', 800, 800)) === '' && sc(at('roadFork', 800, 800)) === '', `${sc(at('river', 800, 800))} | ${sc(at('moat', 800, 800))} | ${sc(at('roadFork', 800, 800))}`);
+    check('gap 3: with the gate shut, the check still lets you in', found((q) => (q.piece === 'gatehouse' ? { ...q, open: false } : q)) === '', but((q) => (q.piece === 'gatehouse' ? { ...q, open: false } : q)));
+  }
   const maker = createMaker(), size = (t) => maker.get(t).size, house = starterHouse();
   {
     const put = (of, more, wall = null) => { const a = addThing(house, 'a', of, { wall, y: more.y ?? 0 }); return placeProblems(changeThing(a.place, 'a', a.id, more), 'a', size); };
