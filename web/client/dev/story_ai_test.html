@@ -102,6 +102,8 @@ section('*** an ADVENTURE turn with choices, then FREE SPEECH chosen ***');
   check('*** the adventure is told in the second person, the avatar is the hero, the theme\'s town the setting ***',
     /second person/.test(sys) && sys.includes('round glasses') && sys.includes(placeInfo('kingHall', 'fall').label) && sys.includes('Fall'), sys.slice(0, 300));
   check('the town\'s people are named in it', ['King Kenny', 'Queen Rose', 'Jack', 'Robin the Joker'].every((n) => sys.includes(n)));
+  { const ai2 = stubAI([turn('It begins.', ['Go on', 'Wait'], 'It began.')]), s2 = createStory({ ai: ai2, kind: 'adventure', hero: 'gray hair', heroIs: 'The hero is a wizard.' }); await s2.start();
+    check('what the hero is goes to the storyteller, and with nothing to say nothing is said', ai2.calls[0].messages[0].content.includes('The hero is a wizard.') && !sys.includes('The hero is a') && !sys.includes('undefined')); }
   const r1 = await s.choose(0);
   check('a choice goes to the storyteller as "I choose: <choice>"', lastUser(ai.calls[1]) === 'I choose: Look under the table', lastUser(ai.calls[1]));
   check('...and the new choices replace the old', r1.ok && r1.choices.join('|') === 'Follow the crumbs|Call for help');
