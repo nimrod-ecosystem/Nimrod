@@ -59,6 +59,7 @@
 #include <DNSServer.h>
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
+#include <StreamString.h>
 #include <Preferences.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>   // esp_register_shutdown_handler (the goodbye before a restart)
@@ -93,8 +94,21 @@ static const int FACE_MARGIN = 4;
 static const int MAX_PEOPLE = 8;
 
 static Preferences prefs;
-static NetworkClientSecure tls;
-static NetworkClientSecure tlsAside;   // callAside's own (2026-12-27)
+// (2026-12-31) A CONNECTION THAT PAUSES WHILE IT WAITS. The board package reads an answer's body in a loop with no pause in
+// it (Stream::timedRead, 3.3.10), for as long as the request may wait. The sign asks on core 0, where the watchdog restarts
+// the Dial after 5 s without a pause: 0.3.15 restarted 25 times in an hour on Mike's Dial, nearly always in that loop, with
+// the rest of an answer not come. Every read there asks available() first, so the pause is here: one tick (1 ms), only when
+// there is nothing to read. Why the answers stopped halfway is another question; this makes one that does harmless.
+class PausingClient : public NetworkClientSecure {
+public:
+  int available() override {
+    const int n = NetworkClientSecure::available();
+    if (n <= 0) vTaskDelay(1);
+    return n;
+  }
+};
+static PausingClient tls;
+static PausingClient tlsAside;   // callAside's own (2026-12-27)
 static Config conf;
 static String base, ssid, pass, key, person, pname;
 // (2026-12-27) base, key, person and pname are read by a second task now (callAside, personId: the Dial's sign asks on a
@@ -258,7 +272,7 @@ static void closeIdleMain() {
 
 static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const String &site, const String &devKey,
                        const char *method, const String &path, const String &json, String &answer, bool withKey,
-                       uint32_t waitMs) {
+                       uint32_t waitMs, bool *cutOff) {
   http.setReuse(true);
   http.setTimeout(waitMs);
   http.setConnectTimeout(waitMs);
@@ -267,21 +281,33 @@ static int requestOnce(HTTPClient &http, NetworkClientSecure &client, const Stri
   int code;
   if (strcmp(method, "POST") == 0) { http.addHeader("Content-Type", "application/json"); code = http.POST(json); }
   else code = http.GET();
-  answer = code > 0 ? http.getString() : "";
+  answer = "";
+  if (code > 0 && http.getSize() != 0) {   // 0: the site said there is none
+    // Not getString(): it hands over half an answer as if it were all of it. writeToStream says so, and closes the connection.
+    StreamString body;
+    const int got = http.writeToStream(&body);
+    if (got >= 0) answer = body;
+    else {
+      if (cutOff) *cutOff = true;
+      // Asking has no answer, then: the sign took an empty one for "nothing to show". A press keeps its code: the site had it.
+      if (strcmp(method, "GET") == 0) code = got;
+    }
+  }
   http.end();   // with reuse, and the site not asking to close, this leaves the connection open (it clears the headers)
   return code;
 }
 // `wasOpen`: set when the request went out on a connection kept from before (the timing figures count them).
 static int requestOn(Conn &c, const String &site, const String &devKey, const char *method, const String &path,
-                     const String &json, String &answer, bool withKey, uint32_t waitMs, bool *wasOpen = nullptr) {
+                     const String &json, String &answer, bool withKey, uint32_t waitMs, bool *wasOpen = nullptr,
+                     bool *cutOff = nullptr) {
   const uint32_t drops = __atomic_load_n(&wifiDrops, __ATOMIC_RELAXED);
   if (c.client.connected() && (drops != c.seenDrops || millis() - c.lastUsed > IDLE_MS)) c.client.stop();
   c.seenDrops = drops;
   const bool open = c.client.connected();
-  int code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs);
+  int code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs, cutOff);
   if (open && neverWent(code)) {
     c.client.stop();
-    code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs);
+    code = requestOnce(c.http, c.client, site, devKey, method, path, json, answer, withKey, waitMs, cutOff);
     if (wasOpen) *wasOpen = false;
   } else if (wasOpen) *wasOpen = open;
   if (code > 0) c.lastUsed = millis();   // an answer came: it was alive then
@@ -293,10 +319,12 @@ static int request(const char *method, const String &path, const String &json, S
   const uint32_t t0 = millis();
   bool open = false;
   // Copies: on the Dial this runs on its sending task, while the loop's pairing can change them (idLock, above).
-  const int code = requestOn(mainConn, copyId(base), copyId(key), method, path, json, answer, withKey, waitMs, &open);
+  bool cut = false;
+  const int code = requestOn(mainConn, copyId(base), copyId(key), method, path, json, answer, withKey, waitMs, &open, &cut);
   const uint32_t took = millis() - t0;
   timing.requests++;
   if (open) timing.reused++;
+  if (cut) timing.cutOff++;
   timing.totalMs += took;
   if (took > timing.longestMs) timing.longestMs = took;
   if (mainLock) xSemaphoreGiveRecursive(mainLock);
@@ -895,7 +923,8 @@ static int aside(const char *method, const String &path, const String &json, Str
   if (asideLock) xSemaphoreTake(asideLock, portMAX_DELAY);
   const uint32_t t0 = millis();
   bool open = false;
-  const int code = requestOn(asideConn, site, devKey, method, path, json, answer, true, waitMs, &open);
+  bool cut = false;
+  const int code = requestOn(asideConn, site, devKey, method, path, json, answer, true, waitMs, &open, &cut);
   const uint32_t took = millis() - t0;
   const bool low = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < ASIDE_FLOOR;
   if (close || low) tlsAside.stop();   // room for the presses first
@@ -904,6 +933,7 @@ static int aside(const char *method, const String &path, const String &json, Str
   portENTER_CRITICAL(&asideMux);
   asideTiming.requests++;
   if (open) asideTiming.reused++;
+  if (cut) asideTiming.cutOff++;
   asideTiming.totalMs += took;
   if (took > asideTiming.longestMs) asideTiming.longestMs = took;
   if (low) asideTiming.closedForMemory++;

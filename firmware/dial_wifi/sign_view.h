@@ -353,8 +353,8 @@ void askTask(void *) {
       // whole handshake every few seconds, on the core the Dial's words are sent from, which the stick would feel.
       nimrod::Timing a;
       if (nimrod::takeAsideTiming(a))
-        Serial.printf("sign: %u questions, %u on the open connection, %u ms on average, closed %u times for memory\n",
-                      a.requests, a.reused, a.totalMs / a.requests, a.closedForMemory);
+        Serial.printf("sign: %u questions, %u on the open connection, %u ms on average, longest %u ms, %u cut off, closed %u times for memory\n",
+                      a.requests, a.reused, a.totalMs / a.requests, a.longestMs, a.cutOff, a.closedForMemory);
     }
     if (code == 200) {
       answeredAt = millis();   // the time first, then the status: drawTask must never see a new status with an old time

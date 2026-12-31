@@ -37,7 +37,7 @@ struct Config {
 #ifdef NIMROD_VERSION
   const char *version = NIMROD_AS_TEXT(NIMROD_VERSION);
 #else
-  const char *version = "0.3.15";
+  const char *version = "0.3.16";
 #endif
 };
 
@@ -104,6 +104,7 @@ struct Timing {
   uint32_t totalMs;     // their time, all together: totalMs / requests is the average
   uint32_t longestMs;   // the longest one
   uint32_t closedForMemory;   // callAside's only: closed after a question because memory was short (ASIDE_FLOOR)
+  uint32_t cutOff;      // (2026-12-31) an answer that began and then stopped coming
 };
 bool takeTiming(Timing &t);
 bool takeAsideTiming(Timing &t);   // the same for callAside's connection (the Dial's sign)
