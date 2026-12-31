@@ -633,6 +633,52 @@ try {
   }
 
   // =====================================================================================
+  section('*** what somebody has read is a kind of round of its own (Mike, 2026-12-30) ***');
+  {
+    const { buildIndex, readPack, find, RESEARCH_SCHEMA } = await import('../research_index.js');
+    const { READ_SUBJECT } = await import('../fact_questions.js');
+    const fact = (id, text, from) => ({ kind: 'fact', id, text, topic: 'history', when: { from, precision: 'year' }, status: 'verified', sources: [{ url: 'https://example.org/a', publisher: 'Example' }], tags: [], difficulty: 'easy' });
+    const index = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [fact('venice', 'In 1423, Venice opened a hospital on an island.', '1423'), fact('bridge', 'In 1937, a long bridge opened.', '1937'), fact('unread', 'In 1888, a tower opened.', '1888')] })]);
+    const paid = (id, i) => ({ id: i + 1, kind: 'points', created_at: new Date().toISOString(), data: { type: 'School', amount: 1, tags: ['didyouknow', `fact:${id}`] } });
+    let log = [];
+    const stream = () => ({ load: async () => ({ events: log }), get: () => ({ events: log }), subscribe: () => () => {}, startPolling() {}, append: async () => {}, destroy() {} });
+    let fetched = 0, saved = { triviaFrom: 'none-such' };
+    const had = new Set();
+    const host = { ctx: { makePackReviews: () => null, makeEvents: stream, getResearch: async () => { fetched += 1; return index; } }, ladderCtx: {}, cfg: () => saved, overrides: () => ({}),
+      rand: mulberry32(9), now: () => 0, changed() {}, chooser: () => null, stats: () => ({}), recent: () => [], noteDeal: (pid, game, id) => had.add(`${game}|${id}`), wasAsked: (game, id) => had.has(`${game}|${id}`), contests: null };
+    const src = triviaSource(host), ann = { id: 'player', name: '', index: 0 };
+    await src.ready(); await sleep(20);
+    check('nothing read: no such round, and the facts are not fetched', !src.categories().length && fetched === 0, JSON.stringify(src.categories()));
+    log = [paid('venice', 0)];
+    await src.onRound();
+    const cat = src.categories()[0];
+    check('*** read a moment ago: a round from the next one on, a kind of its own ***', src.categories().length === 1 && cat.label === READ_SUBJECT && cat.group === 'read' && src.has(cat.id) && fetched === 1, JSON.stringify(src.categories()));
+    await src.onRound();
+    check('nothing new: not fetched again', fetched === 1);
+    const d = src.dealFor(ann, cat.id);
+    check('its question is the fact with its year out, and the whole fact after the answer', d?.item.answer === '1423' && d.item.options.length === 4 && /____/.test(d.item.prompt) && /1423/.test(d.item.explain), JSON.stringify(d?.item));
+    src.record({ item: d.item, right: true });
+    check('*** asked once: with nothing else read, there is no such round ***', !src.has(cat.id) && src.dealFor(ann, cat.id) === null);
+    log = [...log, paid('bridge', 1)];
+    await src.onRound();
+    check('another read: it is back, with that one', src.has(cat.id) && src.dealFor(ann, cat.id)?.item.answer === '1937');
+    saved = { ...saved, useRead: false }; src.onConfig(saved);
+    check('left out in the settings: gone', !src.categories().length);
+    src.destroy();
+
+    // In a whole game: drawn as often as a kind is, not as one trivia topic among dozens.
+    log = [paid('venice', 0), paid('bridge', 1)];
+    const r = M({ players: 'Ann', rounds: 0, ...ONLY('trivia', 'math') }, { extra: { makeEvents: stream, getResearch: async () => index } });
+    await until(() => r.phase() === 'asking' && r.mix().available.some((a) => a.group === 'read'), 6000);
+    const kinds = [];
+    for (let i = 0; i < 14 && r.phase() === 'asking'; i++) { kinds.push(cur(r).cat.group); r.eng.answer(rightOf(r)); await sleep(5); next(r); }
+    check('*** both facts come up within fourteen rounds, once each, never two rounds running ***', kinds.length === 14 && kinds.filter((k) => k === 'read').length === 2 && !kinds.some((k, i) => k === 'read' && kinds[i - 1] === 'read'), kinds.join());
+    check('nothing went wrong dealing', !r.mix().errors.length, JSON.stringify(r.mix().errors));
+    r.inst.destroy();
+    check('the setting is on by default, and goes with Trivia', DEFAULTS.useRead === true && getManifest(GAME).settings.find((s) => s.key === 'useRead')?.appliesWhen({ useTrivia: false }) === false);
+  }
+
+  // =====================================================================================
   section('*** row 2.63: the word games in the mix, each player at their own level, on Word games\' own ladder ***');
   {
     const wg = M({ players: 'Ann', rounds: 0, ...ONLY('wordgames') });

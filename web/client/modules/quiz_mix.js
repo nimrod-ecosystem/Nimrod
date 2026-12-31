@@ -135,6 +135,7 @@ export const DEFAULTS = Object.freeze({
   // Name that person asks about known people and characters, not each player's own (row 2.63, Mike 2026-10-07:
   // "Naming someone from their own pictures wouldn't be a challenge for most people"). 'both' is one row away.
   personWho: 'known',
+  useRead: true,        // a kind of its own among the rounds; there is none until something was read (question_kinds.js triviaSource)
   triviaFrom: 'all',
   repeatGame: false,
   boards: true,
@@ -184,6 +185,8 @@ const SETTINGS = [
   { key: 'triviaFrom', label: 'Trivia questions from', kind: 'choice', default: 'all', level: 'standard',
     options: [{ value: 'all', label: 'Every question pack' }, ...TRIVIA_PACKS.map((p) => ({ value: p.id, label: p.label }))],
     note: 'Each pack\'s topic is a round of its own. Only questions somebody has checked are asked.',
+    appliesWhen: (v) => v.useTrivia !== false },
+  { ...onOff('useRead', 'Questions from facts you have read', 'From the facts, words and quotes somebody opened on this screen. Each is asked once.'),
     appliesWhen: (v) => v.useTrivia !== false },
   onOff('useMath', 'Math'),
   onOff('useWords', 'Word Forge (what words mean)'),
@@ -375,6 +378,7 @@ registerModule(
           return base(fresh.length ? fresh : pool, o);
         };
       },
+      wasAsked: (game, id) => { try { return !!asked && players().some((p) => asked.has(p.id, askedKey(game, id))); } catch { return false; } },
       stats: (pid, game) => histOf(pid, game).stats,
       recent: (pid, game) => histOf(pid, game).recent.slice(),
       noteDeal(pid, game, id) {
@@ -476,7 +480,7 @@ registerModule(
           if (c.board && cfgNow.boards === false) continue;
           let ok = false;
           try { ok = s.has(c.id); } catch { ok = false; }
-          if (ok) out.push({ ...c, group: id });
+          if (ok) out.push({ ...c, group: c.group || id, from: id });   // `from`: whose question it is; `group`: the kind it is drawn as
         }
       }
       return out;
@@ -484,6 +488,7 @@ registerModule(
     const anyLoading = () => wanted().some((id) => { try { return !!sources.get(id)?.loading(); } catch { return false; } });
 
     function startRound() {
+      for (const s of sources.values()) s.onRound?.();   // what comes back is in time for the round after
       const cat = pickRound(available(), { last: lastCat, ...roundHist, now: now(), rand, repeatGame: cfgNow.repeatGame === true });
       if (!cat) return false;
       round += 1;
@@ -512,7 +517,7 @@ registerModule(
     }
 
     function dealTurn(player, cat) {
-      const s = sources.get(cat.group);
+      const s = sources.get(cat.from);
       if (!s) return null;
       let d = null;
       try { d = s.dealFor(player, cat.id); } catch (err) { console.error('quiz mix: deal', err); errors.push(String(err?.stack || err)); d = null; }
