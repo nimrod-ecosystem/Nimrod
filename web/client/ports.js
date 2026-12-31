@@ -57,6 +57,22 @@ export function keepValue(bus, topic, env) {
   LAST.get(bus).set(topic, env);
 }
 
+// WHAT A WIRE END IS CALLED IN ONE PANEL (2026-12-31, row 2.918). A manifest's words are for every copy of a module, and a panel whose ports are
+// places somebody names (a message from a board) would say "Message 1" on every wire. Here a panel says what its own are called while it is open.
+// A place with '' has no name yet, so it is not offered. Not kept: closed, the manifest's words are back, and no wire is changed by either.
+const WORDS = new WeakMap();        // rootBus -> Map(instance -> { port: words })
+/** This panel's own words for its ports, { port id: words }, or null for the manifest's again. */
+export function nameEnds(bus, instance, words) {
+  if (!bus || !instance) return;
+  if (!WORDS.has(bus)) WORDS.set(bus, new Map());
+  if (words) WORDS.get(bus).set(instance, { ...words }); else WORDS.get(bus).delete(instance);
+}
+/** `ports` as this panel calls them. */
+export function namedEnds(bus, instance, ports) {
+  const own = bus && WORDS.get(bus)?.get(instance);
+  return own ? ports.filter((p) => own[p.id] !== '').map((p) => (own[p.id] ? { ...p, label: String(own[p.id]) } : p)) : ports;
+}
+
 const NOOP = () => {};
 
 export function createPorts({ rootBus, instanceId, manifest, now = Date.now } = {}) {

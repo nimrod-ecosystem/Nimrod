@@ -150,6 +150,7 @@ export const HEALTH_EXPECT = {
   songs: { idle: true },   // row 2.878: the same
   video_maker: { idle: true },   // row 2.878: the same
   studio: { idle: true },   // row 2.876: the same
+  pico: { idle: true },   // row 2.918: a board that may not say anything all day
   bedtime: { idle: true },   // row 2.876: the same
   mixing_board: { idle: true },   // row 2.876: the same
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes

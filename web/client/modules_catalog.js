@@ -1929,6 +1929,18 @@ export const CATALOG = [
     why: 'Press Learn and touch a knob, a fader, or a button on your own gear. It says what it is and where it is, out loud, so it works '
       + 'without seeing the screen. Each one can move a part of a song, or be wired to another panel, and gear with motors moves by itself.',
   },
+  // Row 2.918 (2026-12-31): a small board on a USB cable, the first tool made outside Nimrod to be a box here.
+  {
+    type: 'pico',
+    stage: 'beta',
+    title: 'Pico board',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A real button that changes what is here, and a real light that what is here can turn on.',
+    needs: 'A small board with MicroBlocks on it, such as a Raspberry Pi Pico in a PicoBricks kit, its USB cable, and Chrome or Edge on a computer.',
+    why: 'Put it beside the Module Maker, and each message the board sends is something a wire can start from: press the button in your hand, and a '
+      + 'lamp in the room comes on. A wire can go the other way too, so a door in the room lights the light on the board. Unplugged, its wires are kept.',
+  },
   // Row 2.876 (2026-12-29): a lullaby, and the lights going out.
   {
     type: 'bedtime',

@@ -158,7 +158,7 @@ export function brokenWires(wires, kindOf, has = () => true) {
 }
 
 /**
- * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type)` their ports.
+ * The project, shared. `state` its row; `rootBus` the screen's bus; `panels()` the dashboard's own [{ id, type, name }] and `portsOfPanel(type, id)` their ports.
  */
 export function createProject({ state = null, rootBus, panels = () => [], portsOfPanel = () => [], titleOf = (type) => type, brickRow = () => null, clock = () => new Date(), rand = Math.random, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h), lessMotion = () => false, flashLimit = () => Infinity, apart = '', makeMusic = null }) {
   // `makeMusic(onOver)`: what is heard (maker_music.js createMusic), or null where nothing is.
@@ -188,7 +188,7 @@ export function createProject({ state = null, rootBus, panels = () => [], portsO
   /** What the line can reach: everything in the place, and the songs. */
   const lineEnds = () => [...ends(), endOfSongs(project.songs)].filter(Boolean);
   const allEnds = () => [{ id: DAY, name: 'The time of day', kind: DAY, sends: DAY_PORTS, takes: [] }, ...own(), ...ends(),
-    ...panels().map((p) => { const all = portsOfPanel(p.type); return { id: p.id, name: p.name || p.type, kind: `panel:${p.type}`, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }; })
+    ...panels().map((p) => { const all = portsOfPanel(p.type, p.id); return { id: p.id, name: p.name || p.type, kind: `panel:${p.type}`, sends: all.filter((x) => x.direction === 'out'), takes: all.filter((x) => x.direction === 'in') }; })
       .filter((p) => p.sends.length || p.takes.length)];
   const kindOf = (id) => (id === DAY ? DAY : [...own(), ...ends()].find((e) => e.id === id)?.kind || (panelOf(id) ? `panel:${panelOf(id).type}` : null));
 

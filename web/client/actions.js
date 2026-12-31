@@ -1003,6 +1003,8 @@ export const MODULE_VERBS = {
   video_maker:   { next: 'video_maker/next', prev: 'video_maker/prev', select: 'video_maker/select', launch: 'video_maker/start', play: 'video_maker/play', pause: 'video_maker/stop' },
   // Row 2.876, Studio gear: next / prev walk the controls; play says where everything is.
   studio:        { next: 'studio/next', prev: 'studio/prev', select: 'studio/select', play: 'studio/say' },
+  // Row 2.918, Pico board: next / prev walk its messages and buttons.
+  pico:          { next: 'pico/next', prev: 'pico/prev', select: 'pico/select' },
   // Row 2.876, Bedtime song: launch and play start the song, and pause stops it.
   bedtime:       { next: 'bedtime/next', prev: 'bedtime/prev', select: 'bedtime/select', launch: 'bedtime/start', play: 'bedtime/start', pause: 'bedtime/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.

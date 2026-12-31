@@ -18,6 +18,7 @@ import { endsOf, listWires, canWire, ruleFor, wireSentence, linkId, SET, ROUND_T
 import { bindableSettings, stopsOf } from './automation.js';
 import { displayValue } from './settings_fields.js';
 import { linkTopic, wrapValue } from './links.js';
+import { namedEnds } from './ports.js';
 import { esc } from './esc.js';
 import { openGraph } from './node_graph.js';
 import { insideLayer } from './module_inside.js';
@@ -45,6 +46,7 @@ export function mountWiresPanel(root, { wiring, onActivity = () => {}, stepped =
   let graph = null, step = null, from = null, to = null, manner = null, said = '';
   const own = typeof wiring.ends === 'function', others = own ? [] : EXTRA;
   const ends = () => (own ? wiring.ends() : endsOf(wiring.panels(), {
+    named: (id, ports) => namedEnds(wiring.bus, id, ports),
     manifestOf: (type) => wiring.panels().find((p) => p.type === type)?.manifest || null,
     fieldsOf: (id) => {
       const p = wiring.panels().find((x) => x.id === id);
