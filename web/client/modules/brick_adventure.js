@@ -42,10 +42,12 @@ import { poolSvg } from '../character_pool.js';
 import { ADVENTURES, adventureById, lendAdventure, boardsIn, metIn } from '../brick_adventures.js';
 import { THINGS, WATCH_BOX, watchSvg } from '../brick_adventure_art.js';
 import {
-  TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, HEARTS, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
-  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, setClasses, CLASS_NOTES, pointOf, cellNear, bagWords, bagThings,
+  TITLE, DIE, MODES, MODE_WORDS, MODE_NOTES, PLAYERS_MAX, newGame, gameFrom, boardOf, adventureNow, sceneNow, playerNow, spotNow, placesNow,
+  go, stroll, foesIn, foeHearts, choicesNow, choose, figuresNow, setClasses, setStats, heartsMost, CLASS_NOTES, STAT_NOTES, pointOf, cellNear, bagWords, bagThings,
 } from '../brick_adventure.js';
 import { heartsHtml } from '../hearts.js';
+import { aClass } from '../player_classes.js';
+import { STATS } from '../player_stats.js';
 import { createBag } from '../inventory.js';
 import { turnWords } from '../turns.js';
 
@@ -192,10 +194,12 @@ registerModule(
       button: (a, label, o = {}) => button(a, label, { ...o, bar: ['cp-back', 'cp-done'].includes(a) }),
       get: () => characters, set: (c) => { characters = c; save({ characters }); },
       fallback: (p) => COURT_ROLES[(p.index || 0) % COURT_ROLES.length], allow: (look) => !isMet(look),
-      classes: CLASS_NOTES, classWords: () => (cfg.mode === 'story' ? 'In Just the story nothing is rolled, so it is only for fun.' : '') });
+      classes: CLASS_NOTES, stats: STAT_NOTES, classWords: () => (cfg.mode === 'story' ? 'In Just the story nothing is rolled, so it is only for fun.' : '') });
+    /** Why it is easier, or harder, for them, for the small words on a choice. */
+    const whyWords = (c, p) => (c.good ? `, easier for ${aClass(p.playsAs)}` : c.stat && c.ease ? `, ${c.ease > 0 ? 'easier' : 'harder'}: you are ${c.ease < 0 ? 'not so ' : c.ease > 1 ? 'very ' : ''}${STATS.find((s) => s.id === c.stat).name.toLowerCase()}` : '');
     const viewOf = (p) => { try { return (pick.idOf(p) && avatars?.get(pick.idOf(p))) || null; } catch (err) { console.error(`${GAME}: avatar`, err); return null; } };
     const faceOf = (p) => `<span class="ba-face">${pick.faceHtml(p)}</span>`;
-    const classNow = (p) => pick.now(p).playsAs;
+    const playsNow = (p) => { const { playsAs, stats } = pick.now(p); return { playsAs, stats }; };
     const bodies = new Map();
     /** { html, w, h } in mm: a whole figure, or a face on a round piece for an avatar that is only a face. */
     function bodyOf(p) {
@@ -230,10 +234,10 @@ registerModule(
       if (dead) return;
       laps = 0; note = '';
       if (pick.act(a, arg)) return;
-      if (a === 'start') start(newGame({ players: players().map((p) => ({ ...p, playsAs: classNow(p) })), adventure: chosen().id, mode: cfg.mode, luck: cfg.luck }));
+      if (a === 'start') start(newGame({ players: players().map((p) => ({ ...p, ...playsNow(p) })), adventure: chosen().id, mode: cfg.mode, luck: cfg.luck }));
       else if (a === 'goon' && kept) {      // the way, and the classes, that are picked on this page, whatever it was started as
-        const on = gameFrom(kept), here = players(), now = Object.fromEntries(on.players.map((p) => [p.id, here.some((x) => x.id === p.id) ? classNow(p) : p.playsAs]));
-        start({ ...setClasses(on, now), mode: cfg.mode });
+        const on = gameFrom(kept), here = players(), now = Object.fromEntries(on.players.map((p) => [p.id, here.some((x) => x.id === p.id) ? playsNow(p) : p])), only = (k) => Object.fromEntries(Object.entries(now).map(([id, v]) => [id, v[k]]));
+        start({ ...setStats(setClasses(on, only('playsAs')), only('stats')), mode: cfg.mode });
       }
       else if (a === 'mode') { cfg.mode = arg; save({ mode: arg }); render(); }
       else if (a === 'story') { cfg.adventure = arg; kept = gameFrom(games[arg]); save({ adventure: arg }); render(); }
@@ -262,7 +266,7 @@ registerModule(
       if (given) return;
       if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
       for (const p of g.players) {
-        const id = idOf(p);
+        const id = pick.idOf(p);
         if (!id) continue;
         let gate = null;
         const fail = (err) => console.error(`${GAME}: unlocks`, err);
@@ -355,7 +359,7 @@ registerModule(
     }
     function sideHtml() {
       const many = g.players.length > 1, spot = spotNow(g), bag = bagWords(g), fight = g.mode === 'fight';
-      const hearts = (p) => (fight ? ` ${heartsHtml({ left: p.hearts, most: HEARTS })}` : '');
+      const hearts = (p) => (fight ? ` ${heartsHtml({ left: p.hearts, most: heartsMost(p) })}` : '');
       const p = playerNow(g);
       const top = `<p class="ba-where">${esc(sceneNow(g).name)} · ${MODE_WORDS[g.mode]}</p>`;
       const line = `<p class="ba-say" role="status" aria-live="polite">${esc(g.line)}</p>`;
@@ -364,7 +368,7 @@ registerModule(
           + `<div class="ba-do">${button('setup', 'Play again', { main: true, bar: true })}</div>`;
       }
       const turn = many || fight ? `<p class="ba-turn">${many ? `${faceOf(p)}${esc(turnWords(p))}` : 'Your hearts'}${hearts(p)}</p>` : '';
-      const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}${c.good ? `, easier for ${aClass(p.playsAs)}` : ''}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
+      const list = spot ? choicesNow(g).map((c, i) => button('do', `${esc(c.label)}${c.need ? `<small>${c.need <= 1 ? 'any roll works' : c.need >= DIE ? `roll a ${DIE}` : `roll ${c.need} or more`}${whyWords(c, p)}</small>` : ''}`, { arg: c.id, main: !i, say: c.label, bar: true }))
         : placesNow(g).map((x, i) => { const label = `${x.spot.who ? 'Talk to ' : ''}${x.spot.label}`; return button('go', `${esc(label)}${foeHearts(g, x.spot) ? '<small>you can fight it</small>' : ''}`, { arg: x.spot.id, main: !i, say: label, bar: true }); });
       return `${top}${line}${turn}${spot ? '' : '<p class="ba-bag">Where to?</p>'}<div class="ba-do${spot ? '' : ' ba-go'}">${list.join('')}</div>${bag ? `<p class="ba-bag">You have: ${esc(bag)}.</p>` : ''}`
         + `<div class="ba-do">${button('setup', 'Stop for now', { bar: true })}</div>${note ? `<p class="ba-bag" role="status">${esc(note)}</p>` : ''}`;

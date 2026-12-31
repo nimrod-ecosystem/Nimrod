@@ -18,7 +18,8 @@ import { characterFace, characterWords, cleanCharacter, nameFor, openCharacters,
 import { avatarHtml } from './avatar_display.js';
 import { LOOKS } from './player_looks.js';
 import { CLASSES, aClass, classOf } from './player_classes.js';
-import { keepClass } from './person_class.js';
+import { keepPlays } from './person_class.js';
+import { POINTS, bestWords, cleanStats, movePoint, sameStats, spreadFor, statsHtml } from './player_stats.js';
 import { mountModule, extendCtx } from './module.js';
 import { memoryState } from './memory_state.js';
 import { createBus } from './bus.js';
@@ -52,10 +53,11 @@ const CSS = `
  *   letter(p)        a game that has a letter for a player: its markup. Then "Just the letter" is one of the choices
  *   allow(look)      may this ready-made one be picked here? (Not somebody they are about to meet)
  *   classes          the game does something with a class: a line for each, { knight: '...' }. Left out, a class is not asked about
+ *   stats            the game does something with stats (player_stats.js): what each is good for here, { strong: '...' }. Left out, they are not asked about
  *   classWords       a line to say with the classes, or a function that gives it
  *   lock             true for a game being made: nothing is kept on anybody from there
  */
-export function createCharacterPick({ ctx, button, players, get, set, render, avatars = null, fallback = () => '', letter = null, allow = () => true, classes = null, classWords = '', lock = false, idOf: whoIs = null }) {
+export function createCharacterPick({ ctx, button, players, get, set, render, avatars = null, fallback = () => '', letter = null, allow = () => true, classes = null, stats = null, classWords = '', lock = false, idOf: whoIs = null }) {
   let who = null, page = 'main', typed = '', note = '', dead = false;
   const kept = new Map(), cache = () => (typeof avatars === 'function' ? avatars() : avatars);
   /** The person a player is, or null for a guest. */
@@ -63,13 +65,15 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
   const viewOf = (p) => { try { return (idOf(p) && cache()?.get(idOf(p))) || null; } catch (err) { console.error('character pick: avatar', err); return null; } };
   const hasOwn = (p) => ['figure', 'drawn', 'picture'].includes(viewOf(p)?.show);
   const ownClass = (p) => viewOf(p)?.playsAs || '';
-  const mineOf = (p) => ({ look: hasOwn(p) ? 'own' : fallback(p), playsAs: ownClass(p), mine: true });
+  const pointsOf = () => POINTS;
+  const ownStats = (p) => cleanStats(viewOf(p)?.playsStats, pointsOf(p));
+  const mineOf = (p) => ({ look: hasOwn(p) ? 'own' : fallback(p), playsAs: ownClass(p), stats: ownStats(p), mine: true });
   const isMine = (p) => { const c = get()[p.id]; return !c || c === 'mine'; };
   /** Who this player is in this game. */
   function now(p) {
     if (isMine(p)) return mineOf(p);
     const c = cleanCharacter(get()[p.id]), mine = mineOf(p), ok = c.look && (c.look === 'own' ? hasOwn(p) : c.look === 'initial' ? !!letter : allow(c.look));
-    return { ...c, look: c.figure || ok ? c.look : mine.look, playsAs: c.playsAs ?? mine.playsAs, mine: false };
+    return { ...c, look: c.figure || ok ? c.look : mine.look, playsAs: c.playsAs ?? mine.playsAs, stats: c.stats === undefined ? mine.stats : cleanStats(c.stats, pointsOf(p)), mine: false };
   }
   const markup = (p, c) => (c.figure || !['own', 'initial', ''].includes(c.look) ? characterFace(c) : c.look === 'own' ? avatarHtml(viewOf(p), { size: '64px', personId: idOf(p) }) : '');
   /** Their face with nothing round it, or '' when the game draws a letter. */
@@ -98,6 +102,11 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
       + `${button('cp-change', many() ? 'Change' : 'Change it for this game', { arg: p.id, pressed: !isMine(p), name: `${of}change it for this game` })}</div>`;
   }
   const rowsHtml = () => players().map(rowHtml).join('');
+  /** What "in every game" would keep, in words: '' when it is what they have already. */
+  function alwaysWords(p, c) {
+    const cls = !!classes && c.playsAs !== ownClass(p), st = !!stats && !sameStats(c.stats, ownStats(p)), be = c.playsAs ? `Be ${aClass(c.playsAs)}` : 'Have no class';
+    return cls && st ? `${be}, with ${c.stats ? 'these stats' : 'no stats'}, in every game` : cls ? `${be} in every game` : st ? `Have ${c.stats ? 'these stats' : 'no stats'} in every game` : '';
+  }
   function pageHtml() {
     ensureStyle();
     const p = player(); if (!p) return '';
@@ -114,15 +123,20 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
       return `${title('What will', 'be?')}<p>For this game. Nobody needs a class.${esc((typeof classWords === 'function' ? classWords() : classWords).replace(/^(?=.)/, ' '))}</p><div class="cp-tiles" data-wide>${one('', 'No class', 'Play as you always have.')}`
         + `${CLASSES.map((k) => one(k.id, k.name, `${k.about} Carries ${k.carries}. ${classes[k.id] || ''}`)).join('')}</div>${button('cp-back', 'Back')}`;
     }
+    if (page === 'stats') {
+      const cls = classOf(c.playsAs), usual = spreadFor(c.playsAs);
+      return `${title('What will', 'be good at?')}<p>For this game. Nobody needs stats.</p>${c.stats ? statsHtml(button, c.stats, { points: pointsOf(p), notes: stats }) : ''}<div class="cp-who">${button('cp-back', c.stats ? 'Done' : 'Back', { main: !!c.stats })}`
+        + `${c.stats ? '' : button('cp-usual', 'Use stats', { main: true })}${c.stats && !sameStats(c.stats, usual) ? button('cp-usual', cls ? `As ${aClass(cls.id)} usually is` : 'Start again') : ''}${c.stats ? button('cp-nostats', 'No stats') : ''}</div>`;
+    }
     const all = charactersOf(p), list = all?.list() || [], inUse = get()[p.id]?.kept, on = list.find((x) => x.id === inUse);
     const tiles = list.map((x) => button('cp-use', `${face(p, { ...x, look: x.look || 'own' })}<span>${esc(x.name)}</span>${classes && x.playsAs ? `<small>${esc(classOf(x.playsAs).name)}</small>` : ''}`, { arg: x.id, pressed: x.id === inUse, name: characterWords(x) })).join('');
     return `${title('Who will', 'be?')}<div class="cp-who">${face(p, c, true)}<span class="cp-words">${esc(wordsOf(p, c))}<small>${isMine(p) ? 'Your own character' : 'For this game'}</small></span></div>`
       + (tiles ? `<p>Kept before:</p><div class="cp-tiles">${tiles}</div>` : '')
-      + `<div class="cp-who">${button('cp-done', 'Done', { main: true })}${button('cp-look', `Look<small>${esc(lookWords(p, c))}</small>`)}${classes ? button('cp-class', `Class<small>${esc(classOf(c.playsAs)?.name || 'none')}</small>`) : ''}`
+      + `<div class="cp-who">${button('cp-done', 'Done', { main: true })}${button('cp-look', `Look<small>${esc(lookWords(p, c))}</small>`)}${classes ? button('cp-class', `Class<small>${esc(classOf(c.playsAs)?.name || 'none')}</small>`) : ''}${stats ? button('cp-stats', `Stats<small>${esc(c.stats ? bestWords(c.stats) || 'like anybody' : 'none')}</small>`) : ''}`
       + `${isMine(p) ? '' : button('cp-mine', 'Back to my own character', { arg: p.id })}</div>`
       + (isScreens(p) && !isMine(p) ? `<div class="cp-name">${on ? button('cp-forget', `Forget ${esc(on.name)}`, { arg: on.id })
         : all?.room() ? `<label>Name <input type="text" data-cp-name maxlength="${NAME_MOST}" autocomplete="off" value="${esc(typed)}" placeholder="${esc(nameFor(c))}"></label>${button('cp-keep', 'Keep this character')}` : '<span>There is no room to keep another. Forget one first.</span>'}`
-        + `${classes && c.playsAs !== ownClass(p) ? button('cp-always', c.playsAs ? `Be ${aClass(c.playsAs)} in every game` : 'Have no class in every game') : ''}</div>` : '')
+        + `${alwaysWords(p, c) ? button('cp-always', alwaysWords(p, c)) : ''}</div>` : '')
       + (note ? `<p role="status">${esc(note)}</p>` : '');
   }
   // ---- making a look: the Avatar maker itself, on a row that is not anybody's ----
@@ -154,16 +168,20 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
   function verb(v) { if (!busy()) return false; maker.bus.publish(`avatar/${v}`, {}); return true; }
   function close() { stopMaking(); who = null; page = 'main'; typed = ''; note = ''; }
   function act(a, arg) {
-    if (!String(a).startsWith('cp-')) return false;
+    if (!/^(cp|stat)-/.test(a)) return false;
     note = '';
     if (a === 'cp-mine') { set({ ...get(), [arg]: 'mine' }); typed = ''; } else if (a === 'cp-change') { close(); who = arg; const p = player(); if (p) charactersOf(p); }
     const p = player();
     if (p) {
-      if (a === 'cp-look' || a === 'cp-class' || a === 'cp-make') page = a.slice(3);
+      if (a === 'cp-look' || a === 'cp-class' || a === 'cp-stats' || a === 'cp-make') page = a.slice(3);
       else if (a === 'cp-back') page = 'main';
       else if (a === 'cp-done') close();
       else if (a === 'cp-be') { const { figure, name, ...rest } = cleanCharacter(now(p)); set({ ...get(), [p.id]: { ...rest, look: arg } }); page = 'main'; }
-      else if (a === 'cp-play') { change(p, { playsAs: arg === 'none' ? '' : arg }); page = 'main'; }
+      else if (a === 'cp-play') {      // stats nobody has moved go with the class
+        const c = now(p), id = arg === 'none' ? '' : arg; change(p, { playsAs: id, ...(stats && c.stats && sameStats(c.stats, spreadFor(c.playsAs)) ? { stats: spreadFor(id) } : {}) }); page = 'main';
+      } else if (a === 'cp-usual') change(p, { stats: spreadFor(now(p).playsAs) });
+      else if (a === 'cp-nostats') { change(p, { stats: null }); page = 'main'; }
+      else if ((a === 'stat-less' || a === 'stat-more') && now(p).stats) change(p, { stats: movePoint(now(p).stats, arg, a === 'stat-more' ? 1 : -1, pointsOf(p)) });
       else if (a === 'cp-use') { const c = charactersOf(p)?.list().find((x) => x.id === arg); if (c) set({ ...get(), [p.id]: { ...cleanCharacter(c), kept: c.id } }); }
       else if (a === 'cp-keep' && isScreens(p)) {
         const { mine, ...c } = now(p), one = { ...c, name: typed.trim() || nameFor(c) }, id = charactersOf(p)?.keep(one);
@@ -171,10 +189,10 @@ export function createCharacterPick({ ctx, button, players, get, set, render, av
       } else if (a === 'cp-forget') { charactersOf(p)?.forget(arg); const { kept: gone, ...c } = get()[p.id] || {}; set({ ...get(), [p.id]: c }); note = 'Forgotten. You are still that character in this game.'; }
       else if (a === 'cp-always' && isScreens(p)) {
         const c = now(p);
-        keepClass(ctx, idOf(p), c.playsAs).then((ok) => {
+        keepPlays(ctx, idOf(p), { ...(classes ? { playsAs: c.playsAs } : {}), ...(stats ? { stats: c.stats } : {}) }).then((ok) => {
           if (dead) return;
           if (ok && !c.figure && c.look === mineOf(p).look) set({ ...get(), [p.id]: 'mine' });      // that is who they are now, so the game follows it again
-          note = !ok ? 'That could not be saved just now.' : c.playsAs ? `You are ${aClass(c.playsAs)} in every game that knows about classes.` : 'You have no class now.'; render(); });
+          note = !ok ? 'That could not be saved just now.' : `Kept. ${classes ? (c.playsAs ? `You are ${aClass(c.playsAs)} in every game that knows about classes.` : 'You have no class now.') : ''}`; render(); });
       }
     }
     render();

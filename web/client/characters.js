@@ -5,13 +5,15 @@
 //
 // Checked first (register.py --find persona, character, avatar): Brick Adventure and the party game each had a page of their own for picking a look, and
 // neither could keep one. THEIR OWN CHARACTER is the avatar they have (avatar.js) with their class (player_classes.js) and is not kept here a second time.
-//   A CHARACTER: { name, look, figure, playsAs }   look: a ready-made one (player_looks.js), 'own' for their own face, or '' ; figure: a whole figure made in
-//   the Avatar maker (avatar_figure.js), which wins over `look`; playsAs: a class, '' for none, left out for "whatever is theirs"
+//   A CHARACTER: { name, look, figure, playsAs, stats }   look: a ready-made one (player_looks.js), 'own' for their own face, or '' ; figure: a whole figure made in
+//   the Avatar maker (avatar_figure.js), which wins over `look`; playsAs: a class, '' for none, left out for "whatever is theirs"; stats: six numbers
+//   (player_stats.js), null for none, left out for theirs
 // A ROW OF THEIR OWN on the person, one key for each character, so two devices keeping two at once both keep theirs (state.js merges by key). Not on the avatar's
 // row: every page that shows a face reads that one, and these can be long.
 import { lookOf, lookFace, lookBody, LOOKS } from './player_looks.js';
 import { normalizeFigure, renderFigure } from './avatar_figure.js';
 import { classOf, aClass } from './player_classes.js';
+import { cleanStats } from './player_stats.js';
 
 export const CHARACTERS_KEY = 'characters';
 export const CHARACTERS_MOST = 12;      // three rows of four: past that, somebody with one switch is walking for a long time
@@ -23,7 +25,7 @@ const words = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slic
 export function cleanCharacter(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, name = words(r.name);
   return { ...(name ? { name } : {}), look: r.look === 'own' || r.look === 'initial' ? r.look : lookOf(r.look), ...(r.figure && typeof r.figure === 'object' ? { figure: normalizeFigure(r.figure) } : {}),
-    ...(typeof r.playsAs === 'string' ? { playsAs: classOf(r.playsAs)?.id || '' } : {}) };
+    ...(typeof r.playsAs === 'string' ? { playsAs: classOf(r.playsAs)?.id || '' } : {}), ...(r.stats === undefined ? {} : { stats: cleanStats(r.stats) }) };
 }
 /** What to call one nobody has named: "Splice the bard". PURE. */
 export function nameFor(c) {

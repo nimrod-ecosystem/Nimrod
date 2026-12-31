@@ -17,6 +17,7 @@ import { CHARACTERS_MOST, charactersIn, cleanCharacter, fromLooks, nameFor, open
 import { createCharacterPick } from '../character_pick.js';
 import { createAvatarCache } from '../avatar_display.js';
 import { surpriseFigure } from '../avatar_figure.js';
+import { spreadFor } from '../player_stats.js';
 import { LOOKS } from '../player_looks.js';
 import { esc } from '../esc.js';
 const out = document.getElementById('results'), J = JSON.stringify, sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -31,6 +32,7 @@ function site(rows) {
     return { get: () => rows[k], set(p) { rows[k] = { ...rows[k], ...p }; for (const f of [...subs.get(k)]) f(rows[k]); }, load: async () => rows[k], subscribe(f) { subs.get(k).add(f); return () => subs.get(k).delete(f); }, flush: async () => {}, destroy() {} };
   } };
 }
+const STAT = { strong: 'Pushing.' };
 const CLASS = { knight: 'Brave.', bard: 'Talks.', scout: 'Looks.', healer: 'Cares.', wizard: 'Again.' };
 /** A game with nothing in it but its start page. */
 function game(ctx, players, extra = {}) {
@@ -86,6 +88,14 @@ try {
   g3.press('cp-change', 'a'); g3.press('cp-look'); check('nobody else can be the same one', !g3.q('[data-act="cp-be"][data-arg="splice"]')); g3.end();
 
   const none = game({}, me); check('with nobody signed in it still works, and offers nothing to keep', none.words().length > 0); none.press('cp-change'); none.press('cp-look'); none.press('cp-be', 'splice'); check('... it is for this game', none.pick.now(me[0]).look === 'splice' && !none.q('[data-act="cp-keep"]')); none.end();
+  const g4 = game(site({ 'pat/avatar': { use: 'none', playsAs: 'knight' } }), me, { stats: STAT }); await until(() => g4.words().includes('a knight'));
+  g4.press('cp-change'); g4.press('cp-stats'); check('*** stats are asked about only where a game has them, and nobody has any to begin with ***', !g4.q('.ps-row') && g4.pick.now(me[0]).stats === null && g4.pick.now(me[0]).mine);
+  g4.press('cp-usual'); check('"Use stats" starts as their class usually is', J(g4.pick.now(me[0]).stats) === J(spreadFor('knight')) && g4.host.textContent.includes('Pushing.'));
+  g4.press('stat-more', 'charming'); check('with no point left, one more does nothing', J(g4.pick.now(me[0]).stats) === J(spreadFor('knight')));
+  g4.press('stat-less', 'tough'); g4.press('stat-more', 'strong'); check('*** a point moved ***', g4.pick.now(me[0]).stats.strong === 3 && g4.pick.now(me[0]).stats.tough === 1);
+  g4.press('cp-usual'); g4.press('cp-back'); g4.press('cp-class'); g4.press('cp-play', 'bard'); check('*** stats nobody moved go with the class ***', J(g4.pick.now(me[0]).stats) === J(spreadFor('bard')));
+  check('"in every game" says all it will keep', g4.q('[data-act="cp-always"]').textContent === 'Be a bard, with these stats, in every game'); g4.press('cp-always'); await until(() => g4.pick.now(me[0]).mine); check('... and keeps both', g4.pick.now(me[0]).mine && g4.pick.now(me[0]).playsAs === 'bard' && J(g4.pick.now(me[0]).stats) === J(spreadFor('bard')));
+  g4.end();
   const plain = game(s, me, { classes: null }); plain.press('cp-change'); check('a game with nothing for a class does not ask about one', !plain.q('[data-act="cp-class"]')); plain.end();
 
   const full = site({}), k = openCharacters(full, 'pat'); await k.ready();

@@ -50,6 +50,7 @@ import { describeAvatar } from '../avatar.js';
 import { describeFigure } from '../avatar_figure.js';
 import { createAvatarCache } from '../avatar_display.js';
 import { lookFigure } from '../player_looks.js';
+import { STATS, bestWords } from '../player_stats.js';
 import { createCharacterPick } from '../character_pick.js';
 import { CLASSES, aClass, classOf } from '../player_classes.js';
 import { themeIdAt } from '../card_deck.js';
@@ -190,6 +191,7 @@ const CSS = `
 .adv-thinking{font-weight:600}
 `;
 
+const STAT_WORDS = Object.freeze(Object.fromEntries(STATS.map((s) => [s.id, `For ${s.about}. A storyteller is told.`])));
 /** What a class does in a story here, beside each on the page for picking one. */
 const CLASS_WORDS = Object.freeze(Object.fromEntries(CLASSES.map((c) => [c.id, 'A storyteller is told, and offers something for one now and then.'])));
 registerModule(
@@ -241,11 +243,11 @@ registerModule(
     const pick = createCharacterPick({ ctx, players: () => [HERO], avatars: () => avatars, render: () => render(),
       button: (a, label, { arg = '', main = false, name = '', pressed = null } = {}) => `<button type="button"${main ? ' class="primary" data-main' : ''} data-adv-act="${a}"${arg !== '' ? ` data-adv-arg="${esc(arg)}"` : ''}${name ? ` aria-label="${esc(name)}"` : ''}${pressed == null ? '' : ` aria-pressed="${pressed}"`}>${label}</button>`,
       get: () => characters, set: (c) => { characters = c; try { ctx.state?.set?.({ characters }); } catch (err) { console.error('adventure: save', err); } },
-      allow: (look) => !CHARACTER_IDS.includes(look), classes: CLASS_WORDS });
+      allow: (look) => !CHARACTER_IDS.includes(look), classes: CLASS_WORDS, stats: STAT_WORDS });
     function heroWords() {
       const c = pick.now(HERO), mine = c.look === 'own' && !c.figure ? avatars?.get(pick.idOf(HERO)) : null, figure = c.figure || lookFigure(c.look) || (mine?.show === 'figure' ? mine.figure : null), cls = classOf(c.playsAs);
       return { hero: figure ? describeFigure(figure).replace(/^A full-body character: /, '') : mine?.show === 'drawn' && mine.drawn ? describeAvatar(mine.drawn).replace(/^A drawn avatar: /, '') : '',
-        heroIs: [c.name ? `The hero is called ${c.name}.` : '', cls ? `The hero is ${aClass(cls.id)}. ${cls.about} Now and then, make one of the choices something ${aClass(cls.id)} would think of.` : ''].filter(Boolean).join(' ') };
+        heroIs: [c.name ? `The hero is called ${c.name}.` : '', cls ? `The hero is ${aClass(cls.id)}. ${cls.about} Now and then, make one of the choices something ${aClass(cls.id)} would think of.` : '', bestWords(c.stats) ? `They are ${bestWords(c.stats)}. Let that show now and then.` : ''].filter(Boolean).join(' ') };
     }
     const offs = [];
     const saveKey = () => String(ctx.instanceId || ADVENTURE_TYPE);
