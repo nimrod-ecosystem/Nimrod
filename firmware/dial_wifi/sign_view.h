@@ -277,15 +277,15 @@ void hear(const nsign::SignAnswer &a, uint32_t asked) {
   }
   xSemaphoreGive(textLock);
 }
-// Sends what was chosen here. True when there is nothing left to try soon. On the main connection, which waits its turn.
+// Sends what was chosen here. True when there is nothing left to try soon. It uses the main connection, which a press would have to
+// wait for, so it is called only just after the site has answered a question on the other one: a slow site is not kept waiting on.
 bool tell() {
   xSemaphoreTake(textLock, portMAX_DELAY);
   const String who = nimrod::personId();
-  if (owe && prefs.getString("signfor", "") != who) { owe = 0; prefs.putUChar("signowe", 0); }
   const uint8_t what = owe;
   const uint32_t asked = changes;
   static char json[2 * MESSAGE_MAX + 48];   // only this task writes it
-  if (what) nsign::writeSignSays(json, sizeof json, what & OWE_WORDS ? message.c_str() : nullptr, what & OWE_COLORS ? colors : -1);
+  if (what) nsign::writeSignSays(json, sizeof json, what & OWE_WORDS ? (message == nsign::DEFAULT_MESSAGE ? "" : message.c_str()) : nullptr, what & OWE_COLORS ? colors : -1);
   xSemaphoreGive(textLock);
   if (!what) return true;
   String ans;
@@ -297,6 +297,23 @@ bool tell() {
   xSemaphoreGive(textLock);
   if (kept) hear(nsign::readSignAnswer(ans.c_str()), asked);
   return true;
+}
+
+// Paired to somebody else since: the last person's words, their colors, and anything still to be sent of theirs go.
+void whose() {
+  const String who = nimrod::personId();
+  xSemaphoreTake(textLock, portMAX_DELAY);
+  const String was = prefs.getString("signfor", "");
+  if (was != who) {
+    if (was.length()) {   // not known: a Dial from before this, whose message is its person's
+      message = nsign::DEFAULT_MESSAGE; prefs.putString("message", message);
+      colors = 0; prefs.putUChar("signcolors", 0);
+      owe = 0; prefs.putUChar("signowe", 0);
+      changes++;
+    }
+    prefs.putString("signfor", who);
+  }
+  xSemaphoreGive(textLock);
 }
 
 // The site's word, asked by a task of its own (core 0, its own connection), never from the loop.
@@ -311,11 +328,8 @@ void askTask(void *) {
       vTaskDelay(pdMS_TO_TICKS(1000));
       continue;
     }
-    if (millis() - triedAt >= sendWait) {
-      triedAt = millis();
-      sendWait = tell() ? 0 : min(max(sendWait * 2, SIGN_POLL_MS), SIGN_BACKOFF_MAX_MS);
-    }
-    if (!on) {
+    whose();
+    if (!on && !owe) {
       status = 0; wait = SIGN_POLL_MS;
       if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000))) sendWait = 0;
       continue;
@@ -347,6 +361,10 @@ void askTask(void *) {
       const nsign::SignAnswer a = nsign::readSignAnswer(ans.c_str());
       status = a.dnd && notices ? 1 : 0; wait = SIGN_POLL_MS;
       hear(a, asked);
+      if (millis() - triedAt >= sendWait) {
+        triedAt = millis();
+        sendWait = tell() ? 0 : min(max(sendWait * 2, SIGN_POLL_MS), SIGN_BACKOFF_MAX_MS);
+      }
     }
     else if (code == 403 || code == 404) { answeredAt = millis(); status = 0; wait = SIGN_POLL_MS; }   // not ours, or not on the site yet
     else wait = min(wait * 2, SIGN_BACKOFF_MAX_MS);
