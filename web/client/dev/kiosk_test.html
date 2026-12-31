@@ -425,7 +425,7 @@ const toTab = (m, id) => {
       // picker. Mike: "Players should be its own tab in settings.")
       // (2026-12-10, deliberately: a Voice tab after Devices. Mike: "Voice settings should probably have their own tab".)
       check('tabs: this screen offers The panel, Sound, Display, Theme, Devices, Voice, People, Players and This screen (no host page here)',
-        tabsNow.map((t) => t.id).join() === 'module,access,audio,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
+        tabsNow.map((t) => t.id).join() === 'module,access,audio,calls,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
       {
         const pl = kiosk.menu.items().filter((i) => i.tab === 'players');
         const row = pl.find((i) => i.id === 'screen-players');
@@ -884,7 +884,7 @@ const toTab = (m, id) => {
       // 2026-10-02). *** Not only the suite's override above: a person can flip it, and the theme row follows.
       {
         const cm = () => kiosk.menu.items().find((r) => r.id === 'set:chooseMode');
-        check('*** the "How you choose things" row is there, on the Devices tab ***', !!cm() && cm().tab === 'devices', JSON.stringify(cm()));
+        check('*** the "How you choose things" row is there, on the Accessibility tab (row 2.913) ***', !!cm() && cm().tab === 'access', JSON.stringify(cm()));
         check('...point and click by default: Colours opens a list', kiosk.menu.chooseMode() === 'point' && kiosk.menu.opensList('set:theme') === true);
         // (row 2.159 step 2, 2026-10-31) NOBODY HAS CHOSEN YET, SO THE MODE FOLLOWS THE INPUT SETUP: a switch bound to
         // walk the screen starts in Step through, the row says why, and a pick stands. Bindings added straight to the
@@ -3572,9 +3572,9 @@ const toTab = (m, id) => {
       check('*** voice, menu: at "The usual" the section is three switches -- Spoken commands, Subtitles, Amplify ***',
         !!item(vk, 'set:speechOn') && !!item(vk, 'set:subtitlesOn') && !!item(vk, 'set:amplifyOn') && !!item(vk, 'voice-head'));
       // (2026-12-10, Mike: "Voice settings should probably have their own tab in the settings menu")
-      check('*** voice, menu: spoken commands are on their own Voice tab (Subtitles stay on Display, Amplify on Sound) ***',
+      check('*** voice, menu: spoken commands are on their own Voice tab (Subtitles and Amplify on Accessibility, row 2.913) ***',
         item(vk, 'voice-head')?.tab === 'voice' && item(vk, 'set:speechOn')?.tab === 'voice'
-        && item(vk, 'set:subtitlesOn')?.tab === 'display' && item(vk, 'set:amplifyOn')?.tab === 'audio',
+        && item(vk, 'set:subtitlesOn')?.tab === 'access' && item(vk, 'set:amplifyOn')?.tab === 'access',
         JSON.stringify(['voice-head', 'set:speechOn', 'set:subtitlesOn', 'set:amplifyOn'].map((id) => item(vk, id)?.tab)));
       // (2026-12-10) The account's speech checker: set from any signed-in screen, once, for every room's screen.
       check('*** voice, menu: "Speech checker for every screen" is on the Voice tab, its address a stop ***',
@@ -3888,9 +3888,24 @@ const toTab = (m, id) => {
       say('computer please sound settings');
       check('*** "sound settings" opens the menu ON the Sound tab ***', bk3.menu.isOpen() && bk3.menu.tab() === 'audio', String(bk3.menu.tab()));
       say('computer please next tab');
-      check('*** "next tab" goes to the next one ***', bk3.menu.tab() === 'display', String(bk3.menu.tab()));
+      check('*** "next tab" goes to the next one ***', bk3.menu.tab() === 'calls', String(bk3.menu.tab()));
       say('computer please previous tab');
       check('*** "previous tab" comes back ***', bk3.menu.tab() === 'audio', String(bk3.menu.tab()));
+      // THE CURSOR, BY VOICE (row 2.913): bigger, smaller, and back to the ordinary one.
+      const curRow = (k) => bk3.menu.items().find((i) => i.id === `set:cursor_${k}`)?.value;
+      const wasSize = curRow('size');
+      say('computer please make the cursor bigger');
+      const big = curRow('size');
+      check('*** "make the cursor bigger" does, and it shows with a mouse too ***', big > wasSize && curRow('show') === 'always', `${wasSize} -> ${big} ${curRow('show')}`);
+      say('computer please make the cursor smaller');
+      check('..."smaller" brings it down again', curRow('size') < big, String(curRow('size')));
+      say('computer please normal cursor');
+      check('..."normal cursor" is the mouse’s own arrow again', curRow('show') === 'tracking', String(curRow('show')));
+      say('computer please sort the settings');
+      check('*** "sort the settings" opens Sort and filter ***', !!bk3.menu.sortAndFilter() && bk3.menu.visibleItems().some((i) => i.id === 'by-order'));
+      say('computer please call settings');
+      check('*** "call settings" opens the Calls tab, with do not disturb on it ***', bk3.menu.tab() === 'calls' && bk3.menu.sortAndFilter() === null
+        && bk3.menu.items().find((i) => i.id === 'set:dndCalls')?.tab === 'calls', String(bk3.menu.tab()));
       say('computer please close the menu');
       say('computer please switch module');
       await new Promise((r) => setTimeout(r, 400));
@@ -4298,9 +4313,9 @@ const toTab = (m, id) => {
         looker.destroy?.();
         // THE CHECK-IN'S SETTINGS IN THE SCREEN'S OWN MENU (Mike, 2026-10-14: "Probably"): once somebody is ticked.
         await setRow({ screenPeople: [{ account: 'checker@example.com', name: 'Cal', checkIn: true }] });
-        check('*** check-in: somebody ticked "May check in quietly" -> its three rows are in the menu, under People ***',
+        check('*** check-in: somebody ticked "May check in quietly" -> its three rows are in the menu, under Calls ***',
           await settled(() => !!item('set:checkInMedia') && !!item('set:checkInMaxMs') && !!item('set:checkInEndOnPress')
-            && item('set:checkInMedia').tab === 'people' && !!item('checkin-head'), 9000));
+            && item('set:checkInMedia').tab === 'calls' && !!item('checkin-head'), 9000));
         check('...showing the stored values (unset: their defaults)', item('set:checkInEndOnPress').value === true
           && item('set:checkInMedia').value === 'both' && item('set:checkInMaxMs').value === 10 * 60000);
         item('set:checkInEndOnPress').run();
