@@ -9,8 +9,8 @@ The models are Ollama's. One only starts when ALL of these hold (`may_work`), an
     included), the smaller of the two: programs are ended when the second runs out.
 It is asked between jobs, not in the middle of one: an answer here takes under a minute (model_worker.py MAX_TOKENS).
 
-THE IDLE SIGN is {idle, since}, for a computer. A screen has its own (client/version_watch.js `hold()`), which this does not replace: a
-screen nobody uses says nothing about the memory of the computer the AI runs on.
+THE IDLE SIGN is {idle, since}, for a computer, in the shape a screen's own has (client/screen_idle.js: `since` in milliseconds, when `idle`
+last changed). It does not replace that one: a screen nobody uses says nothing about the memory of the computer the AI runs on.
 
 Settings: ~/.nimrod_team/local_ai.json, any of DEFAULTS, and `names`: {"qwen2.5:3b": "the name it picked"}.
 
@@ -213,9 +213,10 @@ class Gate:
 
 
 def idle_sign(need_s: float, *, away=away_s, now=time.time) -> dict:
-    """{idle, since}: nobody has used this computer for `need_s`. Where it cannot be told, {idle: True}, as before there was a sign."""
+    """{idle, since}: nobody has used this computer for `need_s`, and since when that is so. In use: no `since`, because when that began is not
+    known here. Where nothing can be told, {idle: True}, as before there was a sign."""
     a = away()
-    return {'idle': True} if a is None else {'idle': a >= need_s, 'since': round(now() - a)}
+    return {'idle': True} if a is None else {'idle': False} if a < need_s else {'idle': True, 'since': round((now() - a + need_s) * 1000)}
 
 
 def main() -> int:

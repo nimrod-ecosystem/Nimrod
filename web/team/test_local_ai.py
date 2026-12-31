@@ -46,8 +46,8 @@ class CheckTest(unittest.TestCase):
             self.assertEqual((s['on'], s['away_min'], s['keep_free_gb'], s['names']), (False, 5, 3, {'b': 'Pebble'}))
 
     def test_the_idle_sign(self):
-        self.assertEqual(idle_sign(300, away=lambda: 400, now=lambda: 1000), {'idle': True, 'since': 600})
-        self.assertFalse(idle_sign(300, away=lambda: 10, now=lambda: 1000)['idle'])
+        self.assertEqual(idle_sign(300, away=lambda: 400, now=lambda: 1000), {'idle': True, 'since': 900_000})
+        self.assertEqual(idle_sign(300, away=lambda: 10, now=lambda: 1000), {'idle': False})
         self.assertEqual(idle_sign(300, away=lambda: None), {'idle': True})
 
 
