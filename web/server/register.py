@@ -196,6 +196,7 @@ PARTS = [
     ('Yes or no question', 'confirm dialog alert prompt are you sure popup', 'ask_in_place.js', 'confirmInPlace promptInPlace', 'Asked where the press was, not in a browser box.'),
     ('Full screen', 'fullscreen maximise expand', 'fullscreen.js', 'toggleFullscreen', 'The one way in and out.'),
     # settings and choosing
+    ('A module\'s setup, as a to-do list', 'setup steps first open onboarding wizard connect install get started checklist', 'setup_steps.js', 'mountSetupSteps createSetupMarks', 'A module says its steps as data (`setup` on its manifest). It shows them before anybody starts, and can add them to the to-do list.'),
     ('Settings menu', 'options preferences setup configure panel', 'settings.js', 'mountSettings', 'A module declares its settings as data and draws none of them.'),
     ('A module\'s settings', 'fields options toggle slider dropdown kinds', 'settings_fields.js', 'KINDS LEVELS', 'The kinds of row a setting can be; ready groups are setting_kits.js.'),
     ('Choosing one of many', 'dropdown select list picker menu', 'choice_picker.js', 'mountChoicePicker openChoiceDialog', 'A list you can see.'),
