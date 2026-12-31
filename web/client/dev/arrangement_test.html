@@ -62,7 +62,7 @@ const M = {
 // `content(def, host)`: what a fake module draws in its host, after its id (the move tests put a playing iframe there).
 // `layoutStore` (row 2.145 step 4): where a change the arrangement saves itself goes (the kiosk's ownLayoutStore).
 // `instance(def, host)`: more on a fake module's instance (the key test gives one `editTargets`).
-function make({ modules = [], failTypes = [], embedded = false, throwingGetters = false, content = null, layoutStore = null, background = null, instance = null, sceneMotion = null } = {}) {
+function make({ modules = [], failTypes = [], embedded = false, throwingGetters = false, content = null, layoutStore = null, background = null, instance = null, sceneMotion = null, sign = null } = {}) {
   const host = document.getElementById('host');
   host.innerHTML = '';
   const el = (cls) => { const e = document.createElement('div'); e.className = cls; host.append(e); return e; };
@@ -105,6 +105,7 @@ function make({ modules = [], failTypes = [], embedded = false, throwingGetters 
     ...(layoutStore ? { layoutStore } : {}),
     ...(background ? { background } : {}),
     ...(sceneMotion ? { sceneMotion } : {}),
+    ...(sign ? { sign } : {}),
   });
   arr.setProfile({ id: 'scr-A', name: 'A', modules });
   return { arr, log, bus, kioskEl, stageEl, mirrorEl, clockEl, ambientEl, settings, storage, ids,
@@ -245,7 +246,7 @@ try {
       // background…" asks). Driven in the background section below.
       'canEditBackground',
       // 2026-12-27: a panel on the concert stage's screen (deliberately; driven in the concert stage section below and by kiosk_test).
-      'spots', 'putInSpot', 'signs', 'setSigns', 'syncPlaceMotion'];
+      'spots', 'putInSpot', 'signs', 'setSigns', 'syncSigns', 'syncPlaceMotion'];
     const got = arr ? Object.keys(arr) : [];
     check('the surface is exactly the one kiosk.js calls (Stage 2 builds on it)',
       want.length === got.length && want.every((k) => got.includes(k)),
@@ -1053,6 +1054,31 @@ try {
     t.arr.resolve(saved); await t.arr.applyModules();
     check('the only panel showing is not taken away (the stage would go with it)', (await t.arr.putInSpot('screen', '')).ok === false && inScreen('p1'));
     t.arr.destroy();
+
+    // The person's one message (sign_words.js), on a stage of its own (last: making it takes the one above off the page): said there, or changed from somewhere else.
+    {
+      let own = {}, refused = false;
+      const said = [];
+      const sign = { get: () => own, set: async (p) => { if (refused) return false; own = { ...own, ...p }; said.push(p); return true; } };
+      let place = { preset: 'side', slots: ['t1', null], scene: { kind: 'room', preset: 'concertPlace' } };
+      const u = make({ modules: [M.t1], sign, layoutStore: { get: () => place, save: (l) => { place = JSON.parse(JSON.stringify(l)); } } });
+      u.arr.resolve(place); u.arr.partition(); await u.arr.mountLayout();
+      const d = () => u.kioskEl.querySelector('.k-room .rs').dataset;
+      check('nothing chosen yet: the stage’s own words', !d().signShows && !d().signColors, J({ ...d() }));
+      await u.arr.setSigns({ said: '  Any words at all, #1! ' });
+      check('*** what the person typed is on the signs, and is theirs, not the place’s ***', d().signShows === 'words' && d().signWords === 'Any words at all, #1!' && own.words === 'Any words at all, #1!' && !place.scene.signs, J([own, place.scene, { ...d() }]));
+      own = { words: 'From the Dial', colors: 'against' }; u.arr.syncSigns();
+      check('*** changed somewhere else, it changes here, colors too ***', d().signWords === 'From the Dial' && d().signColors === 'against', J({ ...d() }));
+      await u.arr.setSigns({ shows: 'words' }); await u.arr.setSigns({ words: 'Only here' });
+      check('other words for this place alone leave the person’s as they are', d().signWords === 'Only here' && own.words === 'From the Dial' && place.scene.signs.words === 'Only here', J([own, place.scene.signs]));
+      await u.arr.setSigns({ shows: '' });
+      check('and back', d().signWords === 'From the Dial');
+      own = { words: '' }; u.arr.syncSigns();
+      check('set to nothing, the stage’s own words again', !d().signShows && !d().signColors, J({ ...d() }));
+      refused = true;
+      check('one that could not be saved is not shown', (await u.arr.setSigns({ said: 'Lost' })).ok === false && !d().signShows);
+      u.arr.destroy();
+    }
   }
 
   section("the screen's links, and destroy");

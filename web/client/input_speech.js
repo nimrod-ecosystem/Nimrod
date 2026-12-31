@@ -70,6 +70,7 @@ import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
+import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
 import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
@@ -2790,6 +2791,15 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, settings: st });
         confirmed('settings');
         publish(MENU_TAB_TOPIC, { find: st, text });
+        return;
+      }
+      // THE SIGN (row 2.858, sign_words.js `signAskFor`): "make the sign say welcome home". Free words, read the same way.
+      const sg = toScreen ? signAskFor(rawRest(text, w)) : null;
+      if (sg) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, sign: true });
+        confirmed('sign');
+        publish(SIGN_SAY_TOPIC, { words: sg, text });
         return;
       }
       // THE INTERCOM (note IB 2, intercom_ask.js `intercomAskFor`): "request intercom with <name>", "end intercom". A
