@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>character_pick — who somebody will be in a game — test</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css">
+<style>body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}#results{font-family:ui-monospace,Consolas,monospace;font-size:13px}#summary{font-weight:700}#host{max-width:900px;display:grid;justify-items:center;gap:.6rem}</style>
+</head>
+<body>
+<h1>character_pick</h1>
+<p>"Use my own character" or "Change it for this game", for any game, and keeping a changed one. No server needed: the rows are fakes.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { CHARACTERS_MOST, charactersIn, cleanCharacter, fromLooks, nameFor, openCharacters } from '../characters.js';
+import { createCharacterPick } from '../character_pick.js';
+import { createAvatarCache } from '../avatar_display.js';
+import { surpriseFigure } from '../avatar_figure.js';
+import { LOOKS } from '../player_looks.js';
+import { esc } from '../esc.js';
+const out = document.getElementById('results'), J = JSON.stringify, sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 3000) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await sleep(15); } return false; };
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` })); }
+/** Rows as the site keeps them, one for each person and key; two handles on one row hear each other. */
+function site(rows) {
+  const subs = new Map();
+  return { rows, personId: 'pat', instanceId: 'g1', makePersonState(who, key) {
+    const k = `${who}/${key}`; rows[k] = rows[k] || {}; if (!subs.has(k)) subs.set(k, new Set());
+    return { get: () => rows[k], set(p) { rows[k] = { ...rows[k], ...p }; for (const f of [...subs.get(k)]) f(rows[k]); }, load: async () => rows[k], subscribe(f) { subs.get(k).add(f); return () => subs.get(k).delete(f); }, flush: async () => {}, destroy() {} };
+  } };
+}
+const CLASS = { knight: 'Brave.', bard: 'Talks.', scout: 'Looks.', healer: 'Cares.', wizard: 'Again.' };
+/** A game with nothing in it but its start page. */
+function game(ctx, players, extra = {}) {
+  const host = document.getElementById('host'), faces = createAvatarCache({ makePersonState: ctx.makePersonState || (() => null), refreshOnVisible: false }); let who = extra.saved || {}, dead = false;
+  const render = () => { if (dead || pick.busy()) return; host.innerHTML = pick.open() ? pick.pageHtml() : pick.rowsHtml(); pick.drawn(host); };
+  const button = (a, label, { arg = '', pressed = null, main = false, name = '' } = {}) => `<button type="button" data-act="${a}" data-arg="${esc(arg)}"${name ? ` aria-label="${esc(name)}"` : ''}${pressed == null ? '' : ` aria-pressed="${pressed}"`}${main ? ' data-main' : ''}>${label}</button>`;
+  const pick = createCharacterPick({ ctx, button, players: () => players, get: () => who, set: (c) => { who = c; }, render, avatars: faces, classes: CLASS, fallback: () => 'king', ...extra });
+  const stray = [], click = (e) => { const b = e.target.closest('[data-act]'); if (b && !pick.act(b.dataset.act, b.dataset.arg)) stray.push(b.dataset.act); };
+  host.addEventListener('click', click); const un = pick.bind(host), off = faces.subscribe(render); render();
+  const q = (s) => host.querySelector(s), all = (s) => [...host.querySelectorAll(s)];
+  return { host, pick, q, all, stray, faces, who: () => who, press(a, arg) { const b = all(`[data-act="${a}"]`).find((x) => arg == null || x.dataset.arg === arg); if (!b) throw new Error(`no ${a} ${arg || ''}: ${host.textContent.slice(0, 160)}`); b.click(); },
+    words: () => q('.cp-words small')?.textContent || '', end() { dead = true; un(); off(); host.removeEventListener('click', click); pick.destroy(); faces.destroy(); host.innerHTML = ''; } };
+}
+try {
+  const splice = LOOKS.find((l) => l.id === 'splice');
+  check('*** anything handed over comes back with only what a character may have ***', J(cleanCharacter({ look: 'duke', playsAs: 'duke', name: 9, figure: 'x', at: 3 })) === J({ look: '', playsAs: '' }) && J(cleanCharacter(null)) === J({ look: '' }));
+  check('one nobody has named is called what it is', nameFor({ look: 'splice', playsAs: 'bard' }) === `${splice.name} the bard` && nameFor({ look: '', playsAs: '' }) === 'My other character');
+  check('a row with other things in it gives only the characters', charactersIn({ v: 1, c1: { look: 'king', at: 2 }, c2: { look: 'splice', at: 1 }, c3: null, x: { look: 'king' } }).map((c) => c.id).join() === 'c2,c1');
+  check('*** what a game kept before there were characters is read ***', J(fromLooks({ a: 'splice', b: '', c: 'initial' }, { a: 'none', b: 'bard' })) === J({ a: { look: 'splice', playsAs: '' }, c: { look: 'initial' }, b: { look: '', playsAs: 'bard' } }), J(fromLooks({ a: 'splice', b: '', c: 'initial' }, { a: 'none', b: 'bard' })));
+
+  const fig = surpriseFigure('pat'), s = site({ 'pat/avatar': { use: 'figure', figure: fig, playsAs: 'bard' } }), me = [{ id: 'player', name: 'Pat', index: 0 }], g = game(s, me);
+  await until(() => g.words() === 'Yourself, a bard');
+  check('*** picking nothing, they are their own character ***', g.words() === 'Yourself, a bard' && g.pick.now(me[0]).mine && g.q('[data-act="cp-mine"]').getAttribute('aria-pressed') === 'true' && g.q('.cp-face svg'), g.words());
+  const before = J(s.rows['pat/avatar']);
+  g.press('cp-change'); g.press('cp-look'); check('every ready-made look, their own, and making one', g.all('[data-act="cp-be"]').length === LOOKS.length + 1 && g.q('[data-act="cp-make"]'));
+  g.press('cp-be', 'splice'); g.press('cp-class'); g.press('cp-play', 'wizard');
+  check('*** changed for this game, and nothing of theirs is touched ***', g.pick.now(me[0]).look === 'splice' && g.pick.now(me[0]).playsAs === 'wizard' && J(s.rows['pat/avatar']) === before && g.host.textContent.includes('For this game'));
+  const box = g.q('[data-cp-name]'); box.value = 'Zed <b>'; box.dispatchEvent(new Event('input', { bubbles: true }));
+  g.press('cp-keep'); await sleep(5);
+  const kept = charactersIn(s.rows['pat/characters']);
+  check('*** kept, with the name they typed, on them ***', kept.length === 1 && kept[0].name === 'Zed <b>' && kept[0].playsAs === 'wizard' && J(s.rows['pat/avatar']) === before && !g.host.querySelector('.cp-tiles b') && g.q('[data-act="cp-use"]').getAttribute('aria-pressed') === 'true', J(kept));
+  g.press('cp-mine'); check('and back to their own with one press', g.pick.now(me[0]).mine && g.words() === 'Your own character'); g.press('cp-done'); check('... the start page says so', g.words() === 'Yourself, a bard'); g.end();
+
+  const g2 = game(s, me); await until(() => g2.words() === 'Yourself, a bard'); g2.press('cp-change'); await until(() => g2.q('[data-act="cp-use"]'));
+  g2.press('cp-use', kept[0].id); check('*** another game has the kept one to pick ***', g2.pick.now(me[0]).look === 'splice' && g2.pick.now(me[0]).name === 'Zed <b>');
+  g2.press('cp-forget'); await sleep(5); check('forgotten: gone from the list, and still who they are in this game', !charactersIn(s.rows['pat/characters']).length && g2.pick.now(me[0]).look === 'splice' && !g2.q('[data-act="cp-use"]'));
+
+  g2.press('cp-look'); g2.press('cp-make'); const made = await until(() => g2.q('[data-cp-make] [data-act="save"]'));
+  check('*** "Make one" opens the Avatar maker in the page, on their own look to begin with ***', made && g2.pick.busy(), g2.host.textContent.slice(0, 200));
+  g2.pick.verb('next'); check('... a switch works it', g2.q('[data-cp-make] [data-on]') != null);
+  g2.q('[data-cp-make] [data-act="surprise"]').click(); g2.q('[data-cp-make] [data-act="save"]').click(); await until(() => !g2.pick.busy());
+  check('*** saved: that is who they are in this game, and their avatar is as it was ***', g2.pick.now(me[0]).figure && g2.q('.cp-face[data-big] svg') && J(s.rows['pat/avatar']) === before && !g2.stray.length, J([g2.stray, J(s.rows['pat/avatar']) === before]));
+  g2.press('cp-look'); g2.press('cp-make'); await until(() => g2.q('[data-cp-make] [data-act="cancel"]')); const was = J(g2.who());
+  g2.pick.back(); await until(() => !g2.pick.busy()); check('Back leaves it with nothing changed', J(g2.who()) === was && g2.pick.page() === 'look');
+  g2.pick.back(); g2.pick.back(); check('and Back again to the start page', !g2.pick.open() && !g2.pick.back());
+  g2.press('cp-change'); g2.press('cp-class'); g2.press('cp-play', 'knight'); g2.press('cp-always'); await until(() => s.rows['pat/avatar'].playsAs === 'knight');
+  check('"in every game" keeps the class on them, and only that', s.rows['pat/avatar'].playsAs === 'knight' && J(s.rows['pat/avatar'].figure) === J(fig)); g2.end();
+
+  const two = [{ id: 'a', name: 'Ann', personId: 'pat', index: 0 }, { id: 'b', name: 'Bob <i>', index: 1 }], g3 = game(site({ 'pat/avatar': { use: 'none' } }), two, { letter: (p) => `<b>${esc(p.name[0])}</b>`, fallback: () => '' });
+  check('two players: a row each, by name', g3.all('.cp-who').length === 2 && g3.host.textContent.includes('Bob <i>') && !g3.q('i'));
+  g3.press('cp-change', 'b'); g3.press('cp-look'); check('*** a guest has no avatar to pick, and may be a letter ***', !g3.all('[data-act="cp-be"]').some((b) => b.dataset.arg === 'own') && g3.q('[data-act="cp-be"][data-arg="initial"]')); g3.press('cp-be', 'splice');
+  check('*** nothing is kept for a guest ***', !g3.q('[data-act="cp-keep"]') && !g3.q('[data-act="cp-always"]')); g3.press('cp-done');
+  g3.press('cp-change', 'a'); g3.press('cp-look'); check('nobody else can be the same one', !g3.q('[data-act="cp-be"][data-arg="splice"]')); g3.end();
+
+  const none = game({}, me); check('with nobody signed in it still works, and offers nothing to keep', none.words().length > 0); none.press('cp-change'); none.press('cp-look'); none.press('cp-be', 'splice'); check('... it is for this game', none.pick.now(me[0]).look === 'splice' && !none.q('[data-act="cp-keep"]')); none.end();
+  const plain = game(s, me, { classes: null }); plain.press('cp-change'); check('a game with nothing for a class does not ask about one', !plain.q('[data-act="cp-class"]')); plain.end();
+
+  const full = site({}), k = openCharacters(full, 'pat'); await k.ready();
+  const ids = Array.from({ length: CHARACTERS_MOST }, () => k.keep({ look: 'king' })); check('there is a most, and one more is refused', new Set(ids).size === CHARACTERS_MOST && !k.room() && k.keep({ look: 'king' }) === '' && k.keep({ look: 'splice' }, ids[0]) === ids[0]); k.destroy();
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+const sum = document.getElementById('summary'); sum.textContent = `${passed} passed, ${failed} failed`; sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

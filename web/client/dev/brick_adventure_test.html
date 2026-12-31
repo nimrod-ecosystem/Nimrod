@@ -341,9 +341,9 @@ try {
       check('*** and no game of it is kept with theirs ***', !x.row()?.games, J(x.row())); const as = x.p().g.adventure; x.inst.destroy(); check('... and it is gone when the panel is', /^given-/.test(as) && R.newGame({ adventure: as }).adventure !== as); }
     const r = rig();
     check('it opens on who plays and how, No fights to begin with', r.q('[data-act="start"]') && r.q('[data-act="mode"][aria-pressed="true"]').dataset.arg === 'calm' && !r.said.length);
-    r.press('[data-act="look"]');
-    check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="be"][data-arg="${id}"]`)));
-    r.press('[data-act="be"][data-arg="gloss"]'); check('no fights: nothing is said of who will fight', !/to fight|will fight/.test(r.q('[data-mode-note]').textContent));
+    r.press('[data-act="cp-change"]'); r.press('[data-act="cp-look"]');
+    check('*** who you are: everybody but the five you are about to meet ***', r.all('[data-act="cp-be"]').length === LOOKS.length - 5 && !metIn(A).some((id) => r.q(`[data-act="cp-be"][data-arg="${id}"]`)));
+    r.press('[data-act="cp-be"][data-arg="gloss"]'); r.press('[data-act="cp-done"]'); check('no fights: nothing is said of who will fight', !/to fight|will fight/.test(r.q('[data-mode-note]').textContent));
     r.press('[data-act="mode"][data-arg="fight"]'); check('*** with fights: it says how many there are ***', r.q('[data-mode-note]').textContent.includes('There are 3 to fight'), r.q('[data-mode-note]').textContent);
     r.press('[data-act="start"]');
     check('who can be fought is said on the way to them', r.q('.ba-side [data-arg="watch1"] small')?.textContent === 'you can fight it' && r.all('.ba-side [data-act="go"] small').length === 1);
@@ -359,7 +359,7 @@ try {
     check('it is kept after every move', r.row().games.bell.flags.includes('watch1'));
     r.press('.ba-gear'); check('the gear opens Settings', r.settings() === 1);
     const again = rig({ saved: r.row() });
-    check('opened again: it offers to go on, as the same person', again.q('[data-act="goon"]') && again.p().looks.player === 'gloss');
+    check('opened again: it offers to go on, as the same person', again.q('[data-act="goon"]') && again.p().characters.player.look === 'gloss');
     again.press('[data-act="goon"]'); check('... and does', again.p().g.flags.includes('watch1'));
     const words = choicesIn(again.el).map((c) => c.says[0]);
     check('*** a spoken choice presses one: each has its own words, said once ***', new Set(words).size === words.length && pressSpoken('talk to tendril', again.el) && again.p().g.players[0].at === 'tendril', J(words));
@@ -447,32 +447,32 @@ try {
   }
   {
     const r = rig({ saved: { players: [{ kind: 'guest', name: 'Ann' }, { kind: 'guest', name: 'Ben' }] } });
-    check('two players get two different figures without picking', new Set(r.all('.ba-who .ba-face').map((f) => f.innerHTML)).size === 2);
+    check('two players get two different figures without picking', new Set(r.all('.cp-who .cp-face').map((f) => f.innerHTML)).size === 2);
     r.press('[data-act="start"]'); check('it says whose turn it is', r.q('.ba-turn').textContent.includes('Ann, your turn') && r.all('[data-player]').length === 2);
     r.inst.destroy();
   }
   {
     // The person's own row, as the site keeps it.
     const rows = { p1: { use: 'none', playsAs: 'bard' } }, open = (who, k) => { let v = { ...rows[who] }; return { get: () => v, load: async () => { v = { ...rows[who] }; }, set(p) { v = { ...v, ...p }; if (k === 'avatar') rows[who] = { ...rows[who], ...p }; }, subscribe: () => () => {}, flush: async () => {}, destroy() {} }; };
-    const wait = () => new Promise((f) => setTimeout(f, 30)), words = (r, a) => r.q(`[data-act="${a}"]`)?.textContent || '';
+    const wait = () => new Promise((f) => setTimeout(f, 30)), words = (r) => r.q('.cp-words small')?.textContent || '', be = (r, id) => { r.press('[data-act="cp-change"]'); r.press('[data-act="cp-class"]'); r.press(`[data-act="cp-play"][data-arg="${id}"]`); r.press('[data-act="cp-done"]'); };
     const r = rig({ extra: { personId: 'p1', makePersonState: open } }); await wait();
-    check('*** the game starts with the class that is theirs everywhere ***', words(r, 'class').startsWith('Class: Bard') && !r.q('[data-act="keep"]'), words(r, 'class'));
-    r.press('[data-act="class"]'); check('six to pick from, theirs first and lit', r.all('[data-act="play"]').length === 6 && r.q('[data-act="play"][aria-pressed="true"]').dataset.arg === 'mine' && r.all('[data-act="play"][aria-pressed="true"]').length === 1);
-    check('*** and it can be seen: the one a switch would press next had its outline taken off ***', getComputedStyle(r.q('[data-act="play"][aria-pressed="true"]')).outlineStyle === 'solid');
-    r.press('[data-act="play"][data-arg="wizard"]');
-    check('*** another one in this game only: their own is as it was ***', words(r, 'class').startsWith('Class: Wizard') && rows.p1.playsAs === 'bard' && r.row().classes);
+    check('*** the game starts with the class that is theirs everywhere ***', words(r).endsWith(', a bard') && r.q('[data-act="cp-mine"][aria-pressed="true"]'), words(r));
+    r.press('[data-act="cp-change"]'); r.press('[data-act="cp-class"]'); check('six to pick from, theirs lit', r.all('[data-act="cp-play"]').length === 6 && r.q('[data-act="cp-play"][aria-pressed="true"]').dataset.arg === 'bard' && r.all('[data-act="cp-play"][aria-pressed="true"]').length === 1);
+    r.press('[data-act="cp-play"][data-arg="wizard"]'); r.press('[data-act="cp-done"]');
+    check('*** another one in this game only: their own is as it was ***', words(r).endsWith(', a wizard') && rows.p1.playsAs === 'bard' && Object.values(r.row().characters)[0]?.playsAs === 'wizard', words(r));
     r.press('[data-act="start"]'); check('... and that is who plays', r.p().g.players[0].playsAs === 'wizard'); r.press('[data-act="setup"]');
-    r.press('[data-act="class"]'); r.press('[data-act="play"][data-arg="none"]'); r.press('[data-act="goon"]'); check('changed on the first page, a game gone on with has it', !r.p().g.players[0].playsAs); r.press('[data-act="setup"]');
-    r.press('[data-act="class"]'); r.press('[data-act="play"][data-arg="knight"]'); check('"in every game" is offered, and is a press of its own', words(r, 'keep') === 'Be a knight in every game' && rows.p1.playsAs === 'bard');
-    r.press('[data-act="keep"]'); await wait();
-    check('*** pressed: it is theirs everywhere, and nothing else on their row changed ***', rows.p1.playsAs === 'knight' && rows.p1.use === 'none' && words(r, 'class').startsWith('Class: Knight') && !r.q('[data-act="keep"]') && r.el.textContent.includes('Kept.'), J([rows, words(r, 'class')]));
+    be(r, 'none'); r.press('[data-act="goon"]'); check('changed on the first page, a game gone on with has it', !r.p().g.players[0].playsAs); r.press('[data-act="setup"]');
+    be(r, 'knight'); r.press('[data-act="cp-change"]'); check('"in every game" is offered, and is a press of its own', r.q('[data-act="cp-always"]').textContent === 'Be a knight in every game' && rows.p1.playsAs === 'bard');
+    r.press('[data-act="cp-always"]'); await wait();
+    check('*** pressed: it is theirs everywhere, and nothing else on their row changed ***', rows.p1.playsAs === 'knight' && rows.p1.use === 'none' && !r.q('[data-act="cp-always"]') && r.el.textContent.includes('You are a knight in every game') && Object.values(r.row().characters)[0] === 'mine', J([rows, r.row().characters]));
     r.inst.destroy();
     // Found 2026-12-31: the one player nobody chose has no person written beside them, and was drawn as somebody from the court.
     rows.p1 = { use: 'figure', figure: { hair: 'curly' } }; const own = rig({ extra: { personId: 'p1', makePersonState: open } }); await wait();
-    check('*** the one player nobody chose is whoever the screen is for, as their own avatar ***', !!own.q('[data-avatar-shown="figure"]') && own.q('.ba-page').textContent.includes('yourself'), own.q('.ba-page').textContent.slice(0, 200)); own.inst.destroy();
-    const n1 = rig(); check('with nobody signed in: no class, and it can still be picked for the game', words(n1, 'class').startsWith('Class: none')); n1.press('[data-act="class"]'); n1.press('[data-act="play"][data-arg="bard"]'); n1.press('[data-act="start"]'); n1.press('.ba-map [data-arg="watch1"]');
-    check('*** the button says why it is easier ***', n1.q('.ba-side [data-arg="talk"] small').textContent === 'roll 2 or more, easier for a bard' && !n1.q('[data-act="keep"]'), n1.q('.ba-side [data-arg="talk"]').textContent);
+    check('*** the one player nobody chose is whoever the screen is for, as their own avatar ***', !!own.q('[data-avatar-shown="figure"]') && own.q('.ba-page').textContent.includes('Yourself'), own.q('.ba-page').textContent.slice(0, 200)); own.inst.destroy();
+    const n1 = rig(); check('with nobody signed in: no class, and it can still be picked for the game', !/, a/.test(words(n1))); be(n1, 'bard'); n1.press('[data-act="start"]'); n1.press('.ba-map [data-arg="watch1"]');
+    check('*** the button says why it is easier ***', n1.q('.ba-side [data-arg="talk"] small').textContent === 'roll 2 or more, easier for a bard' , n1.q('.ba-side [data-arg="talk"]').textContent);
     n1.inst.destroy();
+    const old = rig({ saved: { looks: { player: 'gloss' } } }); check('*** what somebody picked before there were characters is still who they are ***', words(old) === LOOKS.find((l) => l.id === 'gloss').name, words(old)); old.inst.destroy();
   }
   {
     const m = getManifest(GAME);

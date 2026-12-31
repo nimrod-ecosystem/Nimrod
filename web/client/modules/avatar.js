@@ -337,9 +337,12 @@ registerModule(
       lit = lit >= 0 ? 0 : -1;
       render();
     }
-    function toShow() { view = 'show'; openPart = null; draft = null; msg = ''; if (lit >= 0) lit = 0; render(); }
+    // OPENED BY A GAME TO MAKE A CHARACTER (character_pick.js): the dressing room and nothing else, and what was made goes to the game instead of on anybody.
+    const maker = ctx.makeFigure || null;
+    function toShow() { if (maker) { maker.done(null); return; } view = 'show'; openPart = null; draft = null; msg = ''; if (lit >= 0) lit = 0; render(); }
     function save() {
       if (!draft) return;
+      if (maker) { maker.done(normalizeFigure(draft)); return; }
       writeRow(K().saveRow(draft));
       toShow();
     }
@@ -783,7 +786,7 @@ registerModule(
         bus.subscribe('avatar/prev', () => moveLit(-1));
         bus.subscribe('avatar/select', () => selectLit());
         bus.subscribe('avatar/back', () => back());
-        render();
+        if (maker) startMake('figure'); else render();
       },
       onResize() {},
       onHide() { try { state?.flush?.(); personStore?.flush?.(); } catch { /* nothing to do */ } },
