@@ -143,18 +143,28 @@ def _resolve_device_key(provided: str | None) -> tuple[str | None, bool]:
 # database keeps the ids that ended. Two seams, as for the device keys above: "has this one ended", and "it ended now".
 SID_KEY = "sid"
 SIGN_IN_NOT_CHECKED = "could not check this sign-in just now - try again"
-_ended_lookup = None
+_ended_lookup = _moved = None
 _end_it = None
 
 
-def set_ended_sign_ins(lookup, end) -> None:
+def set_ended_sign_ins(lookup, end, moved=None) -> None:
     """Install the database half of a sign-in's id."""
-    global _ended_lookup, _end_it
-    _ended_lookup, _end_it = lookup, end
+    global _ended_lookup, _end_it, _moved
+    _ended_lookup, _end_it, _moved = lookup, end, moved
 
 
 def sign_in_ended(sid: str | None) -> bool:
     return bool(sid and _ended_lookup is not None and _ended_lookup(sid))
+
+
+def sign_in_id(request: Request) -> str | None:
+    """The id of the sign-in that let this request in. None for a paired screen's."""
+    if via_device_key(request):
+        return None
+    try:
+        return request.session.get(SID_KEY) if request.session.get("user") else None
+    except (AssertionError, AttributeError):
+        return None
 
 
 def session_user(request: Request) -> str | None:
@@ -345,8 +355,11 @@ def signing_in(session, user: str) -> None:
     elif session.get("user") != user:
         session.pop(SWITCHED_KEY, None)
     session.pop(LEFT_KEY, None)
+    old, new = session.get(SID_KEY), secrets.token_hex(16)    # 128 bits: not to be guessed, and no two alike
+    if old and session.get("user") == user and _moved is not None:
+        _moved(old, new)                        # the same login again: what it has open stays open (open_connections.py)
     _end(session)
-    session[SID_KEY] = secrets.token_hex(16)    # 128 bits: not to be guessed, and no two alike
+    session[SID_KEY] = new
 
 
 def named_or_same_login(request: Request) -> None:
