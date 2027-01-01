@@ -207,6 +207,21 @@ try:
 except SystemExit:
     refused = True
 check("a name that is not there is refused before anything is built", refused)
+new = {"id": "dial_wifi", "version": "0.3.17", "parts": [{"path": "trying/dial_wifi/app.bin", "sha256": "n"}],
+       "update": {"path": "trying/dial_wifi/app.bin", "version": "0.3.17", "sha256": "n"}}
+tried = rf.waiting(was, [new])
+dial = next(t for t in tried["targets"] if t["id"] == "dial_wifi")
+check("*** --try-first: offered over Wi-Fi, and the page still installs the old one ***",
+      dial["parts"] == [2] and "version" not in dial and dial["update"] == new["update"] and tried["targets"][0] == was["targets"][0])
+after = next(t for t in rf.promoted(tried, ["dial_wifi"])["targets"] if t["id"] == "dial_wifi")
+check("--promote: the page installs it too, from its own place",
+      after == {"id": "dial_wifi", "version": "0.3.17", "parts": [{"path": "dial_wifi/app.bin", "sha256": "n"}],
+                "update": {"path": "dial_wifi/app.bin", "version": "0.3.17", "sha256": "n"}}, str(after))
+try:
+    rf.promoted(was, ["dial_wifi"]); refused = False
+except SystemExit:
+    refused = True
+check("...and nothing being tried is refused", refused)
 import re  # noqa: E402
 said = {}
 for t in rf.TARGETS:
@@ -219,7 +234,7 @@ check("each program's `says` is the name it really gives (the page compares vers
 section("*** the list on the site today ***")
 real = json.load(open(os.path.join(HERE, "..", "client", "firmware", "manifest.json"), encoding="utf-8"))
 check("whatever it says can update over Wi-Fi is whole, and is that program's own app",
-      all(all(k in t["update"] for k in du.UPDATE_FIELDS) and t["update"]["sha256"] == sf.app_part(t)["sha256"]
+      all(all(k in t["update"] for k in du.UPDATE_FIELDS) and t["update"]["sha256"] == sf.app_part(t.get("trying", t))["sha256"]
           for t in real["targets"] if "update" in t))
 
 print(f"\n{passed} passed, {failed} failed")

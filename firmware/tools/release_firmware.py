@@ -26,6 +26,10 @@ OUT = os.path.join(ROOT, 'web', 'client', 'firmware')
 LIB = os.path.join(ROOT, 'firmware', 'nimrod_device')
 # The shared driver for the units on a Dial's port (keyboard, joystick, Byte Button; 2026-12-21). Offered to every
 # build; a sketch that does not include it does not compile it.
+# (2027-01-01) --try-first: a program no device has run is offered over Wi-Fi only, where the device keeps its old one to go back
+# to. Its files wait here, and the page goes on installing the version before it, until --promote (0.3.15 passed every test and
+# restarted 25 times in its first hour on a Dial).
+TRYING = 'trying'
 UNITS = os.path.join(ROOT, 'firmware', 'nimrod_units')
 # The Puzzle sign (a row of Puzzle units on a Dial's Port B; 2026-12-26), offered the same way.
 SIGN = os.path.join(ROOT, 'firmware', 'nimrod_sign')
@@ -141,9 +145,10 @@ def build(cli, config, t, work, version):
 
 
 def put(t, version, key, a):
-    """Build one target, write its files into OUT, and return its manifest entry."""
+    """Build one target, write its files into OUT (under TRYING with --try-first), and return its manifest entry."""
     bp, parts = build(a.cli, a.config, t, a.work, version)
-    dest = os.path.join(OUT, t['id'])
+    place = f'{TRYING}/{t["id"]}' if a.try_first else t['id']
+    dest = os.path.join(OUT, *place.split('/'))
     if os.path.isdir(dest):
         shutil.rmtree(dest)
     os.makedirs(dest)
@@ -159,7 +164,7 @@ def put(t, version, key, a):
             ('boot_app0.bin' if name == 'boot_app0.bin' else 'app.bin')
         with open(os.path.join(dest, fname), 'wb') as f:
             f.write(data)
-        out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
+        out_parts.append({'path': f'{place}/{fname}', 'offset': offset, 'bytes': len(data),
                           'sha256': hashlib.sha256(data).hexdigest()})
     extra = {k: t[k] for k in ('wifi', 'after', 'about', 'says') if k in t}
     entry = {k: t[k] for k in ('id', 'label', 'chip')} | {'version': version, 'board': board_of(t)} | extra | {'parts': out_parts}
@@ -188,6 +193,40 @@ def with_new(manifest, entries):
     return manifest | {'targets': kept + list(new.values())}
 
 
+def waiting(manifest, entries):
+    """The list with these programs offered over Wi-Fi only: each keeps what the page installs, and gets the new `update`, with
+    the whole new entry beside it (`trying`) for --promote. Pure."""
+    new = {e['id']: e for e in entries}
+    return manifest | {'targets': [t | {'update': new[t['id']]['update'], 'trying': new[t['id']]} if t['id'] in new else t
+                                   for t in manifest['targets']]}
+
+
+def promoted(manifest, ids):
+    """The list with these tried programs as what the page installs too. The signature still holds: where the file is, is not
+    part of what is signed (ticket_text). Pure."""
+    def moved(path):
+        return path.removeprefix(TRYING + '/')
+    out = []
+    for t in manifest['targets']:
+        if t['id'] in ids:
+            if 'trying' not in t:
+                raise SystemExit(f'--promote: {t["id"]} has nothing being tried')
+            e = t['trying']
+            t = e | {'parts': [p | {'path': moved(p['path'])} for p in e['parts']],
+                     'update': e['update'] | {'path': moved(e['update']['path'])}}
+        out.append(t)
+    return manifest | {'targets': out}
+
+
+def promote(ids):
+    with open(os.path.join(OUT, 'manifest.json'), encoding='utf-8') as f:
+        new = promoted(json.load(f), ids)   # refuses before any file moves
+    for i in ids:
+        shutil.rmtree(os.path.join(OUT, i), ignore_errors=True)
+        shutil.move(os.path.join(OUT, TRYING, i), os.path.join(OUT, i))
+    write_manifest(new)
+
+
 def write_manifest(manifest):
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(manifest, f, indent=2)
@@ -197,16 +236,25 @@ def write_manifest(manifest):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--cli', required=True, help='arduino-cli.exe')
+    ap.add_argument('--cli', default='', help='arduino-cli.exe (needed to build)')
     ap.add_argument('--config', default='', help='arduino-cli --config-file')
-    ap.add_argument('--version', required=True, help='this release\'s version, e.g. 0.2.0 (what the device reports)')
+    ap.add_argument('--version', default='', help='this release\'s version, e.g. 0.2.0 (what the device reports)')
     ap.add_argument('--work', default=os.path.join(os.environ.get('TEMP', '.'), 'nimrod_fw_release'))
     ap.add_argument('--sign-key', default='', help='the release key (a PEM file kept off this repository), for updates '
                     'over Wi-Fi; needed once a target has updates: True')
     ap.add_argument('--only', default='', help='build only these programs (ids, with commas), and leave the others as they '
                     'are, at the versions they have')
+    ap.add_argument('--try-first', action='store_true', help='with --only: offer them over Wi-Fi, and leave the page\'s own as it is')
+    ap.add_argument('--promote', default='', help='no build: the page installs these tried programs (ids, with commas) from now on')
     a = ap.parse_args(argv)
+    if a.promote:
+        promote([t['id'] for t in chosen(a.promote)])
+        return 0
+    if not a.cli or not a.version:
+        raise SystemExit('a build needs --cli and --version')
     todo = chosen(a.only)
+    if a.try_first and (not a.only or not all(t.get('updates') for t in todo)):
+        raise SystemExit('--try-first is for programs named with --only that update over Wi-Fi')
     key = load_key(a.sign_key) if a.sign_key else None
     if not key and any(t.get('updates') for t in todo):
         raise SystemExit('a controller that updates over Wi-Fi needs --sign-key')   # before the builds, not after
@@ -215,7 +263,8 @@ def main(argv=None):
     if a.only:
         with open(os.path.join(OUT, 'manifest.json'), encoding='utf-8') as f:
             old = json.load(f)
-    write_manifest(with_new(old, [put(t, a.version, key, a) for t in todo]))
+    new = [put(t, a.version, key, a) for t in todo]
+    write_manifest(waiting(old, new) if a.try_first else with_new(old, new))
     return 0
 
 
