@@ -3744,21 +3744,73 @@ def get_reload_all(request: Request, id: str = "", user: str = Depends(current_u
     return screen_updates.view(_reload_row(user).get("data"), time.time(), sid)
 
 
+_reload_others_limit = notes.RateLimit(limit=screen_updates.OTHERS_LIMIT, window=screen_updates.OTHERS_WINDOW_S)
+
+
+def _reload_people(user: str) -> list[dict]:
+    """Everybody connected: [{link, other, name, mine: my screens hear their press, theirs: theirs hear mine}]."""
+    out = []
+    for link in store.list_links(user):
+        other, pairs = link["other"], store.cap_pairs(link["id"], screen_updates.CAP)
+        out.append({"link": link["id"], "other": other, "name": _inviter_name(other) or "Somebody you are connected with",
+                    "mine": (user, other) in pairs, "theirs": (other, user) in pairs})
+    return out
+
+
+def _reload_listing(login: str, row, now: float) -> list[dict]:
+    seen = {k[1]: at for k, at in list(_reload_seen.items()) if k[0] == login}
+    return screen_updates.listing(row, _paired_screens(login), SITE_VERSION, now, seen, _reload_seen_since)
+
+
 @app.get("/api/me/reload/screens")
 def get_reload_screens(request: Request, user: str = Depends(current_user)):
     row, now = _reload_row(user).get("data"), time.time()
-    return {**screen_updates.view(row, now), "can_change": _screen_may_change(request, user),
-            "screens": screen_updates.listing(row, _paired_screens(user), SITE_VERSION, now,
-                                                  {k[1]: at for k, at in list(_reload_seen.items()) if k[0] == user}, _reload_seen_since)}
+    out = {**screen_updates.view(row, now), "can_change": _screen_may_change(request, user), "screens": _reload_listing(user, row, now)}
+    if not via_device_key(request):      # who somebody is connected with is not for a screen in a room
+        people = _reload_people(user)
+        out["people"] = [{"link": p["link"], "name": p["name"], "on": p["mine"]} for p in people]
+        out["others"] = [{"name": p["name"], "screens": [{k: v for k, v in s.items() if k != "id"}
+                                                            for s in _reload_listing(p["other"], _reload_row(p["other"]).get("data"), now)]}
+                         for p in people if p["theirs"]]
+    return out
+
+
+class ReloadLet(BaseModel):
+    link: str = ""
+    on: bool = False
+
+
+@app.put("/api/me/reload/let")
+def put_reload_let(body: ReloadLet, request: Request, user: str = Depends(current_user)):
+    """May this one connected login's "Reload all" reach MY screens. Mine to say, and not from a screen in a room."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    p = next((p for p in _reload_people(user) if p["link"] == body.link), None)
+    mine = store.shared_people(p["link"], user, p["other"]) if p else []
+    if not mine:
+        raise HTTPException(status_code=404, detail="nobody connected like that")
+    for person in mine:
+        store.set_link_switch(p["link"], person, screen_updates.CAP, p["other"], body.on)
+    return {"ok": True, "on": body.on}
 
 
 @app.post("/api/me/reload")
 def post_reload_all(request: Request, user: str = Depends(current_user)):
     named_or_same_login(request)
     now = time.time()
-    # A press starts the turns afresh: somebody is there now, whatever last night left behind.
-    out = _reload_change(user, lambda row: ({**screen_updates.clean(row), "at": now, "turn": None}, screen_updates.view({**row, "at": now}, now)))
-    _push.publish(user, "/api/me/reload")
+
+    def press(login):
+        # A press starts the turns afresh: somebody is there now, whatever last night left behind.
+        got = _reload_change(login, lambda row: ({**screen_updates.clean(row), "at": now, "turn": None}, screen_updates.view({**row, "at": now}, now)))
+        _push.publish(login, "/api/me/reload")
+        return got
+    out = press(user)
+    for p in _reload_people(user):
+        if p["theirs"] and _reload_others_limit.hit(f"{user}|{p['other']}"):
+            try:
+                press(p["other"])
+            except HTTPException as e:      # their row was busy: this login's own screens were asked all the same
+                print(f"reload all: another login was not asked ({e.status_code})")
     return out
 
 

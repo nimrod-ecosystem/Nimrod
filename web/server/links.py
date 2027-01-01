@@ -99,6 +99,7 @@ CAPABILITIES = (
     "come_ask",           # may ask them to come. Off until their own login says so
     "come_ask_wanted",    # a parent or guardian asked to look after that. Allows nothing by itself
     "come_ask_kept",      # ...and their login said yes: it stays on until the parent or guardian ends it
+    "reload_screens",     # their "Reload all" reaches this login's screens too, and they see how those screens did (screen_updates.py)
 )
 
 # *** `push_rotation` WAS CALLED `add_media`, AND THE RENAME IS THE POINT ***

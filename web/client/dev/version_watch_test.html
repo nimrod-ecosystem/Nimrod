@@ -866,6 +866,22 @@ function makeWatch(over = {}) {
         check('a site that does not answer is said, and the button is back', /did not reach/.test(box.textContent) && !box.querySelector('[data-su-all]').disabled);
         check('each state has its words', ['new', 'waiting', 'old', 'silent', 'unknown', 'going', 'lost'].every((s) => stateWords({ state: s, ago: 60 }).text.length > 10));
         m.destroy(); box.remove();
+        // Somebody else's screens, and who may reload mine.
+        const sent = []; let fail = false;
+        const d = { ago: 1, auto: 'off', hour: 3, can_change: true, screens: [], people: [{ link: 'L1', name: '<i>Pat</i>', on: false }, { link: 'L2', name: 'Lee', on: true }], others: [{ name: 'Lee', screens: [{ name: 'Den', paired: true, state: 'waiting', wait: 'playing' }] }] };
+        const box2 = document.createElement('div'); document.body.append(box2);
+        const m2 = mountScreenUpdates(box2, { headers: () => ({}), setTimer: () => 1, clearTimer: () => {}, fetchImpl: async (u, o) => { sent.push([o.method, u, o.body || '']); return fail && o.method === 'PUT' ? { ok: false, status: 500 } : { ok: true, json: async () => d }; } });
+        await m2.refresh();
+        check('*** another login that allows it: its screens are listed under its name, with no way to stop what they play ***', /Lee: screens/.test(box2.querySelector('h3')?.textContent || '') && /Den/.test(box2.querySelector('[data-su-others] li').textContent) && !box2.querySelector('[data-su-now]'));
+        const ticks = [...box2.querySelectorAll('[data-su-let] input')];
+        check('*** who may reload mine: each by name, off unless it was turned on ***', ticks.map((x) => x.checked).join() === 'false,true' && !box2.querySelector('[data-su-people] i'));
+        ticks[0].click(); await sleep(20);
+        check('*** ticked: that one person ***', sent.some((x) => x[0] === 'PUT' && x[1] === '/api/me/reload/let' && JSON.parse(x[2]).link === 'L1' && JSON.parse(x[2]).on === true) && /Saved/.test(box2.textContent));
+        fail = true; ticks[1].click(); await sleep(20);
+        check('not saved: the tick goes back, and it says so', ticks[1].checked && /did not save/.test(box2.textContent));
+        d.people = []; await m2.refresh();
+        check('nobody connected: the question is not there', box2.querySelector('[data-su-let]').hidden);
+        m2.destroy(); box2.remove();
       }
       const host = document.createElement('div'); document.body.append(host);
       const { mountReloadChip } = await import('../version_watch.js');
