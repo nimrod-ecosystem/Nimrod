@@ -47,6 +47,7 @@ export const SUITES = [
   'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
   'sound_section',   // the sound of each panel, on the bar (sound_section.js)
   'bar_tabs',        // row 2.894 (2027-01-01): the bar's buttons in five tabs, and the old bar one setting away (bar_tabs.js)
+  'chart_bar',       // row 2.870 (2027-01-01): the health chart's "What to show" in the bar's row, by switch too (chart_picker.js)
   'bar_light',       // 2026-12-30: the lit button is not under the bar (bar_room.js createLightRoom)
   'bar_menu',        // 2026-12-29: an open menu on the bar lies over the panels (bar_menu.js)
   'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)

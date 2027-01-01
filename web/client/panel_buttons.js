@@ -11,6 +11,8 @@
 //
 //   const own = createPanelButtons(ctx, { items: () => [{ key, label, title, off, does }], press: (key) => {}, redraw: () => render() });
 //   return { ...own.impl, init, destroy }                 the bar's side
+//   An item with `row: true` opens the bar's full-width row, and `row(key, el)` draws in it (bar_row.js). Where the panel draws its own
+//   buttons (`here()`), that one is the panel's to answer.
 //   own.here()                                            should the panel draw them itself now?
 //   own.changed()                                         after anything that changes their words or what can act
 //   own.set(settings)                                     its row (PANEL_BUTTONS_FIELD), in `settings`
@@ -36,7 +38,7 @@ export const PANEL_BUTTONS_FIELD = Object.freeze({ key: PANEL_BUTTONS_KEY, label
   options: Object.freeze([Object.freeze({ value: 'bar', label: 'On the bar, when this panel is picked' }), Object.freeze({ value: 'panel', label: 'Always on the panel' })]),
   note: 'On the bar: touch the panel, and its buttons are on the bar. Where there is no bar, they are on the panel.' });
 
-export function createPanelButtons(ctx, { items, press, redraw = () => {} }) {
+export function createPanelButtons(ctx, { items, press, row = null, redraw = () => {} }) {
   let carried = false, at = PANEL_BUTTONS_FIELD.default, said = '';
   const list = () => { try { return items() || []; } catch (err) { console.error('panel buttons', err); return []; } };
   const onBar = () => at === 'bar';
@@ -58,6 +60,7 @@ export function createPanelButtons(ctx, { items, press, redraw = () => {} }) {
       barWith: 'picked',
       barButtons: () => { const l = onBar() ? list() : []; return l.length ? l : null; },
       barPress: (key) => { if (list().some((b) => b.key === key && !b.off)) press(key); },
+      ...(row ? { barRow: (key, el) => (list().some((b) => b.key === key && b.row && !b.off) ? row(key, el) : null) } : {}),
       barCarries: (on) => { if (carried === !!on) return; carried = !!on; if (onBar()) redraw(); },
     },
   };

@@ -55,11 +55,13 @@ import { CHARTS_SAY_TOPIC } from '../actions.js';
 // and numbers (health results, a weather log, a spreadsheet), a line over time for each thing chosen, with its normal
 // range where the table gives one. One Charts module for plays and for data, not a second charts module for data.
 import { dataHub, emptyWords, seriesLabel, tableWords, uncheckedWords } from '../data_hub.js';
-import { seriesStats, numWords } from '../data_table.js';
+import { seriesStats, numWords, chooseRows } from '../data_table.js';
+import { mountChartPicker } from '../chart_picker.js';
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { resultSVG } from '../health_results.js';
 import { joinSeries } from '../data_groups.js';
-import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, spanWords, blockWords, laneBlocks, COLORS } from '../health_chart.js';
-import { createMainEvents, notesNaming } from '../main_events.js';
+import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, periodsOf, inPeriods, spanWords, blockWords, laneBlocks, COLORS } from '../health_chart.js';
+import { createMainEvents, notesNaming, saveEventsFile, openEventsFile } from '../main_events.js';
 import { contrast, luminance, themeOn, pageTheme, paintedThemeId } from '../theme.js';
 
 // The ready-made views "Next view" walks, in order. The first is what a new panel shows (row 2.53: most people never
@@ -295,7 +297,7 @@ registerModule(
   { type: 'charts', title: 'Charts', core: 'new',
     description: 'What played on this screen, as bars, a line over time, a pie, one number or a list; or the data chosen in a Data manager panel, a line over time for each. It is read aloud when asked.',
     // `local`: it reads this device's own record and needs no server at all.
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', settings: [...SETTINGS, PANEL_BUTTONS_FIELD] },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const now = ctx.now || (() => Date.now());
@@ -326,16 +328,31 @@ registerModule(
     const slot = new Map();            // a thing keeps its color while other things come and go
     const colorOf = (id) => { if (!slot.has(id)) slot.set(id, (slot.size % COLORS) + 1); return slot.get(id); };
     let offHub = null;
+    // "What to show" is on the bar while this panel is picked, and opens the bar's row (bar_row.js). With no bar it is on the panel, and opens here.
+    let pickEl = null, pickShut = null;
+    const own = createPanelButtons(ctx, { items: () => (showsData() && hub.get().pick ? [{ key: 'show', label: 'What to show', row: true }] : []),
+      press: () => {}, redraw: () => { if (!own.here()) shutPicker(); if (!dead && rootEl) render(); }, row: (key, el) => mountChartPicker(el, { hub }) });
+    function shutPicker() { pickShut?.(); pickShut = null; pickEl?.remove(); pickEl = null; }
+    function togglePicker() {
+      if (pickEl) { shutPicker(); render(); return; }
+      pickEl = mount.ownerDocument.createElement('div');
+      pickEl.className = 'pc-events'; pickEl.dataset.picker = '';
+      rootEl.after(pickEl);
+      pickShut = mountChartPicker(pickEl, { hub });
+      render();
+      pickEl.scrollIntoView?.({ block: 'nearest' });
+    }
     // The main events somebody marked, and the box to add and take them away: a part of its own, because the chart is drawn again whenever a table arrives.
     let events2 = [], evEl = null, evSaid = '';
     const marked = createMainEvents({ ...(ctx.folderStore ? { store: ctx.folderStore } : {}), onList: (l) => { events2 = l; if (!dead && rootEl) { render(); paintEvents(); } } });
     function paintEvents() {
       if (!evEl) return;
       const was = { day: evEl.querySelector('[data-ev-day]')?.value || '', title: evEl.querySelector('[data-ev-title]')?.value || '' };
-      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them, so write down anything important somewhere else too.</p>
+      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them, so save them to a file after you change them.</p>
         <div class="pc-btns"><label class="pc-note">Day <input type="date" class="pc-in" data-ev-day value="${esc(was.day || atDay)}"></label><label class="pc-note">What happened <input type="text" class="pc-in" maxlength="80" data-ev-title value="${esc(was.title)}"></label>
         <button type="button" class="pc-btn" data-walk data-act="evadd">Add it</button></div>
         <ul class="pc-evs">${events2.map((e) => `<li>${esc(e.day)}: ${esc(e.title)} <button type="button" class="pc-btn" data-walk data-act="evdel" data-ev="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">Remove</button></li>`).join('')}</ul>
+        <div class="pc-btns"><button type="button" class="pc-btn" data-walk data-act="evsave"${events2.length ? '' : ' disabled'}>Save them to a file</button><button type="button" class="pc-btn" data-walk data-act="evload">Load them from a file</button></div>
         <p class="pc-said" role="status" data-ev-said>${esc(evSaid)}</p>`;
       paintLit();
     }
@@ -464,7 +481,11 @@ registerModule(
       const pages = Math.max(1, Math.ceil(numeric.length / dataMany));
       if (dataPage >= pages) dataPage = pages - 1;
       const shown = numeric.slice(dataPage * dataMany, dataPage * dataMany + dataMany);
-      return { v, empty: emptyWords(v), numeric, words, pages, shown, days, lanes, lanesOut: allLanes.length - lanes.length };
+      // "Only while": the days its medicines are listed, from every table in use, shown or not.
+      const asked = together && days ? v.choice.during || [] : [];
+      const whiles = asked.length ? { names: asked.map((w) => w.label), missing: asked.some((w) => !w.keys.length),
+        ...periodsOf(asked.map((w) => { const rows = w.keys.length ? chooseRows(tables.flatMap((t) => t.rows), { tables: v.choice.tables, series: w.keys }) : []; return lanesOf({ tables, rows })[0] || { label: w.label, spans: [] }; }), days) } : null;
+      return { v, whiles, empty: emptyWords(v), numeric, words, pages, shown, days, lanes, lanesOut: allLanes.length - lanes.length };
     }
     function dataSpoken(d) { return d.empty || [d.v.more, chosenSpoken(d)].filter(Boolean).join(' '); }
     function chosenSpoken(d) {
@@ -478,7 +499,7 @@ registerModule(
     }
     /** The key under the one chart: the thing picked, and everything there is on the day marked. -> { html, say }. */
     function keyOf(d, id = picked, day = atDay) {
-      const lines = d.days ? linesOf(d.shown, d.days, (s) => seriesLabel(s, d.v.series)) : [];
+      const lines = d.days ? linesOf(d.whiles ? d.shown.map((s) => ({ ...s, rows: s.rows.filter((r) => inPeriods(r.when, d.whiles.periods)) })) : d.shown, d.days, (s) => seriesLabel(s, d.v.series)) : [];
       const lane = d.lanes.find((l) => l.id === id), line = lines.find((l) => l.id === id) || (!lane && lines.length === 1 ? lines[0] : null);
       const sw = (x) => `<span class="pc-sw" style="background:var(--hc-${colorOf(x)})"></span>`;
       let html = '', say = '';
@@ -541,15 +562,22 @@ registerModule(
       try { const cs = getComputedStyle(rootEl); vars = { s: cs.getPropertyValue('--surface').trim(), t: cs.getPropertyValue('--text').trim() }; } catch { /* the light ones */ }
       const hues = huesFor(vars.s, vars.t);
       hues.forEach((c, i) => rootEl.style.setProperty(`--hc-${i + 1}`, c));
-      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues), blocks: inBlocks(), events: events2 }), d, ids };
+      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues), blocks: inBlocks(), events: events2, during: d.whiles?.periods || null }), d, ids };
       const scales = new Set(key.lines.map((l) => l.scale)).size;
       return `<figure class="pc-fig pc-one" data-one><div data-plot>${drawn.svg}</div><figcaption class="pc-note">${[
+        d.whiles ? whileWords(d.whiles) : '',
         scales > 1 ? 'Lines in different units are on different scales, so where two cross or look alike means nothing by itself.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.level != null)) ? (inBlocks() ? 'More blocks is a higher dose of that one medicine. What a block is worth is by its name.' : 'A taller bar is a higher dose of that one medicine.') : '',
         inBlocks() && d.lanes.some((l) => l.cat === 'meds' && l.spans.some((s) => s.level == null)) ? 'An empty outline: no dose is written there, or not in that medicine’s own unit.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.differs.length)) ? 'A question mark: your tables disagree there, and a hollow part is in only some of them.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.open)) ? inBlocks() ? 'Faint: no end date is written.' : 'Faint with dashes: no end date is written.' : '',
         d.lanes.some((l) => l.notes?.some((x) => x.when >= d.days.from && x.when <= d.days.to)) ? 'A dot: another line of your tables names that medicine. Press it, or use Next thing and Later, to read it.' : ''].filter(Boolean).join(' ')}</figcaption></figure>`;
+    }
+    function whileWords(w) {
+      if (w.missing) return 'Only while: one of the medicines picked for it is not in these tables, so every day is faded.';
+      const names = list(w.names);
+      if (!w.periods.length) return `Only while ${names} ${w.names.length > 1 ? 'are all' : 'is'} listed: there is no such day in these dates, so every day is faded.`;
+      return `Only while ${names} ${w.names.length > 1 ? 'are all' : 'is'} listed. Other days are faded, and their numbers are left out.${w.open.length ? ` No end date is written for ${list(w.open)}, so the last day it is listed, or the last day shown, is used.` : ''}`;
     }
     /** The visit or procedure picked, on the day marked, when it is not a main event yet: offered, never decided. */
     function asEvent(d) {
@@ -564,7 +592,7 @@ registerModule(
     }
     function stepDay(by) {
       if (!drawn) return;
-      const all = daysOf(drawn.d.lanes, keyOf(drawn.d).lines, drawn.d.days, events2);
+      const all = daysOf(drawn.d.lanes, keyOf(drawn.d).lines, drawn.d.days, events2).filter((x) => inPeriods(x, drawn.d.whiles?.periods));
       if (!all.length) return;
       const next = by > 0 ? all.find((x) => x > atDay) : [...all].reverse().find((x) => !atDay || x < atDay);
       if (next) atDay = next;
@@ -655,7 +683,7 @@ registerModule(
           ${unchecked ? `<p class="pc-note" data-unchecked>${esc(unchecked)}</p>` : ''}
           ${d.v.more ? `<p class="pc-note" role="status" data-more-coming>${esc(d.v.more)}</p>` : ''}
           ${charts}${steps}${d.numeric.length || !d.lanes.length ? table : ''}${laneTable}${lanesNote}${wordsOnly}
-          <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
+          <div class="pc-btns">${own.here() && hub.get().pick ? btn('picker', 'What to show', ` aria-expanded="${!!pickEl}"`) : ''}${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
           <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
       paintLit();
       if (one && !asList) paintPop();
@@ -692,7 +720,7 @@ registerModule(
     }
 
     // ---- the walk (the scoreboard's: hidden until the first verb; the first select says the chart) ----
-    const walk = () => [...mount.querySelectorAll('[data-walk]')];
+    const walk = () => [...mount.querySelectorAll('[data-walk],[data-picker] button')];
     function paintLit() {
       const list = walk();
       if (lit >= list.length) lit = list.length ? list.length - 1 : -1;
@@ -706,7 +734,11 @@ registerModule(
     }
     function selectLit() {
       if (lit < 0) { if (showsData()) say(dataSpoken(dataModel())); else sayChart(); render(); return; }
-      act(walk()[lit]);
+      const b = walk()[lit];
+      if (!b?.closest('[data-picker]')) { act(b); return; }
+      b.click();      // a page of names gives way to another: the light goes to the first of it
+      lit = pickEl ? walk().indexOf(pickEl.querySelector('button')) : -1;
+      paintLit();
     }
 
     function setCfg(patch) {
@@ -723,12 +755,19 @@ registerModule(
       if (a === 'daynext' || a === 'dayprev') { stepDay(a === 'daynext' ? 1 : -1); return; }
       if (a === 'over') { over = !over; try { state?.set?.({ dataOver: over }); } catch { /* memory only */ } render(); return; }
       if (a === 'look') { look = DATA_LOOKS[(DATA_LOOKS.indexOf(look) + 1) % DATA_LOOKS.length]; try { state?.set?.({ dataLook: look }); } catch { /* memory only */ } render(); return; }
+      if (a === 'picker') { togglePicker(); return; }
       if (a === 'events') {
         if (evEl) { evEl.remove(); evEl = null; } else { evEl = mount.ownerDocument.createElement('div'); evEl.className = 'pc-events'; evEl.dataset.events = ''; evSaid = ''; rootEl.after(evEl); paintEvents(); }
         render(); evEl?.scrollIntoView?.({ block: 'nearest' }); return;
       }
       if (a === 'evadd') { addEvent(evEl.querySelector('[data-ev-day]').value, evEl.querySelector('[data-ev-title]').value); return; }
       if (a === 'evdel') { marked.remove(b.dataset.ev).then((bad) => { if (dead) return; evSaid = bad || 'Removed.'; paintEvents(); }); return; }
+      if (a === 'evsave' || a === 'evload') {
+        const view = ctx.folderView || mount.ownerDocument.defaultView;
+        (a === 'evsave' ? saveEventsFile(events2, { view, now: new Date(now()) }) : openEventsFile({ view }).then((got) => (got.list ? marked.addAll(got.list) : got.words)))
+          .then((words) => { if (dead) return; evSaid = words; paintEvents(); });
+        return;
+      }
       if (a === 'evmark') { const l = asEvent(dataModel()); if (l) addEvent(atDay, l.label); return; }
       if (a === 'aslist') { asList = !asList; try { state?.set?.({ asList }); } catch { /* memory only */ } render(); return; }
       if (a === 'view') { const v = nextView(cfg); setCfg({ show: v.show, count: v.count, win: v.win }); }
@@ -747,6 +786,7 @@ registerModule(
       const snap = s || {};
       cfg = normalizeChart({ ...CHART_DEFAULTS, ...Object.fromEntries(SETTINGS.map((d) => [d.key, snap[d.key]]).filter(([, v]) => v !== undefined)) });
       asList = snap.asList === true;
+      own.set(snap);
       const was = from;
       from = FROM_CHOICES.includes(snap.from) ? snap.from : 'auto';
       dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'together';
@@ -762,6 +802,7 @@ registerModule(
     }
 
     return {
+      ...own.impl,
       __probe: () => ({ cfg: { ...cfg }, asList, lit, screen, example: !plays, from, dataShow, dataMany, dataPage, picked, atDay, over, look, fromFolder: fromFolder(), folderNote, labels: Object.fromEntries(labels),
         said: lastSaid, colours, first: live[0] === me, model: model() }),
       init() {
@@ -772,7 +813,7 @@ registerModule(
         mount.addEventListener('click', onClick);
         mount.addEventListener('pointermove', onMove);
         applyState(state?.get?.());
-        state?.subscribe?.((s) => { if (dead) return; applyState(s); render(); });
+        state?.subscribe?.((s) => { if (dead) return; applyState(s); own.changed(); render(); });
         live.push(me);
         bus.subscribe('charts/next', () => moveLit(1));
         bus.subscribe('charts/prev', () => moveLit(-1));
@@ -787,7 +828,7 @@ registerModule(
           render();
         });
         if (plays && typeof plays.subscribe === 'function') off = plays.subscribe(() => render());
-        offHub = hub.subscribe(() => { if (from === 'data' || from === 'auto') render(); });
+        offHub = hub.subscribe(() => { own.changed(); if (from === 'data' || from === 'auto') render(); });
         render();
         marked.load();
         reload();
@@ -804,6 +845,7 @@ registerModule(
         if (again != null) { clearTimeout(again); again = null; }
         try { typeof off === 'function' && off(); } catch { /* gone */ }
         try { offHub?.(); } catch { /* gone */ }
+        shutPicker();
         mount.removeEventListener('click', onClick);
         mount.removeEventListener('pointermove', onMove);
         try { if (lastSpeech && ctx.output?.cancel) ctx.output.cancel(lastSpeech); } catch { /* gone */ }

@@ -26,6 +26,9 @@ import { mountKiosk } from '../kiosk.js';
 import { createState } from '../state.js';
 import { barGroups } from '../transport_bar.js';
 import { verbTopic } from '../actions.js';
+import { registerModule } from '../module.js';
+import { createPanelButtons } from '../panel_buttons.js';
+import { readBar } from '../screen_bar.js';
 import { pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
 
 const out = document.getElementById('results');
@@ -232,6 +235,50 @@ try {
     u.act('hidebar').click(); await sleep(300);
     check(`${which}Hide puts it away, and lets the pin go`, !up(u) && u.key('pin').textContent === 'Pin');
     u.close();
+  // A ROW THE PICKED PANEL DRAWS IN (bar_row.js). Names that mean nothing.
+  const drew = { opened: 0, closed: 0, pick: 'Alpha', own: null };
+  registerModule({ type: 'row_test', title: 'Row test', description: 'For this page only.', settings: [] }, (ctx) => {
+    const own = drew.own = createPanelButtons(ctx, { items: () => [{ key: 'show', label: 'What to show', row: true, off: !!drew.off }], press: () => { drew.pressed = true; },
+      row: (key, el) => {
+        drew.opened++;
+        const paint = () => { el.innerHTML = ['Alpha', 'Beta', 'Gamma'].map((w) => `<button type="button" data-id="w-${w}" aria-pressed="${w === drew.pick}">${w}</button>`).join('');
+          for (const b of el.children) b.onclick = () => { drew.pick = b.textContent; paint(); }; };
+        paint();
+        return () => { drew.closed++; };
+      } });
+    return { ...own.impl, init() { ctx.mount.textContent = 'row test'; }, destroy() {} };
+  });
+  for (const [placed, width] of [[false, 1100], [true, 1100], [false, 380], [true, 380]]) {
+    const which = `a module’s row, ${placed ? 'placed' : 'plain'} bar, ${width} wide: `;
+    Object.assign(drew, { opened: 0, closed: 0, pick: 'Alpha', off: false, pressed: false });
+    const t = await open(['row_test', 'clock'], { placed, width });
+    const B = () => t.bar().querySelector('[data-picked="show"]'), R = () => t.bar().querySelector('[data-bar-row]'), word = (w) => [...R().querySelectorAll('button')].find((b) => b.textContent === w);
+    [...t.box.querySelectorAll('.k-mod')].find((m) => m.textContent.includes('row test')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));      // a touch picks it
+    await until(() => seen(B()), 4000);
+    check(`${which}its button is in Control, and no row is open`, seen(B()) && B().getAttribute('aria-expanded') === 'false' && !seen(R()), `${t.places().join('|')}`);
+    const panel = () => Math.round(t.box.querySelector('.k-cell').getBoundingClientRect().height), tall = panel();
+    B().click(); await sleep(150);
+    check(`${which}*** pressed: the row opens, as wide as the bar, with what the module drew, and nothing is on top of anything ***`, seen(R()) && drew.opened === 1 && B().getAttribute('aria-expanded') === 'true' && !drew.pressed
+      && R().getBoundingClientRect().width > t.bar().getBoundingClientRect().width * .85 && !laid(t) && !inside(t).length, `${seen(R())} ${drew.opened} ${B().getAttribute('aria-expanded')} ${laid(t)}`);
+    check(`${which}the panels keep their size, and half of them at most is covered`, panel() === tall && R().getBoundingClientRect().height <= t.box.clientHeight / 2, `${tall} ${panel()} ${R().getBoundingClientRect().height}`);
+    word('Beta').click(); await sleep(150);
+    check(`${which}a choice in it is made, and the row stays open`, drew.pick === 'Beta' && seen(R()) && drew.closed === 0);
+    check(`${which}*** a switch's walk has its buttons, in their order ***`, barGroups(t.bar()).flatMap((g) => g.stops).filter((b) => R().contains(b)).map((b) => b.textContent).join() === 'Alpha,Beta,Gamma');
+    check(`${which}*** a phone that works this bar is sent none of it, and not its button ***`, !readBar(t.bar()).some((x) => /Alpha|Beta|Gamma|What to show/.test(JSON.stringify(x.item))));
+    B().click(); await sleep(100);
+    check(`${which}*** pressed again: closed, emptied, and the module told once ***`, !seen(R()) && !R().childElementCount && drew.closed === 1 && B().getAttribute('aria-expanded') === 'false');
+    B().click(); await sleep(100); await t.go('sound');
+    check(`${which}another tab closes it`, drew.closed === 2 && !R().childElementCount);
+    await t.go('control'); B().click(); await sleep(100);
+    t.bus.publish('shell/game-bar-press', { id: t.ids[0], key: 'show', far: true }); await sleep(80);
+    check(`${which}a press from another screen does nothing to it`, seen(R()) && drew.closed === 2, `${drew.closed}`);
+    drew.off = true; drew.own.changed(); await sleep(150);
+    check(`${which}it closes when its button can not act any more`, drew.closed === 3 && !seen(R()), `${drew.closed}`);
+    drew.off = false; drew.own.changed(); await sleep(150); B().click(); await sleep(100);
+    check(`${which}and opens again when it can`, drew.opened === 4 && seen(R()), `${drew.opened} ${B()?.disabled}`);
+    t.act('hidebar').click(); await sleep(250);
+    check(`${which}*** and when the bar goes away ***`, drew.closed === 4 && !R().childElementCount, `${drew.closed}`);
+    t.close();
   }
   {
     const old = await open(['clock', 'weather'], { tabs: false });

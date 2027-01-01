@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>what the chart shows, picked on the bar</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  .screen{position:relative;height:640px;margin-top:16px;border:1px solid #ddd8b4;overflow:hidden}
+  .screen .kiosk{position:absolute}    /* the whole window's, otherwise: this box is the screen here */
+</style>
+</head>
+<body>
+<h1>What to show, on the bar (row 2.870)</h1>
+<p>Real screens, both bars, at a computer’s and a phone’s width. Needs the server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script>
+// EVERYTHING THIS PAGE SENDS, kept as words, before any part of the site has loaded: requests, sockets, beacons, a call's data channel, and what one
+// page tells another. So nothing has to be known about which store, saved version, office screen or phone bar it was for.
+const sent = [];
+{
+  const words = (x) => { if (x == null) return ''; if (typeof x === 'string') return x; if (x instanceof URLSearchParams) return String(x); if (x instanceof FormData) return JSON.stringify([...x]); if (x instanceof Blob) { x.text().then((w) => sent.push(w)); return ''; }
+    if (x instanceof ArrayBuffer || ArrayBuffer.isView(x)) return new TextDecoder().decode(x); try { return JSON.stringify(x); } catch { return String(x); } };
+  const keep = (how, ...x) => sent.push([how, ...x.map(words)].join(' '));
+  const f = window.fetch;
+  window.fetch = function (u, o) { keep('fetch', u instanceof Request ? u.url : String(u), o?.body, o?.headers instanceof Headers ? [...o.headers] : o?.headers); if (u instanceof Request) u.clone().text().then((w) => sent.push(w)).catch(() => {}); return f.apply(this, arguments); };
+  const wrap = (at, name, how) => { const was = at?.[name]; if (was) at[name] = function (...a) { keep(how, ...a); return was.apply(this, a); }; };
+  wrap(XMLHttpRequest.prototype, 'open', 'xhr'); wrap(XMLHttpRequest.prototype, 'send', 'xhr'); wrap(WebSocket.prototype, 'send', 'socket'); wrap(navigator, 'sendBeacon', 'beacon');
+  wrap(BroadcastChannel.prototype, 'postMessage', 'pages'); wrap(window.RTCDataChannel?.prototype, 'send', 'call');
+}
+</script>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+import { createState } from '../state.js';
+import { BAR_SCAN_TOPIC, verbTopic } from '../actions.js';
+import { readBar } from '../screen_bar.js';
+import { dataHub } from '../data_hub.js';
+import { readTable } from '../data_table.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; if (ok) passed++; else failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const said = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(30); } return false; };
+const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const USER = 'chartbar-' + Math.floor(Math.random() * 1e6);
+const profiles = createProfilesClient({ user: USER });
+
+(async () => {
+try {
+  // Made-up tables: no name here is a real medicine.
+  const table = (path, text) => { const id = `health:${path}`, x = readTable(text, { name: id }); return { id, source: 'health', path, rows: x.rows, dated: x.dated, roles: x.roles }; };
+  const MEDS = 'date,kind,title,detail,source,until\n' + Array.from({ length: 9 }, (_, i) => `2026-0${i + 1}-01,medicine,Examplol${'abcdefghi'[i]} 10 mg tablet,,portal download,2026-0${i + 1}-20\n`).join('');
+  const BP = 'date,test,value,unit\n2026-01-05,BP Systolic,120,mmHg\n2026-03-05,BP Systolic,125,mmHg\n2026-06-05,BP Systolic,130,mmHg\n';
+  const open = async (types, { width = 1100, placed = false, tabs = true, row = null } = {}) => {
+    const p = await profiles.create('bar tabs ' + types.join());
+    for (const t of types) await profiles.addModule(p.id, t);
+    const ids = (await profiles.get(p.id)).modules.map((m) => m.id);
+    const st = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
+    await st.load(); st.set({ kiosk: { layout: { preset: ids.length > 1 ? 'side' : 'full', slots: ids } }, ...(row || {}) }); await st.flush(); st.destroy();
+    const box = document.createElement('div');
+    box.className = 'screen'; box.style.width = `${width}px`;
+    document.body.append(box);
+    const bus = createBus(), say = bus.publish;
+    bus.publish = function (topic, p) { let w = ''; try { w = JSON.stringify(p); } catch { w = Object.values(p || {}).filter((x) => typeof x !== 'object' && typeof x !== 'function').join(' '); } said.push(`${topic} ${w}`); return say.apply(this, arguments); };
+    const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus, barTabsDefault: tabs, dashboardDefault: placed, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {} });
+    const bar = () => box.querySelector(placed ? '.tb-bar' : '.k-controls');
+    await until(() => bar() && (!tabs || width < 340 || bar().dataset.tabs || bar().dataset.game) && box.querySelectorAll('.k-dot').length >= ids.length, 10000);
+    bus.publish('shell/panel', {});
+    await sleep(200);
+    return { box, bus, bar, ids, id: p.id, close: () => { k.destroy?.(); box.remove(); } };
+  };
+  const hub = dataHub(), NAMES = /examplol|BP Systolic|timeline\.csv|bp\.csv|meds#|"meds"/i, leaks = (l) => l.filter((x) => NAMES.test(x)).map((x) => x.slice(0, 200));
+  sent.length = 0; await fetch('../version.js', { method: 'HEAD', headers: { 'x-test': 'Examplola' } }).catch(() => {});
+  check('the catcher does catch a name that is sent', leaks(sent).length === 1); sent.length = 0;
+  for (const [placed, width] of [[false, 1100], [true, 1100], [false, 380], [true, 380]]) {
+    const which = `${placed ? 'placed' : 'plain'} bar, ${width} wide: `;
+    const t = await open(['charts', 'datamanager'], { placed, width });
+    const B = () => t.bar().querySelector('[data-picked="show"]'), R = () => t.bar().querySelector('[data-bar-row]');
+    const chart = () => t.box.querySelector('[data-charts-root]');
+    await until(() => hub.get().status === 'ready' && hub.get().docsStatus === 'ready');
+    hub.set({ tables: [table('timeline.csv', MEDS), table('bp.csv', BP)], status: 'ready', words: '' });
+    hub.get().pick.set({ picks: ['meds'], during: [] });
+    chart().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    check(`${which}"What to show" is on the bar when the chart is picked, and not on the chart too`, await until(() => seen(B())) && !seen(chart().querySelector('[data-act="picker"]')), chart().textContent.slice(0, 200));
+    B().click(); await sleep(150);
+    check(`${which}*** it opens the row, with the picks in it ***`, seen(R()) && /Medications: all/.test(R().textContent), R()?.textContent);
+    check(`${which}every button is big enough, inside the row, and it says nothing of the picks outside it`, [...R().querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(), o = R().getBoundingClientRect(); return r.height >= 36 && r.width >= 44 && r.left >= o.left - 1 && r.right <= o.right + 1; })
+      && !/Examplol|Medications/.test(B().outerHTML) && !readBar(t.bar()).some((x) => /Examplol|Medications|What to show/.test(JSON.stringify(x.item))));
+    // ONE SWITCH AND NOTHING ELSE: to "+ only while…", and the eighth medicine, on the second page.
+    t.bus.publish(BAR_SCAN_TOPIC, {}); await sleep(80);
+    const lit = () => t.bar().querySelector('[data-cursor]');
+    const walkTo = async (words) => { for (let i = 0; i < 60; i += 1) { if (R().contains(lit()) && lit().textContent.startsWith(words)) return true; t.bus.publish(verbTopic('next'), {}); await sleep(25); } return false; };
+    const press = async () => { t.bus.publish(verbTopic('select'), {}); await sleep(90); };
+    const went = [];
+    for (const w of ['+ only while', 'More', 'Examplolh']) { went.push(await walkTo(w)); if (!went.at(-1)) break; await press(); went.push(seen(R()) && !!lit() && R().contains(lit())); }
+    check(`${which}*** by switch alone: every step is reached, and the light is still in the row after each redraw ***`, went.length === 6 && went.every(Boolean), `${went} ${lit()?.textContent} | ${R().textContent}`);
+    check(`${which}*** ...and the chart shows only those days, and the Data manager says the same ***`, hub.get().pick.during().length === 1 && !!chart().querySelector('[data-left-out]') && /Only while listed: Examplolh/.test(t.box.textContent), JSON.stringify(hub.get().pick.during()));
+    B().click(); await sleep(120);
+    check(`${which}pressed again it folds, and the picks stay`, !seen(R()) && !R().childElementCount && hub.get().pick.during().length === 1);
+    // What a phone working this bar would be sent, with the row open and a medicine in it; then long enough for every save that waits.
+    B().click(); await sleep(150);
+    const phone = JSON.stringify(readBar(t.bar()));
+    t.bus.publish('system/dashboards', {}); await sleep(3000);
+    const kept = [JSON.stringify(await profiles.get(t.id))];
+    for (const id of [...t.ids, 'settings']) { const st = createState({ url: profiles.stateURL(t.id, id), user: USER }); await st.load(); kept.push(JSON.stringify(st.get())); st.destroy(); }
+    check(`${which}*** nothing the site keeps has a name from the tables in it ***`, kept.length === 4 && !leaks(kept).length, leaks(kept).join());
+    check(`${which}*** nothing in what a phone's bar is given ***`, phone.length > 50 && !leaks([phone]).length, phone.slice(0, 300));
+    check(`${which}*** nothing said on the screen's bus, which the office and other screens can be passed ***`, said.length > 20 && !leaks(said).length, `${said.length}: ${leaks(said)}`);
+    t.close();
+    await sleep(800);      // closing saves too
+    check(`${which}*** nothing the page sent, by any way, up to and after closing ***`, sent.length > 5 && !leaks(sent).length, `${sent.length}: ${leaks(sent)}`);
+    sent.length = 0; said.length = 0;
+    hub.set({ tables: [], status: 'none', docsStatus: 'none' });
+  }
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String((err && err.stack) || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

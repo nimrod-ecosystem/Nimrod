@@ -5,7 +5,8 @@
 // words would be a guess about somebody's life. So a person types them, or marks a visit or procedure the chart already shows.
 //
 // KEPT IN THIS BROWSER, beside the picks (user_folders.js handleStore): not sent to the site, and not written into anybody's records. THE COST, SAID
-// IN THE PANEL: another device does not have them, and clearing this browser's data takes them away.
+// IN THE PANEL: another device does not have them, and clearing this browser's data takes them away. So they can be saved to a file where the person
+// says, and loaded back. It is a .json file and not a table: a .csv put in a health or data folder would be read back as somebody's records.
 import { handleStore } from './user_folders.js';
 
 export const EVENTS_KEY = 'data:main-events';
@@ -40,8 +41,48 @@ export function createMainEvents({ store = handleStore(), onList = () => {} } = 
       if (!String(title || '').trim()) return 'Type a few words for it.';
       return change((l) => [...l, { day, title }]);
     },
+    /** Adds the ones that are not here yet; none is taken away or changed. -> what to say. */
+    async addAll(list) {
+      const more = cleanEvents(list);
+      if (!more.length) return 'There are no main events in that file.';
+      let before = 0, after = 0;
+      const bad = await change((l) => { before = l.length; after = cleanEvents([...l, ...more]).length; return [...l, ...more]; });
+      return bad || (after === before ? 'Every main event in that file is already here.' : `Added ${after - before} from the file.${after - before < more.length ? ' The rest were already here.' : ''}`);
+    },
     remove: (id) => change((l) => l.filter((e) => e.id !== id)),
   };
+}
+
+const FILE_KIND = 'nimrod main events';
+const TYPES = [{ description: 'Main events', accept: { 'application/json': ['.json'] } }];
+const stopped = (err) => err?.name === 'AbortError';
+/** Writes them to a file where the person says, or to the downloads folder in a browser that cannot ask. -> what to say. */
+export async function saveEventsFile(events, { view, now = new Date() }) {
+  const name = `main_events_${now.toISOString().slice(0, 10)}.json`, n = `${events.length} main event${events.length === 1 ? '' : 's'}`;
+  const text = `${JSON.stringify({ kind: FILE_KIND, events: cleanEvents(events).map(({ day, title }) => ({ day, title })) }, null, 2)}\n`;
+  try {
+    if (typeof view.showSaveFilePicker === 'function') {
+      const file = await view.showSaveFilePicker({ suggestedName: name, types: TYPES });
+      const w = await file.createWritable();
+      await w.write(text); await w.close();
+      return `Saved ${n} to ${file.name || name}.`;
+    }
+    const a = view.document.createElement('a'), url = view.URL.createObjectURL(new view.Blob([text], { type: 'application/json' }));
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => view.URL.revokeObjectURL(url), 10000);      // after the browser has begun to read it
+    return `${n} sent to this browser’s downloads as ${name}.`;
+  } catch (err) { return stopped(err) ? 'No file was chosen, so nothing was saved.' : 'The file could not be written. Nothing here was changed.'; }
+}
+/** -> { list } from a file the person picks, or { words } saying why not. */
+export async function openEventsFile({ view }) {
+  try {
+    let file = null;
+    if (typeof view.showOpenFilePicker === 'function') file = await (await view.showOpenFilePicker({ types: TYPES }))[0].getFile();
+    else file = await new Promise((done) => { const i = view.document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = () => done(i.files[0] || null); i.oncancel = () => done(null); i.click(); });
+    if (!file) return { words: 'No file was chosen.' };
+    const got = JSON.parse(await file.text());
+    return got?.kind === FILE_KIND && Array.isArray(got.events) ? { list: got.events } : { words: 'That is not a file of main events saved here.' };
+  } catch (err) { return { words: stopped(err) ? 'No file was chosen.' : 'That file could not be read as main events.' }; }
 }
 
 /** Where each event's words go under the chart: [{ x, row, side, words }], `words` '' when there is no room in `most` rows (its mark is still there,
