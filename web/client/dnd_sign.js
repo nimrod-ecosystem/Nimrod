@@ -13,7 +13,7 @@
 // the sign, so the color travels round. Only opacity changes, so a small computer draws each copy once. One way round in 4.8 s, the pace of
 // the light round a question (dnd.js `dndAskGlow`): far under three flashes a second.
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { esc } from './esc.js';
 
 /** Where each letter stands round the middle, 0 to 1 clockwise from the left. PURE. */
 export function lettersOf(words) {
