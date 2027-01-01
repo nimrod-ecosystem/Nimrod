@@ -1,4 +1,4 @@
-// weather_people.js — THE DAYS OF THE FORECAST AS PEOPLE: one for each day, dressed for it, with the temperature on their front.
+// weather_people.js — THE DAYS OF THE FORECAST AS PEOPLE: one for each day, dressed for it, with the temperature on their clothes.
 //
 // Row 2.921. Mike, 2026-12-31: "different people for different days of the week and have their outfits reflect like how warm it's going
 // to be", "numbers on their t-shirts or jackets ... in a way that looks like it's part of the outfit". And over their heads: "if it's going
@@ -8,7 +8,7 @@
 // WHAT IT IS MADE OF, none of it new: Design's figure and clothes (character_kit.js, wardrobe.js), the castle's people (cast.js), the
 // rules What to wear goes by (weather_clothes.js), and the weather pictures' own cloud and colors (weather_icons.js).
 //
-// `printOn` puts any few characters on any top, not only a temperature: a score, a team's number, a count.
+// `printOn` puts any number on any top, not only a temperature: a score, a team's number, a count.
 //
 // Pure: strings in, SVG out. The movement is weather.css's, and stops with the device's own "reduce motion".
 
@@ -30,28 +30,63 @@ export const personOfDay = (date, i = 0) => {
 const CLEAR_FRONT = Object.freeze({ 'top.springCardigan': 'top.cozyKnit', 'accessory.winterSki': NONE, 'accessory.fallSweater': NONE });
 const clearFront = (pieces) => Object.fromEntries(Object.entries(pieces).map(([k, v]) => [k, CLEAR_FRONT[v] || v]));
 
-// The front of a top, in the figure's own 200 x 320: 76 wide between the arms, and its middle is above a belt and a parka's pockets.
-const FRONT = Object.freeze({ x: 100, y: 164, wide: 76, tallest: 46 });
+// WHERE A NUMBER GOES ON A TOP. Mike, 2026-12-31, of the first try, a big outlined number over the whole front: "I was picturing it more
+// like a patch on this shirt, not like something superimposed on the shirt ... it's okay if you have to look in closer to see it ... something
+// more on the article of clothing that made sense." So it is made the way that piece of clothing would have it, out of its own colors:
+//   a knitted sweater has it knitted in, stitch by stitch, in a band of its second yarn;
+//   a coat with a fur hood has a round badge sewn on the chest;
+//   a shirt, a raincoat and the rest have a small cloth patch sewn on the chest.
+// AGAINST: it is small, so the panel also writes the high in words under each person.
 const LIGHT = '#fffdf5', DARK = '#1b1d22';
-/** A few characters printed on a top of color `on`, like the number on a team's shirt. SVG, for figureBody's `print`. PURE. */
-export function printOn(text, on) {
-  const s = String(text ?? '').replace(/[&<>"]/g, '');
-  if (!s) return '';
-  // About how wide each character is in a heavy face, as a part of its height: a digit .6, the thin ones .34.
-  const ems = [...s].reduce((n, c) => n + (/[°.\-–]/.test(c) ? 0.34 : 0.6), 0);
-  const size = Math.min(FRONT.tallest, FRONT.wide / ems);
-  const light = contrast(LIGHT, on) >= contrast(DARK, on);
-  return `<text data-print x="${FRONT.x}" y="${(FRONT.y + size * 0.36).toFixed(1)}" text-anchor="middle" font-size="${size.toFixed(1)}" font-weight="900" `
-    + `style="font-family:var(--font,sans-serif);paint-order:stroke" fill="${light ? LIGHT : DARK}" stroke="${light ? shade(on, 0.55) : LIGHT}" stroke-width="5" stroke-linejoin="round">${s}</text>`;
+const inkOn = (cloth) => (contrast(LIGHT, cloth) >= contrast(DARK, cloth) ? LIGHT : DARK);
+const KNITTED = ['sweater', 'jumper', 'xmas'];
+// In the figure's own 200 x 320. A patch sits on the heart side, clear of the zip at 100, the arm at 138, a beard (138 down) and a belt or pocket (186 down).
+const PATCH = Object.freeze({ x: 120, y: 164, w: 35, h: 28, round: 17.5 });
+const BAND = Object.freeze({ y: 148, h: 40, wide: 74, stitch: 6 });
+// Each character as knitters chart it, five rows of stitches.
+const CHART = Object.freeze({ 0: '111 101 101 101 111', 1: '010 110 010 010 111', 2: '111 001 111 100 111', 3: '111 001 111 001 111', 4: '101 101 111 001 001',
+  5: '111 100 111 001 111', 6: '111 100 111 101 111', 7: '111 001 001 010 010', 8: '111 101 111 101 111', 9: '111 101 111 001 111', '-': '00 00 11 00 00', '°': '11 11 00 00 00' });
+
+function knitted(s, c) {
+  const wool = shade(c.top2 || c.top, 0.62), yarn = contrast(c.top, wool) >= 4.5 ? c.top : inkOn(wool);
+  const rows = Array.from({ length: 5 }, (_, r) => [...s].map((ch) => CHART[ch].split(' ')[r]).join('0'));
+  const w = Math.min(BAND.stitch, BAND.wide / rows[0].length), h = w * 0.9, x0 = 100 - (w * rows[0].length) / 2, y0 = BAND.y + BAND.h / 2 - h * 2.7;
+  const n = (v) => +v.toFixed(2);
+  // One stitch is a V, and each sits in the one under it.
+  const v = (x, y) => `M${n(x)} ${n(y)}l${n(w / 2)} ${n(h * 0.4)}l${n(w / 2)} ${n(-h * 0.4)}v${n(h * 0.94)}l${n(-w / 2)} ${n(h * 0.4)}l${n(-w / 2)} ${n(-h * 0.4)}Z`;
+  const d = rows.flatMap((row, r) => [...row].map((on, k) => (on === '1' ? v(x0 + k * w, y0 + r * h) : ''))).join('');
+  const edge = (y) => `<path d="M58 ${y}${Array.from({ length: 14 }, (_, k) => `l3 ${k % 2 ? -3 : 3}l3 ${k % 2 ? 3 : -3}`).join('')}" stroke="${c.top}" stroke-width="1.6" fill="none"/>`;
+  return `<path d="M59.2 ${BAND.y}H140.8L142.3 ${BAND.y + BAND.h}H57.7Z" fill="${wool}"/>${edge(BAND.y + 3)}${edge(BAND.y + BAND.h - 3)}<path d="${d}" fill="${yarn}"/>`;
 }
 
-/** What somebody wears for a day: { outfit, short, umbrella, step, color }. `icon` is the weather picture's name (weather.js describeCode). PURE. */
+function sewnOn(s, c) {
+  const cloth = c.fur || c.top2 || shade(c.top, 0.8), ink = inkOn(cloth), edge = shade(cloth, 0.68);
+  const shape = (by, more) => (c.fur ? `<circle r="${PATCH.round - by}" ${more}/>`
+    : `<rect x="${by - PATCH.w / 2}" y="${by - PATCH.h / 2}" width="${PATCH.w - 2 * by}" height="${PATCH.h - 2 * by}" rx="${4 - by / 2}" ${more}/>`);
+  // About how wide each character is in a heavy face, as a part of its height: a digit .6, the thin ones .34.
+  const ems = [...s].reduce((n, ch) => n + (/[°\-]/.test(ch) ? 0.34 : 0.6), 0);
+  const size = Math.min(17, (PATCH.w - 9) / ems);
+  // A little crooked, as a thing sewn by hand and worn is; the shade under it is the cloth it lies on.
+  return `<g transform="translate(${PATCH.x} ${PATCH.y}) rotate(-3)"><g transform="translate(.6 1.6)">${shape(0, `fill="${shade(c.top, 0.72)}"`)}</g>${shape(0, `fill="${cloth}"`)}`
+    + shape(2, `fill="none" stroke="${edge}" stroke-width="1.3" stroke-dasharray="3 2"`)
+    + `<text y="${(size * 0.36).toFixed(1)}" text-anchor="middle" font-size="${size.toFixed(1)}" font-weight="800" style="font-family:var(--font,sans-serif)" fill="${ink}">${s}</text></g>`;
+}
+
+/** A number (digits, a minus and a degree sign) made part of an outfit's top. `outfit`: one of OUTFITS. SVG, for figureBody's `print`. PURE. */
+export function printOn(text, outfit) {
+  const s = [...String(text ?? '').replace(/[–−]/g, '-')].filter((ch) => ch in CHART).join('');
+  if (!s || !outfit) return '';
+  const c = { ...outfit.c, top: outfit.c.top || '#b03a2e' }, knit = KNITTED.includes(outfit.top);
+  return `<g data-print="${s}" data-made="${knit ? 'knitted' : c.fur ? 'badge' : 'patch'}">${knit ? knitted(s, c) : sewnOn(s, c)}</g>`;
+}
+
+/** What somebody wears for a day: { outfit, short, umbrella, step }. `icon` is the weather picture's name (weather.js describeCode). PURE. */
 export function dressFor({ minC = null, maxC = null, rainPct = null, icon = '' } = {}) {
   const lo = minC ?? maxC, hi = maxC ?? minC;
   const feelsC = lo == null ? STEPS.find((s) => s.key === 'mild').at : warmthOfDay(lo, hi);
   const a = adviceFor({ feelsC, tempC: feelsC, icon, isDay: true, windKmh: null, units: 'c', ahead: { minC: null, rainPct } });
   const outfit = outfitIdFor(clearFront(a.pieces));
-  return { outfit, short: a.step === 'warm' || a.step === 'hot', umbrella: a.umbrella, step: a.step, color: OUTFITS[outfit].c.top };
+  return { outfit, short: a.step === 'warm' || a.step === 'hot', umbrella: a.umbrella, step: a.step };
 }
 
 // ---- over their heads ------------------------------------------------------------------------------------------------
@@ -89,6 +124,6 @@ export function dayPersonSvg(day, { i = 0, icon = '', number = '', label = '', c
   const w = dressFor({ ...day, icon }), sky = skyOver(icon), who = CAST[personOfDay(day.date, i)];
   const safe = String(label).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return `<svg class="${cls}" data-step="${w.step}" data-sky="${icon}" viewBox="0 ${TOP} 200 ${320 - TOP}" role="img" aria-label="${safe}" focusable="false">${sky.behind}`
-    + `${figureBody(who.look, { outfit: w.outfit, pose: 'stand', print: printOn(number, w.color), ...(w.short ? { sleeves: 'short' } : {}) })}`
+    + `${figureBody(who.look, { outfit: w.outfit, pose: 'stand', print: printOn(number, OUTFITS[w.outfit]), ...(w.short ? { sleeves: 'short' } : {}) })}`
     + `${w.umbrella ? UMBRELLA : ''}${sky.front}</svg>`;
 }

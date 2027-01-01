@@ -601,22 +601,35 @@ try {
     check('no scarf or cardigan over the number', steps.every((s) => !OUTFITS[s.outfit].neck && OUTFITS[s.outfit].top !== 'cardigan'));
     check('rain on a mild day: the rain slicker, and an umbrella', OUTFITS[dressFor({ minC: 12, maxC: 17, icon: 'rain' }).outfit].top === 'parka' && dressFor({ minC: 12, maxC: 17, icon: 'rain' }).umbrella);
     check('a day with no temperatures still has somebody, dressed, with no number', /<svg/.test(dayPersonSvg({ date: '2026-10-01' })) && !/data-print/.test(dayPersonSvg({ date: '2026-10-01' })));
-    check('*** the number can be read on every top it is printed on ***', steps.concat(dressFor({ minC: 15, maxC: 15, icon: 'rain' }))
-      .every((s) => contrast(/fill="(#\w+)"/.exec(printOn('72°', s.color))[1], s.color) >= 3));
-    const sizeOf = (t) => Number(/font-size="([\d.]+)"/.exec(printOn(t, '#2f6d96'))[1]);
-    check('a longer number is drawn smaller, to stay on the front', sizeOf('104°') < sizeOf('72°') && sizeOf('72°') <= sizeOf('8°'));
-    check('what is printed cannot be anything but words', !/<b/.test(printOn('<b>', '#fff')));
+    const tops = steps.concat(dressFor({ minC: 15, maxC: 15, icon: 'rain' })).map((d) => OUTFITS[d.outfit]);
+    const made = (o, n = '72°') => /data-made="(\w+)"/.exec(printOn(n, o))?.[1];
+    // Mike, 2026-12-31: "more like a patch on this shirt, not like something superimposed on the shirt".
+    check('*** the number is part of the clothes: knitted into a sweater, a badge on a fur-hooded coat, a patch on the rest ***', tops.map((o) => made(o)).join() === 'badge,badge,knitted,knitted,patch,patch,patch',
+      tops.map((o) => made(o)).join());
+    check('*** the number can be read on every patch, badge and band ***', tops.every((o) => {
+      const fills = [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]), ink = fills.at(-1), cloth = made(o) === 'knitted' ? fills[0] : fills.at(-2);
+      return contrast(ink, cloth) >= 4.5;
+    }), tops.map((o) => [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]).join(' ')).join(' | '));
+    check('and on every outfit there is, a number has a place', Object.values(OUTFITS).every((o) => made(o) && !/undefined|NaN/.test(printOn('-104°', o))));
+    {
+      const box = (o, n, pick) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 200 320'); e.innerHTML = printOn(n, o); document.body.append(e);
+        const r = e.querySelector(pick).getBBox(); e.remove(); return r; };
+      const shirt = tops[4], knit = tops[3];
+      check('a long number stays on its patch, and in its band', ['8°', '72°', '104°', '-12°'].every((n) => box(shirt, n, 'text').width <= 31 && box(knit, n, 'path:last-child').width <= 75),
+        ['8°', '72°', '104°', '-12°'].map((n) => `${box(shirt, n, 'text').width.toFixed(1)}/${box(knit, n, 'path:last-child').width.toFixed(1)}`).join());
+    }
+    check('what is printed cannot be anything but a number', printOn('<b>', tops[4]) === '');
     check('the same person every week, and seven of them', new Set(DAY_PEOPLE).size === 7 && personOfDay('2026-10-01') === personOfDay('2026-10-08') && personOfDay('2026-10-01') !== personOfDay('2026-10-02'));
     check('*** a sunny day has nothing over it: no sun ***', skyOver('sun').behind === '' && skyOver('sun').front === '');
     check('every weather picture but clear, and one nobody listed, has something over it', ICON_KINDS.filter((k) => !(skyOver(k).behind + skyOver(k).front)).join() === 'sun,moon,unknown');
     const t = mount({ saved: { place: '39.8, -89.6', daysAs: 'people', atOnce: 7 }, host: scratch(1100, 640) });
     await flush();
     const p = t.qa('.wx-person');
-    check('*** one person for each day, with that day’s high on their front ***', p.length === 7 && p.map((b) => b.querySelector('[data-print]').textContent).join() === '72°,64°,34°,77°,68°,59°,82°',
-      p.map((b) => b.querySelector('[data-print]')?.textContent).join());
+    check('*** one person for each day, with that day’s high on their clothes ***', p.length === 7 && p.map((b) => b.querySelector('[data-print]').dataset.print).join() === '72°,64°,34°,77°,68°,59°,82°',
+      p.map((b) => b.querySelector('[data-print]')?.dataset.print).join());
     check('rain falls on the rainy day, snow on the snowy one, both on the storm, nothing on the clear one', p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join() === '-,rain,snow,-,-,-,storm',
       p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join());
-    check('the words are there too, with the low', p.every((b) => b.querySelector('.wx-dwords').textContent.trim() && /^Low -?\d+°$/.test(b.querySelector('.wx-dlow').textContent)));
+    check('the words are there too, with the high and the low: a patch is small', p.every((b) => b.querySelector('.wx-dwords').textContent.trim() && b.querySelector('.wx-dtemps').textContent.startsWith(b.querySelector('[data-print]').dataset.print) && /^\/ -?\d+°$/.test(b.querySelector('.wx-dlow').textContent)));
     t.press('.wx-person[data-i="2"]');
     check('*** pressing one reads that day aloud ***', /snow, high 34, low 27/.test(t.said.at(-1) || ''), t.said.at(-1));
     t.pub('back'); t.pub('next');
