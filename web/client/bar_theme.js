@@ -8,13 +8,14 @@
 // the bar keeps the dark look, which is every var's fallback in the style sheets.
 // AGAINST following at all: somebody learns where the bar is by its looks, and that changes with the theme. So a screen can keep it dark.
 //
-//   watchBarTheme(el, { dark })    the bars inside `el` wear the theme `el` is in, now and whenever one is painted. -> { sync, destroy }
-import { contrast, TEXT_MIN, FOCUS_MIN, THEME_PAINTED_EVENT } from './theme.js';
+//   watchBarTheme(el, { dark, plain })    the bars inside `el` wear the theme `el` is in, now and whenever one is painted. -> { sync, destroy }
+import { contrast, TEXT_MIN, FOCUS_MIN, THEME_PAINTED_EVENT, themeOn } from './theme.js';
+import { wearLook } from './bar_looks.js';
 
 export const BAR_LOOK_KEY = 'barLook';
 export const BAR_LOOK_FIELD = Object.freeze({
   key: BAR_LOOK_KEY, label: 'The bar’s colors', kind: 'choice', level: 'standard', default: 'theme',
-  options: Object.freeze([Object.freeze({ value: 'theme', label: 'The theme’s' }), Object.freeze({ value: 'dark', label: 'Dark green, whatever the theme' })]),
+  options: Object.freeze([Object.freeze({ value: 'theme', label: 'The theme’s, and what it is made of' }), Object.freeze({ value: 'plain', label: 'The theme’s colors, and plain' }), Object.freeze({ value: 'dark', label: 'Dark green, whatever the theme' })]),
 });
 export const barLookFrom = (row) => (BAR_LOOK_FIELD.options.some((o) => o.value === row?.[BAR_LOOK_KEY]) ? row[BAR_LOOK_KEY] : BAR_LOOK_FIELD.default);
 
@@ -52,17 +53,18 @@ export function barColors(vars) {
 export const BAR_VARS = Object.freeze(['--bar-bg', '--bar-solid', '--bar-text', '--bar-soft', '--bar-off', '--bar-mark', '--bar-btn', '--bar-edge', '--bar-on-edge', '--bar-line', '--bar-hover', '--bar-pick', '--bar-on-pick']);
 const READS = ['--surface', '--surface-alt', '--text', '--text-soft', '--text-muted', '--link', '--accent', '--on-accent'];
 
-export function watchBarTheme(el, { dark = () => false } = {}) {
+export function watchBarTheme(el, { dark = () => false, plain = () => false } = {}) {
   const doc = el.ownerDocument;
   let sig = null;
   function sync() {
     try {
       let now = null;
       if (!dark()) { const cs = doc.defaultView.getComputedStyle(el); now = barColors(Object.fromEntries(READS.map((k) => [k, cs.getPropertyValue(k)]))); }
-      const s = JSON.stringify(now);
+      const id = now && !plain() ? themeOn(el)?.id || '' : '', s = JSON.stringify([now, id]);
       if (s === sig) return;
       sig = s;
       for (const k of BAR_VARS) { if (now) el.style.setProperty(k, now[k]); else el.style.removeProperty(k); }
+      wearLook(el, id, now);
     } catch (err) { console.error('bar theme', err); }
   }
   doc.addEventListener(THEME_PAINTED_EVENT, sync);
