@@ -39,6 +39,8 @@ import { createOutputBus, applyOutputRecord, OUTPUT_KEY } from './output.js';
 import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } from './audio_bus.js';
 import { createSoundSection } from './sound_section.js';
 import { createMusicSection } from './music_section.js';
+import { createPdfSection } from './pdf_section.js';
+import { pdfChoices } from './save_pdf.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
@@ -5486,12 +5488,22 @@ export async function mountKiosk(root, {
   hushBtn.addEventListener('click', () => { setMute(!audio?.isMuted?.()); });
   renderHush();
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
-  let soundSection = null, musicSection = null;
+  let soundSection = null, musicSection = null, pdfSection = null;
   soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
-    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) musicSection?.fold(); } });
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) { musicSection?.fold(); pdfSection?.fold(); } } });
   // "Music ▸": the person's playlists, or a mood (music_section.js).
-  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) soundSection?.fold(); },
+  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) { soundSection?.fold(); pdfSection?.fold(); } },
     hold: (on) => { if (on || !barScan?.held?.()) holdBar(on); } });      // a switch on the bar is holding it up as well
+  // "Save as PDF ▸" (row 2.936). Not on a screen let in by its own key: the browser's print window would be left open there (save_pdf.js).
+  function pdfNow() {
+    if (screenKey) return null;
+    let rec = null, name = '';
+    try { rec = panelSubject(); } catch { /* no panel yet */ }
+    try { name = arr.profile()?.name || ''; } catch { /* no dashboard yet */ }
+    const el = rec?.el?.closest?.('.k-cell, .k-pcell, .k-voiceview') || rec?.el;
+    return pdfChoices({ screen: kioskEl, dashboard: name, panel: el ? { el, name: panelName(rec) } : null });
+  }
+  if (!screenKey) pdfSection = createPdfSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), choices: pdfNow, onOpen: (on) => { if (on) { soundSection?.fold(); musicSection?.fold(); } } });
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
@@ -8554,7 +8566,7 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
-      soundSection?.fold(); musicSection?.fold();
+      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold();
       for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
@@ -12616,7 +12628,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
   offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
-  offsScreen.push(() => { soundSection?.destroy(); musicSection?.destroy(); });
+  offsScreen.push(() => { soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); });
   const barScan = createBarScan({
     bus,
     barRoot: theBar,
@@ -13242,6 +13254,7 @@ export async function mountKiosk(root, {
           editPanel: () => editPanelState(), // row 2.191: ✎ Edit panel at mount (then SHELL_STATE `editPanel`)
           arrangeAlways: () => { try { return arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault); } catch { return false; } },   // row 2.191
           // row 2.109: what its Save and ⇄ Swap show at mount (then SHELL_STATE `save` / `swap`).
+          pdf: () => pdfNow(),       // row 2.936: what can be saved as a PDF now, or null where that is not offered
           save: () => saveState(), swap: () => swapState(), notifySpace: () => notifySpaceState(),
           fullscreenElement: () => {
             let f = null;

@@ -742,7 +742,7 @@ export const BAR_ACT_GROUPS = Object.freeze({
   shuffle: 'play', shufflekeep0: 'play', shufflekeep1: 'play', shufflekeep2: 'play',
   mediarewind: 'play', mediastop: 'play', mediaforward: 'play', mediatrackprev: 'play', mediatracknext: 'play',
   arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', notifyspace: 'arrange', bigger: 'arrange', smaller: 'arrange',
-  editpanel: 'arrange', mirror: 'arrange',
+  editpanel: 'arrange', mirror: 'arrange', pdf: 'arrange',
   music: 'music', sound: 'sound', hush: 'screen', help: 'screen', comment: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
 });
 
@@ -845,6 +845,7 @@ export function barGroupOf(el) {
   if (el.closest('[data-mods], .tb-mods')) return 'panels';
   if (el.closest('[data-sound-mix]')) return 'sound';
   if (el.closest('[data-music-mix]')) return 'music';
+  if (el.closest('[data-pdf-mix]')) return 'arrange';
   return BAR_ACT_GROUPS[el.dataset?.act] || 'play';
 }
 
@@ -930,7 +931,7 @@ export function paintBarGroups(actionsEl, { open = false, byHand = false, waitin
   const why = (waiting || []).filter(Boolean);
   t.textContent = open ? '◂' : (why.length ? 'Arrange • ▸' : 'Arrange ▸');
   t.setAttribute('aria-expanded', open ? 'true' : 'false');
-  const say = open ? 'fold the arrange buttons away' : `Arrange${why.length ? `, ${why.join(', ')}` : ''}: Switch module, Bigger, Smaller, Edit panel, Save`;
+  const say = open ? 'fold the arrange buttons away' : `Arrange${why.length ? `, ${why.join(', ')}` : ''}: Switch module, Bigger, Smaller, Edit panel, Save, Save as PDF`;
   t.title = say;
   t.setAttribute('aria-label', open ? 'Fold the arrange buttons' : `Arrange${why.length ? `, ${why.join(', ')}` : ''}`);
 }
@@ -952,6 +953,7 @@ export function arrangeWaiting(saveS, biggerS) {
 }
 function isStop(el) {
   if (!el || el.disabled || el.hidden) return false;
+  if (el.closest('[data-pointer-only]')) return false;        // opens something no switch here can close (save_pdf.js)
   try {
     if (!el.getClientRects().length) return false;            // display:none, or inside it
     const v = el.ownerDocument?.defaultView?.getComputedStyle?.(el)?.visibility;

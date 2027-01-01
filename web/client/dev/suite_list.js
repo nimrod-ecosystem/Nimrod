@@ -49,6 +49,7 @@ export const SUITES = [
   'bar_light',       // 2026-12-30: the lit button is not under the bar (bar_room.js createLightRoom)
   'bar_menu',        // 2026-12-29: an open menu on the bar lies over the panels (bar_menu.js)
   'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)
+  'save_pdf',        // row 2.936 (2026-12-31): a panel, a graph, or the dashboard as a PDF (save_pdf.js, pdf_section.js)
   'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'band', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',

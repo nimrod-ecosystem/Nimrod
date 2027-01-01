@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>save_pdf: a panel, a graph, or the dashboard as a PDF, test</title>
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #stand{position:fixed;inset:0;visibility:hidden}
+</style>
+</head>
+<body>
+<h1>save_pdf</h1>
+<p>The print window is a stand-in here: it looks at the page as the browser would find it, and nothing is printed. Made-up data.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stand"></div>
+<script type="module">
+import { pageFor, inside, graphsIn, longPart, savePdf, pdfChoices, pdfCss, PDF_STYLE_ID, PAGE_MOST } from '../save_pdf.js';
+import { createPdfSection } from '../pdf_section.js';
+import { barGroups } from '../transport_bar.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = (v) => JSON.stringify(v);
+try {
+  /* ---- the sums ---- */
+  const p = pageFor({ x: 0, y: 0, w: 300, h: 200 }, { w: 1200, h: 800 });
+  check('a panel is drawn larger, on a page as wide as the window', p.w === 1200 && p.h === 800 && p.k === 4, J(p));
+  const tall = pageFor({ x: 0, y: 0, w: 100, h: 5000 }, { w: 1200, h: 800 });
+  check('*** no side is longer than a PDF can be ***', tall.h <= PAGE_MOST && tall.w <= PAGE_MOST, J(tall));
+  check('nothing to save, no page', pageFor({ x: 0, y: 0, w: 0, h: 5 }, { w: 1200, h: 800 }) === null && pageFor(null, null) === null);
+  check('only what is inside', J(inside({ x: -10, y: 0, w: 50, h: 50 }, { x: 0, y: 0, w: 30, h: 90 })) === J({ x: 0, y: 0, w: 30, h: 50 }) && inside({ x: 0, y: 0, w: 5, h: 5 }, { x: 9, y: 9, w: 5, h: 5 }) === null);
+  check('the page is asked for in full, colors and backgrounds too', /@page\{size:10px 20px;margin:0\}/.test(pdfCss({ page: { w: 10, h: 20, k: 1 }, cut: { x: 0, y: 0 }, held: { x: 0, y: 0, w: 1, h: 1 } })) && /print-color-adjust:exact/.test(pdfCss({ page: { w: 1, h: 1, k: 1 }, cut: { x: 0, y: 0 }, held: { x: 0, y: 0, w: 1, h: 1 } })));
+
+  /* ---- a screen ---- */
+  const svg = '<svg viewBox="0 0 10 10" width="100%" height="60"></svg>';
+  const stand = document.getElementById('stand');
+  stand.innerHTML = `<div class="kiosk"><div class="k-stage k-grid" style="display:grid;grid-template-columns:1fr 1fr">
+    <div class="k-cell" id="one"><div class="k-mod" id="scroll" style="height:200px;overflow:auto"><div class="pc"><p class="pc-title">Made up</p>
+      <figure class="pc-fig"><figcaption><strong>Steps</strong> 12</figcaption>${svg}</figure><div style="height:600px"></div><figure class="pc-fig"><figcaption><strong>Naps</strong> 3</figcaption>${svg}</figure></div></div></div>
+    <div class="k-cell" id="two"><div class="k-mod">words</div></div></div>
+    <div class="k-controls"><div class="k-actions"><button data-act="save">Save</button><button data-act="settings">⚙</button></div></div></div>`;
+  const screen = stand.querySelector('.kiosk'), one = stand.querySelector('#one'), two = stand.querySelector('#two'), scroll = stand.querySelector('#scroll');
+  check('the graphs, by name, and the one further down too', J(graphsIn(one).map((g) => g.name)) === J(['Steps', 'Naps']), J(graphsIn(one).map((g) => g.name)));
+  check('a panel with no graph has none', graphsIn(two).length === 0 && graphsIn(null).length === 0);
+  check('the part that scrolls', longPart(one)?.el === scroll && longPart(two) === null, String(longPart(one)?.el?.id));
+
+  let seen = null;
+  const print = (what) => { seen = { ...what, title: document.title, css: document.getElementById(PDF_STYLE_ID)?.textContent || '', media: document.getElementById(PDF_STYLE_ID)?.media,
+    out: [...document.querySelectorAll('[data-pdf~="out"]')].map((e) => e.id || e.className), top: document.querySelector('[data-pdf~="top"]')?.id, long: [...document.querySelectorAll('[data-pdf~="long"]')].map((e) => e.id), scroll: scroll.scrollTop };
+    window.dispatchEvent(new Event('afterprint')); };
+  const clean = () => !document.querySelector('[data-pdf]') && !document.getElementById(PDF_STYLE_ID) && !document.querySelector('[style*="--pdf-h"]');
+  const was = document.title;
+  let r = await savePdf({ screen, name: 'My page: one?', print });
+  check('*** the whole dashboard: everything but the bar ***', r.ok && seen.out.includes('k-controls') && !seen.out.includes('one') && !seen.out.includes('two') && seen.top === 'stand', J(seen.out));
+  check('...only while it prints, and only on paper', seen.media === 'print' && seen.css.includes('@page'));
+  check('...the file is named after it, in letters a file may have', seen.title === 'My page one' && document.title === was, seen.title);
+  check('*** and the page is put back ***', clean());
+  const b = one.getBoundingClientRect();
+  r = await savePdf({ screen, panel: one, name: 'One', print });
+  check('*** one panel: cut to it, and the one beside it is left out ***', r.ok && Math.abs(seen.cut.w - b.width) < 1 && seen.out.includes('two') && !seen.out.includes('one'), J(seen.cut));
+  scroll.scrollTop = 40;
+  await savePdf({ screen, panel: one, graph: graphsIn(one)[1].el, name: 'Naps', print });
+  check('*** a graph further down: the panel is opened out for it, and stays where it was ***', seen.long.includes('scroll') && seen.cut.y > 500 && seen.cut.h < 200 && scroll.scrollTop === 40, `${J(seen.cut)} ${seen.long} ${scroll.scrollTop}`);
+  scroll.scrollTop = 0;
+  await savePdf({ screen, panel: one, graph: graphsIn(one)[0].el, name: 'Steps', print });
+  check('...one that shows is cut from the panel as it is', seen.long.length === 0 && seen.cut.h < 200, J(seen.cut));
+  scroll.scrollTop = 0;
+  await savePdf({ screen, panel: one, long: true, print });
+  check('*** all the way down: as tall as all of it ***', seen.cut.h > 600 && seen.long.includes('scroll') && seen.long.includes('one') && clean(), J([seen.cut, seen.long]));
+  r = await savePdf({ screen, panel: one, print: () => { throw new Error('no print'); } });
+  check('a print that fails leaves the page as it was', clean() && document.title === was);
+  // A phone that never says its print sheet was closed.
+  const stuck = savePdf({ screen, print: () => {} });
+  await new Promise((f) => setTimeout(f, 20));
+  check('...one that never says it closed stays marked', !clean());
+  await savePdf({ screen, panel: two, print }); await stuck;
+  check('...and the next one tidies up after it', clean() && document.title === was && seen.out.includes('one'));
+  check('a panel that is not showing is refused in words', (await savePdf({ screen, panel: document.createElement('div'), print })).ok === false);
+
+  /* ---- what is offered ---- */
+  const keys = (o) => pdfChoices({ screen, print, ...o }).map((c) => c.key).join();
+  check('nothing picked: the dashboard', keys({}) === 'all');
+  check('a panel picked: it, all of it, and its graphs', keys({ panel: { el: one, name: 'Charts' } }) === 'all,panel,long,graph:0,graph:1', keys({ panel: { el: one, name: 'Charts' } }));
+  check('a plain panel: it', keys({ panel: { el: two, name: 'Words' } }) === 'all,panel');
+
+  /* ---- the buttons ---- */
+  stand.style.visibility = 'visible';
+  const bar = stand.querySelector('.k-controls'), actions = stand.querySelector('.k-actions');
+  const sec = createPdfSection({ root: bar, actions, choices: () => pdfChoices({ screen, print, panel: { el: one, name: 'Charts' } }) });
+  const opener = bar.querySelector('[data-act="pdf"]');
+  check('the button is beside Save', opener.previousElementSibling.dataset.act === 'save' && opener.textContent === 'Save as PDF ▸');
+  opener.click();
+  check('pressed: the choices, and what to do in the next window', sec.isOpen() && bar.querySelectorAll('[data-pdf-key]').length === 5 && /Save as PDF/.test(bar.querySelector('.pdf-say').textContent));
+  check('*** the switch walk steps past all of it ***', !barGroups(bar).some((g) => g.stops.some((s) => s.closest('[data-pointer-only]'))) && barGroups(bar).length > 0);
+  seen = null;
+  bar.querySelector('[data-pdf-key="panel"]').click();
+  await new Promise((f) => setTimeout(f, 30));
+  check('*** one press saves it, and the menu folds ***', seen?.title === 'Charts' && !sec.isOpen(), J(seen?.title));
+  sec.destroy();
+  check('gone when it is taken away', !bar.querySelector('[data-act="pdf"], [data-pdf-mix]'));
+} catch (err) { check('no error', false, err.stack || String(err)); }
+document.getElementById('stand').remove();
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>
