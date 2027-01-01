@@ -184,8 +184,14 @@ class LocalAIs:
             mine = now.get('state') if now.get('model') == m['name'] else None
             who = hashlib.sha256(f"{self.salt}/local/{m['name']}".encode()).hexdigest()[:8]
             out.append({'id': who, 'state': 'working' if mine == 'working' else 'resting', 'work': 'other', 'local': True,
-                        **({'room': True} if mine == 'room' else {}), **({'ai': called.get(m['name']) or label(m['name'])} if names else {})})
+                        **({'room': True} if mine == 'room' else {}), **(self._called(m['name'], called) if names else {})})
         return out
+
+    @staticmethod
+    def _called(model: str, called: dict) -> dict:
+        """The name it goes by; once that is its own, which model it is goes on the small line under it."""
+        mine = called.get(model)
+        return {'ai': mine, 'on': f"{label(model)}, a local AI"} if mine else {'ai': label(model)}
 
 
 class Gate:
