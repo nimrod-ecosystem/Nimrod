@@ -179,7 +179,7 @@ export async function readSources(sources, { onProgress = null, now = () => new 
 
 // ---- the medicines in a portal download, read where it is (row 2.870, 2027-01-01; health_import.js readPortalMeds) ----
 /** The medicines of every source that holds a download, each as one table: [{ id: 'health:IHE_XDM', ..., portal: { docs, skipped, undated } }]. */
-export async function readPortals(sources, { parse = null, onProgress = null } = {}) {
+export async function readPortals(sources, { parse = null, onProgress = null, onFail = null } = {}) {
   const out = [];
   for (const s of parse ? sources : []) {
     if (s.todo || await readPermission(s.handle) !== 'granted') continue;
@@ -191,7 +191,7 @@ export async function readPortals(sources, { parse = null, onProgress = null } =
       const id = `${s.id}:${DOWNLOAD_FOLDER}`;
       if (got.rows.length || got.undated.length) out.push({ id, source: s.id, path: DOWNLOAD_FOLDER, rows: got.rows.map((r) => ({ ...r, table: id })), dated: got.rows.length > 0, problems: 0,
         roles: { when: 'start', until: 'end', what: 'medicine' }, wide: [], portal: { docs: got.docs, skipped: got.skipped, undated: got.undated } });
-    } catch (err) { console.error('data hub: the portal download', err); }
+    } catch (err) { console.error('data hub: the portal download', err); onFail?.(s.label); }
   }
   return out;
 }
@@ -288,13 +288,13 @@ export function dataHub(name = 'main') {
   // docs: the documents read for finding a word (docsStatus 'none' | 'reading' | 'ready'; docsWords the progress; pdfs
   // the PDFs left out).
   let st = { tables: [], choice: { tables: [], series: [], from: '', to: '', q: '' }, status: 'none', words: '', at: 0,
-    docs: [], docsStatus: 'none', docsWords: '', pdfs: 0, portalWords: '' };
+    docs: [], docsStatus: 'none', docsWords: '', pdfs: 0, portalWords: '', gaps: '' };
   let cache = null;
   const subs = new Set();
   const hub = {
     get: () => st,
     set(patch) {
-      const tablesChanged = ['tables', 'choice', 'status', 'words', 'portalWords'].some((k) => k in patch);
+      const tablesChanged = ['tables', 'choice', 'status', 'words', 'portalWords', 'gaps'].some((k) => k in patch);
       st = { ...st, ...patch, at: Date.now() };
       if (tablesChanged) cache = null;
       for (const fn of [...subs]) { try { fn(st); } catch (e) { console.error('data hub', e); } }
@@ -305,13 +305,26 @@ export function dataHub(name = 'main') {
       if (cache) return cache;
       const all = st.tables.flatMap((t) => t.rows);
       const rows = chooseRows(all, st.choice);
-      cache = { status: st.status, words: st.words, more: st.portalWords, rows, series: seriesOf(rows), choice: st.choice,
+      cache = { status: st.status, words: st.words, more: [st.portalWords, st.gaps].filter(Boolean).join(' '), rows, series: seriesOf(rows), choice: st.choice,
         tables: st.tables.filter((t) => rows.some((r) => r.table === t.id)) };
       return cache;
     },
   };
   hubs.set(name, hub);
   return hub;
+}
+
+// What a chart says while medicines are still being read, and for what could not be read: part of somebody's records looks just like all of it.
+export const STILL_READING = 'Still reading the portal download, so this is not everything yet.';
+/** What was left unread, in a sentence, or '' when nothing was. `notes` and `tables` are readSources'. PURE. */
+export function gapWords(notes = [], tables = [], portalsFailed = 0) {
+  const folders = notes.filter((n) => n.need === 'permission').length;
+  const files = tables.filter((t) => t.skipped).length + notes.filter((n) => n.need === 'more').reduce((a, n) => a + (Number(n.more) || 0), 0);
+  const parts = [folders ? `${folders} folder${folders === 1 ? ' needs' : 's need'} your OK before ${folders === 1 ? 'it' : 'they'} can be read` : '',
+    files ? `${files} table${files === 1 ? ' was' : 's were'} not read` : '', portalsFailed ? 'the portal download could not be read' : ''].filter(Boolean);
+  if (!parts.length) return '';
+  const said = parts.join(', and ');
+  return `${said[0].toUpperCase()}${said.slice(1)}, so this may not be everything. The Data manager says more.`;
 }
 
 /** A table's id in words: its file, and which folder. PURE. */
@@ -364,6 +377,7 @@ export function uncheckedWords(v) {
 export function emptyWords(v) {
   if (v.status === 'none') return 'Add a Data manager panel to this dashboard and choose what to show in it.';
   if (v.status === 'reading') return v.words || 'Reading the tables…';
+  if (!v.rows.length && v.more) return `Nothing chosen has been found so far. ${v.more}`;
   if (!v.rows.length) return 'Nothing chosen in the Data manager matches. Pick a group there, or clear the picks.';
   return '';
 }

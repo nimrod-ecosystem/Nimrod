@@ -205,7 +205,7 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {}, picked = ()
     const unchecked = uncheckedWords(v);   // (JY 3) a table the import rebuilt and no check has passed since
     el.innerHTML = `<div class="di" data-di>${searchHTML()}
       <p data-di-head>${esc(`${m.series.length} thing${m.series.length === 1 ? '' : 's'}, ${m.count} line${m.count === 1 ? '' : 's'}, ${m.first} to ${m.last}.`)}</p>
-      ${unchecked ? `<p class="di-hint" data-di-unchecked>${esc(unchecked)}</p>` : ''}
+      ${v.more ? `<p class="di-hint" role="status" data-more-coming>${esc(v.more)}</p>` : ''}${unchecked ? `<p class="di-hint" data-di-unchecked>${esc(unchecked)}</p>` : ''}
       <button type="button" class="di-btn" data-di-act="say">Say it</button>
       <h2>Out of range at the latest</h2>${m.outNow.length ? `<ul class="di-list" data-di-out>${m.outNow.map(line).join('')}</ul>` : '<p class="di-hint" data-di-none>None.</p>'}
       <h2>Everything chosen</h2><ul class="di-list" data-di-all>${m.series.map(line).join('')}</ul>
@@ -214,7 +214,7 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {}, picked = ()
   }
   const sayNow = () => {
     try { const a = !query && emptyWords(hub.view()) ? aboutPanel(picked()) : null;
-      say(a ? `${a.title}. ${a.lead} ${a.why}`.trim() : query ? foundWords(query, found(), hub.get().pdfs || 0) : infoWords(infoModel(hub.view()))); } catch (e) { console.error('datainfo: say', e); }
+      say(a ? `${a.title}. ${a.lead} ${a.why}`.trim() : query ? foundWords(query, found(), hub.get().pdfs || 0) : [hub.view().more, infoWords(infoModel(hub.view()))].filter(Boolean).join(' ')); } catch (e) { console.error('datainfo: say', e); }
   };
   const find = (q) => { query = String(q || '').trim(); typed = query; open = null; hit = 0; dropOriginal(); paint(); };
   const onClick = (e) => {
