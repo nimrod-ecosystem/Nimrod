@@ -277,7 +277,7 @@ try {
       check('*** something changed: Save lights, and the status says Unsaved changes ***',
         await until(() => hb('save')?.dataset.primary === '1' && /unsaved/i.test(status()), 6000),
         `row=${!!gapRow} save=${hb('save')?.dataset.primary} status=${status()} pending=${J(win.__home?.pending?.())}`);
-      if (barTab('dashboards')) check('*** ...and the Dashboards tab has the dot, since Save is in it ***', await until(() => /•/.test(barTab('dashboards').textContent), 3000), barTab('dashboards').textContent);
+      if (barTab('dashboards')) check('*** ...and the Dashboards tab has the dot, since Save is in it ***', await until(() => { const t = barTab('dashboards'); return /•/.test(t.ownerDocument.defaultView.getComputedStyle(t, '::after').content); }, 3000), barTab('dashboards').outerHTML.slice(0, 200));
       hb('view')?.click();
       await until(() => !menuShown(), 4000);
     } else {

@@ -260,7 +260,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
       const sorted = m.list.map((t) => ({ value: t.id, label: t.label })).sort(THEME_SORTS[0].compare), names = sorted.map((t) => themeName(t.label).name);
       looks.replaceChildren(...sorted.map((t, i) => {
         const n = themeName(t.label), twin = names.filter((x) => x === n.name).length > 1;
-        const say1 = [n.more, safe(() => isMovingTheme(t.value), false) ? 'its picture moves' : ''].filter(Boolean).join('. ');
+        const say1 = [n.more, safe(() => isMovingTheme(t.value), false) ? `${n.more ? 'Its' : 'its'} picture moves` : ''].filter(Boolean).join('. ');
         const b = mk(`look-${t.value}`, twin ? t.label : n.name, say1 || 'colors only, no picture', () => wear(t.value));
         b.dataset.look = t.value;
         return b;
