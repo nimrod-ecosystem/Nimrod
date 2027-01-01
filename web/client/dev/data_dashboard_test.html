@@ -417,6 +417,44 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       check('...one day only still has a time line', C.sharedDays({}, [{ rows: [{ when: '2026-05-10' }] }], []).from === '2026-04-26');
     }
 
+    // *** MAIN EVENTS UNDER THE DATES, AND A DOT WHERE A NOTE NAMES A MEDICINE (row 2.870; main_events.js). Made-up words. ***
+    {
+      const ME = await import('../main_events.js');
+      check('an event needs a real day and some words; the same one twice is one', J(ME.cleanEvents([{ day: '2026-02-30', title: 'x' }, { day: '2026-01-02', title: ' Moved  house ' }, { day: '2026-01-02', title: 'moved house' }, { day: '', title: 'y' }, null])) === J([{ day: '2026-01-02', title: 'Moved house', id: '2026-01-02|moved house' }]));
+      const close = ['Moved house', 'Made-up surgery', 'Came home', 'Second stay'].map((title, i) => ({ id: title, day: String(i), title }));
+      const narrow = ME.layEvents(close, { x0: 4, x1: 320, xOf: (d) => [40, 150, 156, 250][+d], most: 4 });
+      const boxes = narrow.filter((e) => e.words).map((e) => { const w = e.words.length * 6.3 + 4; return [e.row, e.side === 'right' ? e.x + 9 : e.x - 9 - w, e.side === 'right' ? e.x + 9 + w : e.x - 9]; });
+      check('*** on a phone no event\'s words lie over another\'s, and all four are there ***', boxes.length === 4 && boxes.every((p, i) => boxes.every((q, j) => i === j || p[0] !== q[0] || p[2] < q[1] || p[1] > q[2])), J(boxes));
+      check('*** ...and no other event\'s mark is between a mark and its words, unless its own words are higher up ***', narrow.every((e, i) => narrow.every((o, j) => i === j || (o.words && o.row < e.row) || !(o.x > Math.min(e.x, boxes[i][1]) && o.x < Math.max(e.x, boxes[i][2])))), J(narrow));
+      const line = (when, what, kind = 'note', more = {}) => ({ table: 'health:n.csv', when, what, text: '', note: '', kind, value: null, ...more });
+      const named = ME.notesNaming([line('2026-02-01', 'Examplol went up'), line('2026-02-02', 'Examplolium'), line('2026-02-03', 'Examplol 10 mg', 'medicine'), line('2026-02-04', 'examplol level', 'lab', { value: 3 }), line('2026-01-04', 'Talked about examplol.')], 'Examplol');
+      check('*** a note counts only when it has the whole name, and a medicine line or a number is not a note ***', J(named.map((x) => x.when)) === J(['2026-01-04', '2026-02-01']), J(named));
+
+      const NOTES = 'date,kind,title\n2026-02-10,note,Made-up words that say Examplol went up\n2026-03-01,note,Nothing named\n';
+      const he = H.dataHub('suite-events'); he.set({ tables: [table('timeline.csv', EVENTS), table('notes.csv', NOTES)], status: 'ready', choice: { tables: ['health:timeline.csv'], series: [], from: '', to: '', q: '' } });
+      const kept = new Map(), store = { get: async (k) => kept.get(k) ?? null, put: async (k, x) => { kept.set(k, x); }, del: async (k) => { kept.delete(k); } };
+      const el = document.createElement('div'); el.style.width = '900px'; document.body.append(el);
+      const row2 = fakeRow({ from: 'data' }), voice = [];
+      const ci = mountModule('charts', { mount: el, bus: createBus(), state: row2, instanceId: 'ev', personId: null, profileId: 'p', dataHub: he, folderStore: store, output: { say(t) { voice.push(t); return 'u'; }, cancel() {} } });
+      ci.init(); await sleep(30);
+      const hit = (a) => el.querySelector(`[data-act="${a}"]`).click();
+      check('*** one dot, on the medicine the note names ***', el.querySelectorAll('[data-note]').length === 1 && el.querySelector('[data-note]').closest('[data-lane]').dataset.lane === 'meds#examplol', el.innerHTML.slice(0, 300));
+      const dot = el.querySelector('[data-note]');
+      const at = dot.getBoundingClientRect();
+      dot.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: at.left + 3, clientY: at.top + 3 }));
+      check('...pointed at: its words in a bubble and in the key', /say Examplol went up/.test(el.querySelector('[data-pop]')?.textContent || '') && /say Examplol went up/.test(el.querySelector('[data-note-words]')?.textContent || ''));
+      hit('tnext'); for (let i = 0; i < 12 && !el.querySelector('[data-note-words]'); i++) hit('daynext');
+      check('*** ...and reached with the buttons alone, and said ***', !!el.querySelector('[data-pop]') && !!el.querySelector('[data-note-words]') && (hit('say'), /Written that day: Made-up words/.test(voice[0] || '')), voice[0]);
+      hit('events');
+      el.querySelector('[data-ev-title]').value = 'Made-up surgery'; el.querySelector('[data-ev-day]').value = ''; hit('evadd'); await sleep(20);
+      check('no day: it says so and keeps nothing', /Choose the day/.test(el.querySelector('[data-ev-said]').textContent) && !kept.size);
+      el.querySelector('[data-ev-title]').value = 'Made-up surgery'; el.querySelector('[data-ev-day]').value = '2026-02-15'; hit('evadd'); await sleep(20);
+      check('*** a typed event stands under the chart, kept here and not in the settings the site keeps ***', /Made-up surgery/.test(el.querySelector('[data-event]')?.textContent || '') && kept.get(ME.EVENTS_KEY).length === 1 && !/surgery|event/i.test(J(row2.get())), J(row2.get()));
+      hit('evdel'); await sleep(20);
+      check('...and Remove takes it away', !el.querySelector('[data-event]') && kept.get(ME.EVENTS_KEY).length === 0);
+      ci.destroy(); el.remove();
+    }
+
     // *** THE SAME MEDICINE IN SEVERAL TABLES, AND THE PORTAL DOWNLOAD READ WHERE IT IS (row 2.870, 2027-01-01) ***
     {
       const K = await import('../health_chart.js');

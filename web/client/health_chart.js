@@ -28,6 +28,7 @@ import { tableWords } from './data_hub.js';
 import { numWords, rangeWord } from './data_table.js';
 import { dateTicks } from './health_results.js';
 import { esc } from './esc.js';
+import { layEvents } from './main_events.js';
 
 const DAY = 864e5;
 const dayMs = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
@@ -169,8 +170,8 @@ export function linesOf(numeric, days, label = (s) => s.what) {
 }
 
 /** Every day something starts, ends or is measured, in order: what Earlier and Later step through. PURE. */
-export function daysOf(lanes, lines, { from, to }) {
-  return uniq([...lanes.flatMap((l) => l.spans.flatMap((s) => [s.when, s.until])), ...lines.flatMap((l) => l.rows.map((r) => r.when))].filter((d) => d && d >= from && d <= to)).sort();
+export function daysOf(lanes, lines, { from, to }, events = []) {
+  return uniq([...events.map((e) => e.day), ...lanes.flatMap((l) => [...l.spans.flatMap((s) => [s.when, s.until]), ...(l.notes || []).map((x) => x.when)]), ...lines.flatMap((l) => l.rows.map((r) => r.when))].filter((d) => d && d >= from && d <= to)).sort();
 }
 
 // ---- in words: the key for the thing picked, and what was so on the day picked -------------------------------------------------------
@@ -230,15 +231,19 @@ const clip = (s, px) => { const n = Math.max(4, Math.floor(px / 6.6)); return s.
  * The one picture. `picked` the id with its numbers shown, `day` the day marked, `over` lays the lines over the bars, `h` the room there is,
  * `color(id)` a number from 1 to COLORS, `paint` (the theme's look) { defs, fill(n), edge }, `blocks` doses as stacked blocks, not as the height of a bar. -> { svg, x0, x1, w, h }. PURE.
  */
-export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null, blocks = false }) {
+export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null, blocks = false, events = [] }) {
   const beside = blocks && w >= 820;      // room for what a block is worth beside the name, so no row needs a second line for it
-  const gut = Math.round(beside ? 250 : Math.max(blocks ? 112 : 84, Math.min(170, w * 0.27))), right = 40, foot = 24;
+  const gut = Math.round(beside ? 250 : Math.max(blocks ? 112 : 84, Math.min(170, w * 0.27))), right = 40;
   const x0 = gut, x1 = w - right;
+  const X = (d) => x0 + ((Math.min(dayMs(days.to), Math.max(dayMs(days.from), dayMs(d))) - dayMs(days.from)) / (dayMs(days.to) - dayMs(days.from))) * (x1 - x0);
+  // The main events, under the dates. A narrow drawing has less room for words beside each other, so it gets more rows.
+  const placed = layEvents(events.filter((e) => e.day >= days.from && e.day <= days.to), { x0: w < 620 ? 4 : x0, x1, xOf: X, most: w < 620 ? 4 : 2 });
+  const axisFoot = 24, foot = axisFoot + (placed.length ? 10 + 16 * (1 + max(placed.map((e) => e.row))) : 0);
   // In blocks a row is as high as its own highest stack. One height of block for the whole picture: the most that fits, from 3 to 11.
   const kinds = blocks ? lanes.map(laneBlocks) : [];
   const least = beside ? ROW_MIN : 30;      // a narrow one writes what a block is worth under the name
   const highs = (b) => kinds.map((k) => Math.max(least, k.most * (b + 1) + (b >= 8 ? 17 : 4)));      // 17: the dose in words above the stack
-  const sum = (a) => a.reduce((s, x) => s + x, 0), tight = blocks ? sum(highs(3)) : lanes.length * ROW_MIN;      // the least the rows can take
+  const sum = (a) => a.reduce((s, x) => s + x, 0), tight = blocks ? sum(highs(4)) : lanes.length * ROW_MIN;      // the least the rows can take
   const plotH = !lines.length ? 0 : Math.max(lanes.length ? (lanes.length > 25 ? 96 : 120) : 190, lines.length * 17 + 12, lanes.length ? Math.min(h * 0.4, 260, h - foot - 8 - tight) : Math.min(h - foot, 420));
   const room = h - plotH - foot - 8;
   const even = lanes.length ? Math.max(ROW_MIN, Math.min(ROW_MAX, room / lanes.length)) : 0;
@@ -248,15 +253,15 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
   const top = plotH + (lines.length && lanes.length ? 8 : 0), bottom = top + sum(rows);
   const ys = rows.reduce((a, x) => [...a, a[a.length - 1] + x], [top]);
   const H = Math.round(bottom + foot);
-  const X = (d) => x0 + ((Math.min(dayMs(days.to), Math.max(dayMs(days.from), dayMs(d))) - dayMs(days.from)) / (dayMs(days.to) - dayMs(days.from))) * (x1 - x0);
+  const axisY = H - foot + axisFoot - 7;
   const n = (v) => v.toFixed(1);
   const col = (id) => `var(--hc-${color(id)}, currentColor)`;
   const txt = (x, y, s, extra = '') => `<text x="${n(x)}" y="${n(y)}" font-size="12" fill="var(--text)" ${extra}>${esc(s)}</text>`;
   const small = 'style="fill:var(--text-muted)" font-size="11"';
   // dateTicks leaves room for its own edges, so it is asked about a drawing that wide.
   const ticks = dateTicks(days.from, days.to, x1 - x0 + 56);
-  const axis = ticks.length ? ticks.map((t) => `<line class="hc-date" x1="${n(X(t.day))}" x2="${n(X(t.day))}" y1="0" y2="${n(bottom)}" stroke="var(--border)" stroke-width="1"/><text x="${n(X(t.day))}" y="${H - 7}" text-anchor="middle" ${small}>${t.label}</text>`).join('')
-    : `<text x="${x0}" y="${H - 7}" ${small}>${days.from}</text><text x="${x1}" y="${H - 7}" text-anchor="end" ${small}>${days.to}</text>`;
+  const axis = ticks.length ? ticks.map((t) => `<line class="hc-date" x1="${n(X(t.day))}" x2="${n(X(t.day))}" y1="0" y2="${n(bottom)}" stroke="var(--border)" stroke-width="1"/><text x="${n(X(t.day))}" y="${axisY}" text-anchor="middle" ${small}>${t.label}</text>`).join('')
+    : `<text x="${x0}" y="${axisY}" ${small}>${days.from}</text><text x="${x1}" y="${axisY}" text-anchor="end" ${small}>${days.to}</text>`;
 
   const bars = lanes.map((l, i) => {
     const rowH = rows[i], k = kinds[i], y = ys[i], base = y + rowH - 2, tall = rowH - 5, c = col(l.id), on = l.id === picked;
@@ -290,9 +295,11 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
         : s.differs.length ? `<rect x="${n(a)}" y="${n(yy)}" width="8" height="${n(hi)}" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 1, '?', 'style="font-size:10px;font-weight:700"')}` : '';
       return `<g ${at}${s.differs.length ? ' data-differs' : ''}${s.level == null ? '' : ` data-level="${s.level.toFixed(2)}"`}>${title}${body}${stitch}${dash}${arrow}${tag}</g>`;
     }).join('');
+    // A dot where a line of a table names this medicine. Its words are in the key, and by the pointer.
+    const dots = (l.notes || []).filter((x) => x.when >= days.from && x.when <= days.to).map((x) => `<circle data-note data-at="${x.when}" cx="${n(X(x.when))}" cy="${n(base - Math.min(5, tall / 2))}" r="${rowH < 16 ? 3.5 : 4.5}" fill="var(--surface)" stroke="var(--text)" stroke-width="2"/>`).join('');
     return `<g data-lane="${esc(l.id)}" data-pick="${esc(l.id)}"><rect x="0" y="${n(y)}" width="${w}" height="${n(rowH)}" fill="${on ? 'var(--surface-alt)' : 'transparent'}"/>`
       + `<rect x="2" y="${n((blocks ? base - 5 : y + rowH / 2) - 5)}" width="6" height="10" rx="2" fill="${c}"/>${txt(13, blocks ? base - (beside ? 1 : 14) : y + rowH / 2 + 4, clip(l.label, beside ? gut - 116 : gut - 20), `${on ? 'font-weight="700"' : ''}${rowH < 16 ? ' style="font-size:11px"' : ''}`)}${
-        blocks && l.cat === 'meds' ? `<text data-worth x="${beside ? gut - 98 : 13}" y="${n(base - 1)}" style="fill:var(--text-muted);font-size:10.5px">${esc(blockWords(k) || 'no dose written')}</text>` : ''}${marks}</g>`;
+        blocks && l.cat === 'meds' ? `<text data-worth x="${beside ? gut - 98 : 13}" y="${n(base - 1)}" style="fill:var(--text-muted);font-size:10.5px">${esc(blockWords(k) || 'no dose written')}</text>` : ''}${marks}${dots}</g>`;
   }).join('');
 
   const fieldTop = 10, fieldBottom = over && lanes.length ? bottom - 4 : plotH - 6;
@@ -320,8 +327,13 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
   }).join('');
   const drawn = `${scale}${lines.filter((l) => l !== chosen).map(draw).join('')}${chosen ? draw(chosen) : ''}`;
   const mark = day && day >= days.from && day <= days.to ? `<line data-day x1="${n(X(day))}" x2="${n(X(day))}" y1="0" y2="${n(bottom)}" stroke="var(--text-strong)" stroke-width="2"/>` : '';
+  const ey = H - foot + axisFoot + 10;
+  const under = !placed.length ? '' : `<rect x="0" y="${n(ey - 10)}" width="${w}" height="${foot - axisFoot}" fill="var(--surface-alt)" fill-opacity="0.6"/>${w < 620 ? '' : txt(2, ey + 4, 'Main events', 'font-weight="700"')}`
+    + placed.map((e) => `<g data-event="${esc(e.id)}" data-pick="event ${esc(e.id)}" data-at="${e.day}"><title>${esc(`${e.title}, ${e.day}`)}</title><line x1="${n(e.x)}" x2="${n(e.x)}" y1="0" y2="${n(ey - 6)}" stroke="var(--text-muted)" stroke-dasharray="2 4"/>`
+      + `<rect x="${n(e.x - 11)}" y="${n(ey - 11)}" width="22" height="22" fill="transparent"/><path d="M${n(e.x)} ${n(ey - 6)}l6 6l-6 6l-6 -6z" fill="${day === e.day ? 'var(--accent)' : 'var(--text)'}"/>`
+      + `${e.row ? `<line x1="${n(e.x)}" x2="${n(e.x)}" y1="${n(ey + 6)}" y2="${n(ey + e.row * 16)}" stroke="var(--text-muted)"/>` : ''}${e.words ? txt(e.side === 'right' ? e.x + 9 : e.x - 9, ey + 4 + e.row * 16, e.words, e.side === 'right' ? '' : 'text-anchor="end"') : ''}</g>`).join('');
   // The lines go on top of the bars only when asked; either way both are in this one picture, on the same days.
-  const svg = `<svg class="hc-svg" viewBox="0 0 ${w} ${H}" width="100%" aria-hidden="true" focusable="false">${paint?.defs ? `<defs>${paint.defs}</defs>` : ''}${axis}${over ? `${bars}${drawn}` : `${drawn}${bars}`}${names}${mark}</svg>`;
+  const svg = `<svg class="hc-svg" viewBox="0 0 ${w} ${H}" width="100%" aria-hidden="true" focusable="false">${paint?.defs ? `<defs>${paint.defs}</defs>` : ''}${axis}${over ? `${bars}${drawn}` : `${drawn}${bars}`}${names}${under}${mark}</svg>`;
   return { svg, x0, x1, w, h: H };
 }
 /** The day at a place across the drawing. PURE. */
