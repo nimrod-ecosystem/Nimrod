@@ -20,6 +20,7 @@
 // graphics card. The drawing itself needs a browser with WebGL.
 
 import { applyGrade, gradeDots } from './lut.js';
+import { RECIPES, sourceOf as built, sourceFor } from './moving_stuff.js';
 
 export const SHADER_FPS = Object.freeze([15, 30, 60]);
 export const SHADER_SCALES = Object.freeze([0.5, 0.75, 1]);
@@ -63,8 +64,12 @@ void mainImage(out vec4 o, in vec2 f) {
   vec3 c = mix(vec3(0.05, 0.12, 0.20), vec3(0.15, 0.35, 0.45), w * smoothstep(1.2, 0.0, d));
   o = vec4(c, 1.0);
 }` },
+  // (Mike, 2027-01-01) ...and the materials that move, each built from boxes and wires that somebody can open (moving_stuff.js).
+  ...Object.fromEntries(Object.entries(RECIPES).map(([name, r]) => [name, { label: r.label, source: built(r) }])),
 });
 export const DEFAULT_PRESET = 'drift';
+/** The text to run for a look: somebody's own changed copy of it on this screen when there is one, else the look's. */
+export const presetSource = (name) => sourceFor(name) || SHADER_PRESETS[name].source;
 
 /** Which kind of shader text this is: 'shadertoy' (mainImage), 'sandbox' (main, time/resolution), or null. PURE. */
 export function shaderKind(src) {

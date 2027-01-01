@@ -13,6 +13,12 @@
 // the sign, so the color travels round. Only opacity changes, so a small computer draws each copy once. One way round in 4.8 s, the pace of
 // the light round a question (dnd.js `dndAskGlow`): far under three flashes a second.
 
+//
+// SOMETHING MOVING INSIDE THE LETTERS (Mike, 2027-01-01: "cut out", grass swaying or stripes sliding): `createLetterFill` lays one of the
+// moving materials (moving_stuff.js, painted by fill_paint.js) over the sign and cuts it to the letters. The cut is one still picture of
+// the letters, drawn once for each size, so only the shader is worked out again. Under it the letters are still there in the theme's
+// color, so a screen that can't draw shaders shows them as they were.
+
 import { esc } from './esc.js';
 
 /** Where each letter stands round the middle, 0 to 1 clockwise from the left. PURE. */
@@ -33,4 +39,41 @@ export function signLetters(words) {
   return `<span class="dnd-sheet" aria-hidden="true" translate="no" style="--n:${most};--lines:${lines.length};--all:${Math.max(1, all)}"><span class="dnd-knob"></span>`
     + lines.map((l) => `<span class="dnd-line">${l.map(({ ch, at }) => `<span class="dnd-l" data-l="${esc(ch)}" style="--at:${at}">${esc(ch)}</span>`).join('')}</span>`).join(' ')
     + '</span>';
+}
+
+/** The letters of `sheet` as a picture's address, exactly where they stand in it, or '' when it has no size yet. */
+function cutOf(sheet) {
+  const doc = sheet.ownerDocument, win = doc.defaultView, w = sheet.clientWidth, h = sheet.clientHeight; if (!w || !h) return '';
+  const sharp = Math.min(2, win.devicePixelRatio || 1), canvas = doc.createElement('canvas'), g = canvas.getContext('2d'); if (!g) return '';
+  canvas.width = Math.round(w * sharp); canvas.height = Math.round(h * sharp); g.scale(sharp, sharp);
+  const cs = win.getComputedStyle(sheet); g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m = g.measureText('d'), up = m.fontBoundingBoxAscent, tall = up + m.fontBoundingBoxDescent;
+  // Each letter is a box of its own, its line's height tall, with the letter in the middle of that.
+  for (const l of sheet.querySelectorAll('.dnd-l')) g.fillText(l.dataset.l, l.offsetLeft, l.offsetTop + (l.offsetHeight - tall) / 2 + up);
+  return canvas.toDataURL();
+}
+/** `paints`: fill_paint.js createPaints. */
+export function createLetterFill(paints) {
+  const on = new Map();                     // the sheet -> { box, sized, cut }
+  const off = (sheet) => { const x = on.get(sheet); if (!x) return; x.sized?.disconnect(); paints.put(x.box, null); x.box.remove(); delete sheet.dataset.moving; on.delete(sheet); };
+  const cut = (sheet, x) => { const url = cutOf(sheet); if (url === x.cut) return; x.cut = url; x.box.hidden = !url; if (url) x.box.style.maskImage = `url("${url}")`; };
+  return {
+    /** `name`: one of moving_stuff.js RECIPES, or '' for none. */
+    put(sheet, name) {
+      if (!name) { off(sheet); return; }
+      let x = on.get(sheet);
+      if (!x) {
+        const box = sheet.ownerDocument.createElement('span'); box.className = 'dnd-fill'; box.hidden = true; sheet.append(box);
+        x = { box, cut: null, sized: null }; on.set(sheet, x);
+        if (typeof ResizeObserver === 'function') { x.sized = new ResizeObserver(() => cut(sheet, x)); x.sized.observe(sheet); }
+        sheet.ownerDocument.fonts?.ready?.then(() => { if (on.get(sheet) === x) cut(sheet, x); });
+      }
+      sheet.dataset.moving = name; cut(sheet, x);
+      paints.put(x.box, { kind: 'shader', of: name });
+    },
+    /** Stop the ones whose sign has gone. */
+    sweep() { for (const sheet of [...on.keys()]) if (!sheet.isConnected) off(sheet); },
+    count: () => on.size,
+    destroy() { for (const sheet of [...on.keys()]) off(sheet); },
+  };
 }

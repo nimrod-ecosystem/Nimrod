@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>moving_stuff: materials that move, as boxes and wires, and inside the letters of a sign</title>
+<link rel="stylesheet" href="../live_notices.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{position:relative;width:640px;height:360px}
+</style>
+</head>
+<body>
+<h1>moving_stuff: materials that move</h1>
+<p>No server needed. The materials, the shader each becomes, changing one in the node editor, and one inside the letters of the Do not disturb sign.</p>
+<div id="stage" class="kiosk"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as M from '../moving_stuff.js';
+import { SHADER_PRESETS, presetSource, shaderProblem, createShaderView, partsLight } from '../shader_view.js';
+import { SHADES, shadeStill } from '../drawing_shade.js';
+import { createPaints } from '../fill_paint.js';
+import { signLetters, createLetterFill } from '../dnd_sign.js';
+import { dndMovingOf, DND_FIELDS } from '../dnd.js';
+import { openGraph } from '../node_graph.js';
+import { THEMES, contrast, applyTheme } from '../theme.js';
+
+const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms)), until = async (f, most = 6000) => { const t0 = performance.now(); while (performance.now() - t0 < most) { if (f()) return true; await wait(20); } return false; };
+const names = Object.keys(M.RECIPES), grass = M.RECIPES.grass;
+const canvas = (w = 96, h = 64) => { const c = document.createElement('canvas'); c.style.cssText = `width:${w}px;height:${h}px;display:block`; stage.append(c); return c; };
+/** One still moment of a shader, as dots. */
+function dots(source) { const c = canvas(), v = createShaderView(c, { source, still: () => true, scale: () => 1 }); v.start(); const g = document.createElement('canvas'); g.width = c.width; g.height = c.height; const x = g.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, g.width, g.height).data; const words = v.words; v.destroy(); c.remove(); return { d, words }; }
+
+try {
+  applyTheme(document.documentElement, 'default');
+  const probe = canvas(), able = createShaderView(probe, { still: () => true }).ok; probe.remove();
+  const edges = Object.values(THEMES).map((t) => t.vars['--letterbox']).filter(Boolean);
+  section('the materials');
+  check('each is already safe as it is written: nothing is taken out of it', names.every((n) => { const r = M.cleanRecipe(M.RECIPES[n]); return r && J(r.nodes) === J(M.RECIPES[n].nodes) && J(r.wires) === J(M.RECIPES[n].wires); }), names.filter((n) => J(M.cleanRecipe(M.RECIPES[n])?.wires) !== J(M.RECIPES[n].wires)).join());
+  check('*** each is one of the looks a shader can have, everywhere one is picked ***', names.every((n) => SHADER_PRESETS[n]?.label === M.RECIPES[n].label && SHADES[n] && shaderProblem(presetSource(n)) === ''));
+  check('*** each color the letters can be is at least 3 to 1 on the dark edge round them, in every theme ***', edges.length > 5 && names.every((n) => M.colorsOf(M.RECIPES[n]).every((c) => edges.every((e) => contrast(c, e) >= 3))), names.map((n) => `${n} ${Math.min(...M.colorsOf(M.RECIPES[n]).flatMap((c) => edges.map((e) => contrast(c, e)))).toFixed(1)}`).join(' ') + [...new Set(edges)].join());
+  check('a theme that has none has none, and every one that is named is there', M.FOR_THEME.default === undefined && Object.values(M.FOR_THEME).every((n) => names.includes(n)));
+  if (able) for (const n of names) { const { d, words } = dots(presetSource(n)); const seen = new Set(); for (let i = 0; i < d.length; i += 4) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); check(`${M.RECIPES[n].label}: it is drawn, and it is not one flat color`, !words && seen.size > 8, words || seen.size); }
+  else check('this browser draws no shaders, so how they look was not checked here', true);
+  const every = { nodes: { out: { kind: 'out' } }, wires: [] }; let all = M.cleanRecipe(every);
+  for (const kind of Object.keys(M.KINDS).filter((k) => k !== 'out')) all = M.changed.add(all, kind);
+  const into = (to, name, from) => { all = M.changed.join(all, from, to, name); };
+  into('blades1', 'lean', 'wave1'); into('add1', 'a', 'blades1'); into('add1', 'b', 'stripes1'); into('colors1', 'at', 'add1'); into('glow1', 'base', 'colors1'); into('glow1', 'at', 'spots1'); into('out', 'color', 'glow1'); into('spots1', 't', 'time1'); into('spots1', 'at', 'slide1'); into('slide1', 'at', 'place1');
+  if (able) check('every kind of box draws, also with nothing wired into some of its ends', dots(M.sourceOf(all)).words === '', dots(M.sourceOf(all)).words);
+
+  section('changing one');
+  check('rubbish is nothing', [null, 5, {}, { nodes: {} }, { nodes: { out: { kind: 'colors' } } }].every((r) => M.cleanRecipe(r) === null && M.sourceOf(r) === ''));
+  const odd = M.cleanRecipe({ nodes: { out: { kind: 'out' }, a: { kind: 'colors', low: 'red);', mid: '#ABCDEF' }, b: { kind: 'wave', beat: 0, long: '9' }, 'x y': { kind: 'time' }, c: { kind: 'constructor' } }, wires: [['a', 'out', 'color'], ['b', 'out', 'color'], ['zz', 'a', 'at'], 7] });
+  check('*** a copy from anywhere is made safe: colors, numbers in range, names, and wires that fit ***', J(odd) === J({ nodes: { out: { kind: 'out' }, a: { kind: 'colors', mid: '#abcdef' }, b: { kind: 'wave', beat: 2 } }, wires: [['a', 'out', 'color']] }), J(odd));
+  check('a wave can be no faster than one in two seconds', M.KINDS.wave.knobs.beat.min === 2);
+  check('a wire that does not fit, and one that goes round, are refused in words', /fit/.test(M.whyNot(grass, 'time', 'out', 'color')) && /ring/.test(M.whyNot(M.changed.join(M.changed.add(M.cleanRecipe(grass), 'add'), 'blades', 'add1', 'a'), 'add1', 'add1', 'b')));
+  check('an end takes one wire, and the newer one wins', (() => { const r = M.changed.join(M.changed.add(M.cleanRecipe(grass), 'stripes'), 'stripes1', 'colors', 'at'); return r.wires.filter((w) => w[1] === 'colors').length === 1 && /n_stripes/.test(M.sourceOf(r)) && !/n_blades/.test(M.sourceOf(r)); })());
+  let told = 0; const off = M.onMine(() => { told += 1; }), before = presetSource('grass'), blue = M.changed.set(grass, 'colors', { high: '#99ccff' }), wasStill = able ? shadeStill('grass') : '';
+  M.setMine({ grass: blue, nope: blue, water: 4 }); M.setMine({ grass: blue });
+  check('*** a changed copy is the one that is drawn, and it is told once ***', told === 1 && presetSource('grass') !== before && presetSource('water') === SHADER_PRESETS.water.source && SHADER_PRESETS.grass.source === before);
+  if (able) check('...and its still picture is a new one', shadeStill('grass') !== wasStill);
+  M.setMine(null); off(); check('ours is back when it is taken away', presetSource('grass') === before && told === 2);
+
+  section('*** in the node editor ***');
+  {
+    let kept = null, drawn = [], stopped = 0;
+    const g = openGraph(stage, { ...M.movingBook({ keep: (m) => { kept = m; }, picture: (el, n) => { drawn.push(n); return () => { stopped += 1; }; } }), backTo: 'Done', open: 'grass' });
+    const el = stage.querySelector('.ngr'), press = (sel) => el.querySelector(sel).click(), words = () => el.querySelector('.ngr-say').textContent;
+    const pick = (id) => { const b = el.querySelector(`[data-box="${id}"]`); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); };
+    check('it opens inside the one that was asked for, a box for each thing it does and a line for each wire', el.querySelectorAll('.ngr-box').length === 6 && el.querySelectorAll('[data-wire]').length === 6 && /Grass/.test(el.querySelector('strong').textContent));
+    check('with a picture of what it makes', drawn.join() === 'grass' && !!el.querySelector('.ngr-pic'));
+    pick('wind'); check('a box says what it does, and has its numbers', /wind over a field/.test(words()) && el.querySelectorAll('[data-em-row]').length === 2, words());
+    press('[data-em-step="1"][data-em-key="beat"]'); await wait();
+    check('*** a changed number is kept, and the shader is another one ***', kept?.grass.nodes.wind.beat === 6 && presetSource('grass') !== before, J(kept));
+    press('[data-ngr="from"]'); pick('colors'); press('[data-ngr="into"][data-id="at"]'); await wait();
+    check('*** a wire can be made: the wind colors the grass ***', kept.grass.wires.some((w) => w.join() === 'wind,colors,at') && /Joined/.test(words()), words());
+    pick('out'); press('[data-em-run="add-stripes"]'); await wait(); check('a box can be added', !!el.querySelector('[data-box="stripes1"]'));
+    pick('stripes1'); press('[data-em-run="drop"]'); await wait(); check('and taken away', !el.querySelector('[data-box="stripes1"]'));
+    pick('out'); press('[data-em-run="ours"]'); await wait(); check('*** and it can all be put back the way it came ***', !kept.grass && presetSource('grass') === before, J(kept));
+    press('[data-ngr="back"]'); check('out of it: a box for each material, and no picture', el.querySelectorAll('.ngr-box').length === names.length && !el.querySelector('.ngr-pic') && stopped === 1);
+    press('[data-ngr="back"]'); check('and closed', !stage.querySelector('.ngr') && !g.isOpen());
+  }
+
+  section('*** inside the letters ***');
+  {
+    check('by theme, by choice, and none', dndMovingOf({}, 'ocean') === 'water' && dndMovingOf({}, 'default') === '' && dndMovingOf({ dndMoving: 'none' }, 'ocean') === '' && dndMovingOf({ dndMoving: 'stripes' }, 'ocean') === 'stripes' && dndMovingOf({ dndMoving: 'toString' }, 'toString') === '' && DND_FIELDS.find((f) => f.key === 'dndMoving').options.length === names.length + 2);
+    stage.innerHTML = `<div class="dnd-live dnd-on-in-space" data-sign="words" style="width:640px;height:360px;display:flex;flex-direction:column"><span class="dnd-letters">${signLetters('Do not disturb')}</span></div>`;
+    const sheet = stage.querySelector('.dnd-sheet'); let calm = true; const paints = createPaints({ still: () => calm }), fill = createLetterFill(paints);
+    fill.put(sheet, 'grass'); await wait(60);
+    const box = sheet.querySelector('.dnd-fill'), mask = () => box.style.maskImage;
+    check('one layer over the sign, cut to its letters', !box.hidden && /^url\("data:image\/png/.test(mask()));
+    check('*** still when less movement is asked for: a picture, and no shader running ***', paints.live() === 0 && !box.querySelector('canvas'));
+    // Where the cut is solid, and where the letters stand.
+    const img = new Image(); img.src = mask().slice(5, -2); await img.decode(); const g = document.createElement('canvas'); g.width = sheet.clientWidth; g.height = sheet.clientHeight; const x = g.getContext('2d'); x.drawImage(img, 0, 0, g.width, g.height);
+    const full = (l) => { const d = x.getImageData(l.offsetLeft, l.offsetTop, l.offsetWidth, l.offsetHeight).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 128; return n / (d.length / 4); }, shares = [...sheet.querySelectorAll('.dnd-l')].map(full);
+    check('*** every letter is cut where it stands ***', shares.length === 12 && shares.every((s) => s > 0.12 && s < 0.8), shares.map((s) => s.toFixed(2)).join());
+    const was = mask(); stage.firstChild.style.width = '420px'; check('a new size is cut again', await until(() => mask() !== was));
+    calm = false; fill.put(sheet, 'grass'); check('it moves when it may', !able || (paints.live() === 1 && !!box.querySelector('canvas')));
+    M.setMine({ grass: blue }); check('a change to the material reaches the sign', !able || paints.live() === 1); M.setMine(null);
+    fill.put(sheet, ''); check('none: the layer is gone, and the color goes round again', !sheet.querySelector('.dnd-fill') && !sheet.dataset.moving && paints.live() === 0);
+    fill.put(sheet, 'water'); stage.innerHTML = ''; fill.sweep(); check('*** a sign that has gone stops its shader ***', fill.count() === 0 && paints.live() === 0);
+    fill.destroy(); paints.destroy();
+  }
+} catch (err) { check(`it ran to the end: ${err?.stack || err}`, false); }
+const s = document.getElementById('summary'); s.textContent = failed ? `${failed} FAILED, ${passed} passed` : `ALL PASS — ${passed} checks`; s.className = failed ? 'fail' : 'pass'; window.__suiteDone = { passed, failed };
+</script>
+</body>
+</html>
