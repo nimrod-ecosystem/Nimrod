@@ -175,8 +175,10 @@ const waitFor = async (fn, ms = 10000) => { const end = Date.now() + ms; while (
       q('[data-pick]').value = 'quests';
       q('[data-pick]').dispatchEvent(new Event('change', { bubbles: true }));
       see.click();
-      await sleep(1500);
       const box = q('[data-modpreview]');
+      // Waited for, not slept for: 1.5 s was too short once on a busy computer (GitHub, 2027-01-01). 15 s, far more than it ever takes.
+      for (const until = Date.now() + 15000; Date.now() < until && !box.querySelector('.h-modstage.mod-host');) await sleep(50);
+      await sleep(300);      // its first drawing
       check('*** pressing it puts a real module on the page ***',
         !box.hidden && !!box.querySelector('.h-modstage.mod-host'),
         box.hidden ? 'still hidden' : box.innerHTML.slice(0, 140));
