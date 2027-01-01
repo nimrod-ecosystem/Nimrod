@@ -103,8 +103,9 @@ export function spotOf(seed, id) {
 export const PLACES_KEY = 'nimrod:shuffle-places';
 // Lists remembered: far more than anybody's favorites, so only ones taken off long ago are dropped.
 const PLACES_KEEP = 200;
-/** The places, by list, on this device: `get(list)`, `set(list, place)`, `clear()`. Storage that refuses leaves them for the page. */
-export function shufflePlaces(storage = null) {
+/** The places, by person (`who`) and list, on this device: `get(list)`, `set(list, place)`, `clear()`. Storage that refuses leaves them for the page. */
+export function shufflePlaces(storage = null, { who = () => '' } = {}) {
+  const key = (list) => `${who() || ''}|${list}`;
   let all = new Map(), refused = !storage;
   // Read again each time: another Music panel or another tab may have moved a place since, or Disconnect cleared them all.
   const look = () => { if (!refused) try { all = new Map(JSON.parse(storage.getItem(PLACES_KEY) || '[]')); } catch { /* what this page has */ } };
@@ -112,13 +113,13 @@ export function shufflePlaces(storage = null) {
   return {
     get(list) {
       look();
-      const p = all.get(list);
+      const p = all.get(key(list));
       return p && Number.isInteger(p.seed) && Number.isFinite(p.at) ? { seed: p.seed, at: p.at, behind: (Array.isArray(p.behind) ? p.behind : []).filter(Number.isFinite) } : null;
     },
     set(list, p) {
       look();
-      all.delete(list);
-      all.set(list, p);
+      all.delete(key(list));
+      all.set(key(list), p);
       while (all.size > PLACES_KEEP) all.delete(all.keys().next().value);
       keep();
     },
