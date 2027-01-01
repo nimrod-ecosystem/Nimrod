@@ -235,6 +235,7 @@ try {
     u.act('hidebar').click(); await sleep(300);
     check(`${which}Hide puts it away, and lets the pin go`, !up(u) && u.key('pin').textContent === 'Pin');
     u.close();
+  }
   // A ROW THE PICKED PANEL DRAWS IN (bar_row.js). Names that mean nothing.
   const drew = { opened: 0, closed: 0, pick: 'Alpha', own: null };
   registerModule({ type: 'row_test', title: 'Row test', description: 'For this page only.', settings: [] }, (ctx) => {
