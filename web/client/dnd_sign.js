@@ -52,21 +52,35 @@ function cutOf(sheet) {
   for (const l of sheet.querySelectorAll('.dnd-l')) g.fillText(l.dataset.l, l.offsetLeft, l.offsetTop + (l.offsetHeight - tall) / 2 + up);
   return canvas.toDataURL();
 }
-/** `paints`: fill_paint.js createPaints. */
-export function createLetterFill(paints) {
+/** Can this browser cut a box to a picture? The older ones only know it by its first name, -webkit-mask-image. */
+export const canCut = (win) => { try { return ['mask-image', '-webkit-mask-image'].some((k) => win.CSS.supports(k, 'url("a.png")')); } catch { return false; } };
+/** `paints`: fill_paint.js createPaints. `able(win)`: canCut, a seam for the suite. */
+export function createLetterFill(paints, { able = canCut } = {}) {
   const on = new Map();                     // the sheet -> { box, sized, cut }
   const off = (sheet) => { const x = on.get(sheet); if (!x) return; x.sized?.disconnect(); paints.put(x.box, null); x.box.remove(); delete sheet.dataset.moving; on.delete(sheet); };
-  const cut = (sheet, x) => { const url = cutOf(sheet); if (url === x.cut) return; x.cut = url; x.box.hidden = !url; if (url) x.box.style.maskImage = `url("${url}")`; };
+  // The sign can be painted once a second (dnd_host.js, while anything counts down), and the cut is a picture as large as the sign: it is
+  // made again only when a letter stands somewhere else, or when `again` says the letters themselves are new.
+  const standing = (sheet) => {
+    const win = sheet.ownerDocument.defaultView, cs = win.getComputedStyle(sheet);
+    return [sheet.clientWidth, sheet.clientHeight, win.devicePixelRatio, cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily,
+      ...[...sheet.querySelectorAll('.dnd-l')].map((l) => `${l.dataset.l}${l.offsetLeft},${l.offsetTop},${l.offsetHeight}`)].join('|');
+  };
+  const cut = (sheet, x, again = false) => {
+    const at = standing(sheet); if (at === x.at && !again) return; x.at = at;
+    const url = cutOf(sheet); if (url === x.cut) return; x.cut = url; x.box.hidden = !url;
+    if (url) { x.box.style.webkitMaskImage = `url("${url}")`; x.box.style.maskImage = `url("${url}")`; }
+  };
   return {
     /** `name`: one of moving_stuff.js RECIPES, or '' for none. */
     put(sheet, name) {
-      if (!name) { off(sheet); return; }
+      // A browser that can't cut a box to a picture would lay the whole box over the words, so there they stay as they were.
+      if (!name || !able(sheet.ownerDocument.defaultView)) { off(sheet); return; }
       let x = on.get(sheet);
       if (!x) {
         const box = sheet.ownerDocument.createElement('span'); box.className = 'dnd-fill'; box.hidden = true; sheet.append(box);
-        x = { box, cut: null, sized: null }; on.set(sheet, x);
+        x = { box, cut: null, at: '', sized: null }; on.set(sheet, x);
         if (typeof ResizeObserver === 'function') { x.sized = new ResizeObserver(() => cut(sheet, x)); x.sized.observe(sheet); }
-        sheet.ownerDocument.fonts?.ready?.then(() => { if (on.get(sheet) === x) cut(sheet, x); });
+        sheet.ownerDocument.fonts?.ready?.then(() => { if (on.get(sheet) === x) cut(sheet, x, true); });
       }
       sheet.dataset.moving = name; cut(sheet, x);
       paints.put(x.box, { kind: 'shader', of: name });

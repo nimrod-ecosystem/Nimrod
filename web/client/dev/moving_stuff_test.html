@@ -102,6 +102,12 @@ try {
     const img = new Image(); img.src = mask().slice(5, -2); await img.decode(); const g = document.createElement('canvas'); g.width = sheet.clientWidth; g.height = sheet.clientHeight; const x = g.getContext('2d'); x.drawImage(img, 0, 0, g.width, g.height);
     const full = (l) => { const d = x.getImageData(l.offsetLeft, l.offsetTop, l.offsetWidth, l.offsetHeight).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 128; return n / (d.length / 4); }, shares = [...sheet.querySelectorAll('.dnd-l')].map(full);
     check('*** every letter is cut where it stands ***', shares.length === 12 && shares.every((s) => s > 0.12 && s < 0.8), shares.map((s) => s.toFixed(2)).join());
+    let made = 0; const draw = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (...a) { made += 1; return draw.apply(this, a); };
+    try { for (let i = 0; i < 5; i += 1) fill.put(sheet, 'grass'); } finally { HTMLCanvasElement.prototype.toDataURL = draw; }
+    check('*** painted again with nothing different, the letters are not cut again ***', made === 0, made);
+    check('it is cut by its older name too, for a browser that only knows that one', /^url\("data:image\/png/.test(box.style.webkitMaskImage));
+    { const old = createLetterFill(paints, { able: () => false }), plain = document.createElement('div'); plain.innerHTML = signLetters('Do not disturb'); stage.append(plain); old.put(plain.querySelector('.dnd-sheet'), 'grass');
+      check('*** where a box can\'t be cut, nothing is laid over the words ***', old.count() === 0 && !plain.querySelector('.dnd-fill')); old.destroy(); plain.remove(); }
     const was = mask(); stage.firstChild.style.width = '420px'; check('a new size is cut again', await until(() => mask() !== was));
     calm = false; fill.put(sheet, 'grass'); check('it moves when it may', !able || (paints.live() === 1 && !!box.querySelector('canvas')));
     M.setMine({ grass: blue }); check('a change to the material reaches the sign', !able || paints.live() === 1); M.setMine(null);

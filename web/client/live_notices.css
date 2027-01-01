@@ -183,7 +183,7 @@
    line outside that for a dark background. The color does not go round as well: one thing moves. */
 .dnd-sheet[data-moving] { text-shadow: .05em 0 var(--letterbox), .035em .035em var(--letterbox), 0 .05em var(--letterbox), -.035em .035em var(--letterbox), -.05em 0 var(--letterbox), -.035em -.035em var(--letterbox), 0 -.05em var(--letterbox), .035em -.035em var(--letterbox), 0 0 .03em var(--on-dark), .07em 0 .02em var(--on-dark), .05em .05em .02em var(--on-dark), 0 .07em .02em var(--on-dark), -.05em .05em .02em var(--on-dark), -.07em 0 .02em var(--on-dark), -.05em -.05em .02em var(--on-dark), 0 -.07em .02em var(--on-dark), .05em -.05em .02em var(--on-dark), .03em .08em .14em var(--letterbox); }
 .dnd-sheet[data-moving] .dnd-l::before, .dnd-sheet[data-moving] .dnd-l::after { content: none; }
-.dnd-fill { position: absolute; inset: 0; z-index: 1; pointer-events: none; mask-size: 100% 100%; }
+.dnd-fill { position: absolute; inset: 0; z-index: 1; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .dnd-fill[hidden] { display: none; }
 /* In the corner: one line, as large as the words there. */
 .live-notices .dnd-letters { font-size: clamp(32px, 8vmin, 110px); padding: .22em .2em; }
