@@ -332,7 +332,7 @@ registerModule(
     function paintEvents() {
       if (!evEl) return;
       const was = { day: evEl.querySelector('[data-ev-day]')?.value || '', title: evEl.querySelector('[data-ev-title]')?.value || '' };
-      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them.</p>
+      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them, so write down anything important somewhere else too.</p>
         <div class="pc-btns"><label class="pc-note">Day <input type="date" class="pc-in" data-ev-day value="${esc(was.day || atDay)}"></label><label class="pc-note">What happened <input type="text" class="pc-in" maxlength="80" data-ev-title value="${esc(was.title)}"></label>
         <button type="button" class="pc-btn" data-walk data-act="evadd">Add it</button></div>
         <ul class="pc-evs">${events2.map((e) => `<li>${esc(e.day)}: ${esc(e.title)} <button type="button" class="pc-btn" data-walk data-act="evdel" data-ev="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">Remove</button></li>`).join('')}</ul>

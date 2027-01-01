@@ -446,6 +446,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       hit('tnext'); for (let i = 0; i < 12 && !el.querySelector('[data-note-words]'); i++) hit('daynext');
       check('*** ...and reached with the buttons alone, and said ***', !!el.querySelector('[data-pop]') && !!el.querySelector('[data-note-words]') && (hit('say'), /Written that day: Made-up words/.test(voice[0] || '')), voice[0]);
       hit('events');
+      check('the box says the events are only here, and to write down what matters', /write down anything important/.test(el.querySelector('[data-events]')?.textContent || ''));
       el.querySelector('[data-ev-title]').value = 'Made-up surgery'; el.querySelector('[data-ev-day]').value = ''; hit('evadd'); await sleep(20);
       check('no day: it says so and keeps nothing', /Choose the day/.test(el.querySelector('[data-ev-said]').textContent) && !kept.size);
       el.querySelector('[data-ev-title]').value = 'Made-up surgery'; el.querySelector('[data-ev-day]').value = '2026-02-15'; hit('evadd'); await sleep(20);
