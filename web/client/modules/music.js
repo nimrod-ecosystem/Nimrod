@@ -804,7 +804,7 @@ registerModule(
         : status.kind === 'spotify-here' && !!embedState?.shuffled);
       const askAgain = [why, ...here, msg].some((t) => t === SPOTIFY_MESSAGES['needs-permission'] || t === SPOTIFY_MESSAGES['liked-permission']);
       const askConnect = !askAgain && cfg.spotifyOn && !!clientIdNow() && !spotifyFor()?.connected?.()
-        && (here.includes(EMBED_WORDS['own-order']) || msg === SPOTIFY_MESSAGES['liked-needs-app']);
+        && (here.includes(EMBED_WORDS['own-order']) || here.includes(EMBED_WORDS.stalled) || msg === SPOTIFY_MESSAGES['liked-needs-app']);
       // backup source: a quiet line while a folder favourite plays from the backup ("Playing the backup: ...").
       const bk = status.playing && status.kind === 'local' ? local.state().backup : null;
       const bkLine = bk ? degradedLine({ shownLabel: bk.label, chosenLabel: bk.chosenLabel, err: { code: bk.why },

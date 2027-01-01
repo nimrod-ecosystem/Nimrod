@@ -88,7 +88,7 @@ function heldTimers() {
 }
 // Spotify's iFrame API: createController(slot, opts, cb) -> a controller that records what it was told.
 function fakeIframeApi() {
-  const rec = { made: 0, ctl: null, opts: null, slot: null };
+  const rec = { made: 0, ctl: null, opts: null, slot: null, all: [] };
   rec.api = {
     createController(slot, opts, cb) {
       rec.made += 1; rec.opts = opts; rec.slot = slot;
@@ -102,7 +102,7 @@ function fakeIframeApi() {
         seek(s) { this.log.push(['seek', s]); },
         destroy() { this.log.push(['destroy']); },
       };
-      rec.ctl = ctl;
+      rec.ctl = ctl; rec.all.push(ctl);
       cb(ctl);
       Promise.resolve().then(() => ctl.emit('ready', {}));
     },
@@ -339,7 +339,7 @@ try {
         onEnded: () => { ended5 += 1; }, setTimer: T5.setTimer, clearTimer: T5.clearTimer });
       await emb5.play({ uri: PL });
       await settle();
-      const loads = () => fi5.ctl.log.filter((l) => l[0] === 'loadUri').map((l) => l[1]);
+      const loads = () => fi5.all.flatMap((c) => c.log).filter((l) => l[0] === 'loadUri').map((l) => l[1]);
       const first = loads()[0];
       const startWaits = () => [...T5.live.values()].filter((t) => t.ms === START_WAIT_MS).length;
       check('a song asked for is watched until it starts', startWaits() === 1, J([...T5.live.values()].map((t) => t.ms)));
@@ -350,20 +350,68 @@ try {
       check('the next song is asked for, and watched', second !== first && startWaits() === 1);
       await T5.fire((t) => t.ms === START_WAIT_MS);
       check('*** it does not start: the SAME song is asked for again ***', loads().at(-1) === second && loads().length === 3 && startWaits() === 1, J(loads()));
+      const stale = fi5.ctl;
+      await T5.fire((t) => t.ms === START_WAIT_MS);
+      await settle();
+      check('*** (2027-01-01) still nothing: the same song is asked of a FRESH player, as a stale sign-in refuses every song ***',
+        fi5.made === 2 && stale.log.at(-1)[0] === 'destroy' && loads().at(-1) === second && loads().length === 4 && startWaits() === 1, J({ made: fi5.made, l: loads() }));
       await T5.fire((t) => t.ms === START_WAIT_MS);
       const third = loads().at(-1);
       check(`*** still nothing after ${START_TRIES} asks: the NEXT song, so a stuck song does not stop the music ***`,
-        loads().length === 4 && third !== second && ended5 === 0, J(loads()));
+        loads().length === 5 && third !== second && ended5 === 0, J(loads()));
       await emb5.pause();
       const n = loads().length;
       await T5.fire((t) => t.ms === START_WAIT_MS);
       check('a person\'s pause is not a song failing: the watch waits, nothing is asked for', loads().length === n && startWaits() === 1);
       await emb5.resume();
-      for (let i = 0; i < START_TRIES * STALL_LIMIT && !ended5; i++) await T5.fire((t) => t.ms === START_WAIT_MS);
+      for (let i = 0; i < START_TRIES * STALL_LIMIT && !ended5; i++) { await T5.fire((t) => t.ms === START_WAIT_MS); await settle(); }
       check(`*** ${STALL_LIMIT} songs in a row that would not start: the run ends, and says so ***`,
         ended5 === 1 && emb5.state().stopped === 'would-not-start' && startWaits() === 0 && !!EMBED_WORDS['would-not-start'], J(emb5.state()));
       emb5.destroy();
       check('no timer left after destroy', T5.live.size === 0, J([...T5.live.values()].map((t) => t.ms)));
+    }
+    section('2e2. (2027-01-01) the end of a song, seen other than at "position === duration"');
+    {
+      const start = async (opts = {}) => {
+        const f = fakeIframeApi(); const T = heldTimers(); const s = { f, T, clock: 1000, ended: 0 };
+        s.e = createEmbedPlayer({ host: () => stage, loadApi: f.load, picker: createMusicPicker(), now: () => s.clock,
+          tracksFor: async () => ({ ok: true, tracks: POOL }), onEnded: () => { s.ended += 1; }, setTimer: T.setTimer, clearTimer: T.clearTimer, ...opts });
+        await s.e.play({ uri: PL });
+        await settle();
+        s.loads = () => f.all.flatMap((c) => c.log).filter((l) => l[0] === 'loadUri').map((l) => l[1]);
+        s.say = (o, uri = s.loads().at(-1)) => f.ctl.emit('playback_update', upd(uri, o));
+        s.pass = async (ms) => { s.clock += ms; await T.fire((t) => t.ms !== START_WAIT_MS); };
+        return s;
+      };
+      let s = await start();
+      s.say({ pos: 1000 }); s.say({ pos: 197500 }); s.say({ pos: 0, paused: true });
+      check('*** it stops and goes back to the start after its last seconds: the next song ***', s.loads().length === 2 && s.loads()[1] !== s.loads()[0], J(s.loads()));
+      s.e.destroy();
+      s = await start();
+      s.say({ pos: 1000 }); s.say({ pos: 198500, paused: true });
+      check('*** it stops within two seconds of the end: the next song ***', s.loads().length === 2, J(s.loads()));
+      s.e.destroy();
+      s = await start();
+      s.say({ pos: 1000 }); s.say({ pos: 190000 });
+      await s.pass(5000);
+      check('a song still inside its time is left alone', s.loads().length === 1);
+      await s.pass(10000);
+      check('*** its time is up and the reports went quiet: the next song ***', s.loads().length === 2, J(s.loads()));
+      s.e.destroy();
+      s = await start();
+      s.say({ pos: 1000 }); s.say({ pos: 100000, paused: true });
+      await s.pass(600000);
+      check('*** somebody pausing it in Spotify\'s player is not an end, however long ***', s.loads().length === 1 && s.ended === 0, J(s.loads()));
+      s.say({ pos: 198500 }); await s.e.pause(); s.say({ pos: 198500, paused: true });
+      await s.pass(600000);
+      check('...nor is the Pause button, even in the last moments', s.loads().length === 1, J(s.loads()));
+      s.e.destroy();
+      check('no timer left after destroy', s.T.live.size === 0);
+      s = await start({ tracksFor: async () => null });
+      s.say({ pos: 1000 }, T1); s.say({ pos: 197500 }, T1); s.say({ pos: 0, paused: true }, T1);
+      await s.pass(NEXT_WAIT_MS);
+      check('*** in Spotify\'s own order, a list that stops that way is SAID too ***', s.ended === 1 && s.e.state().stopped === 'stalled', J(s.e.state()));
+      s.e.destroy();
     }
     {
       // The shuffle off, with the app's song list: the site still loads each song itself, in the list's own order.
