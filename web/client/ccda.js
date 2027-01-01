@@ -14,8 +14,9 @@ export const HL7 = 'urn:hl7-org:v3';
 const XSI = 'http://www.w3.org/2001/XMLSchema-instance';
 const LOINC = '2.16.840.1.113883.6.1';
 // Medicines are in two sections: Medications 10160-0 and Hospital discharge medications 10183-2 (row 2.637: the import
-// read only the first). Medications administered (29549-3, doses given during a visit) are not spans and are left out.
-export const SECTION = Object.freeze({ results: '30954-2', vitals: '8716-3', encounters: '46240-8', problems: '11450-4', meds: '10160-0', dischargeMeds: '10183-2' });
+// read only the first). Medications administered (29549-3) are doses given during a visit,
+// not spans: they are read apart, as `given` (row 2.870, 2027-01-01).
+export const SECTION = Object.freeze({ results: '30954-2', vitals: '8716-3', encounters: '46240-8', problems: '11450-4', meds: '10160-0', dischargeMeds: '10183-2', given: '29549-3' });
 // Kinds of value read as a number (the results file needs one); the rest are kept as words on the timeline.
 const NUMERIC = new Set(['PQ', 'REAL', 'INT']);
 
@@ -170,6 +171,20 @@ function problemsIn(sections) {
   return out;
 }
 
+/** How much at a time and how often, as the entry says it: { dose, doseUnit, often }. Nothing worked out: a dose with no
+ *  unit, or a unit that is a form ("{tbl}"), is said as it is. `often` only for a whole number of times a day. PURE. */
+function doseIn(sa) {
+  const q = kid(sa, 'doseQuantity');
+  const dose = num(q?.getAttribute('value'));
+  const unit = clean(q?.getAttribute('unit')).replace(/[{}[\]]/g, '');
+  const p = kids(sa, 'effectiveTime').map((e) => kid(e, 'period')).find(Boolean);
+  const every = num(p?.getAttribute('value')), in24 = { h: 24, d: 1 }[p?.getAttribute('unit')];
+  const times = every > 0 && in24 ? in24 / every : 0;
+  const whole = Math.round(times);
+  const often = whole >= 1 && Math.abs(times - whole) < 0.02 ? (whole === 1 ? 'once a day' : `${whole} times a day`) : '';
+  return { dose, doseUnit: dose == null ? '' : ({ U: 'units', tbl: 'tablets', drp: 'drops' }[unit] || unit), often };
+}
+
 function medsIn(sections, ids) {
   const out = [];
   for (const sec of sections || []) {
@@ -178,7 +193,7 @@ function medsIn(sections, ids) {
         || clean(path(sa, 'consumable', 'manufacturedProduct', 'manufacturedMaterial', 'name')?.textContent);
       if (!name) continue;
       const t = kids(sa, 'effectiveTime').find((e) => kid(e, 'low') || kid(e, 'high'));
-      out.push({ date: dayOf(kid(t, 'low')?.getAttribute('value')), until: dayOf(kid(t, 'high')?.getAttribute('value')), title: name });
+      out.push({ date: dayOf(kid(t, 'low')?.getAttribute('value')), until: dayOf(kid(t, 'high')?.getAttribute('value')), title: name, ...doseIn(sa) });
     }
   }
   return out;
@@ -190,17 +205,18 @@ function medsIn(sections, ids) {
  * Not a C-CDA document (another XML file, a style sheet): ok false with the reason, nothing thrown.
  */
 export function readCcda(text, { parse }) {
-  const none = { ok: false, title: '', date: '', results: [], vitals: [], encounters: [], problems: [], meds: [] };
+  const none = { ok: false, title: '', date: '', results: [], vitals: [], encounters: [], problems: [], meds: [], given: [] };
   let doc;
   try { doc = parse(String(text ?? '')); } catch (err) { return { ...none, why: `not readable: ${String(err?.message || err)}` }; }
   const root = doc?.documentElement;
   if (!root || root.localName !== 'ClinicalDocument' || root.namespaceURI !== HL7) return { ...none, why: 'not a C-CDA document' };
   const s = sectionsOf(root);
+  const ids = idsOf(root);
   return {
     ok: true,
     title: clean(kid(root, 'title')?.textContent) || nameOf(kid(root, 'code')),
     date: whenOf(root) || dayOf(kid(root, 'effectiveTime')?.getAttribute('value')),
     results: measuresIn(s.results), vitals: measuresIn(s.vitals), encounters: encountersIn(s.encounters),
-    problems: problemsIn(s.problems), meds: medsIn([...(s.meds || []), ...(s.dischargeMeds || [])], idsOf(root)), why: '',
+    problems: problemsIn(s.problems), meds: medsIn([...(s.meds || []), ...(s.dischargeMeds || [])], ids), given: medsIn(s.given, ids), why: '',
   };
 }

@@ -80,10 +80,13 @@ export const CATEGORIES = Object.freeze([
   { id: 'meds', label: 'Medications', also: 'medicines meds drugs prescriptions' }, { id: 'bp', label: 'Blood pressure', also: 'bp' },
   { id: 'vitals', label: 'Other vital signs', also: 'vitals' }, { id: 'blood', label: 'Blood work', also: 'labs blood tests' },
   { id: 'urine', label: 'Urine tests', also: 'urinalysis labs' }, { id: 'tests', label: 'Other tests', also: 'labs results' },
-  { id: 'visits', label: 'Visits', also: 'appointments encounters' }, { id: 'problems', label: 'Conditions', also: 'problems diagnoses' },
+  { id: 'given', label: 'Medicines given during a stay', also: 'medicines meds administered doses hospital' },
+  { id: 'visits', label: 'Visits', also: 'appointments encounters stays' }, { id: 'procedures', label: 'Procedures and scans', also: 'imaging surgery operations' },
+  { id: 'problems', label: 'Conditions', also: 'problems diagnoses' },
 ]);
 
-const KINDS = [['meds', /^(med|medicines?|medications?|drugs?|prescriptions?|rx)$/i], ['visits', /^(visits?|encounters?|appointments?|admissions?)$/i],
+const KINDS = [['meds', /^(med|medicines?|medications?|drugs?|prescriptions?|rx)( (starts?|stops?|stopped|changes?))?$/i], ['given', /^(medicines?|medications?|drugs?) (doses?|given|administered)$/i],
+  ['visits', /^(visits?|encounters?|appointments?|admissions?|stays?|transfers?|discharges?)$/i], ['procedures', /^(procedures?|surger(y|ies)|operations?|imaging|scans?)$/i],
   ['problems', /^(problems?|conditions?|diagnos[ie]s)$/i]];
 const MED_HEAD = /^(medications?|medicines?|drugs?)$/i;
 const MED_FILE = /(^|[^a-z])(meds?|medications?|medicines?|prescriptions?)([^a-z]|$)/i;
@@ -119,11 +122,14 @@ function placeOf(s, t, health) {
   const r = s.rows[0];
   const name = lower(s.what);
   const as = (cat, label = s.what, sub = null, item = plainName(label)) => ({ cat, label, sub, item });
-  for (const [cat, re] of KINDS) if (re.test(String(r.kind || '').trim())) return as(cat, cat === 'meds' ? medicineName(s.what) : s.what);
+  for (const [cat, re] of KINDS) if (re.test(String(r.kind || '').trim())) return as(cat, cat === 'meds' || cat === 'given' ? medicineName(s.what) : s.what);
   if (t.source === 'todo' || t.source === 'games') return as(`table:${t.id}`);
   if (MED_HEAD.test(String(t.roles?.what || '').trim())) return as('meds', medicineName(s.what));
   if (BP.test(name)) return as('bp');
   if (VITAL.test(name) || (health && VITAL_SHARED.test(name))) return as('vitals');
+  // A diary of events (no column of values) says what each one is: its own word is the group, so nothing is filed as a test.
+  const kind = String(r.kind || '').trim();
+  if (health && kind && t.roles?.value == null && !s.numeric) return /^(results?|tests?|labs?)$/i.test(kind) ? as('tests') : { ...as(`kind:${lower(kind)}`), catLabel: kind.charAt(0).toUpperCase() + kind.slice(1) };
   const panel = s.rows.map(ownPanel).find(Boolean) || '';
   const urine = URINE.test(name) || (s.rows.length > 0 && s.rows.every((x) => URINE.test(lower(ownPanel(x)))));
   if (urine) return as('urine');
@@ -149,7 +155,7 @@ export function groupsOf(tables = []) {
       || series.some((s) => bloodTest(s.what) || BP.test(lower(s.what)) || VITAL.test(lower(s.what)));
     for (const s of series) {
       const p = placeOf(s, t, health);
-      if (!cats.has(p.cat)) cats.set(p.cat, { id: p.cat, label: fileWords(t.path || t.id), also: '', items: new Map(), subs: new Map() });
+      if (!cats.has(p.cat)) cats.set(p.cat, { id: p.cat, label: p.catLabel || fileWords(t.path || t.id), also: '', items: new Map(), subs: new Map() });
       const c = cats.get(p.cat);
       const id = `${c.id}#${p.item}`;
       if (!c.items.has(id)) c.items.set(id, { id, label: p.label, words: new Set(), keys: [], series: [], test: c.id === 'blood' ? p.item : '' });

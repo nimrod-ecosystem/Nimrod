@@ -463,7 +463,9 @@
   {"key":"top","label":"How many to show","kind":"choice","default":5,"options":[{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":20,"label":"20"}]},
   {"key":"sayTop","label":"How many it says aloud","kind":"choice","default":3,"options":[{"value":1,"label":"1"},{"value":3,"label":"3"},{"value":5,"label":"5"}]},
   {"key":"from","label":"What it charts","kind":"choice","default":"auto","options":[{"value":"auto","label":"The chosen data if a Data manager panel is here, else this dashboard’s plays"},{"value":"screen","label":"This dashboard, on this device"},{"value":"folder","label":"Everything in the Nimrod folder: every device, every dashboard"},{"value":"data","label":"The data chosen in a Data manager panel"}]},
-  {"key":"dataShow","label":"Chosen data shown as","kind":"choice","default":"together","options":[{"value":"together","label":"Stacked on one time line, with medicines and visits"},{"value":"lines","label":"A line over time for each"},{"value":"latest","label":"The latest of each, as a list"},{"value":"count","label":"How many, by who (for a to-do list: open tasks by person)"}]},
+  {"key":"dataShow","label":"Chosen data shown as","kind":"choice","default":"together","options":[{"value":"together","label":"One chart on one time line, with medicines as bars"},{"value":"lines","label":"A line over time for each"},{"value":"latest","label":"The latest of each, as a list"},{"value":"count","label":"How many, by who (for a to-do list: open tasks by person)"}]},
+  {"key":"dataLook","label":"How that one chart looks","kind":"choice","default":"plain","options":[{"value":"plain","label":"Plain, by the numbers"},{"value":"theme","label":"Made of something from the theme"}]},
+  {"key":"dataOver","label":"Lay the lines over the medicines","kind":"toggle","default":false,"on":"On","off":"Off"},
   {"key":"dataMany","label":"How many charts at once","kind":"choice","default":6,"options":[{"value":2,"label":"2"},{"value":4,"label":"4"},{"value":6,"label":"6"},{"value":9,"label":"9"},{"value":12,"label":"12"}]}
  ],
  "clips": [

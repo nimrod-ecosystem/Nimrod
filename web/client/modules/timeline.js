@@ -431,7 +431,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       ${known.marks.map((m) => `<span class="tl-landmark" style="left:${pct(m.x)}"${m.x < 0.1 ? ' data-end="a"' : m.x > 0.9 ? ' data-end="b"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${m.art}</svg><b>${esc(m.name)}</b><i>${esc(m.when)}</i></span>`).join('')}</div>` : '';
     // (JY 3) a table the import rebuilt and no check has passed since, said under the line when the line shows data
     let unchecked = '';
-    if (srcNow() === 'data') { try { unchecked = uncheckedWords(getData()); } catch { unchecked = ''; } }
+    if (srcNow() === 'data') { try { const v2 = getData(); unchecked = [v2?.more, uncheckedWords(v2)].filter(Boolean).join(' '); } catch { unchecked = ''; } }
     mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
       <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}

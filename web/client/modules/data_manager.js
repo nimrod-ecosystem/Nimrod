@@ -27,9 +27,9 @@
 
 import { registerModule } from '../module.js';
 import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, gameTables,
-  DATA_MAX_FILES, checkWords } from '../data_hub.js';
+  DATA_MAX_FILES, checkWords, readPortals, withPortals, freshWords, gapWords, STILL_READING } from '../data_hub.js';
 import { numWords, fixKey, rangeWord } from '../data_table.js';
-import { groupsOf, itemPicked, pickedOf, togglePick, keysOf } from '../data_groups.js';
+import { groupsOf, itemPicked, pickedOf, togglePick, keysOf, CATEGORIES } from '../data_groups.js';
 import { matchesQuery, searchBoxHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { handleStore } from '../user_folders.js';
 import { pickHealthFolder } from '../health_folder.js';
@@ -47,9 +47,10 @@ export const DM_RANGES = Object.freeze([
   { id: 'all', label: 'All dates', days: 0 }, { id: 'year', label: 'Last year', days: 365 },
   { id: 'q', label: 'Last 3 months', days: 91 }, { id: 'month', label: 'Last month', days: 31 },
 ]);
+// start: groups picked until this device has picks of its own (a ready-made dashboard's: dashboards.js `meds`), by data_groups.js's own ids.
 // remote: the address of a records agent on another computer (records_remote.js), '' for none. No address is built in:
 // it is the person's own computer's tailnet name, typed or pasted once.
-export const DM_DEFAULTS = Object.freeze({ tables: [], series: [], range: 'all', from: '', to: '', remote: '' });
+export const DM_DEFAULTS = Object.freeze({ tables: [], series: [], range: 'all', from: '', to: '', remote: '', start: [] });
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dayIso = (d) => d.toISOString().slice(0, 10);
@@ -62,6 +63,7 @@ export function dmConfig(s = {}) {
   if (!DM_RANGES.some((r) => r.id === c.range) && c.range !== 'custom') c.range = 'all';
   c.from = /^\d{4}-\d{2}-\d{2}$/.test(c.from) ? c.from : '';
   c.to = /^\d{4}-\d{2}-\d{2}$/.test(c.to) ? c.to : '';
+  c.start = Array.isArray(c.start) ? c.start.filter((x) => CATEGORIES.some((g) => g.id === x)) : [];
   c.remote = remoteBase(c.remote);
   return c;
 }
@@ -98,6 +100,7 @@ export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;paddi
 export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date(), fetchImpl, results = null, keep = '' } = {}) {
   let sources = [];
   let notes = [];
+  let about = [];                    // how much each folder gave, and how new it is (data_hub.js freshWords)
   let query = '';
   let line = '';
   let torn = false;
@@ -153,13 +156,14 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   }
 
   async function load() {
-    hub.set({ status: 'reading', words: 'Looking for tables in your folders…' });
+    hub.set({ status: 'reading', words: 'Looking for tables in your folders…', portalWords: '', gaps: '' });
     paint();
     if (!known) {
       try { const kept = await folders.get(mineKey); if (kept && typeof kept === 'object') { mine = { picks: strings(kept.picks), series: strings(kept.series), tables: strings(kept.tables) }; had = true; } } catch { /* none kept */ }
       known = true;
     }
     await takeOver();
+    if (!had && !mine.picks.length && cfg().start.length) mine = { ...mine, picks: cfg().start };   // not kept until somebody picks something
     sources = await rememberedSources({ ...(store ? { store } : {}), remote: cfg().remote, ...(fetchImpl ? { fetchImpl } : {}) });
     const got = await readSources(sources, { onProgress: (label, n, total) => {
       hub.set({ status: 'reading', words: `Reading ${label}: ${n} of ${total} tables…` });
@@ -167,11 +171,38 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     } });
     try { await results?.load?.(); got.tables.push(...gameTables(results?.get?.()?.events)); } catch (err) { console.error('data manager: game results', err); }
     if (torn) return;
-    notes = got.notes;
+    notes = got.notes; about = got.about || [];
     const usable = got.tables.filter((t) => t.dated && t.rows.length);
-    hub.set({ tables: usable, allTables: got.tables, status: 'ready', words: '', choice: choiceNow(usable) });
+    hub.set({ tables: usable, allTables: got.tables, status: 'ready', words: '', choice: choiceNow(usable),
+      // Said in the same breath as the tables: between the two, a chart of part of it would look like all of it.
+      portalWords: sources.some((s) => !s.todo) && hasParser() ? STILL_READING : '', gaps: gapWords(notes, got.tables) });
     paint();
-    await loadDocs();
+    await loadPortals(got.tables);
+    if (!torn) await loadDocs();
+  }
+
+  // The medicines in a portal download, read after the tables so those are not kept waiting (row 2.870, 2027-01-01).
+  let portalAsk = 0;
+  const hasParser = () => !!(view?.DOMParser || (typeof DOMParser !== 'undefined' && DOMParser));
+  async function loadPortals(read) {
+    const ask = ++portalAsk;
+    const Parser = view?.DOMParser || (typeof DOMParser !== 'undefined' ? DOMParser : null);
+    if (!Parser) return;
+    const parser = new Parser();
+    let failed = 0;
+    // The count is only here. The other panels say "still reading" once, so they are not drawn again at every tenth file under somebody's finger.
+    const tell = (words) => { const p = el.querySelector('[data-dm-portal]'); if (p) p.textContent = words; };
+    let portals = [];
+    try {
+      portals = await readPortals(sources, { parse: (t) => parser.parseFromString(t, 'application/xml'),
+        onProgress: (label, n, total) => { if (ask === portalAsk && !torn && (n % 10 === 0 || n === 1)) tell(`Reading the medicines in the portal download: ${n} of ${total} files…`); }, onFail: () => { failed += 1; } });
+    } catch (err) { console.error('data manager: the portal download', err); failed += 1; }
+    if (torn || ask !== portalAsk) return;
+    const gaps = gapWords(notes, read, failed);
+    if (!portals.length) { hub.set({ portalWords: '', gaps }); paint(); return; }
+    const tables = withPortals(read.filter((t) => t.dated && t.rows.length), portals);
+    hub.set({ tables, allTables: [...read, ...portals], portalWords: '', gaps, choice: choiceNow(tables) });
+    paint();
   }
 
   // The documents, read after the tables so the charts are not kept waiting (a portal download is a few hundred files).
@@ -200,7 +231,14 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   function sourcesHTML() {
     const need = notes.filter((n) => n.need === 'permission');
     const more = notes.filter((n) => n.need === 'more');
-    const list = sources.length ? `<ul class="dm-list">${sources.map((s) => `<li>${esc(s.label)}${need.some((n) => n.source === s.id)
+    const fresh = (id) => {
+      const words = freshWords(about.find((a) => a.source === id), now());
+      const dl = (hub.get().allTables || []).find((t) => t.source === id && t.portal);
+      const un = dl?.portal.undated || [];
+      return `${words ? ` <span class="dm-hint" data-dm-fresh>${esc(words)}.</span>` : ''}${dl ? `<br><span class="dm-hint" data-dm-download>The portal download: ${dl.portal.docs} documents read for medicines.${un.length
+        ? ` ${un.length} medicine${un.length === 1 ? ' has' : 's have'} no start date there, so ${un.length === 1 ? 'it' : 'they'} cannot be drawn: ${esc(un.join('; '))}.` : ''}</span>` : ''}`;
+    };
+    const list = sources.length ? `<ul class="dm-list">${sources.map((s) => `<li>${esc(s.label)}${fresh(s.id)}${need.some((n) => n.source === s.id)
       ? (s.remote ? ` <span class="dm-hint" data-dm-remote-problem>${esc(s.handle?.problem || 'It could not be read.')}</span>`
         : ` <button type="button" class="dm-btn" data-dm-act="allow" data-src="${esc(s.id)}">Allow reading it</button>`) : ''}</li>`).join('')}</ul>`
       : '<p class="dm-hint" data-dm-nofolder>No folder with tables is chosen on this computer yet.</p>';
@@ -296,7 +334,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     // Folders and tables: open while there is something to do there (no tables yet, or a folder that needs "Allow").
     const wide = open.has('folders') || !ready || !h.tables.length || notes.some((n) => n.need === 'permission');
     el.innerHTML = `<div class="dm" data-dm>${busy}${line ? `<p class="dm-hint" role="status">${esc(line)}</p>` : ''}
-      ${ready ? groupsHTML() + (h.tables.length ? datesHTML(c) : '') : ''}
+      ${h.portalWords ? `<p class="dm-hint" role="status" data-dm-portal>${esc(h.portalWords)}</p>` : '<p class="dm-hint" role="status" data-dm-portal></p>'}${ready ? groupsHTML() + (h.tables.length ? datesHTML(c) : '') : ''}
       <details class="dm-more" data-dm-open="folders"${wide ? ' open' : ''}><summary>Folders and tables</summary>${sourcesHTML()}${ready ? tablesHTML(h.tables, c) : ''}</details></div>`;
     for (const b of el.querySelectorAll('[data-some]')) b.indeterminate = true;
     const box = el.querySelector('[data-dm]');
