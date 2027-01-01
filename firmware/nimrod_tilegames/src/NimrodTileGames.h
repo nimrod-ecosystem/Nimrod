@@ -20,7 +20,8 @@
 //
 // THE GAMES. All of them: the stick moves, its button acts, the knob also moves across. Three lives, or three houses.
 //   Star Patrol   a wave sways at the top and one after another swoops at you. Holding the button goes on firing.
-//   Wall Breaker  bat a ball up at a wall. The button lets the ball go (it goes by itself after SERVE_S).
+//   Wall Breaker  bat a ball up at a wall. The button lets the ball go (it goes by itself after SERVE_S). The one game where a part
+//                 click of the knob moves too, and turning it steers the ball (KNOB_SLOW); in the others a click is a light.
 //   Sky Shield    rocks fall on three houses. Move the mark, press, and a burst opens there and stops what touches it.
 //   Roof Run      run and jump, with no end. The roofs come by themselves, so one button is enough.
 //   Beat Rain     eight lanes for eight buttons (Mike: "a 8-button rhythm game"): press each note as it crosses the line.
@@ -55,7 +56,8 @@ struct Input {
   float x = 0, y = 0;   // the stick, -1..1: x + right, y + toward you
   bool down = false;    // the button is held
   uint8_t lanes = 0;    // eight buttons (a Byte Button), bit 0 the left one, set while held
-  int knob = 0;         // clicks turned since the last step, + clockwise
+  float turn = 0;       // the knob: clicks turned since the last step, + clockwise, with the part clicks (a Dial counts four in one)
+  int knob = 0;         // whole lights to move by, as a keyboard's key gives: no speed in it
 };
 // A note to press: when, which of eight lanes, its sound, and for a long one when it may be let go (0: a short one).
 struct Beat { uint32_t ms; uint8_t lane; uint16_t hz; uint32_t end = 0; };

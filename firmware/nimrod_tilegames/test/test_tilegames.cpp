@@ -100,12 +100,12 @@ static Input player(int g, int frame) {
   return in;
 }
 
-// The same player with a knob and eight buttons, and no stick (one click is one light, so a push is clicks saved up).
+// The same player with a knob and eight buttons, and no stick (a push is clicks saved up).
 static Input knobPlayer(int g, int frame, float &owed) {
   const Input p = player(g, frame);
   Input in; in.lanes = p.lanes;
   owed += p.x * 0.4f;
-  in.knob = (int)owed; owed -= (float)in.knob;
+  in.turn = (float)(int)(owed * 4) / 4; owed -= in.turn;   // in the four parts a Dial counts
   if (g == SKY_SHIELD) { if (p.y < 0) in.lanes |= KEY_UP; if (p.y > 0) in.lanes |= KEY_DOWN; }
   if (g == STAR_PATROL) { if (frame >= 8 && frame < 12) in.lanes |= 128; }   // one press, and it fires by itself
   else if (p.down) in.lanes |= 128;
@@ -357,11 +357,67 @@ static void steadyFire() {
   check(shotsIn(0, 40) == 0, "and the next press stops it");
 }
 
+// The bat's middle, from how bright each light of its row is.
+static float batAt() { float sum = 0, all = 0; for (int a = 0; a < width(); a++) { const float v = at(a, height() - 2).g; sum += v * (float)a; all += v; } return all > 0 ? sum / all : -1; }
+static void pushed(float x, float turn, int frames) { Input in; in.x = x; in.turn = turn; for (int k = 0; k < frames; k++) step(DT, in); }
+static std::vector<int> shownNow() { std::vector<int> v; for (int a = 0; a < width(); a++) for (int t = 0; t < height(); t++) { const Rgb c = at(a, t); v.push_back(c.r << 16 | c.g << 8 | c.b); } return v; }
+// WALL BREAKER WITH THE KNOB (2027-01-01): part clicks, slow and quick, and a turn that steers as the stick does.
+static void wallKnob() {
+  for (int shape = 0; shape < SHAPE_COUNT; shape++) {
+    const char *who = shape == SQUARE ? "Wall Breaker 2x2" : "Wall Breaker";
+    const float wide = shape == SQUARE ? 2 : 1;   // a click goes twice as far on a square
+    setShape(shape);
+    start(WALL_BREAKER, 1); pushed(0, 0, 60);     // a new game's picture brightens first (RISE)
+    int whole = 0, part = 0;
+    for (int a = 0; a < width(); a++) { const int g = at(a, height() - 2).g; whole += g == 200; part += g > 0 && g < 200; }
+    check(whole == (shape == SQUARE ? 5 : 3) && !part, "the bat starts on whole lights", who);
+    const float from = batAt();
+    pushed(0, 0.25f, 1); const float quarter = batAt() - from;
+    check(quarter > 0.05f * wide && quarter < 0.2f * wide, "a quarter of a click shows", who);
+    pushed(0, 0.25f, 3); pushed(0, 0, 40);
+    const float click = batAt() - from;
+    check(std::fabs(click - 0.5f * wide) < 0.03f * wide, "one slow click is half a light", who);
+    pushed(0, -0.25f, 4); pushed(0, 0, 40);
+    check(std::fabs(batAt() - from) < 0.03f * wide, "and one back is where it was", who);
+    start(WALL_BREAKER, 1); pushed(0, 0, 60); pushed(1, 0, 60); pushed(0, 0, 10);   // before the ball goes by itself
+    const float edge = batAt(); pushed(0, -1, 4);
+    const float quick = edge - batAt();
+    check(quick > 2.8f * wide && quick < 4.5f * wide, "four quick clicks go most of the way", who);
+    printf("%-17s knob: a quarter click %.2f lights, a slow click %.2f, four quick ones %.2f\n", who, quarter, click, quick);
+    // The bat against the edge, where neither a turn nor a push moves it: then only the steering is left to differ. 10 clicks a
+    // second is over KNOB_FULL, so it has to be the same game as a stick pushed all the way, and not the one with hands off.
+    int landed = 0, steered = 0;
+    for (int seed = 1; seed <= 40; seed++) {
+      std::vector<int> end[3]; int hits = 0;
+      for (int go = 0; go < 3; go++) {
+        start(WALL_BREAKER, seed); pushed(1, 0, 60); pushed(0, 0, 40);
+        Input in; in.x = go == 1 ? 1 : 0; in.turn = go == 2 ? 0.25f : 0;
+        for (int k = 0; k < 400 && lives() == 3; k++) { in.down = k == 40; step(DT, in); if (takeSound().hz == 440) hits++; if (k > 60) for (int v : shownNow()) end[go].push_back(v); }
+      }
+      check(end[1] == end[2], "a turn steers as the stick does", who);
+      landed += hits > 0; steered += end[0] != end[2];
+    }
+    check(landed > 0 && steered > 0, "and not as with hands off", who);
+    printf("%-17s steering: the ball landed in %d games of 40, and a turn changed %d\n", who, landed, steered);
+  }
+  setShape(TALL);
+  // In the other games four quarters are a click, and a click is a light, as before.
+  for (int g : {STAR_PATROL, SKY_SHIELD}) {
+    std::vector<int> end[2];
+    for (int go = 0; go < 2; go++) {
+      start(g, 3); pushed(0, 0, 100);
+      for (int k = 0; k < 12; k++) { Input in; if (go) in.turn = 0.25f; else in.knob = k % 4 == 3; step(DT, in); for (int v : shownNow()) end[go].push_back(v); }
+    }
+    check(end[0] == end[1], "four parts of a click are a click", gameName(g));
+  }
+}
+
 int main() {
   heldButtons();
   buttonPad(); signAnswer();
   callFromAnywhere();
   gameKeys();
+  wallKnob();
   menuHold();
   music();
   buttonRest();
@@ -432,7 +488,7 @@ int main() {
       uint32_t r = seed * 7919 + 1;
       for (int k = 0; k < 6000; k++) {
         r = r * 1103515245u + 12345u;
-        Input in; in.x = (float)((r >> 8) % 9) - 4; in.y = (float)((r >> 12) % 9) - 4; in.down = r >> 16 & 1; in.lanes = (uint8_t)(r >> 18); in.knob = (int)(r >> 20) % 41 - 20;
+        Input in; in.x = (float)((r >> 8) % 9) - 4; in.y = (float)((r >> 12) % 9) - 4; in.down = r >> 16 & 1; in.lanes = (uint8_t)(r >> 18); in.knob = (int)(r >> 20) % 41 - 20; in.turn = (float)((r >> 9) % 401) - 200;
         step(k % 50 == 0 ? 0 : k % 51 == 0 ? -1 : k % 7 == 0 ? 5 : DT, in);
         check(lives() >= 0 && lives() <= 3 && score() >= 0 && level() >= 1, "the numbers stay sensible", who);
       }

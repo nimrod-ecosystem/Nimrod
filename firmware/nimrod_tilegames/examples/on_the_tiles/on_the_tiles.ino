@@ -53,8 +53,9 @@ void loop() {
   tilegames::Input in;
   in.x = units::now.jx; in.y = units::now.jy; in.down = units::now.joyDown || M5Dial.BtnA.isPressed() || pressed;
   in.lanes = units::now.bbDown | tapped;
-  in.knob = (M5Dial.Encoder.read() - knobAt) / STEPS_PER_CLICK;
-  knobAt += in.knob * STEPS_PER_CLICK;
+  const int32_t count = M5Dial.Encoder.read();
+  in.turn = (float)(count - knobAt) / STEPS_PER_CLICK;
+  knobAt = count;
   pressed = false; tapped = 0;
   tilegames::step((now - last) / 1000.0f, in);
   last = now;

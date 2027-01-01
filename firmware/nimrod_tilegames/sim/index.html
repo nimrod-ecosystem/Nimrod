@@ -123,7 +123,7 @@ function frame(now) {
   while (owed >= STEP) {
     owed -= STEP;
     const i = input(), turned = clicks; clicks = 0;
-    wasm.tick(STEP / 1000 * $('speed').value / 100, i.x, i.y, i.down ? 1 : 0, turned, i.lanes);
+    wasm.tick(STEP / 1000 * $('speed').value / 100, i.x, i.y, i.down ? 1 : 0, 0, i.lanes, turned);
     beep(wasm.hz(), wasm.ms());
   }
   draw(); numbers();
@@ -172,15 +172,15 @@ for (let n = 0; n < 8; n++) {
   hold(b, (e) => { padDown.set(e.pointerId, n); tapLanes |= 1 << n; b.classList.add('down'); }, (e) => { padDown.delete(e.pointerId); b.classList.remove('down'); });
   $('eight').append(b);
 }
-// The Dial's knob: 16 clicks a turn. Drag around it, or roll the mouse wheel over it.
+// The Dial's knob: 16 clicks a turn, each told in four parts, as the Dial tells them. Drag around it, or roll the mouse wheel over it.
 let angle = 0, was = null;
 const clicked = (n) => { clicks += n; angle += n * 22.5; $('turn').firstElementChild.style.transform = `rotate(${angle}deg)`; };
 const around = (e) => { const r = $('turn').getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
 hold($('turn'), (e) => { was = around(e); }, () => { was = null; });
 $('turn').addEventListener('pointermove', (e) => {
   if (was === null) return;
-  const d = ((around(e) - was) % 360 + 540) % 360 - 180, n = Math.trunc(d / 22.5);
-  if (n) { clicked(n); was += n * 22.5; }
+  const d = ((around(e) - was) % 360 + 540) % 360 - 180, n = Math.trunc(d / 5.625);
+  if (n) { clicked(n / 4); was += n * 5.625; }
 });
 $('turn').addEventListener('wheel', (e) => { e.preventDefault(); clicked(Math.sign(e.deltaY)); }, { passive: false });
 function pickSet(knob) {

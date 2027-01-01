@@ -9,7 +9,7 @@
 //   is, and the task that asks the site for Do not disturb goes on, so that shows on the Dial's round face during a game.
 //
 // THE CONTROLS, whichever are plugged in (Mike's own set has no stick):
-//   the knob       moves across. Its press acts. Held in menus::UP_MS, it goes to the games list, and
+//   the knob       moves across (in Wall Breaker by part clicks too, and a turn steers the ball). Its press acts. Held in menus::UP_MS, it goes to the games list, and
 //                  held in again there, to the main menu (the face says when to let go, and where to).
 //   Byte Button    (2026-12-29) 1 back, 2 music, 3 up, 4 down, 5 left, 6 right, 7 and 8 act (ButtonPad.h); in Beat Rain, eight lanes. In
 //                  the list 1 is back, 5 and 6 move, 8 chooses. Only those that do something are lit.
@@ -121,7 +121,7 @@ bool run(int g, int32_t stepsPerClick, int &best) {
   tilegames::setShape(nsign::square() ? tilegames::SQUARE : tilegames::TALL);   // the sign's own setting; not changed in here
   tilegames::start(g, esp_random());
   best = prefs.getInt(bestKey(g).c_str(), 0);
-  int32_t knob = M5Dial.Encoder.read();
+  int32_t knob = M5Dial.Encoder.read(), knobSeen = knob;
   uint32_t last = millis(), touched = last, faceAt = 0, moveUntil = 0, pressUntil = 0;
   float keyY = 0;
   uint32_t laneUntil[8] = {0};
@@ -172,9 +172,13 @@ bool run(int g, int32_t stepsPerClick, int &best) {
     in.down = pressed || M5Dial.BtnA.isPressed() || units::now.joyDown || (pressUntil && (int32_t)(pressUntil - now) > 0);
     in.lanes = units::now.bbDown | tapped;
     for (int n = 0; n < 8; n++) if (laneUntil[n] && (int32_t)(laneUntil[n] - now) > 0) in.lanes |= (uint8_t)(1 << n);
-    const int32_t clicks = (M5Dial.Encoder.read() - knob) / stepsPerClick;
-    if (clicks) { knob += clicks * stepsPerClick; touched = now; }
-    in.knob = (int)clicks + keyKnobOwed;
+    // Every part of a click, for Wall Breaker; but somebody is there only once it is a whole one, so that a knob resting
+    // between two counts does not keep a game open.
+    const int32_t count = M5Dial.Encoder.read();
+    in.turn = (float)(count - knob) / (float)stepsPerClick;
+    knob = count;
+    if (abs(count - knobSeen) >= stepsPerClick) { knobSeen = count; touched = now; }
+    in.knob = keyKnobOwed;
     keyKnobOwed = 0; pressed = false; tapped = 0;
     tilegames::step((float)(now - last) / 1000.0f, in);
     last = now;

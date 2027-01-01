@@ -16,9 +16,9 @@ OUT(shape) void shape(int s) { tilegames::setShape(s); }
 OUT(width) int width() { return tilegames::width(); }
 OUT(height) int height() { return tilegames::height(); }
 OUT(begin) void begin(int g, uint32_t seed) { tilegames::start(g, seed); }
-OUT(tick) void tick(float dt, float x, float y, int down, int knob, int lanes) {
+OUT(tick) void tick(float dt, float x, float y, int down, int knob, int lanes, float turn) {
   tilegames::Input in;
-  in.x = x; in.y = y; in.down = down != 0; in.knob = knob; in.lanes = (uint8_t)lanes;
+  in.x = x; in.y = y; in.down = down != 0; in.knob = knob; in.turn = turn; in.lanes = (uint8_t)lanes;
   tilegames::step(dt, in);
   heard = tilegames::takeSound();
 }

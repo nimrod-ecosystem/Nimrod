@@ -8,7 +8,7 @@ for (let g = 0; g < 10; g++) {
   must(w.width() * w.height() === 256, 'the shape');
   w.begin(g % 5, 7);
   let most = 0;
-  for (let k = 0; k < 2400 && !w.over(); k++) { w.tick(0.025, Math.sin(k * 0.03), 0, k % 20 < 10 ? 1 : 0, 0, 0); most = Math.max(most, w.score()); }
+  for (let k = 0; k < 2400 && !w.over(); k++) { w.tick(0.025, Math.sin(k * 0.03), 0, k % 20 < 10 ? 1 : 0, 0, 0, 0); most = Math.max(most, w.score()); }
   const lit = new Uint8Array(w.memory.buffer, w.picture(), 768).some((v) => v > 0);
   must(lit, `game ${g} draws`); must(most > 0, `game ${g} scores`);
   console.log('game', g, 'score', most, 'level', w.level());

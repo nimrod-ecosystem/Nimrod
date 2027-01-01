@@ -29,6 +29,7 @@ struct Shared {
   uint8_t lanesHeld;
   bool over, held, press;
   float overFor, clock, hurt;   // hurt: how long since a life went, for the soft blink of what you steer
+  float turning, partTurn;      // the knob: how fast, in clicks a second with its sign (TURN_S), and the part click not yet a whole one
   int score;
   Sound sound;
   Spark sparks[24];
@@ -178,6 +179,16 @@ void patrolStep(Patrol &g, float dt, const Input &in) {
 //   BAT 15, three lights wide. BALL 11 a second, faster by 0.12 a brick up to 19 (a wall is 26 to 48 bricks): up and down in about five seconds at first.
 //   SERVE_S 4      the ball goes by itself after this, so nothing waits for a press for good.
 const float BAT = 15, BALL = 11, BALL_MAX = 19, SERVE_S = 4;
+// THE KNOB (2027-01-01). Mike found it "a bit finicky" here beside the stick. A click was a whole light, and the bat has only
+// five to go; a turn did not steer the ball as a push does; and the bat started between two lights. FIRST GUESSES, until tried in a hand:
+//   KNOB_SLOW 0.5  lights a click when turned slowly, so there are ten places across and not five. KNOB_FAST 1.5 in a quick
+//                  spin: four quick clicks still cross most of the way, as they did.
+//   KNOB_FROM 5    clicks a second where it starts to grow, by 1 for each KNOB_MORE 10 more. One click by itself counts as under 4.
+//   KNOB_FULL 8    clicks a second, half a turn, that steer as a stick pushed all the way does.
+//   TURN_S 0.25    how long a turn is remembered. A click's four parts come in a burst, so a shorter time would take one slow
+//                  click for a spin. Turning back slows it first, so putting right a move that went too far is fine work.
+const float KNOB_SLOW = 0.5f, KNOB_FAST = 1.5f, KNOB_FROM = 5, KNOB_MORE = 10, KNOB_FULL = 8, TURN_S = 0.25f;
+float knobLights() { return clampf(KNOB_SLOW + (absf(S.turning) - KNOB_FROM) / KNOB_MORE, KNOB_SLOW, KNOB_FAST); }
 inline float batT() { return (float)(H - 2); }
 inline int batHalf() { return square ? 2 : 1; }   // lights either side of the middle: three wide, or five on a square
 //   BRICK_ROWS 13  the walls reach down through the top two tiles (Mike, 2026-12-27: "2 of the grids could have walls on them"),
@@ -206,7 +217,7 @@ void wall(Breaker &g) {
 }
 void serve(Breaker &g) { g.held = true; g.wait = 0; }
 float slowest() { return square ? BALL * 0.8f : BALL; }   // half as far to come down, so a little slower
-void breakerStart(Breaker &g) { g.bat = (float)(W - 1) / 2; g.speed = slowest(); g.va = g.vt = 0; g.a = g.bat; g.t = batT() - 1; wall(g); serve(g); }
+void breakerStart(Breaker &g) { g.bat = (float)(W / 2); g.speed = slowest(); g.va = g.vt = 0; g.a = g.bat; g.t = batT() - 1; wall(g); serve(g); }
 // The direction (x, y) at this speed. y is never flat, or the ball would take for ever to come down.
 void aim(Breaker &g, float x, float y) {
   if (absf(y) < 0.45f) y = y < 0 ? -0.45f : 0.45f;
@@ -225,7 +236,8 @@ void hitBrick(Breaker &g, float a, float t) {
   burst((float)c * 2 + 0.5f, (float)(r + WALL_T), colourOf(r), 5); say(700 + 30 * (BRICK_ROWS - r), 35);
 }
 void breakerStep(Breaker &g, float dt, const Input &in) {
-  g.bat = clampf(g.bat + in.x * BAT * wide * dt + in.knob * (square ? 2 : 1), batHalf(), W - 1 - batHalf());
+  g.bat = clampf(g.bat + in.x * BAT * wide * dt + ((float)in.knob + in.turn * knobLights()) * (square ? 2 : 1), (float)batHalf(), (float)(W - 1 - batHalf()));
+  const float push = clampf(in.x + S.turning / KNOB_FULL, -1, 1);   // with no knob turned, the stick's own
   if (g.held) {
     g.a = g.bat; g.t = batT() - 1; g.wait += dt;
     if (S.press || g.wait > SERVE_S) { g.held = false; aim(g, unit() < 0.5f ? -0.5f : 0.5f, -1); say(900, 30); }
@@ -242,7 +254,7 @@ void breakerStep(Breaker &g, float dt, const Input &in) {
       if (brickAt(g, g.a, nt)) { hitBrick(g, g.a, nt); g.vt = -g.vt; nt = g.t; }
       if (g.vt > 0 && g.t < batT() - 0.5f && nt >= batT() - 0.5f && absf(g.a - g.bat) <= (float)batHalf() + 1) {   // a little wider than it looks
         nt = batT() - 0.5f;
-        aim(g, (g.a - g.bat) * 0.6f / (float)batHalf() + in.x * 0.25f + (unit() - 0.5f) * 0.1f, -1);   // where it lands on the bat steers it
+        aim(g, (g.a - g.bat) * 0.6f / (float)batHalf() + push * 0.25f + (unit() - 0.5f) * 0.1f, -1);   // where it lands on the bat steers it
         say(440, 25);
       }
       g.t = nt;
@@ -255,8 +267,8 @@ void breakerStep(Breaker &g, float dt, const Input &in) {
   for (int r = 0; r < BRICK_ROWS; r++) for (int c = 0; c < bricksAcross(); c++) if (g.bricks[r] >> c & 1) {
     put(c * 2, r + WALL_T, dim(colourOf(r), 0.6f)); put(c * 2 + 1, r + WALL_T, dim(colourOf(r), 0.35f));   // two tones: each brick shows
   }
-  const int b = roundi(g.bat);
-  for (int k = -batHalf(); k <= batHalf(); k++) put(b + k, (int)batT(), CYAN);
+  // Between two lights it is drawn on both, each by how much of it is there, so that half a light can be seen.
+  for (int a = 0; a < W; a++) put(a, (int)batT(), dim(CYAN, clampf((float)batHalf() + 1 - absf((float)a - g.bat), 0, 1)));
   if (!S.over) put(roundi(g.a), roundi(g.t), WHITE);
 }
 
@@ -610,7 +622,7 @@ void start(int which, uint32_t seed) {
   S.game = (uint8_t)(which >= 0 && which < GAME_COUNT ? which : 0);
   if (!square) { onSide = S.game == ROOF_RUN; W = onSide ? 32 : 8; H = onSide ? 8 : 32; }
   S.lives = 3; S.level = 1; S.score = 0; S.over = false; S.press = false; S.held = true; S.lanesHeld = 0xFF;   // a button still down is not a press
-  S.overFor = 0; S.clock = 0; S.hurt = 9; S.sound = {0, 0};
+  S.overFor = 0; S.clock = 0; S.hurt = 9; S.sound = {0, 0}; S.turning = S.partTurn = 0;
   clear();
   switch (S.game) {
     case STAR_PATROL: patrolStart(G.patrol); break;
@@ -625,6 +637,10 @@ void step(float dt, const Input &from) {
   Input in = from;
   in.x = clampf(in.x, -1, 1); in.y = clampf(in.y, -1, 1);
   dt = dt > 0 ? (dt < MAX_DT ? dt : MAX_DT) : 0;
+  // The knob. Wall Breaker takes every part of a click; the others, whole ones.
+  in.turn = clampf(in.turn, -64, 64);   // four times round in one step is no hand
+  S.turning += (in.turn - S.turning * dt) / (TURN_S + dt);
+  if (S.game != WALL_BREAKER) { S.partTurn += in.turn; const int whole = (int)S.partTurn; S.partTurn -= (float)whole; in.knob += whole; }
   // The eight buttons, by ButtonPad.h's layout; the first two are the host's. In Beat Rain all eight are lanes (rainStep), and
   // any of them plays again.
   if (S.game == BEAT_RAIN) in.down |= S.over && in.lanes;
