@@ -57,6 +57,7 @@ import { CHARTS_SAY_TOPIC } from '../actions.js';
 import { dataHub, emptyWords, seriesLabel, tableWords, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords, chooseRows } from '../data_table.js';
 import { mountChartPicker } from '../chart_picker.js';
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { resultSVG } from '../health_results.js';
 import { joinSeries } from '../data_groups.js';
 import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, periodsOf, inPeriods, spanWords, blockWords, laneBlocks, COLORS } from '../health_chart.js';
@@ -296,7 +297,7 @@ registerModule(
   { type: 'charts', title: 'Charts', core: 'new',
     description: 'What played on this screen, as bars, a line over time, a pie, one number or a list; or the data chosen in a Data manager panel, a line over time for each. It is read aloud when asked.',
     // `local`: it reads this device's own record and needs no server at all.
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', settings: [...SETTINGS, PANEL_BUTTONS_FIELD] },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const now = ctx.now || (() => Date.now());
@@ -327,6 +328,20 @@ registerModule(
     const slot = new Map();            // a thing keeps its color while other things come and go
     const colorOf = (id) => { if (!slot.has(id)) slot.set(id, (slot.size % COLORS) + 1); return slot.get(id); };
     let offHub = null;
+    // "What to show" is on the bar while this panel is picked, and opens the bar's row (bar_row.js). With no bar it is on the panel, and opens here.
+    let pickEl = null, pickShut = null;
+    const own = createPanelButtons(ctx, { items: () => (showsData() && hub.get().pick ? [{ key: 'show', label: 'What to show', row: true }] : []),
+      press: () => {}, redraw: () => { if (!own.here()) shutPicker(); if (!dead && rootEl) render(); }, row: (key, el) => mountChartPicker(el, { hub }) });
+    function shutPicker() { pickShut?.(); pickShut = null; pickEl?.remove(); pickEl = null; }
+    function togglePicker() {
+      if (pickEl) { shutPicker(); render(); return; }
+      pickEl = mount.ownerDocument.createElement('div');
+      pickEl.className = 'pc-events'; pickEl.dataset.picker = '';
+      rootEl.after(pickEl);
+      pickShut = mountChartPicker(pickEl, { hub });
+      render();
+      pickEl.scrollIntoView?.({ block: 'nearest' });
+    }
     // The main events somebody marked, and the box to add and take them away: a part of its own, because the chart is drawn again whenever a table arrives.
     let events2 = [], evEl = null, evSaid = '';
     const marked = createMainEvents({ ...(ctx.folderStore ? { store: ctx.folderStore } : {}), onList: (l) => { events2 = l; if (!dead && rootEl) { render(); paintEvents(); } } });
@@ -668,7 +683,7 @@ registerModule(
           ${unchecked ? `<p class="pc-note" data-unchecked>${esc(unchecked)}</p>` : ''}
           ${d.v.more ? `<p class="pc-note" role="status" data-more-coming>${esc(d.v.more)}</p>` : ''}
           ${charts}${steps}${d.numeric.length || !d.lanes.length ? table : ''}${laneTable}${lanesNote}${wordsOnly}
-          <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
+          <div class="pc-btns">${own.here() && hub.get().pick ? btn('picker', 'What to show', ` aria-expanded="${!!pickEl}"`) : ''}${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
           <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
       paintLit();
       if (one && !asList) paintPop();
@@ -705,7 +720,7 @@ registerModule(
     }
 
     // ---- the walk (the scoreboard's: hidden until the first verb; the first select says the chart) ----
-    const walk = () => [...mount.querySelectorAll('[data-walk]')];
+    const walk = () => [...mount.querySelectorAll('[data-walk],[data-picker] button')];
     function paintLit() {
       const list = walk();
       if (lit >= list.length) lit = list.length ? list.length - 1 : -1;
@@ -719,7 +734,11 @@ registerModule(
     }
     function selectLit() {
       if (lit < 0) { if (showsData()) say(dataSpoken(dataModel())); else sayChart(); render(); return; }
-      act(walk()[lit]);
+      const b = walk()[lit];
+      if (!b?.closest('[data-picker]')) { act(b); return; }
+      b.click();      // a page of names gives way to another: the light goes to the first of it
+      lit = pickEl ? walk().indexOf(pickEl.querySelector('button')) : -1;
+      paintLit();
     }
 
     function setCfg(patch) {
@@ -736,6 +755,7 @@ registerModule(
       if (a === 'daynext' || a === 'dayprev') { stepDay(a === 'daynext' ? 1 : -1); return; }
       if (a === 'over') { over = !over; try { state?.set?.({ dataOver: over }); } catch { /* memory only */ } render(); return; }
       if (a === 'look') { look = DATA_LOOKS[(DATA_LOOKS.indexOf(look) + 1) % DATA_LOOKS.length]; try { state?.set?.({ dataLook: look }); } catch { /* memory only */ } render(); return; }
+      if (a === 'picker') { togglePicker(); return; }
       if (a === 'events') {
         if (evEl) { evEl.remove(); evEl = null; } else { evEl = mount.ownerDocument.createElement('div'); evEl.className = 'pc-events'; evEl.dataset.events = ''; evSaid = ''; rootEl.after(evEl); paintEvents(); }
         render(); evEl?.scrollIntoView?.({ block: 'nearest' }); return;
@@ -766,6 +786,7 @@ registerModule(
       const snap = s || {};
       cfg = normalizeChart({ ...CHART_DEFAULTS, ...Object.fromEntries(SETTINGS.map((d) => [d.key, snap[d.key]]).filter(([, v]) => v !== undefined)) });
       asList = snap.asList === true;
+      own.set(snap);
       const was = from;
       from = FROM_CHOICES.includes(snap.from) ? snap.from : 'auto';
       dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'together';
@@ -781,8 +802,7 @@ registerModule(
     }
 
     return {
-      /** The bar's full-width row for this panel's "What to show" button. -> closes it. */
-      barRow: (key, el) => (key === 'show' ? mountChartPicker(el, { hub }) : null),
+      ...own.impl,
       __probe: () => ({ cfg: { ...cfg }, asList, lit, screen, example: !plays, from, dataShow, dataMany, dataPage, picked, atDay, over, look, fromFolder: fromFolder(), folderNote, labels: Object.fromEntries(labels),
         said: lastSaid, colours, first: live[0] === me, model: model() }),
       init() {
@@ -793,7 +813,7 @@ registerModule(
         mount.addEventListener('click', onClick);
         mount.addEventListener('pointermove', onMove);
         applyState(state?.get?.());
-        state?.subscribe?.((s) => { if (dead) return; applyState(s); render(); });
+        state?.subscribe?.((s) => { if (dead) return; applyState(s); own.changed(); render(); });
         live.push(me);
         bus.subscribe('charts/next', () => moveLit(1));
         bus.subscribe('charts/prev', () => moveLit(-1));
@@ -808,7 +828,7 @@ registerModule(
           render();
         });
         if (plays && typeof plays.subscribe === 'function') off = plays.subscribe(() => render());
-        offHub = hub.subscribe(() => { if (from === 'data' || from === 'auto') render(); });
+        offHub = hub.subscribe(() => { own.changed(); if (from === 'data' || from === 'auto') render(); });
         render();
         marked.load();
         reload();
@@ -825,6 +845,7 @@ registerModule(
         if (again != null) { clearTimeout(again); again = null; }
         try { typeof off === 'function' && off(); } catch { /* gone */ }
         try { offHub?.(); } catch { /* gone */ }
+        shutPicker();
         mount.removeEventListener('click', onClick);
         mount.removeEventListener('pointermove', onMove);
         try { if (lastSpeech && ctx.output?.cancel) ctx.output.cancel(lastSpeech); } catch { /* gone */ }

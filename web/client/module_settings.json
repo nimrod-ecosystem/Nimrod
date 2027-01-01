@@ -466,7 +466,8 @@
   {"key":"dataShow","label":"Chosen data shown as","kind":"choice","default":"together","options":[{"value":"together","label":"One chart on one time line, with medicines as bars"},{"value":"lines","label":"A line over time for each"},{"value":"latest","label":"The latest of each, as a list"},{"value":"count","label":"How many, by who (for a to-do list: open tasks by person)"}]},
   {"key":"dataLook","label":"How that one chart looks","kind":"choice","default":"blocks","options":[{"value":"blocks","label":"Blocks, one for each step of dose"},{"value":"blocks-theme","label":"Blocks made of something from the theme"},{"value":"plain","label":"Bars, higher for a higher dose"},{"value":"theme","label":"Bars made of something from the theme"}]},
   {"key":"dataOver","label":"Lay the lines over the medicines","kind":"toggle","default":false,"on":"On","off":"Off"},
-  {"key":"dataMany","label":"How many charts at once","kind":"choice","default":6,"options":[{"value":2,"label":"2"},{"value":4,"label":"4"},{"value":6,"label":"6"},{"value":9,"label":"9"},{"value":12,"label":"12"}]}
+  {"key":"dataMany","label":"How many charts at once","kind":"choice","default":6,"options":[{"value":2,"label":"2"},{"value":4,"label":"4"},{"value":6,"label":"6"},{"value":9,"label":"9"},{"value":12,"label":"12"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
  ],
  "clips": [
   {"key":"press","label":"A press","kind":"choice","default":"loop","options":[{"value":"loop","label":"Starts it, and it goes round until the next press"},{"value":"hold","label":"Plays it while it is held"},{"value":"once","label":"Plays it once"}]},
