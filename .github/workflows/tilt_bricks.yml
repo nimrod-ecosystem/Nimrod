@@ -1,0 +1,29 @@
+# Brick breaker on the Core2 (firmware/dual_buttons/TiltBricks.h): its rules played by a program. Nothing is installed.
+name: tilt bricks
+
+on:
+  push:
+    paths: ['firmware/dual_buttons/**', '.github/workflows/tilt_bricks.yml']
+  pull_request:
+    paths: ['firmware/dual_buttons/**', '.github/workflows/tilt_bricks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: {run: {working-directory: firmware/dual_buttons}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play it
+        run: |
+          set +e
+          { c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+              test/test_tilt_bricks.cpp -o /tmp/t && /tmp/t; } > /tmp/said.txt 2>&1
+          code=$?
+          cat /tmp/said.txt | head -200
+          echo "::notice title=played::$(sort -u /tmp/said.txt | head -c 3000 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')"
+          exit $code

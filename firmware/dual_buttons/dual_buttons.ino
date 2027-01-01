@@ -102,7 +102,7 @@ const char *OFF_NAME[] = { "after 30 seconds", "after 1 minute", "after 5 minute
 const uint8_t LOUDNESS[] = { 96, 160, 255 };
 const char *LOUDNESS_NAME[] = { "Quiet", "Medium", "Loud" };
 enum Speak { SPEAK_ALWAYS = 0, SPEAK_NO_SCREEN = 1, SPEAK_NEVER = 2 };
-enum Item { I_SPEAK, I_LOUD, I_BRIGHT, I_OFF, I_SCREEN, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_DONE };
+enum Item { I_PLAY, I_WAY, I_BALL, I_SPEAK, I_LOUD, I_BRIGHT, I_OFF, I_SCREEN, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_DONE };
 const char *SPEAK_NAME[] = { "Always", "Only with no screen", "Never" };
 // Orange for Problem: white words on it at about 5 to 1 (dark enough to read), and not the red of No.
 const uint16_t COL_BLUE = 0x1A9F, COL_RED = 0xC8A3, COL_PURPLE = 0x780F, COL_ORANGE = 0xB280;   // RGB565
@@ -729,6 +729,8 @@ void act(const char *word, const char *said, uint16_t colour) {
   showWord(said, colour, sentLine(s));
 }
 
+#include "play_view.h"   // (2027-01-01) Brick breaker, from the settings only
+
 // ---- the settings --------------------------------------------------------------------------------------------------------
 void saveSettings() {
   local.putBool("swapped", swapped);
@@ -739,10 +741,15 @@ void saveSettings() {
   local.putInt("screenAs", screenAs);
   local.putInt("bright", brightStep);
   local.putInt("off", offStep);
+  local.putInt("playWay", playWay);
+  local.putInt("playSpeed", playSpeed);
 }
 
 String itemLine(int it) {
   switch (it) {
+    case I_PLAY: return "Play Brick breaker";
+    case I_WAY: return String("Paddle rolls: ") + WAY_NAME[playWay];
+    case I_BALL: return String("Ball: ") + BALL_NAME[playSpeed];
     case I_SPEAK: return String("Speak: ") + SPEAK_NAME[speakMode];
     case I_LOUD: return String("Loudness: ") + LOUDNESS_NAME[loud];
     case I_BRIGHT: return String("Brightness: ") + BRIGHT_NAME[brightStep];
@@ -779,6 +786,7 @@ void settings() {
   if (nports) items[n++] = I_SWAP;
   if (hasScroll) items[n++] = I_WHEEL;
   if (hasJoy) items[n++] = I_JOY;
+  if (canPlay()) { items[n++] = I_PLAY; items[n++] = I_WAY; items[n++] = I_BALL; }
   items[n++] = I_CONNECT; items[n++] = I_FORGET; items[n++] = I_DONE;
   int i = 0;
   while (hostHeld() || screenDown()) delay(10);
@@ -795,6 +803,9 @@ void settings() {
     switch (items[i]) {
       // red, then blue, then nothing: one press away from either word, two from nothing.
       case I_SCREEN: screenAs = screenAs == SCREEN_RED ? SCREEN_BLUE : screenAs == SCREEN_BLUE ? SCREEN_NOTHING : SCREEN_RED; saveSettings(); break;
+      case I_PLAY: playBricks(); ready(); return;
+      case I_WAY: playWay = 1 - playWay; saveSettings(); break;
+      case I_BALL: playSpeed = (playSpeed + 1) % 3; saveSettings(); break;
       case I_SPEAK: speakMode = (speakMode + 1) % 3; saveSettings(); break;
       case I_LOUD: loud = (loud + 1) % 3; saveSettings(); nimrod::say("yes", LOUDNESS[loud]); break;
       // Shown at once, so the choice is made by looking.
@@ -825,6 +836,8 @@ void setup() {
   swapped = local.getBool("swapped", false);
   speakMode = constrain(local.getInt("speak", SPEAK_ALWAYS), 0, 2);
   loud = constrain(local.getInt("loud", 1), 0, 2);
+  playWay = constrain(local.getInt("playWay", 0), 0, 1);
+  playSpeed = constrain(local.getInt("playSpeed", 0), 0, 2);
   wheelFlip = local.getBool("wheelFlip", false);
   joyTurn = constrain(local.getInt("joyTurn", 0), 0, 3);
   // A unit's own answer, kept across installs: saved the first time it starts (the older on/off setting read as red/nothing).
