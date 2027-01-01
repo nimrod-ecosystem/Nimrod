@@ -29,7 +29,9 @@ import { verbTopic } from '../actions.js';
 import { registerModule } from '../module.js';
 import { createPanelButtons } from '../panel_buttons.js';
 import { readBar } from '../screen_bar.js';
-import { pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
+import { barColors, barLookFrom, BAR_VARS, SOLID } from '../bar_theme.js';
+import { THEMES, onColor, contrast, applyTheme, TEXT_MIN } from '../theme.js';
+import { listRows, LEAST_PANELS, pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -53,10 +55,20 @@ try {
     const p = pageOf(['a', null, 'c'], ['d', null, 'e'], 0), q = pageOf(['a', null, 'c'], ['d', null, 'e'], 1);
     check('*** a page is seven places, an empty one kept empty, and the rest is behind More ***', p.places.join() === 'a,,c,,,,' && p.pages === 2 && q.places.join() === 'd,e,,,,,' && pageOf(['a'], ['b'], 2).page === 0);
     check('...and nothing behind it means no More', pageOf(['a'], [], 0).pages === 1);
+    check('*** at least 10 panels before More, on any screen, and never more rows than a phone or a wide bar holds ***', [[8, false], [4, true]].every(([per, thin]) => [0, 300, 700, 1080, 4000].every((h) => per * listRows(per, h, thin) >= LEAST_PANELS && listRows(per, h, thin) <= (thin ? 4 : 3))));
+    {
+      const all = Object.entries(THEMES).map(([id, t]) => [id, barColors({ ...t.vars, '--on-accent': onColor(t.vars['--accent']) })]);
+      const bad = all.filter(([, c]) => c && ['--bar-text', '--bar-soft', '--bar-off', '--bar-mark'].some((k) => Math.min(contrast(c[k], c['--bar-solid']), contrast(c[k], c['--bar-btn'])) < TEXT_MIN)).map(([id]) => id);
+      check('*** every theme: the bar’s words can be read in its colors ***', !bad.length, bad.join());
+      const dark = all.filter(([, c]) => !c).map(([id]) => id);
+      check('...and no theme of the site’s own needs the dark look', !dark.length, dark.join());
+      check('a theme whose words are too faint, or that has none: the dark look', barColors({ '--surface': '#ffffff', '--text': '#bbbbbb' }) === null && barColors({}) === null && barColors(null) === null);
+      check('the setting for it', barLookFrom({}) === 'theme' && barLookFrom({ barLook: 'dark' }) === 'dark' && barLookFrom({ barLook: 'x' }) === 'theme' && SOLID > 0);
+    }
     check('the setting: a screen’s own choice, else the page’s', barTabsFrom({}, true) && !barTabsFrom({ barTabs: false }, true) && !barTabsFrom(null) && barLineFrom({ barLine: 'nonsense' }) === 'shown');
   }
   const open = async (types, { width = 1100, placed = false, tabs = true, row = null, full = false } = {}) => {
-    const p = await profiles.create('bar tabs ' + types.join());
+    const p = await profiles.create(`bar tabs ${types.slice(0, 4).join()}`);
     for (const t of types) await profiles.addModule(p.id, t);
     const ids = (await profiles.get(p.id)).modules.map((m) => m.id);
     const st = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
@@ -94,6 +106,8 @@ try {
       check(`${which}*** ${id}: Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
         now === home && !inside(t).length && !laid(t) && !spill(t).length, `${now !== home ? 'moved ' + home + now : ''} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
       if (id === 'modules') check(`${which}the panels are in Modules, and only there`, [...t.bar().querySelectorAll('.k-dot')].filter(seen).length === 2, t.places().join('|'));
+      if (id === 'modules') check(`${which}*** they have a row of their own above the tabs, and the buttons that change them keep the places ***`, [...t.bar().querySelectorAll('.k-dot')].every((b) => b.dataset.list && !b.dataset.place && b.getBoundingClientRect().bottom <= t.bar().querySelector('[data-tab]').getBoundingClientRect().top + 1)
+        && t.at(1) === t.act('switch') && t.at(2) === t.act('bigger') && t.at(3) === t.act('smaller') && t.at(4) === t.act('editpanel'), t.places().join('|'));
       if (id === 'dashboards') check(`${which}this dashboard is in Dashboards, marked as the one you are on`, [...t.bar().querySelectorAll('[data-now]')].length === 1, t.places().join('|'));
     }
     check(`${which}the panels are not in Control`, ![...t.bar().querySelectorAll('.k-dot')].some(seen));
@@ -140,7 +154,9 @@ try {
       check(`${which}*** pinned: the panels end above the bar, and the button says so ***`, panels() <= Math.ceil(t.bar().getBoundingClientRect().top - top()) + 1 && panels() < low && t.key('pin').textContent === 'Pinned' && t.key('pin').getAttribute('aria-pressed') === 'true', `${low} ${panels()} ${t.bar().getBoundingClientRect().top}`);
       await sleep(3600);
       check(`${which}*** ...and it is still up after the time it goes away by itself ***`, up());
-      const held = panels(); await t.go('sound'); await sleep(150);
+      const held = panels(); await t.go('modules'); await sleep(150);
+      check(`${which}*** the Modules tab on a pinned bar lies over the panels too, and moves none of them ***`, seen(t.bar().querySelector('.k-dot')) && Math.abs(panels() - held) <= 1, `${held} ${panels()}`);
+      await t.go('sound'); await sleep(150);
       check(`${which}a menu opened on a pinned bar lies over the panels, and moves none of them`, seen(t.bar().querySelector('[data-sound-mix]')) && Math.abs(panels() - held) <= 6, `${held} ${panels()}`);
       t.act('hidebar').click(); await sleep(250);
       check(`${which}Hide lets the pin go too, and the panels have their room back`, !up() && t.key('pin').textContent === 'Pin' && panels() === low, `${up()} ${t.key('pin').textContent} ${panels()} ${low}`);
@@ -204,6 +220,34 @@ try {
     check(`*** a pinned bar is there after the page loads, on a phone, ${placed ? 'placed' : 'plain'}: up, and under the panels ***`, seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1'
       && c.every((y) => y <= Math.ceil(b.top) + 1) && !laid(t) && !inside(t).length && !spill(t).length, `${c} / ${b.top} ${laid(t)} ${spill(t)}`);
     t.close();
+  }
+  // A dashboard with many modules on it (Mike, 2027-01-01).
+  for (const [placed, width, count, want] of [[false, 1000, 12, 12], [true, 1000, 12, 12], [true, 380, 12, 12], [false, 1000, 30, null]]) {
+    const which = `${placed ? 'the placed bar' : 'the plain bar'}, ${width} wide, ${count} modules: `;
+    const t = await open(Array.from({ length: count }, (_, i) => ['clock', 'weather', 'photos'][i % 3]), { placed, width });
+    await t.go('modules');
+    const dots = () => [...t.bar().querySelectorAll('.k-dot')].filter(seen), first = dots().length;
+    if (want) check(`${which}*** every one is shown at once, with no More ***`, first === want && !seen(t.key('more')), `${first} ${t.places().join('|')}`);
+    else {
+      const got = new Set(dots().map((b) => b.dataset.id)); for (let i = 0; i < 6; i++) { t.key('more').click(); await sleep(60); for (const b of dots()) got.add(b.dataset.id); }
+      check(`${which}*** as many as fit, and More has the rest ***`, first >= LEAST_PANELS && got.size === count, `${first} ${got.size}`);
+    }
+    check(`${which}nothing outside the bar or on top of another`, !inside(t).length && !laid(t), `${inside(t).map((b) => b.textContent)} ${laid(t)}`);
+    const g = barGroups(t.bar()).find((x) => x.key === 'places').stops;
+    check(`${which}a switch goes through the panels in their order, then the buttons`, g[0] === dots()[0] && g.slice(0, dots().length).every((b) => b.dataset.list) && g.slice(dots().length).every((b) => b.dataset.place), g.map((b) => b.textContent).join());
+    t.close();
+  }
+  // The theme, on both bars.
+  for (const placed of [false, true]) {
+    const which = placed ? 'the placed bar: ' : 'the plain bar: ', was = document.documentElement.getAttribute('style');
+    const t = await open(['clock', 'weather'], { placed }), k = t.box.querySelector('.kiosk'), ground = () => getComputedStyle(t.bar()).backgroundColor;
+    applyTheme(document.documentElement, 'dusk'); await sleep(50); const a = ground();
+    applyTheme(document.documentElement, 'contrast'); await sleep(50); const b = ground();
+    check(`${which}*** the bar changes with the theme ***`, a !== b && k.style.getPropertyValue('--bar-solid').toLowerCase() === THEMES.contrast.vars['--surface'].toLowerCase(), `${a} ${b}`);
+    const st = createState({ url: profiles.stateURL(t.id, 'settings'), user: USER }); st.set({ barLook: 'dark' });
+    await until(() => !k.style.getPropertyValue('--bar-solid'), 3000);
+    check(`${which}*** a screen that keeps it dark: no theme color on it ***`, BAR_VARS.every((v) => !k.style.getPropertyValue(v)), ground());
+    st.destroy(); t.close(); document.documentElement.setAttribute('style', was || '');
   }
   // Full screen, where the bar goes away by itself: pinned it stays, from the start (a reload there), and when a switch pins it.
   for (const placed of [false, true]) {

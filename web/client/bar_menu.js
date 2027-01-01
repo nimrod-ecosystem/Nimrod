@@ -13,6 +13,7 @@
 //   const room = createBarMenu(root, mix);   the bar, and the menu inside it
 //   room.show(open)                          shows or folds it: the only thing that sets `mix.hidden`. After its rows are filled in
 //   room.destroy()
+//   placeMenus(bar)   measures again, for rows that are not a menu: the Modules tab's list of panels (bar_tabs.js) is marked data-bar-grown while it is open
 
 // About three rows of its buttons (36 pixels and a gap): less than that is a slot, and a panel that small has little to cover.
 const LEAST_PX = 120;
@@ -29,9 +30,9 @@ function ensureCss(doc) {
 /** Measure again, for whatever menus are open in this bar now. Two can be, for the moment one opens and the other folds. */
 function place(root) {
   const screen = root.closest('.kiosk'), row = root.closest('.v-dock-bottom') || root;
-  const all = [...root.querySelectorAll('[data-bar-menu]')], open = all.filter((m) => !m.hidden), at = open.map((m) => m.scrollTop);
+  const all = [...root.querySelectorAll('[data-bar-menu],[data-bar-grown]')], open = all.filter((m) => !m.hidden), at = open.map((m) => m.scrollTop);
   row.removeAttribute('data-menu-over'); row.style.removeProperty('--menu-over');
-  for (const m of all) m.style.maxHeight = '';
+  for (const m of all) { m.style.maxHeight = ''; if (!('barMenu' in m.dataset)) m.style.overflow = ''; }
   if (!screen || !open.length) return;
   const win = root.ownerDocument.defaultView;
   if (['absolute', 'fixed'].includes(win.getComputedStyle(row).position) || !row.getClientRects().length) return;
@@ -42,11 +43,18 @@ function place(root) {
   for (const m of open) m.style.position = '';
   const zoom = Number(win.getComputedStyle(root).zoom) || 1;      // "Size of the bar" makes the menu bigger as well
   const most = Math.max(LEAST_PX, (screen.clientHeight - without - gaps) / 2) / zoom;
-  for (const m of open) m.style.maxHeight = `${Math.floor(most)}px`;
+  for (const m of open) {
+    // The list scrolls only when it has to: a box that scrolls cuts off the ring round a button at its edge.
+    if (!('barMenu' in m.dataset)) { if (m.offsetHeight <= most) continue; m.style.overflow = 'auto'; }
+    m.style.maxHeight = `${Math.floor(most)}px`;
+  }
   row.setAttribute('data-menu-over', '');
   row.style.setProperty('--menu-over', `${Math.max(0, row.offsetHeight - without)}px`);
   open.forEach((m, i) => { m.scrollTop = at[i]; });
 }
+
+/** The same room for rows that are on the bar and not a menu. */
+export function placeMenus(root) { ensureCss(root.ownerDocument); try { place(root); } catch (err) { console.error('bar menu', err); } }
 
 export function createBarMenu(root, mix) {
   ensureCss(root.ownerDocument);

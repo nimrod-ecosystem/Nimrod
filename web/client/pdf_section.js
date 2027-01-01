@@ -13,10 +13,10 @@ function ensureCss(doc) {
   if (doc.getElementById(CSS_ID)) return;
   const st = doc.createElement('style');
   st.id = CSS_ID;
-  st.textContent = '.pdf-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#cfe0d6;font:.82rem system-ui,sans-serif}'
+  st.textContent = '.pdf-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--bar-soft,#cfe0d6);font:.82rem system-ui,sans-serif}'
     + '.pdf-mix[hidden]{display:none!important}.pdf-say{flex:1 1 100%;margin:0;overflow-wrap:anywhere}'
-    + '.pdf-mix button{font:inherit;color:#cfe0d6;background:transparent;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 10px;min-height:36px;min-width:44px;max-width:100%;cursor:pointer;overflow-wrap:anywhere}'
-    + '.pdf-mix button:hover{background:rgba(255,255,255,.10)}';
+    + '.pdf-mix button{font:inherit;color:var(--bar-soft,#cfe0d6);background:transparent;border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:6px 10px;min-height:36px;min-width:44px;max-width:100%;cursor:pointer;overflow-wrap:anywhere}'
+    + '.pdf-mix button:hover{background:var(--bar-hover,rgba(255,255,255,.10))}';
   (doc.head || doc.documentElement).append(st);
 }
 

@@ -41,6 +41,7 @@ import { createSoundSection } from './sound_section.js';
 import { createMusicSection } from './music_section.js';
 import { createPdfSection } from './pdf_section.js';
 import { createBarRow } from './bar_row.js';
+import { watchBarTheme, barLookFrom, BAR_LOOK_FIELD } from './bar_theme.js';   // the bar in the theme's colors
 import { createBarTabs, barTabsFrom, barLineFrom, BAR_TABS_FIELD, BAR_LINE_FIELD } from './bar_tabs.js';
 import { pdfChoices } from './save_pdf.js';
 import { createScreenSpeech } from './screen_speech.js';
@@ -4264,8 +4265,10 @@ export async function mountKiosk(root, {
   // The listening cue starts on its defaults (the visual cue on, the tone off, duck): the person's own
   // row replaces them once whoever this screen is for has been resolved (below).
   attachListen({});
+  const barTheme = watchBarTheme(kioskEl, { dark: () => barLookFrom(settings.get()) === 'dark' });
   settings.subscribe((s) => {
     applyKioskTheme(shownTheme());
+    barTheme.sync();
     applyLayout(s);
     applyPanelSurface(s);
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
@@ -4529,6 +4532,7 @@ export async function mountKiosk(root, {
   // socket, the health watch, the output and audio buses, the camera owner. A screen swap
   // changes what is shown - not who she is, nor what she can press.
   const offsScreen = [];
+  offsScreen.push(() => barTheme.destroy());
   let swapping = false;
   const screenStack = [];          // where to go back to
 
@@ -6831,6 +6835,7 @@ export async function mountKiosk(root, {
     // First under "The bar", so the old bar is easy to get back (Mike, 2027-01-01: "leave an option to switch between the old version for now").
     { ...BAR_TABS_FIELD, default: !!barTabsDefault },
     ...(barTabsNow().on ? [{ ...BAR_LINE_FIELD, options: BAR_LINE_FIELD.options.map((o) => ({ ...o })) }] : []),
+    { ...BAR_LOOK_FIELD, options: BAR_LOOK_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_SELF_FIELD, options: BAR_SELF_FIELD.options.map((o) => ({ ...o })) },
@@ -11959,7 +11964,7 @@ export async function mountKiosk(root, {
   let pinnedWas = false, pinWatch = null, pinReady = false;
   function pinRoom() {
     // A menu open on the bar lies over the panels (bar_menu.js), so it is not room they make.
-    const menus = [...controlsEl.querySelectorAll('[data-bar-menu]')].reduce((n, m) => n + m.getBoundingClientRect().height, 0);
+    const menus = [...controlsEl.querySelectorAll('[data-bar-menu],[data-bar-grown]')].reduce((n, m) => n + m.getBoundingClientRect().height, 0);
     const r = controlsEl.getBoundingClientRect(), k = kioskEl.getBoundingClientRect();
     kioskEl.style.setProperty('--bar-pin-room', r.height && !placedBarEl() ? `${Math.max(0, Math.round(k.bottom - r.top - menus))}px` : '0px');
   }

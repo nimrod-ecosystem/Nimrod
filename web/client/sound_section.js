@@ -171,20 +171,20 @@ function ensureCss(doc) {
   st.id = CSS_ID;
   // `order:-1` and a full line of its own: above the buttons, whatever the bar wraps to. The small speaker is laid over the corner of a
   // panel's button, so it comes and goes without moving anything.
-  st.textContent = '.snd-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-direction:column;gap:6px;color:#cfe0d6;font:.82rem system-ui,sans-serif}'
+  st.textContent = '.snd-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-direction:column;gap:6px;color:var(--bar-soft,#cfe0d6);font:.82rem system-ui,sans-serif}'
     + '.snd-mix[hidden]{display:none}'
     + '.snd-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}'
     + '.snd-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}'
     + '.snd-who{flex:1 1 9em;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:2.6em}'
-    + '.snd-lvl{display:block;height:7px;border:1px solid #6d8277;border-radius:4px;overflow:hidden;margin-top:2px;max-width:22em}.snd-lvl[hidden]{display:none}'
-    + '.snd-lvl i{display:block;height:100%;background:#cfe0d6;transform:scaleX(0);transform-origin:left}'
+    + '.snd-lvl{display:block;height:7px;border:1px solid var(--bar-edge,#6d8277);border-radius:4px;overflow:hidden;margin-top:2px;max-width:22em}.snd-lvl[hidden]{display:none}'
+    + '.snd-lvl i{display:block;height:100%;background:var(--bar-soft,#cfe0d6);transform:scaleX(0);transform-origin:left}'
     + '.snd-word{font-size:.92em;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snd-word:empty{display:none}'
     + '.snd-ear{width:1.5em;flex:none;text-align:center}'
     + '.snd-vol{width:4.2em;flex:none;text-align:center}'
-    + '.snd-mix button{font:inherit;color:#cfe0d6;background:transparent;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 10px;min-width:44px;min-height:36px;cursor:pointer}'
-    + '.snd-mix button:hover{background:rgba(255,255,255,.10)}'
+    + '.snd-mix button{font:inherit;color:var(--bar-soft,#cfe0d6);background:transparent;border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:6px 10px;min-width:44px;min-height:36px;cursor:pointer}'
+    + '.snd-mix button:hover{background:var(--bar-hover,rgba(255,255,255,.10))}'
     + '.snd-mix button:disabled{opacity:.6;border-style:dashed;cursor:default}'
-    + '.snd-mix button[data-on="1"]{background:var(--highlight);border-color:var(--highlight);color:#1a1408;font-weight:700}'
+    + '.snd-mix button[data-on="1"]{background:var(--highlight);border-color:var(--bar-on-edge,var(--highlight));color:#1a1408;font-weight:700}'
     + '.snd-note{margin:0;opacity:.85}'
     // Seen at 390 pixels wide: each row broke onto two lines, and Mute was pushed out of sight below them. So on a phone a row is one line,
     // and the bar may be taller while this is open (its 40% is for a bar nobody has just opened something on; this leaves a third to see).

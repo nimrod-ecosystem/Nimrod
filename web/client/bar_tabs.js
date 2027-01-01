@@ -11,6 +11,11 @@
 //   A PLACE IS FOR GOOD. Back, Pause and Next are the first three in Control, Next panel the seventh, More the eighth. A button that cannot act
 //     is gray there, and a place nobody uses is an empty box. FOR gray over gone: a hand learns where things are. AGAINST: gray is clutter.
 //     A switch steps past gray ones and boxes, so they cost it nothing.
+//   MODULES HAS EVERY PANEL AT ONCE (Mike, 2027-01-01: "I would really like to see all the modules that are in the dashboard hopefully listed on
+//     the same page", and "at least 10"). They have rows of their own above the tabs, where Sound has its rows, and the buttons that change them
+//     keep the places. So the bar grows upward and no button anywhere on it moves. They lie over the
+//     bottom of the panels, as an open menu does (bar_menu.js), so no panel changes size. AGAINST a sixth tab for those buttons: picking a panel
+//     and then making it bigger would be three presses and not two. More is there only past what fits (listRows).
 //   EIGHT is how many hardware buttons somebody may have (bar_numbers.js), and two rows of four on a phone.
 //   ALWAYS THERE: Mute, Settings, Pin (bar_toggle.js), Full screen, Hide, and Hang up during a call, whichever tab is open.
 //   BACK TO CONTROL when the bar goes away, so a switch starts from the same place. AGAINST: somebody arranging has to pick Modules again.
@@ -21,6 +26,7 @@
 // keyboard, and a switch's light say it by being there. A finger held on a button says it, and letting go then does not press. Somebody who
 // cannot hold has "What is this?": the next touch, anywhere on the screen, explains and does not press.
 import { newWords } from './browser_translate.js';
+import { placeMenus } from './bar_menu.js';
 import { explainAt } from './cat_help.js';
 import { FEEDBACK_HREF } from './beta.js';
 import { COMMENT_FLAG, COMMENT_OPEN } from './transport_bar.js';
@@ -63,50 +69,66 @@ export function pageOf(fixed, more, page) {
   return { page: at, pages, places: Array.from({ length: room }, (_, i) => now[i] || null) };
 }
 
+/**
+ * How many rows of panels the Modules tab shows. PURE. `per` across, `room` the height of the screen, in the bar's own pixels.
+ * 10 is Mike's "at least", on any screen. 3 rows of 8 on a wide bar, and 4 of 4 on a phone's, is the most: with the rest of the bar that is about a
+ * quarter of a 1080 screen, and half of a phone. In between, as many as leave half the screen to the panels: the rest of the bar is about 190 pixels
+ * wide, 270 on a phone, and a row is 50.
+ */
+export const LEAST_PANELS = 10;
+export function listRows(per, room, narrow = false) {
+  const least = Math.ceil(LEAST_PANELS / per), most = narrow ? 4 : 3;
+  return Math.max(least, Math.min(most, Math.floor((room / 2 - (narrow ? 270 : 190)) / 50)));
+}
+
 const CSS_ID = 'nimrod-bar-tabs';
 function ensureCss(doc) {
   if (doc.getElementById(CSS_ID)) return;
   const st = doc.createElement('style'); st.id = CSS_ID;
   const W = '[data-tabs]', N = '[data-tabs="narrow"]';
-  const place = Array.from({ length: PLACES }, (_, i) => `${W} [data-place="${i + 1}"]{grid-column:${i * 6 + 1}/span 6;grid-row:4}`
-    + `${N} [data-place="${i + 1}"]{grid-column:${(i % 4) * 5 + 1}/span 5;grid-row:${i < 4 ? 4 : 5}}`).join('');
+  const place = Array.from({ length: PLACES }, (_, i) => `${W} [data-place="${i + 1}"]{grid-column:${i * 6 + 1}/span 6;grid-row:5}`
+    + `${N} [data-place="${i + 1}"]{grid-column:${(i % 4) * 5 + 1}/span 5;grid-row:${i < 4 ? 5 : 6}}`).join('');
   const thin = [[1, 4], [5, 4], [9, 5], [14, 4], [18, 3]];          // a phone's: Dashboards is the long word, Ask the short one
-  const tab = TABS.map((_, i) => `${W} [data-tab-at="${i}"]{grid-column:${i * 5 + 1}/span 5;grid-row:3}${N} [data-tab-at="${i}"]{grid-column:${thin[i][0]}/span ${thin[i][1]};grid-row:7}`).join('');
+  const tab = TABS.map((_, i) => `${W} [data-tab-at="${i}"]{grid-column:${i * 5 + 1}/span 5;grid-row:4}${N} [data-tab-at="${i}"]{grid-column:${thin[i][0]}/span ${thin[i][1]};grid-row:8}`).join('');
   // Wide: Hang up has the room between the tabs and Mute, kept for it, so a call that starts moves nothing.
   const always = [['hang', 26, 4], ['hush', 30, 4], ['settings', 34, 4], ['pin', 38, 4], ['fs', 42, 3], ['hidebar', 45, 4]]
-    .map(([k, at, n]) => `${W} [data-always="${k}"]{grid-column:${at}/span ${n};grid-row:3}`).join('')
+    .map(([k, at, n]) => `${W} [data-always="${k}"]{grid-column:${at}/span ${n};grid-row:4}`).join('')
     + [['hush', 1, 4, 5, 4], ['settings', 5, 4, 9, 3], ['pin', 9, 4, 12, 3], ['fs', 13, 4, 15, 3], ['hidebar', 17, 4, 18, 3]]      // a phone's: where, and where during a call
-      .map(([k, a, n, b, m]) => `${N} [data-always="${k}"]{grid-column:${a}/span ${n};grid-row:6}${N}[data-hang] [data-always="${k}"]{grid-column:${b}/span ${m}}`).join('')
-    + `${N} [data-always="hang"]{grid-column:1/span 4;grid-row:6}`;
+      .map(([k, a, n, b, m]) => `${N} [data-always="${k}"]{grid-column:${a}/span ${n};grid-row:7}${N}[data-hang] [data-always="${k}"]{grid-column:${b}/span ${m}}`).join('')
+    + `${N} [data-always="hang"]{grid-column:1/span 4;grid-row:7}`;
   st.textContent = `.k-controls${W},.tb-bar${W}{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:0 6px;align-items:stretch;box-sizing:border-box;padding:6px 10px;width:min(74rem,100%);margin-inline:auto}`
     + `.kiosk>.k-controls${W}{width:min(74rem,calc((100% - 4.4vmin)/var(--bar-zoom,1)));max-height:calc(66vh/var(--bar-zoom,1))}`
     + `.kiosk.k-embed>.k-controls${W}{margin-inline:auto}`
     + `.k-controls${N},.tb-bar${N}{grid-template-columns:repeat(20,minmax(0,1fr));gap:0 5px;padding:6px}`
     + `.v-dock-bottom>.v-chrome:has(>${W}){width:100%}`
     + `${W} :is(.k-actions,.tb-actions:not(.tb-game),.k-mods,.tb-mods,.k-call,.tb-call,[data-picked-bar],.bt-tabs){display:contents!important}`
+    // Every panel, on the Modules tab: small buttons, in rows of their own. 44 pixels tall, a fingertip.
+    + `${W}[data-tab-now="modules"] :is(.k-mods,.tb-mods):not([hidden]){display:grid!important;grid-column:1/-1;grid-row:3;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 6px;margin:0;padding:0;border:0}`
+    + `${N}[data-tab-now="modules"] :is(.k-mods,.tb-mods):not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}`
     + `${W} [data-tab-off],${W} [data-picked-name],${W} [data-act="arrange"]{display:none!important}`
     + `${W} .tb-game{grid-column:1/-1;grid-row:1}${W} [data-bar-menu]{grid-column:1/-1;grid-row:2;margin-bottom:4px}`
-    + `${W} :is([data-place],[data-tab],[data-always]){min-width:0!important;max-width:none!important;margin:6px 0 0!important;padding:3px 5px;box-sizing:border-box;min-height:44px;font-size:.92rem;line-height:1.15;`
+    + `${W} :is([data-place],[data-list],[data-tab],[data-always]){min-width:0!important;max-width:none!important;margin:6px 0 0!important;padding:3px 5px;box-sizing:border-box;min-height:44px;font-size:.92rem;line-height:1.15;`
     + 'white-space:normal!important;overflow-wrap:break-word;text-transform:none;border-radius:9px;opacity:1}'
-    + `${W} button[data-place]{font-weight:600;color:#f3f7f4;background:#12241b;border:1px solid #6d8277;min-height:48px;cursor:pointer}`
-    + `${W} button[data-place]:disabled{font-weight:400;color:#a3b5ab;background:none;border:1px dashed #5b6f64;cursor:default}`
-    + `${W} button[data-place]:hover:not(:disabled){background:#1f382b}`
+    + `${W} button[data-place]{font-weight:600;color:var(--bar-text,#f3f7f4);background:var(--bar-btn,#12241b);border:1px solid var(--bar-edge,#6d8277);min-height:48px;cursor:pointer}`
+    + `${W} button[data-list]{font-size:.88rem;font-weight:600;color:var(--bar-text,#f3f7f4);background:none;border:1px solid var(--bar-edge,#6d8277);cursor:pointer;opacity:1}${W} button[data-list]:hover{background:var(--bar-hover,#1f382b)}`
+    + `${W} button[data-place]:disabled{font-weight:400;color:var(--bar-off,#a3b5ab);background:none;border:1px dashed var(--bar-line,#5b6f64);cursor:default}`
+    + `${W} button[data-place]:hover:not(:disabled){background:var(--bar-hover,#1f382b)}`
     // Which one it is now: a tick and a thick edge, not a color alone.
-    + `${W} button[data-place]:is(.on,[aria-current="true"]:not([data-bar-scan]),[aria-pressed="true"]){box-shadow:inset 0 0 0 3px #f3f7f4}${W} button[data-place]:is(.on,[data-now])::before{content:"✓ "}`
-    + `${W} .k-dot[data-place].k-off{border-style:dashed}`
-    + `${W} .bt-slot{border:1px dotted #44554b;border-radius:9px;min-height:48px}${W} .tb-status[data-place]{width:auto!important;height:auto!important;color:#f3f7f4}`
-    + `${W} [data-tab]{font:inherit;font-size:.95rem;font-weight:600;color:#cfe0d6;background:none;border:1px solid transparent;border-bottom:4px solid transparent;border-radius:9px 9px 0 0;cursor:pointer}`
-    + `${W} [data-tab]:hover{background:rgba(255,255,255,.10)}`
-    + `${W} [data-tab][aria-pressed="true"]{background:#F7F4D5;color:#0A3323;border-bottom-color:#ffd36e}`
-    + `${W} [data-always="pin"][aria-pressed="true"]{box-shadow:inset 0 0 0 3px #f3f7f4}`
-    + `${W} [data-always]{font-weight:600}${W} [data-always]:not([data-on="1"]){color:#cfe0d6}`
-    + `${W} .bt-line{grid-column:1/-1;grid-row:5;margin-top:6px;padding:4px 4px 0;border-top:1px solid #35463d;color:#f3f7f4;font-size:.95rem;line-height:1.35;height:calc(1.35em + 5px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}`
-    + `${W} .bt-line[hidden]{display:none}${W} .bt-line b{color:#ffd36e}`
-    + `${N} .bt-line{grid-row:3;margin-top:0;padding:0 4px;border:0;font-size:.88rem;white-space:normal;height:2.7em}`
-    + `${N} :is([data-place],[data-always]){font-size:.84rem;padding:2px 3px}${N} [data-tab]{font-size:.78rem;padding:2px 1px;border-width:4px 1px 1px;border-radius:0 0 9px 9px}${N} [data-tab][aria-pressed="true"]{border-top-color:#ffd36e}`
+    + `${W} button:is([data-place],[data-list]):is(.on,[aria-current="true"]:not([data-bar-scan]),[aria-pressed="true"]){box-shadow:inset 0 0 0 3px var(--bar-text,#f3f7f4)}${W} button:is([data-place],[data-list]):is(.on,[data-now])::before{content:"✓ "}`
+    + `${W} .k-dot[data-list].k-off{border-style:dashed;font-weight:400}${W} .k-dot[data-list].on{background:var(--bar-pick,var(--accent));color:var(--bar-on-pick,var(--on-accent))}`
+    + `${W} .bt-slot{border:1px dotted var(--bar-line,#44554b);border-radius:9px;min-height:48px}${W} .tb-status[data-place]{width:auto!important;height:auto!important;color:var(--bar-text,#f3f7f4)}`
+    + `${W} [data-tab]{font:inherit;font-size:.95rem;font-weight:600;color:var(--bar-soft,#cfe0d6);background:none;border:1px solid transparent;border-bottom:4px solid transparent;border-radius:9px 9px 0 0;cursor:pointer}`
+    + `${W} [data-tab]:hover{background:var(--bar-hover,rgba(255,255,255,.10))}`
+    + `${W} [data-tab][aria-pressed="true"]{background:var(--bar-pick,#F7F4D5);color:var(--bar-on-pick,#0A3323);border-bottom-color:var(--bar-mark,#ffd36e)}`
+    + `${W} [data-always="pin"][aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--bar-text,#f3f7f4)}`
+    + `${W} [data-always]{font-weight:600}${W} [data-always]:not([data-on="1"]){color:var(--bar-soft,#cfe0d6)}`
+    + `${W} .bt-line{grid-column:1/-1;grid-row:6;margin-top:6px;padding:4px 4px 0;border-top:1px solid var(--bar-line,#35463d);color:var(--bar-text,#f3f7f4);font-size:.95rem;line-height:1.35;height:calc(1.35em + 5px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}`
+    + `${W} .bt-line[hidden]{display:none}${W} .bt-line b{color:var(--bar-mark,#ffd36e)}`
+    + `${N} .bt-line{grid-row:4;margin-top:0;padding:0 4px;border:0;font-size:.88rem;white-space:normal;height:2.7em}`
+    + `${N} :is([data-place],[data-list],[data-always]){font-size:.84rem;padding:2px 3px}${N} [data-tab]{font-size:.78rem;padding:2px 1px;border-width:4px 1px 1px;border-radius:0 0 9px 9px}${N} [data-tab][aria-pressed="true"]{border-top-color:var(--bar-mark,#ffd36e)}`
     // There is a line to read here, and gray words: what is behind the bar showed through both.
-    + `.k-controls${W},.tb-bar${W}{background:rgba(10,22,16,.94)}`
-    + `${W}[data-what]{outline:3px dashed #ffd36e;outline-offset:2px}`
+    + `.k-controls${W},.tb-bar${W}{background:var(--bar-bg,rgba(10,22,16,.94))}`
+    + `${W}[data-what]{outline:3px dashed var(--bar-mark,#ffd36e);outline-offset:2px}`
     // A held finger must not select the words or open the browser's own menu.
     + `${W}{-webkit-touch-callout:none;user-select:none}${W} input{user-select:text}`
     + place + tab + always
@@ -208,11 +230,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     },
     modules() {
       const mine = hostButtons().find((b) => b.dataset.host === 'switch'), big = up(act('bigger')), small = up(act('smaller'));
-      // At the top there is no bigger, and the way back is what somebody wants: it takes that place.
-      const swap = !!(big?.disabled && small && !small.disabled);
-      const list = [...mods.children].filter((b) => b.tagName === 'BUTTON');
-      const rest = [...list, swap ? big : small, up(act('swap')), up(act('notifyspace'))].filter(Boolean);
-      return [[mine || up(act('switch')), swap ? small : big, up(act('editpanel')), ...Array.from({ length: 4 }, (_, i) => rest[i] || null)], rest.slice(4)];
+      return [[mine || up(act('switch')), big, small, up(act('editpanel')), up(act('swap')), up(act('notifyspace')), null], []];
     },
     dashboards() {
       const all = hostButtons().filter((b) => b.dataset.host !== 'switch'), save = all.find((b) => b.dataset.host === 'save');
@@ -272,20 +290,28 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     attr(root, 'data-tabs', wide ? 'wide' : 'narrow');
     paintOwn();
     const [fixed, rest] = LAYOUT[tab]();
-    const p = pageOf(fixed, rest, page);
-    page = p.page;
-    const places = [...p.places, p.pages > 1 ? more : null];
-    put(more, p.pages > 1 && p.page > 0 ? `More (${p.page + 1} of ${p.pages})` : 'More');
-    more.title = p.page + 1 < p.pages ? 'more buttons for this tab' : 'back to the first buttons';
+    const p = pageOf(fixed, rest, page), page0 = page;
+    // Modules: every panel in its own rows, and More in its place when there are more than those rows hold.
+    const panels = tab === 'modules' ? [...mods.children].filter((b) => b.tagName === 'BUTTON') : [], per = wide === false ? 4 : 8;
+    const zoom = Number(win.getComputedStyle(root).zoom) || 1, fits = per * listRows(per, (around.clientHeight || 0) / zoom, wide === false);
+    const pages = tab === 'modules' ? Math.max(1, Math.ceil(panels.length / fits)) : p.pages;
+    page = tab === 'modules' ? page0 % pages : p.page;
+    const shown = panels.slice(page * fits, (page + 1) * fits);
+    const places = [...p.places, pages > 1 ? more : null];
+    put(more, pages > 1 && page > 0 ? `More (${page + 1} of ${pages})` : 'More');
+    more.title = page + 1 < pages ? (tab === 'modules' ? 'more of the panels on this dashboard' : 'more buttons for this tab') : tab === 'modules' ? 'back to the first panels' : 'back to the first buttons';
     order();
     const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...['hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k]), [has('pin') ? E.pin : null, 'pin']]);
-    attr(root, 'data-hang', !!hang);
+    attr(root, 'data-hang', !!hang); attr(root, 'data-tab-now', tab);
     const all = [...actions.children, ...mods.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
     for (const el of all) {
       if (el.matches('[data-call-controls],[data-picked-bar],.bt-slot') || el === info) continue;
-      const i = places.indexOf(el), k = keep.get(el);
-      attr(el, 'data-always', k || null); attr(el, 'data-place', i >= 0 ? i + 1 : null); attr(el, 'data-tab-off', i < 0 && !k);
+      const i = places.indexOf(el), k = keep.get(el), l = shown.indexOf(el);
+      attr(el, 'data-always', k || null); attr(el, 'data-place', i >= 0 ? i + 1 : null); attr(el, 'data-list', l >= 0 ? l + 1 : null); attr(el, 'data-tab-off', i < 0 && l < 0 && !k);
     }
+    const grown = shown.length ? `${shown.length}/${per} ${around.clientWidth}x${around.clientHeight}` : '';
+    attr(mods, 'data-bar-grown', !!grown);
+    if (grown !== grew) { grew = grown; placeMenus(root); }
     slots.forEach((s, i) => { attr(s, 'data-place', places[i] ? null : i + 1); attr(s, 'data-tab-off', !!places[i]); });
     // Home's own Save stands in the ordinary one's place, and is never off: it is lit while something is not saved (transport_bar.js drawHost).
     const hostSave = hostButtons().find((b) => b.dataset.host === 'save'), waiting = hostSave ? hostSave.dataset.primary === '1' : !!up(act('save')) && !act('save').disabled;
@@ -414,7 +440,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     contextmenu(e) { if (held || hold) e.preventDefault(); },
     click(e) { if (held && e.detail > 0) { held = false; e.preventDefault(); e.stopPropagation(); } },
   };
-  let eye = null, queued = false, seenIn = null;
+  let eye = null, queued = false, seenIn = null, grew = '';
   const roomOf = () => root.closest('.kiosk') || root.parentElement || root;
   const soon = () => { if (queued || dead) return; queued = true; win.queueMicrotask(() => { queued = false; sync(); }); };
 
@@ -442,8 +468,9 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     for (const [t, fn] of Object.entries(LISTEN)) root.removeEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
     for (const el of [strip, info, ...slots, ...Object.values(E), ...boardEls]) el.remove();
     boardEls = []; boards = null; tab = TABS[0].id; page = 0;
-    for (const a of ['data-tabs', 'data-hang', 'data-what']) root.removeAttribute(a);
-    for (const el of root.querySelectorAll('[data-place],[data-always],[data-tab-off]')) for (const a of ['data-place', 'data-always', 'data-tab-off']) el.removeAttribute(a);
+    mods.removeAttribute('data-bar-grown'); mods.style.maxHeight = mods.style.overflow = ''; if (grew) { grew = ''; placeMenus(root); }
+    for (const a of ['data-tabs', 'data-tab-now', 'data-hang', 'data-what']) root.removeAttribute(a);
+    for (const el of root.querySelectorAll('[data-place],[data-list],[data-always],[data-tab-off]')) for (const a of ['data-place', 'data-list', 'data-always', 'data-tab-off']) el.removeAttribute(a);
     const was = (before || []).filter((c) => c.parentNode === actions), since = [...actions.children].filter((c) => !was.includes(c));
     actions.append(...was);
     for (const c of since) actions.insertBefore(c, act('settings'));        // drawn while the tabs were on (talk_note.js): before the gear, where it goes
