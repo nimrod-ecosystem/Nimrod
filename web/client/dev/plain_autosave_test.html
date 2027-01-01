@@ -124,9 +124,15 @@ try {
   }
   // Colours, and the next colour after the one chosen (the row opens a window of tiles); what the page now holds.
   async function pressColours() {
-    const row = await themeRow();
-    row?.click();
-    if (!(await until(() => $$('#stage [data-chp-pick]').length > 1, 3000))) return null;
+    // On a slow page the ⚙ menu opened just after it shows is shut again when the page finishes loading (seen on GitHub 2027-01-01, and with 1.2 s
+    // added to each request). Then no color was pressed, and four checks below failed as if one had been lost. So the menu is opened again, as a
+    // person would.
+    for (let i = 0; i < 3 && $$('#stage [data-chp-pick]').length < 2; i++) {
+      await openGear();
+      (await themeRow())?.click();
+      await until(() => $$('#stage [data-chp-pick]').length > 1, 3000);
+    }
+    if ($$('#stage [data-chp-pick]').length < 2) return null;
     const tiles = $$('#stage [data-chp-pick]');
     const on = tiles.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
     const next = tiles[(on + 1) % tiles.length];
@@ -217,6 +223,7 @@ try {
   section('*** Edit, right after a change: saved, not "Unsaved changes" in the editor ***');
   check('(setup) ⚙ opens', await openGear());
   const want5 = await pressColours();
+  check('(setup) a color was pressed', !!want5 && !want5.startsWith('('), J(want5));
   await closeGear();
   await pressBar('edit');
   check('(setup) the editing page', await until(() => !doc.body.classList.contains('is-land') && !!hbar('picker'), 8000));
