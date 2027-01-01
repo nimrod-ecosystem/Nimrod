@@ -371,7 +371,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       hs.set({ tables: ts, status: 'ready' });
       const cs = document.createElement('div'); document.body.append(cs);
       const say = [];
-      const st2 = fakeRow({ from: 'data' });
+      const st2 = fakeRow({ from: 'data', dataLook: 'plain' });
       const ci = mountModule('charts', { mount: cs, bus: createBus(), state: st2, instanceId: 'stack', personId: null, profileId: 'p', dataHub: hs, output: { say(t) { say.push(t); return 'u'; }, cancel() {} } });
       ci.init(); await sleep(30);
       check('*** one picture: the lines and the medicines in it, on the same days ***', cs.querySelectorAll('svg').length === 1 && cs.querySelectorAll('.hc-svg [data-series]').length === 2
@@ -395,7 +395,13 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       press('look');
       for (let i = 0; i < 100 && !cs.querySelector('.hc-svg defs pattern'); i++) await sleep(50);
       check('*** the theme look: the same bars made of something, the same numbers ***', !!cs.querySelector('.hc-svg defs pattern') && st2.get().dataLook === 'theme' && /20 mg/.test(cs.querySelector('[data-key]').textContent));
+      // Doses as stacked blocks (Mike, 2027-01-01: "if it's 10, it has like 1 block. If it's 20, it has like 2 blocks")
       press('look');
+      const blocksOf = () => [...cs.querySelectorAll('[data-lane="meds#examplol"] g[data-level]')].map((g) => g.querySelectorAll('[data-block]:not([data-going])').length);
+      check('*** in blocks: 10 mg is one block, 20 mg is two, and the row says what one is worth ***', st2.get().dataLook === 'blocks' && J(blocksOf()) === '[1,2]' && /1 block = 10 mg/.test(cs.querySelector('[data-lane="meds#examplol"] [data-worth]').textContent)
+        && /1 block = 10 mg/.test(cs.querySelector('[data-key]').textContent), `${J(blocksOf())} ${cs.querySelector('[data-key]').textContent}`);
+      check('...a visit is still a dot, with no block', !!cs.querySelector('[data-lane] circle') && !cs.querySelector('[data-lane]:not([data-lane^="meds"]) [data-worth]'));
+      press('look'); press('look');
       hs.set({ choice: { tables: ['health:timeline.csv'], series: [], from: '', to: '', q: '' } });
       check('*** only medicines and visits: bars and dots, no empty table of numbers ***', cs.querySelectorAll('[data-lane]').length === 2 && !!cs.querySelector('[data-lane="meds#examplol"] g[data-level]') && !!cs.querySelector('[data-lane] circle')
         && !cs.querySelector('[data-series]') && !/0 with numbers/.test(cs.textContent), cs.textContent.slice(0, 200));
@@ -414,6 +420,19 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     // *** THE SAME MEDICINE IN SEVERAL TABLES, AND THE PORTAL DOWNLOAD READ WHERE IT IS (row 2.870, 2027-01-01) ***
     {
       const K = await import('../health_chart.js');
+      check('*** a block is the most every dose is a whole number of, and never makes more than six unless a round amount does ***', J([[10, 20, 30], [5, 7.5], [50, 75], [500], [0.25, 0.5, 1], [0.1, 0.3]].map(K.blockOf)) === '[10,2.5,25,500,0.25,0.1]'
+        && K.blockOf([5, 300]) === 50 && K.blockOf([1, 7, 100]) === 20 && K.blockOf([]) === null, J([[5, 300], [1, 7, 100]].map(K.blockOf)));
+      {
+        const lv = (v, when, until) => ({ when, until, sureFrom: when, sureTo: until, dose: { value: v, unit: 'mg', basis: 'dose' }, level: v == null ? null : 1, differs: [], from: ['a.csv'], open: !until, seen: '' });
+        const lane = (i, big = 300) => ({ id: `meds#m${i}`, label: `Samplol${i}`, cat: 'meds', spans: [lv(5, '2026-01-01', '2026-03-01'), lv(big, '2026-03-01', '2026-05-01'), lv(null, '2026-06-01', '')] });
+        const draw = (n, h, w = 1200, big = 300) => K.chartSvg({ lanes: Array.from({ length: n }, (_, i) => lane(i, big)), lines: [], days: { from: '2026-01-01', to: '2026-12-31' }, w, h, blocks: true });
+        const el = document.createElement('div'); el.innerHTML = draw(1, 400).svg;
+        const gs = [...el.querySelectorAll('g[data-at]')].map((g) => [...g.querySelectorAll('[data-block]')]);
+        check('*** a dose under one block is part of a block, never none; no dose is an empty outline ***', gs[0].length === 1 && +gs[0][0].getAttribute('height') < +gs[1][0].getAttribute('height') && gs[1].length === 6 && gs[2].every((b) => b.getAttribute('fill') === 'none'), el.innerHTML.slice(0, 400));
+        check('*** 36 medicines fit the room there is, with every row\'s block said ***', draw(36, 700, 1200, 15).h <= 700 && (draw(36, 700, 1200, 15).svg.match(/data-worth/g) || []).length === 36, String(draw(36, 700, 1200, 15).h));
+        const ph = document.createElement('div'); ph.innerHTML = draw(2, 500, 350).svg;
+        check('...on a phone what a block is worth goes under the name', +ph.querySelector('[data-worth]').getAttribute('x') < 20 && /1 block = 50 mg/.test(ph.textContent));
+      }
       const row = (table2, when, until, what, more = {}) => ({ table: `health:${table2}`, when, until, what, kind: 'medicine', extra: {}, note: '', ...more });
       const same = K.spansOf([row('a.csv', '2026-01-01', '2026-02-01', 'Examplol 10 mg tablet'), row('b.csv', '2026-01-01', '2026-02-01', 'EXAMPLOL 10 mg tablet')]).spans;
       check('*** two tables saying the same: one bar that names both, and no disagreement ***', same.length === 1 && J(same[0].from) === J(['a.csv', 'b.csv']) && !same[0].differs.length, J(same));

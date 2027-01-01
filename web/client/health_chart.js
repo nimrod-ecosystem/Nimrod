@@ -15,6 +15,9 @@
 // A BAR'S HEIGHT IS THE DOSE, against the same medicine's own highest in the same unit, never another medicine's: 5 mg of one is not "less" than 50 mg
 // of another. A dose nobody wrote down is a plain bar of middle height, and is said.
 //
+// OR IN BLOCKS (Mike, 2027-01-01: "if it's 10, it has like 1 block. If it's 20, it has like 2 blocks, you know, going vertical ... So it almost looked
+// like a MIDI readout"): as many blocks high as the dose, each worth the same of that one medicine, and the row says how much. `blockOf` says why that much.
+//
 // SEVERAL TABLES SAY THE SAME MEDICINE. Lines that start the same day at the same dose are one bar that names both. Where they DISAGREE nothing is
 // chosen: both dates and both doses are kept, the part only some of them cover is drawn hollow, the bar wears a "?", and the words say who says what.
 //
@@ -195,6 +198,27 @@ export function dayFacts(lanes, lines, day) {
   return out;
 }
 
+// A stack higher than this is hard to count at a look, and 36 rows have to fit one screen. A guess of six, for Mike to change.
+export const MOST_BLOCKS = 6;
+/** What one block of a medicine is worth: the most that every one of its doses is a whole number of, so each stack counts exactly. When that makes too
+ *  high a stack (5 mg and 300 mg), the smallest round amount that fits, and a dose between two steps has part of a block on top. null: no dose. PURE. */
+export function blockOf(doses) {
+  const all = uniq(doses.filter((v) => v > 0).map((v) => Math.round(v * 1000))).filter(Boolean);
+  if (!all.length) return null;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const even = all.reduce(gcd), top = max(all);
+  if (top / even <= MOST_BLOCKS) return even / 1000;
+  const least = top / MOST_BLOCKS, ten = 10 ** Math.floor(Math.log10(least));
+  return ([1, 2, 2.5, 5, 10].map((n) => n * ten).find((v) => v >= least - 1e-6)) / 1000;
+}
+/** A lane's blocks: { step, unit, most }, `most` the height of its highest stack. No dose that can be counted: step null, one high. PURE. */
+export function laneBlocks(l) {
+  const counted = l.cat === 'meds' ? l.spans.filter((s) => s.level != null) : [];
+  const step = blockOf(counted.map((s) => s.dose.value));
+  return { step, unit: counted[0]?.dose.unit || '', most: step ? max(counted.map((s) => Math.ceil(s.dose.value / step - 1e-6))) : 1 };
+}
+export const blockWords = (b) => (b.step == null ? '' : `1 block = ${numWords(b.step)}${b.unit ? ` ${b.unit}` : ''}`);
+
 // ---- the drawing ---------------------------------------------------------------------------------------------------------------------
 // A row is at least this high, so its name (11px then) can be read beside it, and at most this, so three medicines do not fill a wall. At 12, 45
 // medicines and two lines are about 670 high: one computer screen with its key and no scrolling, which is what was asked for. [Plumbing.]
@@ -204,14 +228,26 @@ const clip = (s, px) => { const n = Math.max(4, Math.floor(px / 6.6)); return s.
 
 /**
  * The one picture. `picked` the id with its numbers shown, `day` the day marked, `over` lays the lines over the bars, `h` the room there is,
- * `color(id)` a number from 1 to COLORS, `paint` (the theme's look) { defs, fill(n), edge }. -> { svg, x0, x1, w, h }. PURE.
+ * `color(id)` a number from 1 to COLORS, `paint` (the theme's look) { defs, fill(n), edge }, `blocks` doses as stacked blocks, not as the height of a bar. -> { svg, x0, x1, w, h }. PURE.
  */
-export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null }) {
-  const gut = Math.round(Math.max(84, Math.min(170, w * 0.27))), right = 40, foot = 24;
+export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null, blocks = false }) {
+  const beside = blocks && w >= 820;      // room for what a block is worth beside the name, so no row needs a second line for it
+  const gut = Math.round(beside ? 250 : Math.max(blocks ? 112 : 84, Math.min(170, w * 0.27))), right = 40, foot = 24;
   const x0 = gut, x1 = w - right;
-  const plotH = !lines.length ? 0 : Math.max(lanes.length ? (lanes.length > 25 ? 96 : 120) : 190, lines.length * 17 + 12, lanes.length ? Math.min(h * 0.4, 260, h - foot - 8 - lanes.length * ROW_MIN) : Math.min(h - foot, 420));
-  const rowH = lanes.length ? Math.max(ROW_MIN, Math.min(ROW_MAX, (h - plotH - foot - 8) / lanes.length)) : 0;
-  const top = plotH + (lines.length && lanes.length ? 8 : 0), bottom = top + rowH * lanes.length, H = Math.round(bottom + foot);
+  // In blocks a row is as high as its own highest stack. One height of block for the whole picture: the most that fits, from 3 to 11.
+  const kinds = blocks ? lanes.map(laneBlocks) : [];
+  const least = beside ? ROW_MIN : 30;      // a narrow one writes what a block is worth under the name
+  const highs = (b) => kinds.map((k) => Math.max(least, k.most * (b + 1) + (b >= 8 ? 17 : 4)));      // 17: the dose in words above the stack
+  const sum = (a) => a.reduce((s, x) => s + x, 0), tight = blocks ? sum(highs(3)) : lanes.length * ROW_MIN;      // the least the rows can take
+  const plotH = !lines.length ? 0 : Math.max(lanes.length ? (lanes.length > 25 ? 96 : 120) : 190, lines.length * 17 + 12, lanes.length ? Math.min(h * 0.4, 260, h - foot - 8 - tight) : Math.min(h - foot, 420));
+  const room = h - plotH - foot - 8;
+  const even = lanes.length ? Math.max(ROW_MIN, Math.min(ROW_MAX, room / lanes.length)) : 0;
+  let bh = 11;
+  while (blocks && bh > 3 && sum(highs(bh)) > room) bh -= 1;
+  const rows = blocks ? highs(bh) : lanes.map(() => even);
+  const top = plotH + (lines.length && lanes.length ? 8 : 0), bottom = top + sum(rows);
+  const ys = rows.reduce((a, x) => [...a, a[a.length - 1] + x], [top]);
+  const H = Math.round(bottom + foot);
   const X = (d) => x0 + ((Math.min(dayMs(days.to), Math.max(dayMs(days.from), dayMs(d))) - dayMs(days.from)) / (dayMs(days.to) - dayMs(days.from))) * (x1 - x0);
   const n = (v) => v.toFixed(1);
   const col = (id) => `var(--hc-${color(id)}, currentColor)`;
@@ -223,34 +259,40 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
     : `<text x="${x0}" y="${H - 7}" ${small}>${days.from}</text><text x="${x1}" y="${H - 7}" text-anchor="end" ${small}>${days.to}</text>`;
 
   const bars = lanes.map((l, i) => {
-    const y = top + i * rowH, base = y + rowH - 2, tall = rowH - 5, c = col(l.id), on = l.id === picked;
+    const rowH = rows[i], k = kinds[i], y = ys[i], base = y + rowH - 2, tall = rowH - 5, c = col(l.id), on = l.id === picked;
     const marks = l.spans.filter((s) => s.when <= days.to && (s.open || (s.until || s.when) >= days.from)).map((s) => {
       const title = `<title>${esc(`${l.label}: ${spanWords(s, { lasts: l.cat === 'meds' })}`)}</title>`;
       const at = `data-at="${s.when < days.from ? days.from : s.when}"`;
       if (!s.until && !s.open) return `<g ${at}>${title}${l.cat === 'given' ? `<rect x="${n(X(s.when) - 1.5)}" y="${n(y + 3)}" width="3" height="${n(tall)}" fill="${c}"/>` : `<circle cx="${n(X(s.when))}" cy="${n(y + rowH / 2)}" r="${n(Math.min(5, tall / 2))}" fill="${c}"/>`}</g>`;
-      const hi = tall * (s.level == null ? 0.6 : 0.3 + 0.7 * s.level), yy = base - hi;
+      const count = blocks && l.cat === 'meds' ? (s.level == null ? 1 : s.dose.value / k.step) : 0;      // 0: not in blocks
+      const hi = count ? Math.ceil(count - 1e-6) * (bh + 1) - 1 : tall * (s.level == null ? 0.6 : 0.3 + 0.7 * s.level), yy = base - hi;
       const end = s.until || (s.seen > s.when ? s.seen : s.when), a = X(s.when), b = Math.max(a + 3, X(end));
       const fill = paint ? paint.fill(color(l.id)) : c;
-      const box = (p, q, sure) => `<rect x="${n(p)}" y="${n(yy)}" width="${n(Math.max(3, q - p))}" height="${n(hi)}" rx="3" fill="${sure ? fill : 'none'}" fill-opacity="${over && sure ? 0.4 : 1}" stroke="${c}" stroke-width="${sure ? 1 : 1.5}"${sure ? '' : ' stroke-dasharray="3 2"'}/>`;
+      // One stack from p to q: whole blocks, and part of one on top when the dose is between two steps.
+      const stack = (p, q, paintOf) => Array.from({ length: Math.ceil(count - 1e-6) }, (_, j) => { const part = Math.min(1, count - j), t = Math.max(2, bh * part);
+        return `<rect data-block x="${n(p)}" y="${n(base - j * (bh + 1) - t)}" width="${n(Math.max(3, q - p - 1))}" height="${n(t)}" rx="${Math.min(2, bh / 3).toFixed(1)}" ${paintOf}/>`; }).join('');
+      const box = (p, q, sure) => (count ? stack(p, q, sure && s.level != null ? `fill="${fill}" fill-opacity="${over ? 0.4 : 1}"` : `fill="none" stroke="${c}" stroke-dasharray="3 2"`) : `<rect x="${n(p)}" y="${n(yy)}" width="${n(Math.max(3, q - p))}" height="${n(hi)}" rx="3" fill="${sure ? fill : 'none'}" fill-opacity="${over && sure ? 0.4 : 1}" stroke="${c}" stroke-width="${sure ? 1 : 1.5}"${sure ? '' : ' stroke-dasharray="3 2"'}/>`);
       // What every table agrees on is full; the days only some of them cover are hollow.
       const sa = X(s.sureFrom), sb = s.sureTo ? X(s.sureTo) : b;
       const body = !s.differs.length || (sa === a && sb >= b) ? box(a, b, true) : `${box(a, b, false)}${sb > sa ? box(sa, sb, true) : ''}`;
-      const stitch = paint?.edge && b - a > 14 ? `<line x1="${n(a + 4)}" x2="${n(b - 4)}" y1="${n(yy + 2.5)}" y2="${n(yy + 2.5)}" stroke="${paint.edge}" stroke-width="1" stroke-dasharray="4 3"/>` : '';
+      const stitch = paint?.edge && b - a > 14 && !(count && bh < 7) ? `<line x1="${n(a + 4)}" x2="${n(b - 4)}" y1="${n(yy + 2.5)}" y2="${n(yy + 2.5)}" stroke="${paint.edge}" stroke-width="1" stroke-dasharray="4 3"/>` : '';
       // No end is written: the bar goes on, faint, to the edge. A short stub with nothing after it looked like a medicine that had ended.
-      const faint = s.open && x1 - b > 3 ? `<rect data-going x="${n(b)}" y="${n(yy)}" width="${n(x1 - b)}" height="${n(hi)}" fill="${c}" fill-opacity="0.22"/>` : '';
-      const dash = s.open ? `${faint}<line x1="${n(b)}" x2="${n(x1)}" y1="${n(base - 2)}" y2="${n(base - 2)}" stroke="${c}" stroke-width="2" stroke-dasharray="3 5"/>` : '';
+      const faint = s.open && x1 - b > 3 ? (count ? stack(b, x1, s.level == null ? `data-going fill="none" stroke="${c}" stroke-dasharray="3 2" stroke-opacity="0.6"` : `data-going fill="${c}" fill-opacity="0.28"`) : `<rect data-going x="${n(b)}" y="${n(yy)}" width="${n(x1 - b)}" height="${n(hi)}" fill="${c}" fill-opacity="0.22"/>`) : '';
+      const dash = s.open && count ? faint : s.open ? `${faint}<line x1="${n(b)}" x2="${n(x1)}" y1="${n(base - 2)}" y2="${n(base - 2)}" stroke="${c}" stroke-width="2" stroke-dasharray="3 5"/>` : '';
       const arrow = s.when < days.from ? `<path d="M${n(x0 + 6)} ${n(yy + hi / 2 - 4)}l-5 4l5 4" fill="none" stroke="var(--text)" stroke-width="1.5"/>` : '';
       const said = `${s.change === 'up' ? '▲ ' : s.change === 'down' ? '▼ ' : ''}${s.dose.value == null ? '' : `${numWords(s.dose.value)} ${s.dose.unit}`.trim()}${s.differs.length ? ' ?' : ''}`;
       const wide = said.length * 6.4 + 14;
       // Words on a tag of the page's own color: no bar's color has to be one that words read on.
       const long = s.open ? x1 : b;
-      const tag = said && long - a >= wide && rowH >= 16 ? `<rect x="${n(a + 4)}" y="${n(base - 13)}" width="${n(wide - 6)}" height="12" rx="3" fill="var(--surface)"/>${txt(a + 7, base - 3.5, said, 'style="font-size:10.5px"')}`
+      // In blocks the words stand above the stack, on the page itself.
+      const tag = count ? (bh >= 8 && said && long - a >= wide - 8 ? txt(a + 1, yy - 3, said, 'style="font-size:10.5px"') : s.differs.length ? `<rect x="${n(a)}" y="${n(base - 10)}" width="8" height="10" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 1, '?', 'style="font-size:10px;font-weight:700"')}` : '') : said && long - a >= wide && rowH >= 16 ? `<rect x="${n(a + 4)}" y="${n(base - 13)}" width="${n(wide - 6)}" height="12" rx="3" fill="var(--surface)"/>${txt(a + 7, base - 3.5, said, 'style="font-size:10.5px"')}`
         : (s.differs.length || s.change) && rowH >= 16 ? `<rect x="${n(a)}" y="${n(base - 13)}" width="11" height="12" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 3.5, s.differs.length ? '?' : s.change === 'up' ? '▲' : '▼', 'style="font-size:10px;font-weight:700"')}`
         : s.differs.length ? `<rect x="${n(a)}" y="${n(yy)}" width="8" height="${n(hi)}" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 1, '?', 'style="font-size:10px;font-weight:700"')}` : '';
       return `<g ${at}${s.differs.length ? ' data-differs' : ''}${s.level == null ? '' : ` data-level="${s.level.toFixed(2)}"`}>${title}${body}${stitch}${dash}${arrow}${tag}</g>`;
     }).join('');
     return `<g data-lane="${esc(l.id)}" data-pick="${esc(l.id)}"><rect x="0" y="${n(y)}" width="${w}" height="${n(rowH)}" fill="${on ? 'var(--surface-alt)' : 'transparent'}"/>`
-      + `<rect x="2" y="${n(y + rowH / 2 - 5)}" width="6" height="10" rx="2" fill="${c}"/>${txt(13, y + rowH / 2 + 4, clip(l.label, gut - 20), `${on ? 'font-weight="700"' : ''}${rowH < 16 ? ' style="font-size:11px"' : ''}`)}${marks}</g>`;
+      + `<rect x="2" y="${n((blocks ? base - 5 : y + rowH / 2) - 5)}" width="6" height="10" rx="2" fill="${c}"/>${txt(13, blocks ? base - (beside ? 1 : 14) : y + rowH / 2 + 4, clip(l.label, beside ? gut - 116 : gut - 20), `${on ? 'font-weight="700"' : ''}${rowH < 16 ? ' style="font-size:11px"' : ''}`)}${
+        blocks && l.cat === 'meds' ? `<text data-worth x="${beside ? gut - 98 : 13}" y="${n(base - 1)}" style="fill:var(--text-muted);font-size:10.5px">${esc(blockWords(k) || 'no dose written')}</text>` : ''}${marks}</g>`;
   }).join('');
 
   const fieldTop = 10, fieldBottom = over && lanes.length ? bottom - 4 : plotH - 6;
