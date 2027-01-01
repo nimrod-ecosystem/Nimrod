@@ -85,3 +85,10 @@
 .pc-key .pc-day{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:2px 16px}
 .pc-key .pc-sw,.pc-day .pc-sw{display:inline-block;vertical-align:-.15em}
 .pc-table[data-lanes-reading] td{white-space:normal;text-align:left;font-weight:600}
+/* The main events somebody marks (main_events.js): a box under the chart while it is open. */
+.pc-events{padding:8px;border-top:1px solid var(--border);background:var(--surface);color:var(--text)}
+.pc-events .pc-btns{align-items:end}
+.pc-in{display:block;min-height:44px;max-width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}
+.pc-evs{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
+.pc-one [data-plot]{position:relative}
+.pc-pop{position:absolute;max-width:min(22em,80%);padding:8px 10px;border-radius:10px;background:var(--text);color:var(--surface);font-size:clamp(12px, 2.4cqw, 15px);line-height:1.4;overflow-wrap:anywhere;pointer-events:none}

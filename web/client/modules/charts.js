@@ -54,11 +54,12 @@ import { CHARTS_SAY_TOPIC } from '../actions.js';
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL: any table with dates
 // and numbers (health results, a weather log, a spreadsheet), a line over time for each thing chosen, with its normal
 // range where the table gives one. One Charts module for plays and for data, not a second charts module for data.
-import { dataHub, emptyWords, seriesLabel, uncheckedWords } from '../data_hub.js';
+import { dataHub, emptyWords, seriesLabel, tableWords, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords } from '../data_table.js';
 import { resultSVG } from '../health_results.js';
 import { joinSeries } from '../data_groups.js';
-import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, spanWords, COLORS } from '../health_chart.js';
+import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, spanWords, blockWords, laneBlocks, COLORS } from '../health_chart.js';
+import { createMainEvents, notesNaming } from '../main_events.js';
 import { contrast, luminance, themeOn, pageTheme, paintedThemeId } from '../theme.js';
 
 // The ready-made views "Next view" walks, in order. The first is what a new panel shows (row 2.53: most people never
@@ -93,8 +94,11 @@ export const FROM_CHOICES = Object.freeze(['auto', 'screen', 'folder', 'data']);
 // numbers as lines over them on one time line, and says there how two units share a picture without seeming to match. The default.
 export const DATA_SHOWS = Object.freeze(['together', 'lines', 'latest', 'count']);
 export { lanesOf, sharedDays };
-// How the one chart looks: 'plain' is flat colors by the numbers; 'theme' makes the bars of something from the theme (materials.js).
-export const DATA_LOOKS = Object.freeze(['plain', 'theme']);
+// How the one chart looks: doses as stacked blocks (the default since 2027-01-01, Mike: "it almost looked like a MIDI readout") or as the height of a bar,
+// each in flat colors or made of something from the theme (materials.js). [value, the setting's words, the button's words]. The button goes round them.
+const LOOK_WORDS = Object.freeze([['blocks', 'Blocks, one for each step of dose', 'blocks'], ['blocks-theme', 'Blocks made of something from the theme', 'theme blocks'],
+  ['plain', 'Bars, higher for a higher dose', 'bars'], ['theme', 'Bars made of something from the theme', 'theme bars']]);
+export const DATA_LOOKS = Object.freeze(LOOK_WORDS.map(([v]) => v));
 // What the bars are made of in each theme, by materials.js's names and levels; a theme not here is felt, the crafted look's own. High contrast stays plain.
 const MADE_OF = Object.freeze({ forge: ['brass', 'drawn'], steampunk: ['brass', 'drawn'], medieval: ['wool', 'crafted'], winter: ['yarn', 'crafted'], christmas: ['yarn', 'crafted'], contrast: null });
 // Eight colors in an order where neighbors stay apart for the usual kinds of color blindness (the order is what makes it so), for a light and a dark
@@ -109,7 +113,7 @@ export function huesFor(surface, ink) {
 }
 /** How wide to draw in a panel `px` wide, so that the writing in it is the size it was made: drawn at one width and shrunk,
  *  its dates could not be read on a phone. 40: the panel's own edges. Between the narrowest phone and a wide panel. PURE. */
-export const drawWidth = (px) => Math.round(Math.max(260, Math.min(900, (Number(px) || 640) - 40)));
+export const drawWidth = (px) => Math.round(Math.max(260, Math.min(1500, (Number(px) || 640) - 40)));
 // (row 2.683, Mike: "open tasks by person") HOW MANY OF THE CHOSEN LINES, BY WHO: one bar per value of a line's `source`
 // (in a to-do list, #owner; in a health table, where it came from), for any table, numbers or words. A line with none is
 // "No one named". With the To-do list's "To do", "Doing" and "Waiting for a check" ticked in the Data manager, it is the
@@ -153,9 +157,9 @@ const SETTINGS = [
     note: 'Only when it charts the data chosen in a Data manager panel.',
     options: [{ value: 'together', label: 'One chart on one time line, with medicines as bars' }, { value: 'lines', label: 'A line over time for each' }, { value: 'latest', label: 'The latest of each, as a list' },
       { value: 'count', label: 'How many, by who (for a to-do list: open tasks by person)' }] },
-  { key: 'dataLook', label: 'How that one chart looks', kind: 'choice', default: 'plain', level: 'standard',
+  { key: 'dataLook', label: 'How that one chart looks', kind: 'choice', default: 'blocks', level: 'standard',
     note: 'Only for one chart on one time line. The numbers are the same either way.',
-    options: [{ value: 'plain', label: 'Plain, by the numbers' }, { value: 'theme', label: 'Made of something from the theme' }] },
+    options: LOOK_WORDS.map(([value, label]) => ({ value, label })) },
   { key: 'dataOver', label: 'Lay the lines over the medicines', kind: 'toggle', default: false, level: 'standard',
     note: 'Off: the lines are above the medicines in the same picture.' },
   { key: 'dataMany', label: 'How many charts at once', kind: 'choice', default: 6, level: 'standard',
@@ -318,10 +322,29 @@ registerModule(
     const hub = ctx.dataHub || dataHub();
     let dataShow = 'together', dataMany = 6, dataPage = 0, drawnAt = 0;
     // The one chart: what is picked and the day marked (memory only: each is a name or a day from somebody's tables), the look, and the last drawing.
-    let picked = '', atDay = '', over = false, look = 'plain', drawn = null, paints = null, paintsFor = '';
+    let picked = '', atDay = '', over = false, look = 'blocks', drawn = null, paints = null, paintsFor = '';
     const slot = new Map();            // a thing keeps its color while other things come and go
     const colorOf = (id) => { if (!slot.has(id)) slot.set(id, (slot.size % COLORS) + 1); return slot.get(id); };
     let offHub = null;
+    // The main events somebody marked, and the box to add and take them away: a part of its own, because the chart is drawn again whenever a table arrives.
+    let events2 = [], evEl = null, evSaid = '';
+    const marked = createMainEvents({ ...(ctx.folderStore ? { store: ctx.folderStore } : {}), onList: (l) => { events2 = l; if (!dead && rootEl) { render(); paintEvents(); } } });
+    function paintEvents() {
+      if (!evEl) return;
+      const was = { day: evEl.querySelector('[data-ev-day]')?.value || '', title: evEl.querySelector('[data-ev-title]')?.value || '' };
+      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them, so write down anything important somewhere else too.</p>
+        <div class="pc-btns"><label class="pc-note">Day <input type="date" class="pc-in" data-ev-day value="${esc(was.day || atDay)}"></label><label class="pc-note">What happened <input type="text" class="pc-in" maxlength="80" data-ev-title value="${esc(was.title)}"></label>
+        <button type="button" class="pc-btn" data-walk data-act="evadd">Add it</button></div>
+        <ul class="pc-evs">${events2.map((e) => `<li>${esc(e.day)}: ${esc(e.title)} <button type="button" class="pc-btn" data-walk data-act="evdel" data-ev="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">Remove</button></li>`).join('')}</ul>
+        <p class="pc-said" role="status" data-ev-said>${esc(evSaid)}</p>`;
+      paintLit();
+    }
+    async function addEvent(day, title) {
+      evSaid = await marked.add(day, title) || `Added: ${title.trim()}.`;
+      if (dead) return;
+      if (evSaid.startsWith('Added') && evEl) { evEl.innerHTML = ''; }
+      if (evEl) paintEvents(); else { lastSaid = evSaid; render(); }
+    }
 
     const ownEvents = () => (plays ? plays.get().events || [] : examplePlays(now()));
     const fromFolder = () => from === 'folder' && !!plays && Array.isArray(folderRows);
@@ -430,6 +453,14 @@ registerModule(
       const words = v.series.filter((s) => !s.numeric && !onLane.has(s.key));
       const days = together ? sharedDays(v.choice, numeric, allLanes) : null;
       const lanes = days ? allLanes.filter((l) => inDays(l, days)) : [];
+      // Where a note names a medicine: in every dated line of the tables in use, chosen or not. Worked out once for each set of tables.
+      const tables = hub.get().tables;
+      if (named.tables !== tables) named = { tables, by: new Map(), rows: tables.flatMap((t) => t.rows) };
+      for (const l of lanes) {
+        if (l.cat !== 'meds') continue;
+        if (!named.by.has(l.id)) { const own = new Set(l.keys), mine = new Set(v.series.filter((s) => own.has(s.key)).flatMap((s) => s.rows)); named.by.set(l.id, notesNaming(named.rows, l.label, mine)); }
+        l.notes = named.by.get(l.id);
+      }
       const pages = Math.max(1, Math.ceil(numeric.length / dataMany));
       if (dataPage >= pages) dataPage = pages - 1;
       const shown = numeric.slice(dataPage * dataMany, dataPage * dataMany + dataMany);
@@ -453,7 +484,8 @@ registerModule(
       let html = '', say = '';
       if (lane) {
         const all = lane.spans.map((s) => spanWords(s, { lasts: lane.cat === 'meds' }));
-        html = `<p><strong>${sw(lane.id)} ${esc(lane.label)}</strong></p><ul>${all.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+        const worth = inBlocks() && lane.cat === 'meds' ? blockWords(laneBlocks(lane)) : '';
+        html = `<p><strong>${sw(lane.id)} ${esc(lane.label)}</strong>${worth ? ` ${esc(worth)}.` : ''}</p><ul>${all.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
         say = `${lane.label}. ${all.join(' ')}`;
       } else if (line) {
         const range = line.low != null || line.high != null ? ` The range its table gives: ${[line.low, line.high].map((x) => (x == null ? 'none' : numWords(x))).join(' to ')}.` : '';
@@ -463,14 +495,20 @@ registerModule(
       }
       if (day && d.days) {
         const facts = dayFacts(d.lanes, lines, day);
+        const mainly = events2.filter((e) => e.day === day).map((e) => e.title), notes = (lane?.notes || []).filter((x) => x.when === day);
+        if (mainly.length) { html = `<p data-main-event><strong>Main event:</strong> ${esc(mainly.join('; '))}</p>${html}`; say = `Main event: ${mainly.join('; ')}. ${say}`; }
+        if (notes.length) { html = `<p data-note-words><strong>Written ${esc(day)} in ${esc(list(notes.map((x) => tableWords(x.table))))}:</strong> ${notes.map((x) => esc(x.text)).join('<br>')}</p>${html}`; say = `Written that day: ${notes.map((x) => x.text).join(' ')} ${say}`; }
         html += `<p><strong>On ${esc(day)}</strong></p>${facts.length ? `<ul class="pc-day">${facts.map((f) => `<li>${sw(f.id)} ${esc(f.label)}: ${esc(f.words)}</li>`).join('')}</ul>` : '<p>Nothing chosen is written for that day.</p>'}`;
         say += ` On ${day}: ${facts.length ? facts.map((f) => `${f.label}, ${f.words}`).join('; ') : 'nothing chosen is written'}.`;
       }
       return { html: html || '<p class="pc-note">Point at anything, press it, or use Next thing and Later, to see its own units here.</p>', say: say.trim(), lines };
     }
+    let named = { tables: null, by: new Map(), rows: [] };
+    const list = (a) => [...new Set(a)].join(' and ');
+    const inBlocks = () => look.startsWith('blocks');
     /** What the bars are made of, for the theme's look: loaded when it is first wanted, and drawn again when it is here. */
     function paintNow(hues) {
-      if (look !== 'theme') return null;
+      if (!/theme/.test(look)) return null;
       const id = (() => { try { return paintedThemeId(themeOn(rootEl) || pageTheme()); } catch { return ''; } })();
       const made = id in MADE_OF ? MADE_OF[id] : ['felt', 'crafted'];
       if (!made) return null;
@@ -496,20 +534,27 @@ registerModule(
     }
     function oneChart(d) {
       const key = keyOf(d), ids = [...key.lines.map((l) => l.id), ...d.lanes.map((l) => l.id)];
-      if (picked && !ids.includes(picked)) picked = '';
+      if (picked && !ids.includes(picked)) picked = '';      // an event's mark picks its day only
       if (atDay && (atDay < d.days.from || atDay > d.days.to)) atDay = '';
       ids.forEach(colorOf);
       let vars = {};
       try { const cs = getComputedStyle(rootEl); vars = { s: cs.getPropertyValue('--surface').trim(), t: cs.getPropertyValue('--text').trim() }; } catch { /* the light ones */ }
       const hues = huesFor(vars.s, vars.t);
       hues.forEach((c, i) => rootEl.style.setProperty(`--hc-${i + 1}`, c));
-      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues) }), d, ids };
+      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues), blocks: inBlocks(), events: events2 }), d, ids };
       const scales = new Set(key.lines.map((l) => l.scale)).size;
       return `<figure class="pc-fig pc-one" data-one><div data-plot>${drawn.svg}</div><figcaption class="pc-note">${[
         scales > 1 ? 'Lines in different units are on different scales, so where two cross or look alike means nothing by itself.' : '',
-        d.lanes.some((l) => l.spans.some((s) => s.level != null)) ? 'A taller bar is a higher dose of that one medicine.' : '',
+        d.lanes.some((l) => l.spans.some((s) => s.level != null)) ? (inBlocks() ? 'More blocks is a higher dose of that one medicine. What a block is worth is by its name.' : 'A taller bar is a higher dose of that one medicine.') : '',
+        inBlocks() && d.lanes.some((l) => l.cat === 'meds' && l.spans.some((s) => s.level == null)) ? 'An empty outline: no dose is written there, or not in that medicine’s own unit.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.differs.length)) ? 'A question mark: your tables disagree there, and a hollow part is in only some of them.' : '',
-        d.lanes.some((l) => l.spans.some((s) => s.open)) ? 'Faint with dashes: no end date is written.' : ''].filter(Boolean).join(' ')}</figcaption></figure>`;
+        d.lanes.some((l) => l.spans.some((s) => s.open)) ? inBlocks() ? 'Faint: no end date is written.' : 'Faint with dashes: no end date is written.' : '',
+        d.lanes.some((l) => l.notes?.some((x) => x.when >= d.days.from && x.when <= d.days.to)) ? 'A dot: another line of your tables names that medicine. Press it, or use Next thing and Later, to read it.' : ''].filter(Boolean).join(' ')}</figcaption></figure>`;
+    }
+    /** The visit or procedure picked, on the day marked, when it is not a main event yet: offered, never decided. */
+    function asEvent(d) {
+      const l = d.lanes.find((x) => x.id === picked && (x.cat === 'visits' || x.cat === 'procedures'));
+      return l && atDay && l.spans.some((s) => s.when === atDay) && !events2.some((e) => e.day === atDay && e.title.toLowerCase() === l.label.slice(0, 80).toLowerCase()) ? l : null;
     }
     function stepThing(by) {
       if (!drawn?.ids.length) return;
@@ -519,7 +564,7 @@ registerModule(
     }
     function stepDay(by) {
       if (!drawn) return;
-      const all = daysOf(drawn.d.lanes, keyOf(drawn.d).lines, drawn.d.days);
+      const all = daysOf(drawn.d.lanes, keyOf(drawn.d).lines, drawn.d.days, events2);
       if (!all.length) return;
       const next = by > 0 ? all.find((x) => x > atDay) : [...all].reverse().find((x) => !atDay || x < atDay);
       if (next) atDay = next;
@@ -531,15 +576,32 @@ registerModule(
       if (!svg || !drawn) return null;
       const box = svg.getBoundingClientRect();
       const x = ((e.clientX - box.left) / (box.width || 1)) * drawn.w;
-      return { id: e.target.closest('[data-pick]')?.dataset.pick || '', day: x < drawn.x0 - 4 ? '' : e.target.closest('[data-at]')?.dataset.at && e.target.tagName === 'circle' ? e.target.closest('[data-at]').dataset.at : dayAt(x, drawn, drawn.d.days) };
+      return { id: e.target.closest('[data-pick]')?.dataset.pick || '', day: x < drawn.x0 - 4 ? '' : e.target.closest('[data-at]')?.dataset.at && (e.target.tagName === 'circle' || e.target.closest('[data-event]')) ? e.target.closest('[data-at]').dataset.at : dayAt(x, drawn, drawn.d.days) };
     }
     let hover = '';
+    /** A note's own words in a bubble by its dot: the one pointed at, or the one picked with the buttons. Under it the key says them too. */
+    function paintPop(dot = null) {
+      const plot = mount.querySelector('[data-plot]');
+      plot?.querySelector('[data-pop]')?.remove();
+      const at = dot || (picked && atDay ? [...(plot?.querySelectorAll('[data-note]') || [])].find((c) => c.dataset.at === atDay && c.closest('[data-lane]').dataset.lane === picked) : null);
+      const lane = at && drawn?.d.lanes.find((l) => l.id === at.closest('[data-lane]').dataset.lane);
+      if (!lane) return;
+      const words = lane.notes.filter((x) => x.when === at.dataset.at).map((x) => x.text).join(' ');
+      const pop = mount.ownerDocument.createElement('div');
+      pop.className = 'pc-pop'; pop.dataset.pop = ''; pop.setAttribute('aria-hidden', 'true');      // the key says the same words
+      pop.textContent = `${at.dataset.at}: ${clip(words, 220)}`;
+      plot.append(pop);
+      const p = plot.getBoundingClientRect(), c = at.getBoundingClientRect();
+      pop.style.left = `${Math.max(0, Math.min(p.width - pop.offsetWidth, c.left - p.left + 14))}px`;
+      pop.style.top = `${c.bottom - p.top + 8 + pop.offsetHeight > p.height ? Math.max(0, c.top - p.top - pop.offsetHeight - 8) : c.bottom - p.top + 8}px`;
+    }
     function onMove(e) {
       if (e.pointerType === 'touch' || !drawn) return;
       const u = under(e), box = mount.querySelector('[data-key]');
       const k = u?.id ? `${u.id}|${u.day}` : '';
       if (!box || k === hover) return;
       hover = k;
+      paintPop(e.target.matches('[data-note]') ? e.target : null);
       box.setAttribute('aria-live', 'off');   // a pointer passing over is not read aloud; what is pressed is
       box.innerHTML = (k ? keyOf(drawn.d, u.id, u.day) : keyOf(drawn.d)).html;
     }
@@ -586,7 +648,7 @@ registerModule(
       const paging = dataShow === 'latest' || asList || d.pages < 2 ? ''
         : `${btn('dprev', 'Earlier ones', dataPage > 0 ? '' : ' disabled')}${btn('dnext', `Next ${dataMany}`, dataPage < d.pages - 1 ? '' : ' disabled')}<span class="pc-note" data-page>${dataPage + 1} of ${d.pages}</span>`;
       const wordsOnly = d.words.length ? `<p class="pc-note" data-words-only>${d.words.length} chosen thing${d.words.length === 1 ? ' is' : 's are'} in words, not numbers (the Timeline and Data info show ${d.words.length === 1 ? 'it' : 'them'}).</p>` : '';
-      const steps = one && !asList && drawn?.ids.length ? `<div class="pc-foot" data-foot><div class="pc-btns">${btn('tprev', 'Previous thing')}${btn('tnext', 'Next thing')}${btn('dayprev', 'Earlier')}${btn('daynext', 'Later')}${d.shown.length && d.lanes.length ? btn('over', over ? 'Lines above the bars' : 'Lines over the bars', ` aria-pressed="${over}"`) : ''}${btn('look', look === 'theme' ? 'Plain look' : 'Theme look', ` aria-pressed="${look === 'theme'}"`)}</div><div class="pc-key" data-key aria-live="polite">${drawn.key}</div></div>` : '';
+      const steps = one && !asList && drawn?.ids.length ? `<div class="pc-foot" data-foot><div class="pc-btns">${btn('tprev', 'Previous thing')}${btn('tnext', 'Next thing')}${btn('dayprev', 'Earlier')}${btn('daynext', 'Later')}${d.shown.length && d.lanes.length ? btn('over', over ? 'Lines above the bars' : 'Lines over the bars', ` aria-pressed="${over}"`) : ''}${btn('look', `Look: ${LOOK_WORDS.find(([v]) => v === look)[2]}`)}${btn('events', 'Main events', ` aria-expanded="${!!evEl}"`)}${asEvent(d) ? btn('evmark', 'Mark this as a main event') : ''}</div><div class="pc-key" data-key aria-live="polite">${drawn.key}</div></div>` : '';
       const unchecked = uncheckedWords(d.v);   // (JY 3) a table the import rebuilt and no check has passed since
       rootEl.innerHTML = `<div class="pc${one && !asList ? ' pc-is-one' : ''}" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
           <p class="pc-title" data-title>Chosen data: ${[d.numeric.length || !d.lanes.length ? `${d.numeric.length} with numbers` : '', d.lanes.length ? `${d.lanes.length} on the time line` : ''].filter(Boolean).join(', ')}</p>
@@ -596,6 +658,7 @@ registerModule(
           <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
           <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
       paintLit();
+      if (one && !asList) paintPop();
     }
 
     function render() {
@@ -659,7 +722,14 @@ registerModule(
       if (a === 'tnext' || a === 'tprev') { stepThing(a === 'tnext' ? 1 : -1); return; }
       if (a === 'daynext' || a === 'dayprev') { stepDay(a === 'daynext' ? 1 : -1); return; }
       if (a === 'over') { over = !over; try { state?.set?.({ dataOver: over }); } catch { /* memory only */ } render(); return; }
-      if (a === 'look') { look = look === 'theme' ? 'plain' : 'theme'; try { state?.set?.({ dataLook: look }); } catch { /* memory only */ } render(); return; }
+      if (a === 'look') { look = DATA_LOOKS[(DATA_LOOKS.indexOf(look) + 1) % DATA_LOOKS.length]; try { state?.set?.({ dataLook: look }); } catch { /* memory only */ } render(); return; }
+      if (a === 'events') {
+        if (evEl) { evEl.remove(); evEl = null; } else { evEl = mount.ownerDocument.createElement('div'); evEl.className = 'pc-events'; evEl.dataset.events = ''; evSaid = ''; rootEl.after(evEl); paintEvents(); }
+        render(); evEl?.scrollIntoView?.({ block: 'nearest' }); return;
+      }
+      if (a === 'evadd') { addEvent(evEl.querySelector('[data-ev-day]').value, evEl.querySelector('[data-ev-title]').value); return; }
+      if (a === 'evdel') { marked.remove(b.dataset.ev).then((bad) => { if (dead) return; evSaid = bad || 'Removed.'; paintEvents(); }); return; }
+      if (a === 'evmark') { const l = asEvent(dataModel()); if (l) addEvent(atDay, l.label); return; }
       if (a === 'aslist') { asList = !asList; try { state?.set?.({ asList }); } catch { /* memory only */ } render(); return; }
       if (a === 'view') { const v = nextView(cfg); setCfg({ show: v.show, count: v.count, win: v.win }); }
     }
@@ -668,7 +738,7 @@ registerModule(
       if (b && mount.contains(b)) { act(b); return; }
       const u = under(e);
       if (!u) return;
-      if (u.id) picked = u.id;
+      if (u.id && !u.id.startsWith('event ')) picked = u.id;
       if (u.day) atDay = u.day;
       render();
     }
@@ -682,7 +752,7 @@ registerModule(
       dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'together';
       dataMany = DATA_MANY.includes(Number(snap.dataMany)) ? Number(snap.dataMany) : 6;
       over = snap.dataOver === true;
-      look = DATA_LOOKS.includes(snap.dataLook) ? snap.dataLook : 'plain';
+      look = DATA_LOOKS.includes(snap.dataLook) ? snap.dataLook : 'blocks';
       if (from !== was) { folderRows = null; folderNote = ''; if (from === 'folder') readFolder().then(() => { if (!dead) render(); }); }
     }
 
@@ -719,6 +789,7 @@ registerModule(
         if (plays && typeof plays.subscribe === 'function') off = plays.subscribe(() => render());
         offHub = hub.subscribe(() => { if (from === 'data' || from === 'auto') render(); });
         render();
+        marked.load();
         reload();
         timer = setInterval(reload, REFRESH_MS);
       },
