@@ -402,7 +402,7 @@ registerModule(
     // Its place in each favorite's shuffle is kept on this device (music_pick.js `shufflePlaces` says what that is).
     let placeStore = null;
     try { placeStore = ctx.placeStorage || localStorage; } catch { /* refused: this page only */ }
-    const places = shufflePlaces(placeStore);
+    const places = shufflePlaces(placeStore, { who: () => personFor });
     const picker = createMusicPicker({ places, log: playLog, everyFirst: () => cfg.spotifyEveryFirst !== false, band: () => cfg.spotifyBand || 'some' });
     // (row 2.805) YouTube videos this panel plays itself, counted and picked the same way, under their own source.
     const ytLog = panelPlays(extendCtx(ctx, { events: null }), 'youtube');

@@ -103,22 +103,27 @@ export function spotOf(seed, id) {
 export const PLACES_KEY = 'nimrod:shuffle-places';
 // Lists remembered: far more than anybody's favorites, so only ones taken off long ago are dropped.
 const PLACES_KEEP = 200;
-/** The places, by list, on this device: `get(list)`, `set(list, place)`, `clear()`. Storage that refuses leaves them for the page. */
-export function shufflePlaces(storage = null) {
+/**
+ * The places, by person and list, on this device: `get(list, person)`, `set(list, place, person)`, `who()`, `clear()`. `who` gives the
+ * person whose favorites these are now. Storage that refuses leaves them for the page.
+ */
+export function shufflePlaces(storage = null, { who = () => '' } = {}) {
+  const whose = () => who() || '', key = (list, person) => `${person}|${list}`;
   let all = new Map(), refused = !storage;
   // Read again each time: another Music panel or another tab may have moved a place since, or Disconnect cleared them all.
   const look = () => { if (!refused) try { all = new Map(JSON.parse(storage.getItem(PLACES_KEY) || '[]')); } catch { /* what this page has */ } };
   const keep = () => { if (!refused) try { storage.setItem(PLACES_KEY, JSON.stringify([...all])); } catch { refused = true; /* full or refused: this page only */ } };
   return {
-    get(list) {
+    who: whose,
+    get(list, person = whose()) {
       look();
-      const p = all.get(list);
+      const p = all.get(key(list, person));
       return p && Number.isInteger(p.seed) && Number.isFinite(p.at) ? { seed: p.seed, at: p.at, behind: (Array.isArray(p.behind) ? p.behind : []).filter(Number.isFinite) } : null;
     },
-    set(list, p) {
+    set(list, p, person = whose()) {
       look();
-      all.delete(list);
-      all.set(list, p);
+      all.delete(key(list, person));
+      all.set(key(list, person), p);
       while (all.size > PLACES_KEEP) all.delete(all.keys().next().value);
       keep();
     },
@@ -156,20 +161,21 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
   // just played when the caller leaves that song out of the next pool (music_spotify.js does, so the song
   // playing is never queued after itself).
   const channelOf = new Map();
-  // The list being played from its place (above): { list, seed, at, behind, pool, handed, missed, asked }.
+  // The list being played from its place (above): { list, whose, seed, at, behind, pool, handed, missed, asked }. `whose`: two people can each have a "Workout".
   let deck = null;
   // Its songs still to come, in its order. `missed`: asked for and never started (gone from Spotify, say), so not asked for again this time round.
   const toCome = (pool) => pool.map((t) => ({ t, spot: spotOf(deck.seed, t.id) }))
     .filter((x) => (x.spot > deck.at || deck.behind.includes(x.spot)) && !deck.missed.has(x.t.id)).sort((a, b) => a.spot - b.spot);
-  const newDeck = (list, p = null) => ({ list, seed: p ? p.seed : Math.floor(rand() * 4294967296), at: p ? p.at : -1, behind: p ? p.behind : [],
+  const newDeck = (list, whose, p = null) => ({ list, whose, seed: p ? p.seed : Math.floor(rand() * 4294967296), at: p ? p.at : -1, behind: p ? p.behind : [],
     pool: [], handed: new Set(), missed: new Set(), asked: null });
   function fromPlace(pool, list, more) {
-    if (deck?.list !== list) deck = newDeck(list, places.get(list));
+    const whose = places.who?.() || '';
+    if (deck?.list !== list || deck.whose !== whose) deck = newDeck(list, whose, places.get(list, whose));
     if (more === null && deck.asked) deck.missed.add(deck.asked);
     let left = toCome(pool);
     if (!left.length) {
       if (more?.length) return [];       // a few at a time: the next time round starts once these have played
-      deck = newDeck(list);
+      deck = newDeck(list, whose);
       left = toCome(pool);
     }
     deck.pool = pool;
@@ -185,7 +191,7 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
       deck.at = spot;
     } else if (deck.behind.includes(spot)) deck.behind = deck.behind.filter((s) => s !== spot);
     else return;
-    places.set(deck.list, { seed: deck.seed, at: deck.at, behind: deck.behind.slice() });
+    places.set(deck.list, { seed: deck.seed, at: deck.at, behind: deck.behind.slice() }, deck.whose);
   }
   try {
     off = log?.subscribe?.((s) => { stats = { ...(s || {}) }; }) || null;

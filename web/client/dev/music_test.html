@@ -49,7 +49,7 @@ import {
   SPOTIFY_JAM_WORDS,   // Spotify Jam (2026-10-12)
 } from '../music_spotify.js';
 import { connectHelperHtml, callbackAccepted, copyText, CONNECT_WORDS, SPOTIFY_DASHBOARD_URL, SPOTIFY_DASHBOARD_ADDRESS } from '../spotify_connect.js';
-import { createMusicRouter, messageFor } from '../music_player.js';
+import { createMusicRouter, messageFor, placeName } from '../music_player.js';
 import { createSpotifyPlayer, imageOf, SPOTIFY_MESSAGES, FIRST_LOOK_MS, END_SLACK_MS, IDLE_LOOK_MS, HAND_SONGS, RETRY_MS } from '../music_spotify.js';
 import { LIKED_URI, normalizeSource, describeSource } from '../music_favourites.js';
 import { createMusicPicker, shufflePlaces, PLACES_KEY, bandWeights, BAND_LEANS, RECENT_CAP } from '../music_pick.js';
@@ -754,6 +754,7 @@ const FAVS = normalizeFavourites([
         const more = [...songs.slice(10), ...Array.from({ length: 10 }, (_, i) => ({ id: `new${i}` }))];
         const b = run(open(), 300, 'fav-2', more);
         check('*** a list pasted again with songs added and taken off keeps its place: nothing heard comes back ***', !b.some((id) => a.includes(id)) && new Set(b).size === 300);
+        check('...and it is found by the name, so a new favorite under the old name carries on', placeName({ id: 'a', name: 'Our Songs ' }) === placeName({ id: 'b', name: 'our songs' }) && placeName({ name: 'x' }) === null);
         const p = open(); const out = [];
         for (let i = 0; i < 20; i++) out.push(p.next(songs.filter((t) => !out.includes(t.id)), { after: out, list: 'fav-3' }));
         for (const id of out.slice(0, 5)) p.played(id);
@@ -766,6 +767,12 @@ const FAVS = normalizeFavourites([
         const broken = shufflePlaces({ getItem: () => '{nope', setItem() { throw new Error('full'); }, removeItem() {} });
         broken.set('x', { seed: 1, at: 2, behind: [] });
         check('storage that is broken or full still works for the page', broken.get('x').at === 2);
+        {
+          let person = 'p1';
+          const both = createMusicPicker({ rand: mulberry32(7), now: () => 1, everyFirst: () => true, places: shufflePlaces(storage, { who: () => person }) });
+          const first = run(both, 300, 'workout'); person = 'p2'; const second = run(both, 1000, 'workout'); person = 'p1'; const then = run(both, 700, 'workout');
+          check('*** two people on one panel, a list each of the same name: each has a place of their own ***', new Set(second).size === 1000 && new Set([...first, ...then]).size === 1000, `${new Set(second).size} ${new Set([...first, ...then]).size}`);
+        }
         const one = shufflePlaces(storage), two = shufflePlaces(storage);
         one.set('panel-1', { seed: 1, at: 5, behind: [] }); two.set('panel-2', { seed: 2, at: 6, behind: [] }); one.set('panel-1', { seed: 1, at: 7, behind: [] });
         check('*** two Music panels open at once: each keeps its place, and neither takes the other\'s back ***', two.get('panel-1')?.at === 7 && shufflePlaces(storage).get('panel-2')?.at === 6);

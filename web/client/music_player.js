@@ -87,6 +87,10 @@ const SEEKS = Object.freeze(['local', 'youtube-here', 'spotify-here']);
 // Spotify's own player here only in the site's order: that player has no "next" of its own to ask for. Dimmed, never
 // hidden, as Rewind is.
 export const NEAR_MATCH_MODES = Object.freeze(['ask', 'play', 'off']);
+// What a favorite's place in the shuffle is kept under (music_pick.js `shufflePlaces`): the name its owner gave it, not its id. A list with
+// songs added is pasted as a new favorite, and under the same name it carries on. Something played with no favorite has none.
+export const placeName = (entry) => (entry?.id && entry.name ? String(entry.name).trim().toLowerCase() : null);
+
 export const YOUTUBE_WHERE = Object.freeze(['panel', 'here']);
 
 export const MESSAGES = Object.freeze({
@@ -287,7 +291,7 @@ export function createMusicRouter({
       if (here) {
         // play on: Spotify's own player in this panel, the way YouTube plays (spotify_embed.js).
         await stopCurrent('spotify-here');
-        const r = await here.play({ uri: src.uri, list: entry.id || null, force, ...(songUris(src) ? { songs: songUris(src) } : {}) });
+        const r = await here.play({ uri: src.uri, list: placeName(entry), force, ...(songUris(src) ? { songs: songUris(src) } : {}) });
         if (my !== seq || dead) return { ok: false, reason: 'superseded' };
         if (!r.ok) return r.reason === 'playing-elsewhere' ? askElsewhere(entry, r.device) : fail(r.reason, entry.name);
         current = { kind: 'spotify-here', name: entry.name };
@@ -298,7 +302,7 @@ export function createMusicRouter({
       if (!sp.available()) return fail('no-client-id', entry.name);
       await stopCurrent('spotify');
       const dev = String(src.device || (where && where.kind === 'spotify' ? (where.device || '') : (read(spotifyDevice, '') || ''))).trim();
-      const r = await sp.play({ uri: src.uri, list: entry.id || null, device: dev, ...(songUris(src) ? { songs: songUris(src) } : {}), ...(force ? { force: true } : {}) });
+      const r = await sp.play({ uri: src.uri, list: placeName(entry), device: dev, ...(songUris(src) ? { songs: songUris(src) } : {}), ...(force ? { force: true } : {}) });
       if (my !== seq || dead) return { ok: false, reason: 'superseded' };
       if (!r.ok) return r.reason === 'playing-elsewhere' ? askElsewhere(entry, r.device) : fail(r.reason, entry.name);
       current = { kind: 'spotify', name: entry.name };
