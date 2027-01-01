@@ -324,7 +324,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
       <div class="dm-row">${searchBoxHTML({ attr: 'data-dm-q', label: 'Find something to show', placeholder: 'Find, for example blood pressure', value: query })}
         ${query.trim() ? '<button type="button" class="dm-btn" data-dm-act="tick-shown">Pick the ones found</button>' : ''}
         <button type="button" class="dm-btn" data-dm-act="clear"${some ? '' : ' disabled'}>Clear the picks</button></div>
-      ${mine.during.length ? `<p class="dm-hint" data-dm-during>Only while listed: ${esc(mine.during.map((id) => groups.flatMap((c) => c.items).find((x) => x.id === id)?.label || 'something not in these tables').join(', ')}. Other days are faded. <button type="button" class="dm-btn" data-dm-act="any-day">Show every day</button></p>` : ''}
+      ${mine.during.length ? `<p class="dm-hint" data-dm-during>Only while listed: ${esc(mine.during.map((id) => groups.flatMap((c) => c.items).find((x) => x.id === id)?.label || 'something not in these tables').join(', '))}. Other days are faded. <button type="button" class="dm-btn" data-dm-act="any-day">Show every day</button></p>` : ''}
       <div data-dm-groups>${list || '<p class="dm-hint" data-dm-none>Nothing by that name in the tables in use.</p>'}</div>`;
   }
 

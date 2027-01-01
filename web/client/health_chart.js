@@ -354,7 +354,7 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
       + `<rect x="${n(e.x - 11)}" y="${n(ey - 11)}" width="22" height="22" fill="transparent"/><path d="M${n(e.x)} ${n(ey - 6)}l6 6l-6 6l-6 -6z" fill="${day === e.day ? 'var(--accent)' : 'var(--text)'}"/>`
       + `${e.row ? `<line x1="${n(e.x)}" x2="${n(e.x)}" y1="${n(ey + 6)}" y2="${n(ey + e.row * 16)}" stroke="var(--text-muted)"/>` : ''}${e.words ? txt(e.side === 'right' ? e.x + 9 : e.x - 9, ey + 4 + e.row * 16, e.words, e.side === 'right' ? '' : 'text-anchor="end"') : ''}</g>`).join('');
   // The lines go on top of the bars only when asked; either way both are in this one picture, on the same days.
-  const svg = `<svg class="hc-svg" viewBox="0 0 ${w} ${H}" width="100%" aria-hidden="true" focusable="false">${paint?.defs ? `<defs>${paint.defs}</defs>` : ''}${axis}${over ? `${bars}${drawn}` : `${drawn}${bars}`}${fade}${names}${under}${mark}</svg>`;
+  const svg = `<svg class="hc-svg" viewBox="0 0 ${w} ${H}" width="100%" aria-hidden="true" focusable="false">${paint?.defs ? `<defs>${paint.defs}</defs>` : ''}${axis}${over || during ? `${bars}${fade}${drawn}` : `${drawn}${bars}`}${names}${under}${mark}</svg>`;
   return { svg, x0, x1, w, h: H };
 }
 /** The day at a place across the drawing. PURE. */

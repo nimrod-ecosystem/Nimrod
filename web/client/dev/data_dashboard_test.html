@@ -501,7 +501,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       const ci = mountModule('charts', { mount: chart, bus: createBus(), state: fakeRow({ from: 'data' }), instanceId: 'pk', personId: null, profileId: 'p', dataHub: hp });
       ci.init(); await sleep(30);
       check('...and the chart fades the other days and says so', !!chart.querySelector('[data-left-out]') && /Only while Examplol is listed\. Other days are faded/.test(chart.textContent), chart.textContent.slice(0, 300));
-      const row = document.createElement('div'), close = ci.barRow('show', row);
+      const row = document.createElement('div'), close = ci.impl.barRow('show', row);
       check('the chart hands the bar its row, and the row closes clean', /only while/.test(row.textContent) && (close(), row.innerHTML === ''));
       press('only while'); press('Remove this line'); await sleep(5);
       check('...Remove shows every day again, and the light is on a button still', !chart.querySelector('[data-left-out]') && box.contains(document.activeElement) && !mine.during.length);
