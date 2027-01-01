@@ -32,7 +32,7 @@ import { noticeStack } from './live_notices.js';
 import { fitQuestion, fitKey } from './ask_fit.js';
 import { newWords } from './browser_translate.js';
 import { askEdge } from './ask_light.js';
-import { signLetters } from './dnd_sign.js';
+import { signLetters, createLetterFill } from './dnd_sign.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -77,6 +77,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // 'words' | 'hotel' | 'theme' | 'own' (dnd.js `dndSignOf`; the default here is what it always was). `ownPicture()`: the address of their
   // own picture. `calm()`: nothing moves. `onAnswer(words)`: the people this screen's person asked have answered.
   sign = () => 'theme', ownPicture = () => '', calm = () => false, onAnswer = null,
+  // (Mike, 2027-01-01) `moving()`: which moving material is inside the large letters, '' for none, and `paints`, what draws it (fill_paint.js).
+  moving = () => '', paints = null,
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
@@ -275,6 +277,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       const text = show ? w?.textContent || words : '';                   // as the browser translated it, when it did
       if (show && lettersEl.dataset.of !== text) { lettersEl.innerHTML = signLetters(text); lettersEl.dataset.of = text; }
       lettersEl.hidden = !show;
+      const sheet = lettersEl.querySelector('.dnd-sheet');
+      let of = ''; try { of = show && signNow === 'words' ? moving() || '' : ''; } catch { of = ''; }
+      if (sheet) { try { letterFill?.put(sheet, of); } catch (err) { console.error('dnd: inside the letters', err); } }
     }
     if (big) {
       for (const b of host.querySelectorAll('.k-controls, .tb-bar')) sized?.observe(b);
@@ -315,10 +320,12 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     return ph.phase;
   }
 
+  const letterFill = paints ? createLetterFill(paints) : null;
   function paint() {
     if (torn) return;
     const phases = [];
     for (const [pid, r] of rows) { const p = noticeFor(pid, r); if (p) phases.push(p); }
+    letterFill?.sweep();
     const on = phases.includes('on');
     let want = false;
     try { want = on && frame() !== false; } catch { want = on; }
@@ -407,6 +414,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       rows.clear();
       frameEl?.remove(); frameEl = null;
       askEdge(host, edgeKey, '');
+      letterFill?.destroy();
     },
   };
 }

@@ -219,8 +219,10 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, dndSignOf, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, dndSignOf, dndMovingOf, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { MINE_KEY, setMine, movingBook } from './moving_stuff.js';   // materials that move, as boxes and wires (Mike, 2027-01-01)
+import { createPaints } from './fill_paint.js';
 import { createStatusLight } from './status_light.js';
 import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
@@ -3460,6 +3462,8 @@ export async function mountKiosk(root, {
     merge: (b, m, t) => mergeSettingsDoc(b, m, t, { prefer: CONFLICT_PREFER }),
     onLost: (lost) => sayLostEdit(bootProfileId, lost),
   });
+  // Moving materials somebody changed on this screen (moving_stuff.js): whatever draws one is told when they change.
+  settings.subscribe?.((s) => { if (!torn) setMine((s || {})[MINE_KEY]); });
   // The Microphone row changed: every microphone on this screen chooses again (spoken commands reopen, a call keeps its own),
   // and this browser remembers it for its other pages. An embed's row is not this computer's to remember.
   let micRowSeen = null;
@@ -6953,6 +6957,15 @@ export async function mountKiosk(root, {
     if (!useDashboard || embedded || !dash) return false;
     try { return !!dash.impl.canHoldBar?.(); } catch { return false; }
   }
+  // "Moving materials…" (Mike, 2027-01-01): how each is made, in the picture of boxes and wires, with what it makes beside it. Loaded when it is opened.
+  async function openMoving() {
+    try { menu.close(); } catch { /* already closed */ }
+    try {
+      const { openGraph } = await import('./node_graph.js'); if (torn) return;
+      const picture = (el, of) => { const p = createPaints({ flashLimit: flashLimitNow, still: askCalm }); p.put(el, { kind: 'shader', of }); return () => p.destroy(); };
+      openGraph(kioskEl, { ...movingBook({ keep: (map) => settings.set({ [MINE_KEY]: map }), picture }), backTo: 'Done', open: dndMovingOf(settings.get() || {}, artThemeId || 'default') });
+    } catch (err) { console.error('kiosk: moving materials', err); }
+  }
   // "Room reactions…": the room's own editor (room_notify_editor.js), opened in THAT room -- addressed to
   // its instance (bus.js `instanceTopic`), so a screen with two rooms opens one. The menu closes first:
   // the editor is in the room, under where the menu was.
@@ -9807,6 +9820,8 @@ export async function mountKiosk(root, {
           level: complexity(),
           onStep: (key, value) => { settings.set({ [key]: value }); },
         })], 'audio', 1),
+      // Moving materials: once one of them can be on the screen, so only where Do not disturb's own rows are.
+      ...tagged(!embedded && !makeState ? [{ kind: 'item', id: 'moving-stuff', label: 'Moving materials… (beta)', hint: 'see how the grass, the stripes, the water, and the embers move, and change them', run: () => openMoving() }] : [], 'display', 1),
       // THE ROOM (Display tab): its reactions, and where the transport bar is.
       ...tagged([
         ...(roomRec() || barCanSitOnCabinet() ? [{ kind: 'heading', id: 'room-head', label: 'The room' }] : []),
@@ -10979,7 +10994,7 @@ export async function mountKiosk(root, {
     sayAnswer(spoken);
   }
   // Their own picture for the Do not disturb sign: fetched once for each choice, and the sign is drawn again when it is here.
-  let ownSign = { key: '', url: '', release: null };
+  let ownSign = { key: '', url: '', release: null }, letterPaints = null;
   function ownSignUrl() {
     const row = settings.get() || {}, from = row.dndOwnPictureFrom || '', path = row.dndOwnPicture || '', key = path ? `${from}|${path}` : '';
     if (ownSign.key === key) return ownSign.url;
@@ -11024,6 +11039,9 @@ export async function mountKiosk(root, {
           return look === 'own' && !ownSignUrl() ? 'words' : look;
         },
         ownPicture: ownSignUrl, calm: askCalm,
+        // Inside the large letters. Still on a device that has been found slow too: how much it costs on one is not measured yet.
+        moving: () => dndMovingOf(settings.get() || {}, artThemeId || 'default'),
+        paints: letterPaints = createPaints({ flashLimit: flashLimitNow, still: () => askCalm() || STILL_ART.includes(sceneMotion()) }),
         onAnswer: (words) => tellAnswer(words, words),
         picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: STILL_ART.includes(sceneMotion()) }),
         endingMs: () => dndEndingMs(settings.get() || {}),   // (2026-12-02) "is over" stays this long, the screen's row
@@ -13957,7 +13975,7 @@ export async function mountKiosk(root, {
       // A quiet check-in: the room's microphone and camera let go and the checker told (before the socket closes).
       try { checkInRx?.destroy(); } catch { /* already gone */ } checkInRx = null;
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
-      try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
+      try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null; letterPaints?.destroy();
       try { answerWatch?.destroy(); ownSign.release?.(); } catch { /* already gone */ } answerWatch = null;
       try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
     try { lightCues?.destroy(); } catch { /* already gone */ } lightCues = null;

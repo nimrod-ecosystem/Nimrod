@@ -49,11 +49,12 @@ try {
     const p = await profiles.create(`${name}'s screen`, ppl[name].id); await profiles.addModule(p.id, 'clock');
     const st = createState({ url: profiles.personStateURL(ppl[name].id, INPUTS_KEY), user: USER });
     await st.load(); st.set({ speechOn: name === 'Sam', speechEngine: 'browser' }); await st.flush(); st.destroy?.();
+    const row = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER }); await row.load(); if (name === 'Sam') { row.set({ dndMoving: 'stripes' }); await row.flush(); }
     const el = document.createElement('div'); el.className = 'stand'; document.getElementById('host').append(el);
     const ear = { onText: null, running: false, start(cb) { this.onText = cb; this.running = true; }, stop() { this.running = false; } };
     const k = await mountKiosk(el, { user: USER, profileId: p.id, profiles, bus: createBus(), storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, makeRecognizer: () => ear });
     if (name === 'Sam') { const o = k.output(), real = o.say; o.say = (t, ...a) => { spoken.push(t); return real.call(o, t, ...a); }; }
-    const s = { el, ear, k, say: (t) => ear.onText(t), text: () => el.textContent };
+    const s = { el, ear, k, row, say: (t) => ear.onText(t), text: () => el.textContent };
     screens.push(s); return s;
   }
   const mail = async (n) => (await (await fetch(profiles.personEventsURL(ppl[n].id, 'notify'), { headers: authHeaders(USER) })).json()).events || [];
@@ -117,7 +118,16 @@ try {
   sam.say(`${W} ask Robin to come here`);
   check('(asked once more)', await until(async () => (await mail('Robin')).filter((x) => x.kind === 'come-here').length === 3));
   const askedId = (await mail('Robin')).at(-1).id;
+  // Something moving inside the large words (moving_stuff.js), chosen in the settings, and the way to see how it is made.
   sam.say(`${W} start do not disturb now`);
+  const sheet = () => sam.el.querySelector('.dnd-live .dnd-sheet[data-moving="stripes"]');
+  check('*** the sign has the chosen material inside its letters ***', await until(() => !!sheet()?.querySelector('.dnd-fill:not([hidden]) [data-paint]')), JSON.stringify([sheet()?.clientWidth, sheet()?.clientHeight, sheet()?.querySelector('.dnd-fill')?.hidden, sheet()?.querySelector('.dnd-fill')?.innerHTML.slice(0, 200)]));
+  sam.k.menu.items().find((i) => i.id === 'moving-stuff')?.run();
+  const boxes = () => sam.el.querySelector('[data-node-graph]');
+  check('*** "Moving materials…" opens that one in the node editor ***', await until(() => !!boxes()?.querySelector('[data-box="stripes"]')));
+  boxes()?.querySelector('[data-box="colors"]').focus(); boxes()?.querySelector('[data-box="colors"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  boxes()?.querySelector('[data-em-key="high"][data-em-step="1"]')?.click();
+  check('*** a change there is kept with the screen\'s settings ***', await until(async () => { await sam.row.load(); return !!sam.row.get()?.movingMine?.stripes; }), boxes()?.textContent.slice(-300));
   for (const s of screens.splice(0)) { s.k.destroy(); s.el.remove(); }
   const lee = await screenFor('Lee');
   const o = lee.k.output(), real = o.say; spoken.length = 0; o.say = (x, ...a) => { spoken.push(x); return real.call(o, x, ...a); };
