@@ -38,8 +38,8 @@ const spot = ([name, color]) => {
 /** One look. frame: the bar's border; inner: a line inside it; round: a button's corners; edge: a button's border where the theme's own is not right. */
 const made = ({ bar, frame, round, inner, edge, glow, over, spot: mark, css = '' }) => ({ bar, css: `\${border:${frame};box-shadow:${inner ? `inset 0 0 0 2px ${inner},` : ''}${glow ? `0 0 14px ${glow},` : ''}0 3px 10px rgba(0,0,0,.35)}`
   + `#{border-radius:${round};${edge ? `border-color:${edge};` : ''}${over ? `background-image:${over}` : ''}${mark ? spot(mark) : ''}}$ [data-tab]{border-radius:${round.split(' ')[0]} ${round.split(' ')[1] || round.split(' ')[0]} 0 0}${css}`
-  // A phone's panel buttons are short, and a name in two lines fills one to its corners: no picture there.
-  + (mark ? '$[data-tabs="narrow"] button[data-list]:not([data-look]):not(:disabled){background-image:none}' : '') });
+  // "Back to" and a theme's name is the longest button on a wide bar, and it reaches the corner.
+  + (mark ? '$ button[data-tab-key="wasTheme"]:not(:disabled):not(:disabled){background-image:none}' : '') });
 // NOT HERE, on purpose: 'default', the site's plain one, and 'contrast', which is for reading and nothing else.
 export const LOOKS = Object.freeze({
   medieval: { bar: ['paper', 220], css: '${border:3px solid #6b4a2b;border-radius:6px;box-shadow:inset 0 0 0 2px #c9a46a,0 3px 10px rgba(0,0,0,.35)}'
@@ -95,6 +95,9 @@ function ensureCss(doc) {
     const btn = `${bar} :is(button[data-place],button[data-list]:not([data-look]),button[data-always]):not(:disabled)`;
     return l.css.replaceAll('#{', `${btn}{`).replaceAll('${', `${bar}{`).replaceAll('$[', `${bar}[`).replaceAll('$ ', `${bar} `);
   }).join('')
+    // A phone's buttons are small, and a long name fills one to its corners: nothing drawn there, so a word never lies on a picture or a nail.
+    // The row that is always there (Mute, Pinned, Hide) has short words and keeps its own.
+    + '.kiosk[data-bar-look][data-bar-look][data-bar-look] :is(.k-controls,.tb-bar)[data-tabs="narrow"] button:is([data-place],[data-list]):not([data-look],[data-always]){background-image:none}'
     // The marks that say something, over a look's own shadows.
     + '.kiosk[data-bar-look][data-bar-look][data-bar-look][data-bar-look] :is(.k-controls,.tb-bar) button:is([data-place],[data-list],[data-always]):is(.on,[aria-pressed="true"]){box-shadow:inset 0 0 0 3px var(--bar-text)}';
   (doc.head || doc.documentElement).append(st);

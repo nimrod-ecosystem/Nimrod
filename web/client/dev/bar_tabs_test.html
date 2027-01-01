@@ -99,6 +99,21 @@ try {
   const inside = (t) => { const b = t.bar().getBoundingClientRect(); return [...t.bar().querySelectorAll('button')].filter(seen).filter((x) => { const r = x.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1; }); };
   const laid = (t) => { const r = [...t.bar().querySelectorAll('button')].filter(seen).map((x) => [x, x.getBoundingClientRect()]);
     for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i][1], b = r[j][1]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) return `${r[i][0].textContent} / ${r[j][0].textContent}`; } return ''; };
+  // A corner picture or a nail (bar_looks.js) that a button's words lie on. The letters' own height, not the line's.
+  const touch = (t) => [...t.bar().querySelectorAll('button')].filter(seen).filter((b) => {
+    const s = getComputedStyle(b), im = s.backgroundImage, r = b.getBoundingClientRect(), one = im.startsWith('url');
+    if (!one && !im.includes('radial')) return false;
+    const L = r.left + parseFloat(s.borderLeftWidth), R = r.right - parseFloat(s.borderRightWidth), T = r.top + parseFloat(s.borderTopWidth), B = r.bottom - parseFloat(s.borderBottomWidth);
+    const marks = one ? [[R - 15, T + 3, R - 7, T + 11]] : [[L + 4, T + 4, L + 8, T + 8], [R - 8, T + 4, R - 4, T + 8], [L + 4, B - 8, L + 8, B - 4], [R - 8, B - 8, R - 4, B - 4]];
+    const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), g = document.createRange();
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim()) continue;
+      g.selectNodeContents(walk.currentNode);
+      const gap = (q) => (q.height - parseFloat(getComputedStyle(walk.currentNode.parentElement).fontSize)) / 2;
+      if ([...g.getClientRects()].some((q) => marks.some((m) => q.left < m[2] && q.right > m[0] && q.top + gap(q) < m[3] && q.bottom - gap(q) > m[1]))) return true;
+    }
+    return false;
+  }).map((b) => b.textContent.trim());
   const spill = (t) => [...t.bar().querySelectorAll('button')].filter(seen).filter((b) => b.scrollWidth > b.clientWidth + 2 || b.scrollHeight > b.clientHeight + 2).map((b) => b.textContent);
 
   for (const placed of [false, true]) {
@@ -312,6 +327,20 @@ try {
     await until(() => !k.dataset.barLook, 8000);
     check(`${which}colors and plain: no look, and still the theme's colors`, !k.dataset.barLook && img() === 'none' && !!k.style.getPropertyValue('--bar-solid'));
     st.destroy(); t.close(); document.documentElement.setAttribute('style', html || '');
+  }
+  // The words and the corner pictures, on a wide bar and a phone's: one theme with a picture, and two with nails.
+  for (const width of [1100, 360]) {
+    const html = document.documentElement.getAttribute('style');
+    const t = await open(['note', 'electronics', 'didyouknow', 'timeline', 'todo'], { width, row: { theme: 'default' } }), k = t.box.querySelector('.kiosk'), bad = []; let drawn = 0;
+    for (const id of ['july4', 'halloween', 'forge', 'steampunk']) {        // in this order "Back to" names a long one
+      await t.go('themes'); t.bar().querySelector(`[data-look="${id}"]`).click(); await until(() => k.dataset.barLook === id, 4000);
+      for (const tab of ['modules', 'control', 'dashboards', 'sound', 'ask', 'themes']) {
+        await t.go(tab); drawn += [...t.bar().querySelectorAll('button')].filter((b) => seen(b) && getComputedStyle(b).backgroundImage !== 'none').length;
+        bad.push(...touch(t).map((w) => `${id} ${tab}: ${w}`));
+      }
+    }
+    check(`*** ${width} wide: no word lies on a corner picture or a nail ***`, drawn > 0 && !bad.length, `${drawn} ${bad.join('; ')}`);
+    t.close(); document.documentElement.setAttribute('style', html || '');
   }
   // Full screen, where the bar goes away by itself: pinned it stays, from the start (a reload there), and when a switch pins it.
   for (const placed of [false, true]) {
