@@ -22,7 +22,9 @@ jobs:
         run: |
           set +e
           { c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
-              test/test_tilt_bricks.cpp -o /tmp/t && /tmp/t; } > /tmp/said.txt 2>&1
+              test/test_tilt_bricks.cpp -o /tmp/t && /tmp/t &&
+            c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+              test/test_knock_code.cpp -o /tmp/k && /tmp/k; } > /tmp/said.txt 2>&1
           code=$?
           cat /tmp/said.txt | head -200
           echo "::notice title=played::$(sort -u /tmp/said.txt | head -c 3000 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')"

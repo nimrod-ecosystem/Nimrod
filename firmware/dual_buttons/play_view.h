@@ -1,10 +1,13 @@
 // play_view.h - Brick breaker on the Core2, opened from the settings ("Play Brick breaker"; 2027-01-01). Included by
 // dual_buttons.ino, whose buttons, wheel, light and settings it uses. The rules are TiltBricks.h.
 //
-// YES AND NO COME FIRST. The game is only reached through the settings (the power button, when the screen is one of the buttons), and
-// it gives the device back by itself: a press of the dual button ends it and is said as its word, the power button ends it,
-// and so does PLAY_IDLE_MS with no tap, no turn of the wheel and no tipping. The screen's tap is the game's while it is open.
-//   PLAY_IDLE_MS 60000   long enough to put it down for a moment; short enough that a game left open is soon Yes and No again.
+// YES AND NO COME FIRST. The game is only reached through the settings, which take a sequence of the power button to open
+// (KnockCode.h), and it gives the device back by itself: a press of the dual button ends it and is said as its word, and so
+// is the screen or the wheel held for PLAY_HOLD_MS; the power button ends it; and so does PLAY_IDLE_MS with nobody at it.
+// A short tap is the game's while it is open. Tipping counts as somebody only while the ball flies: carried about with the
+// ball waiting, it is Yes and No again.
+//   PLAY_HOLD_MS 1000    a tap that launches is far shorter; a second is soon enough for somebody who means the word.
+//   PLAY_IDLE_MS 20000   long enough to read the score and tap again; short enough that a game put down is soon over.
 //   PLAY_MOVED 0.06      a change in the tip that counts as somebody holding it, as part of 1 g: a few degrees, over the
 //                        sensor's own noise.
 //   WHEEL_PX 14          pixels a click of the wheel moves the paddle: about 17 clicks from end to end.
@@ -13,7 +16,7 @@
 #pragma once
 #include "TiltBricks.h"
 
-const uint32_t PLAY_IDLE_MS = 60000;
+const uint32_t PLAY_IDLE_MS = 20000, PLAY_HOLD_MS = 1000;
 const float PLAY_MOVED = 0.06f, WHEEL_PX = 14;
 const int PATCH = 16;   // the ball is 13 across
 const char *WAY_NAME[] = { "downhill", "like a bubble" };
@@ -50,6 +53,9 @@ void playTop(const tiltbricks::Game &g) {
   d.drawString(String(g.score), 4, 1);
   d.setTextDatum(top_right);
   d.drawString(String("Balls: ") + g.lives, d.width() - 4, 1);
+  d.setTextColor(0xAD55, TFT_BLACK);
+  d.setTextDatum(top_center);
+  d.drawString("Hold: Yes and No", d.width() / 2, 1);
   d.setTextDatum(middle_center);
 }
 
@@ -69,9 +75,9 @@ void playBricks() {
   Game g;
   bool begun = false, touchWas = false, pressWas = false;
   float tipAt = tipRight();
-  uint32_t usedAt = millis(), at = millis();
+  uint32_t usedAt = millis(), at = millis(), heldFrom = 0;
   int ox = 0, oy = 0, scoreWas = -1, livesWas = -1;
-  nimrod::face("Brick breaker", "Hold it how you like,", "then tap to start", "Power button: stop");
+  nimrod::face("Brick breaker", "Hold it how you like,", "then tap to start", "Hold: back to Yes and No");
   while (millis() - usedAt < PLAY_IDLE_MS) {
     update();
     if (powerClicked) break;
@@ -88,8 +94,12 @@ void playBricks() {
     }
     const bool tap = (touch && !touchWas) || (press && !pressWas);
     touchWas = touch; pressWas = press;
+    // Held: back to Yes and No. Still held when the loop looks, so it is said there, as the dual button's is.
+    if (!touch && !press) heldFrom = 0;
+    else if (!heldFrom) heldFrom = millis() | 1;
+    else if (millis() - heldFrom >= PLAY_HOLD_MS) break;
     const float tip = tipRight();
-    if (fabsf(tip - tipAt) > PLAY_MOVED) { tipAt = tip; usedAt = millis(); }
+    if (fabsf(tip - tipAt) > PLAY_MOVED) { tipAt = tip; if (begun && g.state == FLYING) usedAt = millis(); }
     if (tap || turned != 0) usedAt = millis();
     const uint32_t now = millis();
     const float dt = (now - at) / 1000.0f;
@@ -119,7 +129,7 @@ void playBricks() {
     if (g.score != scoreWas || g.lives != livesWas) { scoreWas = g.score; livesWas = g.lives; playTop(g); }
     M5.Display.endWrite();
     if (g.state == WON || g.state == LOST)
-      nimrod::face(g.state == WON ? "Every brick!" : "Good game", String("Score ") + g.score, "Tap: play again", "Power button: stop");
+      nimrod::face(g.state == WON ? "Every brick!" : "Good game", String("Score ") + g.score, "Tap: play again", "Hold: back to Yes and No");
     delay(2);
   }
   powerClicked = false;

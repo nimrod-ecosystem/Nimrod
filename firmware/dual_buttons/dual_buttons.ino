@@ -19,12 +19,12 @@
 //   Dial:    arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device firmware/dual_buttons
 // and `upload -p COMn` with the same board and options.
 //
-// SETTINGS: HOLD THE HOST'S OWN BUTTON (the Core2's left touch button under the screen, the AtomS3R's screen, the Dial's
+// SETTINGS: HOLD THE HOST'S OWN BUTTON (the AtomS3R's screen, the Dial's
 // knob) for MENU_MS. Then red shows the next setting and blue chooses it: Speak (always / only when no screen hears it /
 // never), Loudness, Brightness, Screen off, Pressing the screen, Swap colours, Connect to Nimrod, Forget Wi-Fi and pairing, Done. With no press for MENU_IDLE_MS it
-// closes by itself, so it is never left open on somebody who cannot close it. WITH "PRESSING THE SCREEN" ON (the default
-// since 2026-12-04, see THE SCREEN AS THE RED BUTTON below): the Core2's power button opens them instead, so a palm on the
-// screen cannot.
+// closes by itself, so it is never left open on somebody who cannot close it. ON THE CORE2 (2027-01-01) no single press and
+// no hold opens them, the power button's included: they take a short sequence of the power button (KnockCode.h), and a
+// very long hold of anything inside them goes back to Yes and No (LEAVE_HOLD_MS).
 //
 // CONNECT TO NIMROD (the shared steps are NimrodDevice's): join "Nimrod buttons setup" on a phone and give it the home
 // Wi-Fi; it starts again and goes on to show a code: type it at nimrodecosystem.com/pair, signed in; then choose whose
@@ -88,6 +88,7 @@
 #include <M5Unified.h>
 #include <NimrodDevice.h>
 #include <Preferences.h>
+#include "KnockCode.h"   // (2027-01-01) the Core2's way into the settings
 
 const uint32_t BOTH_MS = 250;
 const uint32_t DEBOUNCE_MS = 30;
@@ -349,7 +350,7 @@ bool down(int pin, int idle) { return pin >= 0 && digitalRead(pin) != idle; }
 // all. A setting ("Pressing the screen"), on by default, as Mike asked.
 // WITH IT ON, A HELD SCREEN MUST NOT OPEN THE SETTINGS: a palm resting there would, and in the settings a held press
 // chooses, so a resting palm could choose "Forget Wi-Fi and pairing". So the settings open from the Core2's POWER button
-// (a short click; a long one is still power off), and on a host with no power button by holding the screen for
+// (a sequence, KnockCode.h; held 4 s it is still power off, which the power chip does by itself), and on a host with no power button by holding the screen for
 // SCREEN_MENU_MS (argued: far longer than a press that means "No"; the AtomS3R and the Dial are not the Core2 she uses).
 // In the settings and the chooser, with no dual button, the screen alone works them: tap = next, hold = choose.
 //   SCREEN_MENU_MS 8000  CHOOSE_HOLD_MS 800 (a deliberate hold, longer than a tap, short enough not to feel stuck)
@@ -370,9 +371,17 @@ int screenAs = SCREEN_DEFAULT;
 bool screenOn() { return screenAs != SCREEN_NOTHING; }
 bool screenWas = false;
 bool powerClicked = false;   // latched: M5.update() is called from more than one place, and a click lasts one update
+KnockCode knock;             // the Core2's way into the settings
+//   LEAVE_HOLD_MS 3000   on the Core2, anything held this long in the settings closes them, and is then said as its word.
+//                        Well past the 0.8 s that chooses, so a deliberate choice is not taken for it.
+const uint32_t LEAVE_HOLD_MS = 3000;
 uint32_t screenReadAt = 0, screenDownAt = 0;
 
-void update() { M5.update(); if (M5.BtnPWR.wasClicked()) powerClicked = true; }
+void update() {
+  M5.update();
+  if (M5.BtnPWR.wasClicked()) { powerClicked = true; knock.press(millis()); }
+  else if (M5.BtnPWR.wasHold()) knock.spoil(millis());
+}
 
 bool screenDown() {
   if (millis() - screenReadAt >= SCREEN_POLL_MS) {
@@ -408,19 +417,32 @@ bool waitLetGoOrMenu() {
   return false;
 }
 
-// In the settings and the chooser: 0 nothing, 1 next, 2 choose. Blue (or a unit's up) chooses, red (or a unit's down)
+// In the settings and the chooser: 0 nothing, 1 next, 2 choose, 3 leave (the Core2
+// only: held for LEAVE_HOLD_MS, still held). Blue (or a unit's up) chooses, red (or a unit's down)
 // goes on; the screen, as the red button, goes on with a tap and chooses with a hold (so it works them with nothing else).
 int menuPress() {
   if (screenOn() && screenDown()) {
     while (screenDown()) {
-      if (millis() - screenDownAt >= CHOOSE_HOLD_MS) { while (screenDown()) delay(5); return 2; }
+      if (millis() - screenDownAt >= CHOOSE_HOLD_MS) {
+        while (screenDown()) {
+          if (hasPowerButton() && millis() - screenDownAt >= LEAVE_HOLD_MS) return 3;
+          delay(5);
+        }
+        return 2;
+      }
       delay(5);
     }
     return 1;
   }
-  if (blueDown() || unitSays("yes")) return 2;
-  if (redDown() || unitSays("no")) return 1;
-  return 0;
+  const int p = blueDown() || unitSays("yes") ? 2 : redDown() || unitSays("no") ? 1 : 0;
+  if (hasPowerButton() && (p || unitWord())) {   // chosen when it is let go, so a very long hold can be told apart
+    const uint32_t from = millis();
+    while (blueDown() || redDown() || unitWord()) {
+      if (millis() - from >= LEAVE_HOLD_MS) return 3;
+      delay(5);
+    }
+  }
+  return p;
 }
 // The words for that, for the buttons there are.
 String menuHint(const char *choose) {
@@ -461,7 +483,6 @@ const char *hostButtonName() {
 // How to open the settings, as the ready screen says it.
 String menuGesture() {
   if (!screenOn()) return String("hold ") + hostButtonName();
-  if (hasPowerButton()) return "press the power button";
   return String("hold ") + hostButtonName() + " for " + (SCREEN_MENU_MS / 1000) + " s";
 }
 
@@ -673,7 +694,8 @@ void ready() {
   d.setFont(small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
   d.setTextColor(0xAD55, TFT_BLACK);
   d.drawString(active < 0 && !hasJoy && !hasScroll && !screenOn() ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
-  if (!small) d.drawString(String("Settings: ") + menuGesture(), cx, h * 228 / 240);
+  // Not said on the Core2: the sequence is for whoever sets it up (KnockCode.h).
+  if (!small && !hasPowerButton()) d.drawString(String("Settings: ") + menuGesture(), cx, h * 228 / 240);
 }
 
 // The word, filling the screen, and a line under it saying where it went.
@@ -707,6 +729,7 @@ String sentLine(const nimrod::Sent &s) {
 
 void act(const char *word, const char *said, uint16_t colour) {
   Serial.printf("Nimrod buttons: %s\n", word);
+  knock.spoil(millis());   // a word in between: the sequence starts over
   bright();
   bool sending = nimrod::paired() && nimrod::online();
   // Just out of standby, the Wi-Fi is joining again: the word now, and sent once it is back (up to WAKE_JOIN_MS).
@@ -796,7 +819,7 @@ void settings() {
     nimrod::face("Settings", itemLine(items[i]), menuHint("choose"), String(i + 1) + " of " + n);
     int p = 0;
     while (!(p = menuPress()) && millis() - idleFrom < MENU_IDLE_MS) delay(10);
-    if (!p) break;
+    if (!p || p == 3) break;   // 3: held very long; the loop says it as its word
     idleFrom = millis();
     if (p == 1) { waitLetGo(); i = (i + 1) % n; continue; }
     waitLetGo();
@@ -870,10 +893,12 @@ void loop() {
   update();
   // The site's "Add a device" page, over the USB cable: the Wi-Fi, then the link that pairs it.
   if (nimrod::serveUsb(chooseByButtons, hostHeld)) { ready(); return; }
-  // The settings: the host's own button held, or - with the screen as the red button - the Core2's power button.
-  if (screenOn()) {
-    if (powerClicked) { powerClicked = false; if (hasPowerButton()) { bright(); settings(); return; } }
-  } else {
+  // The settings. Another host: its own button held.
+  // The Core2: three presses of its power button, a pause, two more. One press only lights the screen.
+  if (hasPowerButton()) {
+    if (powerClicked) { powerClicked = false; bright(); }
+    if (knock.opened(millis())) { settings(); knock.clear(); return; }
+  } else if (!screenOn()) {
     if (M5.BtnA.wasPressed()) aDownAt = millis();
     if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }
   }
