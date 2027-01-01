@@ -19,6 +19,21 @@
 <p>Real screens, both bars, at a computer’s and a phone’s width. Needs the server.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
+<script>
+// EVERYTHING THIS PAGE SENDS, kept as words, before any part of the site has loaded: requests, sockets, beacons, a call's data channel, and what one
+// page tells another. So nothing has to be known about which store, saved version, office screen or phone bar it was for.
+const sent = [];
+{
+  const words = (x) => { if (x == null) return ''; if (typeof x === 'string') return x; if (x instanceof URLSearchParams) return String(x); if (x instanceof FormData) return JSON.stringify([...x]); if (x instanceof Blob) { x.text().then((w) => sent.push(w)); return ''; }
+    if (x instanceof ArrayBuffer || ArrayBuffer.isView(x)) return new TextDecoder().decode(x); try { return JSON.stringify(x); } catch { return String(x); } };
+  const keep = (how, ...x) => sent.push([how, ...x.map(words)].join(' '));
+  const f = window.fetch;
+  window.fetch = function (u, o) { keep('fetch', u instanceof Request ? u.url : String(u), o?.body, o?.headers instanceof Headers ? [...o.headers] : o?.headers); if (u instanceof Request) u.clone().text().then((w) => sent.push(w)).catch(() => {}); return f.apply(this, arguments); };
+  const wrap = (at, name, how) => { const was = at?.[name]; if (was) at[name] = function (...a) { keep(how, ...a); return was.apply(this, a); }; };
+  wrap(XMLHttpRequest.prototype, 'open', 'xhr'); wrap(XMLHttpRequest.prototype, 'send', 'xhr'); wrap(WebSocket.prototype, 'send', 'socket'); wrap(navigator, 'sendBeacon', 'beacon');
+  wrap(BroadcastChannel.prototype, 'postMessage', 'pages'); wrap(window.RTCDataChannel?.prototype, 'send', 'call');
+}
+</script>
 <script type="module">
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
@@ -38,6 +53,7 @@ function check(name, cond, detail = '') {
   d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
   out.append(d);
 }
+const said = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(30); } return false; };
 const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -60,7 +76,8 @@ try {
     const box = document.createElement('div');
     box.className = 'screen'; box.style.width = `${width}px`;
     document.body.append(box);
-    const bus = createBus();
+    const bus = createBus(), say = bus.publish;
+    bus.publish = function (topic, p) { let w = ''; try { w = JSON.stringify(p); } catch { w = Object.values(p || {}).filter((x) => typeof x !== 'object' && typeof x !== 'function').join(' '); } said.push(`${topic} ${w}`); return say.apply(this, arguments); };
     const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus, barTabsDefault: tabs, dashboardDefault: placed, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {} });
     const bar = () => box.querySelector(placed ? '.tb-bar' : '.k-controls');
     await until(() => bar() && (!tabs || width < 340 || bar().dataset.tabs || bar().dataset.game) && box.querySelectorAll('.k-dot').length >= ids.length, 10000);
@@ -68,7 +85,9 @@ try {
     await sleep(200);
     return { box, bus, bar, ids, id: p.id, close: () => { k.destroy?.(); box.remove(); } };
   };
-  const hub = dataHub();
+  const hub = dataHub(), NAMES = /examplol|BP Systolic|timeline\.csv|bp\.csv|meds#|"meds"/i, leaks = (l) => l.filter((x) => NAMES.test(x)).map((x) => x.slice(0, 200));
+  sent.length = 0; await fetch('../version.js', { method: 'HEAD', headers: { 'x-test': 'Examplola' } }).catch(() => {});
+  check('the catcher does catch a name that is sent', leaks(sent).length === 1); sent.length = 0;
   for (const [placed, width] of [[false, 1100], [true, 1100], [false, 380], [true, 380]]) {
     const which = `${placed ? 'placed' : 'plain'} bar, ${width} wide: `;
     const t = await open(['charts', 'datamanager'], { placed, width });
@@ -94,10 +113,19 @@ try {
     check(`${which}*** ...and the chart shows only those days, and the Data manager says the same ***`, hub.get().pick.during().length === 1 && !!chart().querySelector('[data-left-out]') && /Only while listed: Examplolh/.test(t.box.textContent), JSON.stringify(hub.get().pick.during()));
     B().click(); await sleep(120);
     check(`${which}pressed again it folds, and the picks stay`, !seen(R()) && !R().childElementCount && hub.get().pick.during().length === 1);
+    // What a phone working this bar would be sent, with the row open and a medicine in it; then long enough for every save that waits.
+    B().click(); await sleep(150);
+    const phone = JSON.stringify(readBar(t.bar()));
+    t.bus.publish('system/dashboards', {}); await sleep(3000);
     const kept = [JSON.stringify(await profiles.get(t.id))];
     for (const id of [...t.ids, 'settings']) { const st = createState({ url: profiles.stateURL(t.id, id), user: USER }); await st.load(); kept.push(JSON.stringify(st.get())); st.destroy(); }
-    check(`${which}*** nothing the site keeps has a name from the tables in it ***`, kept.length === 4 && !/examplol|#/i.test(kept.join()), kept.join().slice(0, 300));
+    check(`${which}*** nothing the site keeps has a name from the tables in it ***`, kept.length === 4 && !leaks(kept).length, leaks(kept).join());
+    check(`${which}*** nothing in what a phone's bar is given ***`, phone.length > 50 && !leaks([phone]).length, phone.slice(0, 300));
+    check(`${which}*** nothing said on the screen's bus, which the office and other screens can be passed ***`, said.length > 20 && !leaks(said).length, `${said.length}: ${leaks(said)}`);
     t.close();
+    await sleep(800);      // closing saves too
+    check(`${which}*** nothing the page sent, by any way, up to and after closing ***`, sent.length > 5 && !leaks(sent).length, `${sent.length}: ${leaks(sent)}`);
+    sent.length = 0; said.length = 0;
     hub.set({ tables: [], status: 'none', docsStatus: 'none' });
   }
 } catch (err) {
