@@ -48,7 +48,15 @@ export const NEXT_WAIT_MS = 5000;      // Spotify's own order: after an end, how
 // (measured). So in Spotify's own order a stall is SAID (EMBED_WORDS.stalled), and the cure is the site's own order,
 // where each song is loaded by name and a song that does not start can be tried again:
 export const START_WAIT_MS = 15000;    // the site's order: a song asked for and not playing by then is asked for again
-export const START_TRIES = 2;          // ...this many times, then the next song; a Pi on a facility connection is slow
+export const START_TRIES = 3;          // ...this many asks in all, then the next song; a Pi on a facility connection is slow.
+                                       // The last ask is of a FRESH player (below): a stale sign-in refuses every song.
+// (2027-01-01, Mike: it "plays like a song, and then it doesn't keep going", a Pi, signed in.) THE END WAS SEEN ONLY AS
+// "position at the duration", measured signed out on previews; nobody has measured a signed-in player. If a whole song ends
+// any other way, nothing chose the next and nothing was said. So an end is also: a stop in a song's last moments that
+// nobody here asked for, or a song whose time is up and whose reports went quiet. Inferred, not seen on a signed-in screen.
+export const NEAR_END_MS = 5000;       // reports come about once a second, slower on a busy Pi
+export const LAST_STOP_MS = 2000;      // stopped this close to the end is the end, not somebody pausing
+export const END_QUIET_MS = 4000;      // past when the song should have ended, before deciding that it did
 export const STALL_LIMIT = 3;          // ...and after this many songs in a row that would not start, the run ends, said
 // A FRESH PLAYER (2026-11-29). The forum's fault is the embed's sign-in token going stale, and the Pi where it happened had
 // run its browser for six days (read-only probe; Mike: "I've used spotify on it a bunch of times. I just rebooted").
@@ -158,6 +166,8 @@ export function createEmbedPlayer({
   let gen = 0;
   let waitTimer = null;
   let startTimer = null;   // the site's order: the song asked for has not started yet
+  let endTimer = null;     // the song playing should be over by `endDue`
+  let endDue = 0;
   let userPaused = false;
   // `stopped`: why the last run ended by itself, when that is worth saying ('stalled', 'would-not-start'); null otherwise.
   const st = { status: 'idle', uri: null, playing: false, busPaused: false, durationMs: 0, positionMs: 0,
@@ -168,6 +178,39 @@ export function createEmbedPlayer({
   const tell = () => { try { onChange?.(state()); } catch (err) { console.error('spotify embed: onChange', err); } };
   const clearWait = () => { if (waitTimer != null) { try { clearTimer(waitTimer); } catch { /* gone */ } waitTimer = null; } };
   const clearStart = () => { if (startTimer != null) { try { clearTimer(startTimer); } catch { /* gone */ } startTimer = null; } };
+  const clearEnd = () => { if (endTimer != null) { try { clearTimer(endTimer); } catch { /* gone */ } endTimer = null; } };
+  // Called as the song moves: it should be over by then. One timer, which looks again when the song moved on meanwhile.
+  function watchEnd(leftMs) {
+    endDue = now() + leftMs + END_QUIET_MS;
+    if (endTimer != null) return;
+    const g = gen;
+    const look = (ms) => {
+      endTimer = setTimer(() => {
+        endTimer = null;
+        if (g !== gen || !run || dead || st.busPaused || userPaused) return;
+        const more = endDue - now();
+        if (more > 0) look(more); else songOver();
+      }, ms);
+    };
+    look(leftMs + END_QUIET_MS);
+  }
+  // The song playing has ended, however that was seen: once per song, the next of ours, or Spotify's turn to go on.
+  function songOver() {
+    if (!run || run.endedFor === st.uri) return;
+    clearEnd();
+    run.endedFor = st.uri;
+    if (run.ours) { if (!nextOurs()) finished(); return; }
+    // Spotify's own order: a playlist moves on by itself; one song, or the last of a list, does not.
+    const g = gen;
+    const was = st.uri;
+    clearWait();
+    // A list that did not move on is said (a single song ending is just its end).
+    const list = run.type && run.type !== 'track' && run.type !== 'episode';
+    waitTimer = setTimer(() => {
+      waitTimer = null;
+      if (g === gen && st.uri === was) { if (list) st.stopped = 'stalled'; finished(); }
+    }, NEXT_WAIT_MS);
+  }
   // The site's order: watch the song just asked for. Not started by START_WAIT_MS: ask again, up to START_TRIES, then
   // the next song; STALL_LIMIT songs in a row that would not start end the run, said. A pause by a person or the bus is
   // not a song failing to start, so the watch waits it out.
@@ -178,9 +221,11 @@ export function createEmbedPlayer({
     startTimer = setTimer(() => {
       startTimer = null;
       if (g !== gen || !run || !run.ours || dead) return;
-      if (st.busPaused || level === 0 || userPaused) { armStart(); return; }
+      // `level` is the last the bus said, and it says nothing more to a player that is not playing: an old 0 is not a hold.
+      if (st.busPaused || userPaused || (level === 0 && audio?.isActive?.(audioId) !== false)) { armStart(); return; }
       run.tries = (run.tries || 0) + 1;
       if (run.tries < START_TRIES) {
+        if (run.tries === START_TRIES - 1) { afresh(); return; }
         try { ctl.loadUri(run.current); ctl.play(); } catch { /* the next try, or the next song */ }
         armStart();
         return;
@@ -189,6 +234,20 @@ export function createEmbedPlayer({
       run.stalls = (run.stalls || 0) + 1;
       if (run.stalls >= STALL_LIMIT || !nextOurs()) { st.stopped = 'would-not-start'; finished(); }
     }, START_WAIT_MS);
+  }
+
+  // Spotify's player made again, in the middle of a run, and the song asked of that one.
+  async function afresh() {
+    const g = gen;
+    try { ctl?.destroy?.(); } catch { /* gone */ }
+    ctl = null;
+    st.status = 'idle';
+    const e = await ensure(run.current);
+    if (g !== gen || !run || dead) return;
+    if (!e.ok) { st.stopped = 'would-not-start'; finished(); return; }
+    run.from = null;
+    try { ctl.loadUri(run.current); ctl.play(); } catch { /* the watch goes on to the next song */ }
+    armStart();
   }
 
   // SPOTIFY MAY PLAY A TWIN: the same recording under another address than the one asked for. In the site's order nothing else
@@ -213,7 +272,7 @@ export function createEmbedPlayer({
     level = l;
     if (!ctl) return;
     if (!(l > 0)) {
-      if (st.playing && !st.busPaused) { st.busPaused = true; try { ctl.pause(); } catch { /* gone */ } tell(); }
+      if (st.playing && !st.busPaused) { st.busPaused = true; clearEnd(); try { ctl.pause(); } catch { /* gone */ } tell(); }
       return;
     }
     if (st.busPaused) { st.busPaused = false; try { ctl.resume(); } catch { /* gone */ } tell(); }
@@ -223,6 +282,7 @@ export function createEmbedPlayer({
     const g = gen;
     clearWait();
     clearStart();
+    clearEnd();
     run = null;
     st.playing = false;
     busActive(false);
@@ -243,6 +303,7 @@ export function createEmbedPlayer({
       nxt = picker.next(pool.length ? pool : run.pool);
     }
     if (!nxt) return false;
+    clearEnd();
     (run.back ||= []).push(run.current);   // (2026-11-10) what Previous track goes back to
     run.current = nxt;
     run.from = heard;
@@ -257,8 +318,14 @@ export function createEmbedPlayer({
     const uri = raw ? songOf(raw) : st.uri;
     if (raw) heard = raw;
     const playing = !u.isPaused;
+    const same = !!uri && uri === st.uri;
+    const at = Number(u.position) || 0;
+    const moved = !same || at !== st.positionMs;
+    // Stopped, and nobody here stopped it: back at the start from a song's last moments, or within a moment of the end.
+    const ranOut = same && !playing && !userPaused && !st.busPaused && st.durationMs > 0
+      && ((at < END_SLACK_MS && st.positionMs >= st.durationMs - NEAR_END_MS) || at >= st.durationMs - LAST_STOP_MS);
     st.durationMs = Number(u.duration) || 0;
-    st.positionMs = Number(u.position) || 0;
+    st.positionMs = at;
     // A NEW SONG STARTED: count it (the shuffle's memory, every song that plays - ours or Spotify's own order).
     if (uri && uri !== st.uri && playing) {
       st.uri = uri;
@@ -279,22 +346,9 @@ export function createEmbedPlayer({
       st.playing = playing;
       if (playing) busActive(true); else if (!st.busPaused) busActive(false);
     }
-    if (run && atEnd(u) && run.endedFor !== st.uri) {
-      run.endedFor = st.uri;
-      if (run.ours) { if (!nextOurs()) finished(); }
-      else {
-        // Spotify's own order: a playlist moves on by itself; one song, or the last of a list, does not.
-        const g = gen;
-        const was = st.uri;
-        clearWait();
-        // A list that did not move on is said (a single song ending is just its end).
-        const list = run.type && run.type !== 'track' && run.type !== 'episode';
-        waitTimer = setTimer(() => {
-          waitTimer = null;
-          if (g === gen && st.uri === was) { if (list) st.stopped = 'stalled'; finished(); }
-        }, NEXT_WAIT_MS);
-      }
-    }
+    if (atEnd(u) || ranOut) songOver();
+    else if (!playing) clearEnd();
+    else if (run && moved && uri && st.durationMs > 0 && !st.busPaused && run.endedFor !== uri) watchEnd(st.durationMs - at);
     tell();
   }
 
@@ -317,7 +371,7 @@ export function createEmbedPlayer({
         const t = setTimer(() => { if (!settled) { settled = true; resolve(null); } }, API_LOAD_MS);
         try {
           r.api.createController(slot, { uri: firstUri, width: '100%', height: EMBED_HEIGHT }, (c) => {
-            c.addListener?.('playback_update', (e) => onUpdate(e?.data || {}));
+            c.addListener?.('playback_update', (e) => { if (!ctl || ctl === c) onUpdate(e?.data || {}); });   // not one put away
             c.addListener?.('ready', () => { if (!settled) { settled = true; try { clearTimer(t); } catch { /* gone */ } resolve(c); } });
           });
         } catch { if (!settled) { settled = true; try { clearTimer(t); } catch { /* gone */ } resolve(null); } }
@@ -340,6 +394,7 @@ export function createEmbedPlayer({
       const g = ++gen;
       clearWait();
       clearStart();
+      clearEnd();
       run = null;
       userPaused = false;
       // A fresh player (FRESH_FRAME_MS): after a run that stopped by itself, or an old one while nothing plays.
@@ -406,7 +461,7 @@ export function createEmbedPlayer({
       tell();
       return { ok: true, order: ours ? 'ours' : 'spotify', note: st.note };
     },
-    async pause() { st.busPaused = false; userPaused = true; try { ctl?.pause(); } catch { /* gone */ } return { ok: true }; },
+    async pause() { st.busPaused = false; userPaused = true; clearEnd(); try { ctl?.pause(); } catch { /* gone */ } return { ok: true }; },
     async resume() { userPaused = false; try { ctl?.resume(); } catch { /* gone */ } return { ok: true }; },
     /** (2026-11-08) Rewind or fast forward: `sec` from where the last report said it was (Spotify's own `seek`, in seconds). */
     seekBy(sec) {
@@ -421,6 +476,7 @@ export function createEmbedPlayer({
     canSkip: () => !!(ctl && run?.ours),
     skip(dir) {
       if (!ctl || !run?.ours) return false;
+      clearEnd();
       run.endedFor = null;
       if (dir > 0) return nextOurs();
       const prev = run.back?.pop();
@@ -435,7 +491,7 @@ export function createEmbedPlayer({
     },
     /** Finished with: pause, stop steering, and put the frame away. */
     async stop() {
-      gen++; clearWait(); clearStart(); run = null;
+      gen++; clearWait(); clearStart(); clearEnd(); run = null;
       try { ctl?.pause(); } catch { /* gone */ }
       st.playing = false; st.busPaused = false;
       busActive(false);
@@ -446,7 +502,7 @@ export function createEmbedPlayer({
     state,
     available: () => true,
     destroy() {
-      dead = true; gen++; clearWait(); clearStart(); run = null;
+      dead = true; gen++; clearWait(); clearStart(); clearEnd(); run = null;
       try { ctl?.destroy?.(); } catch { /* gone */ }
       ctl = null;
       try { if (registered) { audio?.setActive?.(audioId, false); audio?.unregister?.(audioId); } } catch { /* gone */ }
