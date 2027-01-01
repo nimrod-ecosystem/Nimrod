@@ -13058,10 +13058,10 @@ export async function mountKiosk(root, {
     const heardAccount = (a) => { if (a && typeof a === 'object') account = { ...account, ...a }; return a; };
     const myId = browserId(typeof localStorage !== 'undefined' ? localStorage : null);
     // "Here, on this version", once this page knows it; and "heard the press, somebody is using me". Nobody waits for either.
-    const sayHere = (waiting) => {
+    const sayHere = (waiting, wait = '') => {
       const version = versionWatch?.state().known;
       if (torn || !version || vo.askReload) return;
-      askReload('POST', '/here', { id: myId, name: browserName(navigator.userAgent), version, waiting }).then(heardAccount).catch(() => {});
+      askReload('POST', '/here', { id: myId, name: browserName(navigator.userAgent), version, waiting, wait }).then(heardAccount).catch(() => {});
     };
     const myTurn = async (night) => (vo.askReload ? true : (await askReload('POST', '/turn', { id: myId, night })).go === true);
     const nightly = () => nightNow({ ...account, choice: pickUpChoiceOf(settings.get() || {}) }, vo.clock ? vo.clock() : new Date());
@@ -13082,7 +13082,13 @@ export async function mountKiosk(root, {
       try { if (menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || kioskEl.querySelector('.ab-surface')) return 'talking board'; } catch { return 'talking board'; }
       return null;
     };
-    const reloadAll = createReloadAll({ ask: vo.askReload || (() => askReload('GET').then(heardAccount)), turn: () => myTurn(false), onPending: (is) => { if (is) sayHere(true); }, sign: screenIdle, between: () => quietKindNow() !== 'video' && !asking(),
+    // What it waits for, for the list on the Devices page: said when it changes, not at every look.
+    let saidWait = null;
+    const waitingFor = () => (!screenIdle.now().idle || asking() ? 'use' : musicOn() || quietKindNow() === 'video' ? 'playing' : 'turn');
+    const sayWait = ({ again = false } = {}) => { const w = waitingFor(); if (again || w !== saidWait) { saidWait = w; sayHere(true, w); } };
+    // It says which screen it is as it asks, so that the site can tell one that stopped asking (crashed, off) from one that waits.
+    const reloadAll = createReloadAll({ ask: vo.askReload || (() => askReload('GET', `?id=${encodeURIComponent(myId || 'none')}`).then(heardAccount)), turn: () => myTurn(false),
+      onPending: (is) => { saidWait = null; if (is) sayWait(); }, onWait: sayWait, sign: screenIdle, between: ({ force = false } = {}) => (force || quietKindNow() !== 'video') && !asking(),
       skipOk: () => soundFree && !!musicNow?.shuffle, act: ({ skip }) => reloadNow({ shuffle: skip }),
       ...(vo.pollMs != null ? { pollMs: vo.pollMs } : {}), ...(vo.checkMs != null ? { checkMs: vo.checkMs } : {}) });
     const everyScreen = async () => {

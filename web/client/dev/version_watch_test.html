@@ -770,6 +770,24 @@ function makeWatch(over = {}) {
       skipOk = true; check('*** "Next" in a shuffle: that gap is taken ***', (await w.r.skipped()) === 'acted' && w.acted[0].skip === true);
       w = make(); t += 60000; ago = 5; why = 'call'; await w.r.look(); check('...not on a call', (await w.r.skipped()) === 'waiting' && !w.acted.length);
       const box = document.createElement('div'); document.body.append(box);
+      {
+        // "Reload now" on one screen.
+        const acted = [], waits = []; let a = { ago: 5 }, mayGo = true;
+        why = null; music = true; video = true; t += 60000;
+        const q = createReloadAll({ ask: async () => a, sign, between: ({ force }) => force || !video, turn: async () => { if (mayGo === 'busy') { why = 'game'; return true; } return mayGo; }, onWait: (o) => waits.push(o.again), act: () => acted.push(1), now: () => t, setTimer: () => 1, clearTimer: () => {} });
+        t += 60000;
+        check('music and a video: it waits, and says so', (await q.look()) === 'waiting' && waits.join() === 'false' && !acted.length);
+        a = { ago: 5, now_ago: 1 }; why = 'call';
+        check('*** Reload now, on a call: it still waits ***', (await q.look()) === 'waiting' && !acted.length);
+        why = null; mayGo = 'busy'; waits.length = 0;
+        check('somebody began to use it as it was given its turn: it stays, and the site hears so', (await q.look()) === 'waiting' && waits.join() === 'true' && !acted.length);
+        why = null; mayGo = true;
+        check('*** Reload now, with music and a video playing: it goes ***', (await q.look()) === 'acted' && acted.length === 1);
+        const q2 = createReloadAll({ ask: async () => ({ ago: null, now_ago: 50 }), sign, act: () => acted.push(2), now: () => t, setTimer: () => 1, clearTimer: () => {} });
+        t += 1000;
+        check('*** pressed before this page opened: done already ***', (await q2.look()) === 'nothing' && acted.length === 1);
+        music = false; video = false;
+      }
       let asked = 0; const f = mountFullAgain({ host: box, enter: () => { asked += 1; } });
       check('full screen again: one large button', f.el.getBoundingClientRect().height >= 60);
       f.el.click(); check('...pressed, it asks once and is gone', asked === 1 && !box.children.length); box.remove();
@@ -836,9 +854,17 @@ function makeWatch(over = {}) {
         check('*** all of them answered: it stops looking ***', /2 of 2/.test(box.textContent) && tick === null);
         const sel = box.querySelector('[data-su-auto]'); sel.value = 'off'; sel.dispatchEvent(new Event('change')); await sleep(20);
         check('*** the choice is saved ***', calls.some((c) => c[0] === 'PUT' && c[1] === '/api/me/reload/auto' && JSON.parse(c[2]).auto === 'off') && /Saved/.test(box.textContent));
+        screens = [{ ...screens[0], state: 'waiting', wait: 'playing' }, { ...screens[1], state: 'waiting', wait: 'use' }];
+        await m.refresh();
+        const nowB = box.querySelectorAll('[data-su-now]');
+        check('*** one that plays something says so, and can be reloaded now; one in use cannot ***', nowB.length === 1 && /playing something/.test(box.querySelector('li').textContent) && /using it/.test(box.querySelectorAll('li')[1].textContent));
+        check('...finger-sized', nowB[0].getBoundingClientRect().height >= 44);
+        nowB[0].click(); await sleep(20);
+        check('*** pressed: that one screen is asked ***', calls.some((c) => c[1] === '/api/me/reload/now' && JSON.parse(c[2]).id === 'k:1') && typeof tick === 'function');
+        check('*** a screen added with a code that stopped answering is marked, a closed browser is not ***', stateWords({ state: 'new', paired: true, quiet: 2400 }).bad && /crashed/.test(stateWords({ state: 'new', paired: true, quiet: 2400 }).text) && !stateWords({ state: 'new', paired: false, quiet: 2400 }).bad && stateWords({ state: 'lost' }).bad);
         bad = true; box.querySelector('[data-su-all]').click(); await sleep(20);
         check('a site that does not answer is said, and the button is back', /did not reach/.test(box.textContent) && !box.querySelector('[data-su-all]').disabled);
-        check('each state has its words', ['new', 'waiting', 'old', 'silent', 'unknown'].every((s) => stateWords({ state: s, ago: 60 }).text.length > 10));
+        check('each state has its words', ['new', 'waiting', 'old', 'silent', 'unknown', 'going', 'lost'].every((s) => stateWords({ state: s, ago: 60 }).text.length > 10));
         m.destroy(); box.remove();
       }
       const host = document.createElement('div'); document.body.append(host);

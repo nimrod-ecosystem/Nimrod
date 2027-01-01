@@ -96,6 +96,25 @@ row = su.take_turn({}, "k:aaaa", False, 1000.0)[0]
 check("...after a press, for a minute and a half", not su.take_turn(row, "k:bbbb", False, 1060.0)[1] and su.take_turn(row, "k:bbbb", False, 1100.0)[1])
 row = su.here(row, "k:aaaa", "Hall", True, "v0001", True, 1010.0)
 check("a page that is only waiting does not give the turn back", row["turn"] is not None and su.here(row, "k:aaaa", "Hall", True, "v0002", False, 1020.0)["turn"] is None)
+NOW = RELOAD + "/now"
+here(SCREEN, version="old00001", waiting=True, wait="playing")
+line = lambda: next(s for s in c.get(RELOAD + "/screens", headers=OWN).json()["screens"] if s["name"] == "Hall")
+check("*** the list says what a screen waits for ***", line()["state"] == "waiting" and line()["wait"] == "playing" and line()["quiet"] is None, line())
+check("nobody pressed Reload now: nothing said of it", "now_ago" not in c.get(RELOAD + "?id=x", headers=SCREEN).json())
+check("*** Reload now is a person's to press, and for a screen of this login ***", c.post(NOW, json={"id": line()["id"]}, headers=SCREEN).status_code == 403 and c.post(NOW, json={"id": line()["id"]}, headers=OTHER).status_code == 404)
+check("*** pressed: that screen hears it, and no other ***", c.post(NOW, json={"id": line()["id"]}, headers=OWN).status_code == 200 and c.get(RELOAD + "?id=x", headers=SCREEN).json()["now_ago"] < 30 and "now_ago" not in c.get(RELOAD + "?id=aaaa1111", headers=OWN).json())
+here(SCREEN, version="old00001", waiting=True, wait="turn")
+check("...still, when it says again that it waits", "now_ago" in c.get(RELOAD + "?id=x", headers=SCREEN).json())
+turn(SCREEN); check("*** it went to reload ***", line()["state"] == "going", line())
+here(SCREEN); check("*** ...and is back: done, and not asked again ***", line()["state"] == "new" and "now_ago" not in c.get(RELOAD + "?id=x", headers=SCREEN).json(), line())
+pi = [{"id": "aaaa", "label": "Hall"}]
+r1 = su.here({"at": 1000.0}, "k:aaaa", "Hall", True, "v0001", True, 1001.0, "playing")
+r2 = su.take_turn(r1, "k:aaaa", False, 1100.0)[0]
+say = lambda row, at, **k: su.listing(row, pi, "v0002", at, **k)[0]
+check("*** went, and not back in a minute and a half: lost, not waiting ***", say(r2, 1150.0)["state"] == "going" and say(r2, 1200.0)["state"] == "lost")
+check("it did not go after all: waiting again", say(su.here(r2, "k:aaaa", "Hall", True, "v0001", True, 1110.0, "use"), 1300.0)["state"] == "waiting")
+check("*** a dashboard that stopped asking is called quiet, one that asks is not ***", say(r1, 5000.0, seen={"k:aaaa": 4900.0}, since=500.0)["quiet"] is None and say(r1, 5000.0, seen={"k:aaaa": 3000.0}, since=500.0)["quiet"] == 2000)
+check("*** the site only just started: nobody is called quiet yet ***", say(r1, 5000.0, seen={}, since=4500.0)["quiet"] is None and say(r1, 5000.0, seen={}, since=4000.0)["quiet"] == 3999)
 for i in range(60):
     row = su.here(row, f"b:scr{i:03}", "A browser", False, "v0001", False, 2000.0 + i)
 check("the list ends: fifty, and none unheard for sixty days", len(row["screens"]) == 50 and len(su.here(row, "b:late1", "x", False, "v0001", False, 2000.0 + 61 * 86400)["screens"]) == 1)

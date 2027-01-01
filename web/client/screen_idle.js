@@ -83,20 +83,29 @@ export async function soundNeedsNoPress({ view = window, waitMs = 400 } = {}) {
 /**
  * One screen's half. Returns { look, check, skipped, pending, start, destroy }.
  *   ask()          the site's answer: { ago } in seconds since somebody pressed (null: nobody has); throwing or null is no answer
- *   sign           createScreenIdle's; `between()` false while a video plays
+ *                  `now_ago`, the same for "Reload now" on this one screen (Mike, 2027-01-01): it does not wait for music or a video
+ *   sign           createScreenIdle's; `between({ force })` false while a video plays (not when forced) or a question is up
  *   turn()         may this screen go now (one at a time); throwing is a no
+ *   onWait({ again })  it is still waiting; `again`: it was given its turn and did not go, so the site has to hear so
  *   act({ skip })  reload. `skipOk()`: "Next" may be taken as the gap now
  */
-export function createReloadAll({ ask, sign, between = () => true, skipOk = () => false, turn = async () => true, act, onPending = null, now = () => Date.now(),
+export function createReloadAll({ ask, sign, between = () => true, skipOk = () => false, turn = async () => true, act, onPending = null, onWait = null, now = () => Date.now(),
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), pollMs = POLL_MS, checkMs = CHECK_MS } = {}) {
   const opened = now();
-  let pending = false, done = false, dead = false, pollT = null, checkT = null;
+  let pending = false, force = false, done = false, dead = false, pollT = null, checkT = null;
   const asked = async () => {
     let a = null;
     try { a = await ask(); } catch { return null; }
     if (!a || typeof a !== 'object') return null;
-    return Number.isFinite(a.ago) && a.ago >= 0 && a.ago * 1000 < now() - opened;
+    const since = (s) => Number.isFinite(s) && s >= 0 && s * 1000 < now() - opened;
+    force = since(a.now_ago);
+    return force || since(a.ago);
   };
+  function wait(again = false) {
+    arm();
+    try { onWait?.({ again }); } catch (err) { console.error('reload all', err); }
+    return 'waiting';
+  }
   function arm() {
     if (checkT !== null) clearTimer(checkT);
     checkT = pending && !dead && !done ? setTimer(() => { checkT = null; check(); }, checkMs) : null;
@@ -108,18 +117,18 @@ export function createReloadAll({ ask, sign, between = () => true, skipOk = () =
     if (is !== pending) { pending = is; try { onPending?.(pending); } catch (err) { console.error('reload all', err); } }
     return pending ? check() : 'nothing';
   }
-  const quiet = (skip) => { const s = sign.now(); return skip ? [null, 'input'].includes(sign.why()) : s.idle && !s.music && between(); };
+  const quiet = (skip) => { const s = sign.now(); return skip ? [null, 'input'].includes(sign.why()) : s.idle && (force || !s.music) && between({ force }); };
   async function check(skip = false) {
     if (dead || done || !pending) return 'nothing';
-    if (!quiet(skip)) { arm(); return 'waiting'; }
+    if (!quiet(skip)) return wait();
     // The site is asked once more: a reload while it does not answer is the browser's own error page.
     const is = await asked();
     if (dead || done) return 'gone';
-    if (!is || !quiet(skip)) { arm(); return 'waiting'; }
+    if (!is || !quiet(skip)) return wait();
     let mine = false;
     try { mine = await turn(); } catch { mine = false; }
     if (dead || done) return 'gone';
-    if (!mine || !quiet(skip)) { arm(); return 'waiting'; }
+    if (!mine || !quiet(skip)) return wait(mine);
     done = true;
     try { act({ skip }); } catch (err) { console.error('reload all', err); }
     return 'acted';
