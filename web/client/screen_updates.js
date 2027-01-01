@@ -22,14 +22,29 @@ export const AUTO_OPTIONS = Object.freeze([
 /** 0 is midnight, 12 is noon. PURE. */
 export const hourWords = (h) => (h === 0 ? 'midnight' : h === 12 ? 'noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`);
 
-/** One screen's line: `{ text, bad }`. PURE. */
+const WAITS = Object.freeze({
+  playing: 'Waiting: it is playing something, and reloads when that stops',
+  use: 'Waiting: somebody is using it, or it has a question up. It reloads after',
+  turn: 'Waiting for its turn. They reload one at a time',
+});
+/** One screen's line: `{ text, bad, now }`; `now`: "Reload now" would change something. PURE. */
 export function stateWords(s) {
   const ago = Number.isFinite(s?.ago) ? agoWords(s.ago * 1000) : '';
+  // A dashboard that stopped asking the site. A screen on a wall should not; a browser somebody closed is nothing to look into.
+  const quiet = Number.isFinite(s?.quiet) ? agoWords(s.quiet * 1000) : '';
+  if (quiet && s.state !== 'silent' && s.state !== 'lost') {
+    return s.paired
+      ? { text: `Stopped answering. Last heard from ${quiet}. Its page may have crashed, or it is off: go and look, and press Reload on it`, bad: true }
+      : { text: `Not open now. Last heard from ${quiet}${s.state === 'new' ? ', on the newest version' : ''}`, bad: false };
+  }
   switch (s?.state) {
-    case 'new': return { text: 'Has the newest version', bad: false };
-    case 'waiting': return { text: 'In use, or playing something. It reloads after', bad: false };
+    case 'new': return { text: 'Done. It has the newest version', bad: false };
+    case 'waiting': return { text: WAITS[s.wait] || 'In use, or playing something. It reloads after', bad: false, now: s.wait === 'playing' };
+    case 'going': return { text: 'Reloading now', bad: false };
+    case 'lost': return { text: 'Went to reload and did not come back. Its page may have crashed: go and look, and press Reload on it', bad: true };
     case 'old': return { text: `Has an older version${ago ? `. It last opened its dashboard ${ago}` : ''}`, bad: false };
-    case 'silent': return { text: `Did not answer${ago ? `. It last opened its dashboard ${ago}` : ''}. It may be off, asleep, or need one reload by hand`, bad: true };
+    case 'silent': return { text: ago ? `Did not answer. It last opened its dashboard ${ago}. It may be off, asleep, or crashed: go and look`
+      : 'Did not answer. It is off, or its page is from before screens could be asked. Reload it once by hand, and it answers from then on', bad: true };
     default: return { text: 'Has not said which version it has. It says so the next time its dashboard opens', bad: false };
   }
 }
@@ -62,6 +77,7 @@ export function mountScreenUpdates(root, { fetchImpl = (...a) => globalThis.fetc
       <button type="button" class="h-btn h-quiet" data-su-look>Look again</button></div>
     <div class="h-msg" data-su-msg role="status" aria-live="polite"></div>
     <ul data-su-list></ul>
+    <p class="as-foot">These are the screens signed in to this account. One signed in as somebody else is on that person’s own list, and this button does not reach it.</p>
     <div class="su-row" data-su-auto-row hidden>
       <label>Update by themselves at night <select data-su-auto>${AUTO_OPTIONS.map((o) => `<option value="${o.value}">${o.label}</option>`).join('')}</select></label>
       <label data-su-hour-row>starting at <select data-su-hour>${[...Array(24).keys()].map((h) => `<option value="${h}">${hourWords(h)}</option>`).join('')}</select></label>
@@ -87,6 +103,14 @@ export function mountScreenUpdates(root, { fetchImpl = (...a) => globalThis.fetc
       li.dataset.state = s.state; if (w.bad) li.dataset.bad = '';
       b.textContent = s.name; sp.textContent = w.text;
       li.append(b, sp);
+      if (w.now && d.can_change !== false) {
+        const go = doc.createElement('button');
+        go.type = 'button'; go.className = 'h-btn h-quiet'; go.dataset.suNow = s.id;
+        go.textContent = 'Reload now, and stop what it plays';
+        go.setAttribute('aria-label', `Reload ${s.name} now, and stop what it plays`);
+        go.addEventListener('click', () => reloadOne(s, go));
+        li.append(go);
+      }
       return li;
     }));
     el('[data-su-auto-row]').hidden = el('[data-su-note]').hidden = d.can_change === false;
@@ -94,6 +118,11 @@ export function mountScreenUpdates(root, { fetchImpl = (...a) => globalThis.fetc
     if (doc.activeElement !== el('[data-su-hour]')) el('[data-su-hour]').value = String(d.hour);
     el('[data-su-hour-row]').hidden = d.auto === 'off';
     return list;
+  }
+  async function reloadOne(s, b) {
+    b.disabled = true;
+    try { await call('POST', '/now', { id: s.id }); until = now() + WATCH_MS; say(`Asked ${s.name} to reload now.`); watch(); }
+    catch (err) { console.error('screen updates', err); b.disabled = false; say('That did not reach the site. Check your connection and press it again.', true); }
   }
   async function look() {
     let list;

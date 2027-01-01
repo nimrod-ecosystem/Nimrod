@@ -3673,6 +3673,11 @@ class ScreenHere(BaseModel):
     name: str = ""
     version: str = ""
     waiting: bool = False
+    wait: str = ""        # what for: screen_updates.WAITS
+
+
+class ReloadNow(BaseModel):
+    id: str = ""          # as the list names it: `k:` or `b:` and the rest
 
 
 class ReloadTurn(BaseModel):
@@ -3717,16 +3722,34 @@ def _which_screen(request: Request, user: str, given: str) -> tuple[str, str, bo
     return sid, "", False
 
 
+# When each dashboard last asked, in memory: {(login, screen id): time}. screen_updates.py ("WHO WENT QUIET") says why it is not saved.
+_reload_seen: dict[tuple[str, str], float] = {}
+_reload_seen_since = time.time()
+RELOAD_SEEN_MAX = 20000     # a few megabytes at most; past it the longest unheard half goes
+
+
+def _reload_heard(user: str, sid: str) -> None:
+    _reload_seen[(user, sid)] = time.time()
+    if len(_reload_seen) > RELOAD_SEEN_MAX:
+        for k in sorted(list(_reload_seen), key=lambda k: _reload_seen.get(k, 0.0))[:RELOAD_SEEN_MAX // 2]:
+            _reload_seen.pop(k, None)
+
+
 @app.get("/api/me/reload")
-def get_reload_all(user: str = Depends(current_user)):
-    return screen_updates.view(_reload_row(user).get("data"), time.time())
+def get_reload_all(request: Request, id: str = "", user: str = Depends(current_user)):
+    sid = ""
+    if id:                  # a dashboard that says which one it is; one from before 2027-01-01 does not
+        sid = _which_screen(request, user, id)[0]
+        _reload_heard(user, sid)
+    return screen_updates.view(_reload_row(user).get("data"), time.time(), sid)
 
 
 @app.get("/api/me/reload/screens")
 def get_reload_screens(request: Request, user: str = Depends(current_user)):
     row, now = _reload_row(user).get("data"), time.time()
     return {**screen_updates.view(row, now), "can_change": _screen_may_change(request, user),
-            "screens": screen_updates.listing(row, _paired_screens(user), SITE_VERSION, now)}
+            "screens": screen_updates.listing(row, _paired_screens(user), SITE_VERSION, now,
+                                                  {k[1]: at for k, at in list(_reload_seen.items()) if k[0] == user}, _reload_seen_since)}
 
 
 @app.post("/api/me/reload")
@@ -3748,9 +3771,20 @@ def post_screen_here(body: ScreenHere, request: Request, user: str = Depends(cur
     now = time.time()
 
     def change(row):
-        row = screen_updates.here(row, sid, name, paired, body.version, body.waiting, now)
+        row = screen_updates.here(row, sid, name, paired, body.version, body.waiting, now, body.wait)
         return row, {**screen_updates.view(row, now), "paired": paired}
     return _reload_change(user, change)
+
+
+@app.post("/api/me/reload/now")
+def post_reload_now(body: ReloadNow, request: Request, user: str = Depends(current_user)):
+    """"Reload now" on one screen: whatever it plays stops. It still waits for somebody using it. A person's, not a room screen's."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    if not _reload_change(user, lambda row: screen_updates.ask_now(row, body.id, time.time())):
+        raise HTTPException(status_code=404, detail="no such screen")
+    _push.publish(user, "/api/me/reload")
+    return {"ok": True}
 
 
 @app.post("/api/me/reload/turn")
