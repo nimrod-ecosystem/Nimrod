@@ -30,8 +30,8 @@ import { registerModule } from '../module.js';
 import { createPanelButtons } from '../panel_buttons.js';
 import { readBar } from '../screen_bar.js';
 import { barColors, barLookFrom, BAR_VARS, SOLID } from '../bar_theme.js';
-import { THEMES, onColor, contrast, applyTheme, TEXT_MIN } from '../theme.js';
-import { listRows, LEAST_PANELS, pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
+import { listThemes, THEMES, onColor, contrast, applyTheme, TEXT_MIN } from '../theme.js';
+import { themeName, listRows, LEAST_PANELS, pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -63,6 +63,7 @@ try {
       const dark = all.filter(([, c]) => !c).map(([id]) => id);
       check('...and no theme of the site’s own needs the dark look', !dark.length, dark.join());
       check('a theme whose words are too faint, or that has none: the dark look', barColors({ '--surface': '#ffffff', '--text': '#bbbbbb' }) === null && barColors({}) === null && barColors(null) === null);
+      check('a theme’s name on its button is short, and the rest is for the line', JSON.stringify(['Medieval — a castle and its village', 'Dusk (dark, calm)', 'Warm'].map(themeName)) === JSON.stringify([{ name: 'Medieval', more: 'a castle and its village' }, { name: 'Dusk', more: 'dark, calm' }, { name: 'Warm', more: '' }]));
       check('the setting for it', barLookFrom({}) === 'theme' && barLookFrom({ barLook: 'dark' }) === 'dark' && barLookFrom({ barLook: 'x' }) === 'theme' && SOLID > 0);
     }
     check('the setting: a screen’s own choice, else the page’s', barTabsFrom({}, true) && !barTabsFrom({ barTabs: false }, true) && !barTabsFrom(null) && barLineFrom({ barLine: 'nonsense' }) === 'shown');
@@ -96,11 +97,11 @@ try {
   for (const placed of [false, true]) {
     const which = placed ? 'the placed bar: ' : 'the plain bar: ';
     const t = await open(['clock', 'weather'], { placed });
-    check(`${which}*** five tabs, Control first and open ***`, [...t.bar().querySelectorAll('[data-tab]')].filter(seen).map((b) => b.textContent).join() === 'Control,Modules,Dashboards,Sound,Ask'
+    check(`${which}*** six tabs, Control first and open ***`, [...t.bar().querySelectorAll('[data-tab]')].filter(seen).map((b) => b.textContent).join() === 'Control,Modules,Dashboards,Sound,Ask,Themes'
       && t.bar().querySelector('[data-tab="control"]').getAttribute('aria-pressed') === 'true');
     const home = JSON.stringify(['hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
     check(`${which}Back, Pause, Next, and Next panel in places 1, 2, 3, and 7`, t.at(1) === t.act('back') && t.at(2) === t.act('playpause') && t.at(3) === t.act('next') && t.at(7) === t.act('panel'), t.places().join('|'));
-    for (const id of ['modules', 'dashboards', 'sound', 'ask', 'control']) {
+    for (const id of ['modules', 'dashboards', 'sound', 'ask', 'themes', 'control']) {
       await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
       const now = JSON.stringify(['hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
       check(`${which}*** ${id}: Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
@@ -165,7 +166,7 @@ try {
     {
       await t.go('control');
       const g = barGroups(t.bar());
-      check(`${which}*** a switch has three rows: the open tab, the tabs, and what is always there ***`, g.map((x) => x.key).join() === 'places,tabs,always' && g[1].stops.length === 5
+      check(`${which}*** a switch has three rows: the open tab, the tabs, and what is always there ***`, g.map((x) => x.key).join() === 'places,tabs,always' && g[1].stops.length === 6
         && g[0].stops.every((b) => !b.disabled && b.dataset.place), g.map((x) => `${x.key}:${x.stops.map((b) => b.textContent)}`).join(' / '));
       t.bus.publish('system/dashboards', {}); await sleep(400);
       const lit = t.bar().querySelector('[data-cursor]');
@@ -180,9 +181,16 @@ try {
     const t = await open(['clock', 'weather'], { width: 360 });
     check('*** a phone: two rows of four, the tabs along the bottom ***', t.bar().dataset.tabs === 'narrow' && t.at(7).getBoundingClientRect().top > t.at(1).getBoundingClientRect().top
       && t.bar().querySelector('[data-tab]').getBoundingClientRect().top > t.act('settings').getBoundingClientRect().top, `${t.bar().dataset.tabs} ${[t.at(1), t.at(7), t.act('settings'), t.bar().querySelector('[data-tab]')].map((b) => Math.round(b.getBoundingClientRect().top))}`);
-    for (const id of ['modules', 'dashboards', 'sound', 'ask', 'control']) {
+    for (const id of ['modules', 'dashboards', 'sound', 'ask', 'themes', 'control']) {
       await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
       check(`a phone, ${id}: inside the bar, nothing on top of another, and the words fit`, !inside(t).length && !laid(t) && !spill(t).length, `out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
+    }
+    {
+      await t.go('modules');
+      const b = t.act('notifyspace'), r = document.createRange(), x = [...b.childNodes].find((n) => /notifications/.test(n.data || '')), at = x ? x.data.indexOf('notifications') : -1;
+      if (at >= 0) { r.setStart(x, at); r.setEnd(x, at + 'notifications'.length); }
+      check('...and a long word is not broken in two', at >= 0 && seen(b) && new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size === 1, `${b?.textContent} ${b?.clientWidth} ${[...r.getClientRects()].map((c) => Math.round(c.width))} ${getComputedStyle(b).fontSize}`);
+      await t.go('control');
     }
     check('...and each is a fingertip tall', [...t.bar().querySelectorAll('button')].filter(seen).every((b) => b.getBoundingClientRect().height >= 43));
     check('...with most of the screen left for the panels', t.bar().offsetHeight < 640 * .5, String(t.bar().offsetHeight));
@@ -210,7 +218,7 @@ try {
     check('*** ...and asked for the sound there (the S key): its tab, with its rows, can be seen ***', was === 'folded' && seen(v.bar().querySelector('[data-tab="sound"][aria-pressed="true"]')) && seen(v.bar().querySelector('[data-sound-mix]')), `${was} ${v.bar().dataset.game}`);
     v.close();
     const u = await open(['clock', 'weather'], { width: 330 });
-    check('a screen too narrow for five fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);
+    check('a screen too narrow for six fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);
     u.close();
   }
   for (const placed of [false, true]) {
@@ -248,6 +256,34 @@ try {
     await until(() => !k.style.getPropertyValue('--bar-solid'), 3000);
     check(`${which}*** a screen that keeps it dark: no theme color on it ***`, BAR_VARS.every((v) => !k.style.getPropertyValue(v)), ground());
     st.destroy(); t.close(); document.documentElement.setAttribute('style', was || '');
+  }
+  // The Themes tab (Mike, 2027-01-01).
+  for (const [placed, width] of [[false, 1100], [true, 1100], [true, 380]]) {
+    const which = `${placed ? 'the placed bar' : 'the plain bar'}, ${width} wide: `, html = document.documentElement.getAttribute('style');
+    const t = await open(['clock', 'weather'], { placed, width, row: { theme: 'dusk' } });
+    const picked = []; t.bus.subscribe('screen/theme-picked', (p) => picked.push(p.theme));
+    await t.go('themes');
+    const looks = () => [...t.bar().querySelectorAll('[data-look]')].filter(seen), all = [...t.bar().querySelectorAll('[data-look]')], on = () => all.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.look).join();
+    check(`${which}*** every theme the settings have, and the one on is marked and in sight ***`, all.length === listThemes().length && on() === 'dusk' && seen(t.bar().querySelector('[data-look="dusk"]')), `${all.length} ${listThemes().length} on ${on()}`);
+    const got = new Set(looks().map((b) => b.dataset.look)); for (let i = 0; i < 8 && seen(t.key('more')); i++) { t.key('more').click(); await sleep(40); for (const b of looks()) got.add(b.dataset.look); }
+    check(`${which}...and More gets to all of them`, got.size === all.length, `${got.size} of ${all.length}`);
+    const coat = (id) => t.bar().querySelector(`[data-look="${id}"]`).style.getPropertyValue('--bar-solid');
+    check(`${which}each wears its own colors`, coat('dusk') !== coat('warm') && coat('contrast') !== coat('dusk'));
+    check(`${which}nothing to go back to yet`, t.key('wasTheme').disabled);
+    const ground = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), was = ground();
+    t.bar().querySelector('[data-look="warm"]').click(); await until(() => ground() !== was, 4000);
+    check(`${which}*** a press wears it at once, on the screen behind, and the tab stays open ***`, ground() === THEMES.warm.vars['--bg'] && on() === 'warm' && t.bar().querySelector('[data-tab="themes"]').getAttribute('aria-pressed') === 'true', `${was} ${ground()} on ${on()}`);
+    check(`${which}...and says so as the settings' own row does`, picked.join() === 'warm', picked.join());
+    t.bar().querySelector('[data-look="contrast"]').click(); await until(() => on() === 'contrast', 4000);
+    check(`${which}*** two tried: the way back is to the one from before them ***`, /Dusk/.test(t.key('wasTheme').textContent) && !t.key('wasTheme').disabled, t.key('wasTheme').textContent);
+    t.key('wasTheme').click(); await until(() => ground() === was, 4000);
+    check(`${which}*** ...and it goes there, and can be undone ***`, ground() === was && on() === 'dusk' && /High contrast/.test(t.key('wasTheme').textContent), `${ground()} ${t.key('wasTheme').textContent}`);
+    t.key('darkbar').click(); await sleep(80);
+    const k = t.box.querySelector('.kiosk');
+    check(`${which}Keep the bar dark is the setting, on and off`, !k.style.getPropertyValue('--bar-solid') && t.key('darkbar').getAttribute('aria-pressed') === 'true' && (t.key('darkbar').click(), await sleep(80), !!k.style.getPropertyValue('--bar-solid')));
+    t.key('pictures').click(); await sleep(500);
+    check(`${which}With pictures opens the settings on Theme`, [...t.box.querySelectorAll('.st-panel')].some((e) => seen(e) && /Theme/.test(e.textContent)));
+    t.close(); document.documentElement.setAttribute('style', html || '');
   }
   // Full screen, where the bar goes away by itself: pinned it stays, from the start (a reload there), and when a switch pins it.
   for (const placed of [false, true]) {
