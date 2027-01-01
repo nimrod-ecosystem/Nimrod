@@ -447,6 +447,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       const day30 = new Date('2026-12-16T12:00:00');
       for (const f of rec.kids.values()) if (f.kind === 'file') f.getFile = async () => ({ size: f.text.length, lastModified: day30.getTime(), text: async () => f.text });
       const hp = H.dataHub('suite-portal');
+      const seen = []; hp.subscribe((h) => { if (h.status === 'ready') seen.push({ whole: h.tables.some((t2) => t2.portal), more: hp.view().more, empty: H.emptyWords(hp.view()) }); });
       const bp2 = document.createElement('div'); document.body.append(bp2);
       const mp = mountDataManager(bp2, { state: fakeRow({ start: ['meds', 'no such group'] }), hub: hp, store: memStore({ 'folder:health': rec }), view: window, now: () => new Date('2027-01-01T12:00:00') });
       await mp.ready;
@@ -457,6 +458,10 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       check('...a medicine with no start date is named, not dropped without a word', /1 medicine has no start date there, so it cannot be drawn: Undatol/.test(bp2.textContent), bp2.querySelector('[data-dm-download]')?.textContent);
       check('*** how new the folder is, and that it may be an old copy ***', /1 table read, the newest from .*December.*16 days old, so this may be an old copy/.test(bp2.querySelector('[data-dm-fresh]')?.textContent || ''), bp2.querySelector('[data-dm-fresh]')?.textContent);
       check('*** a ready-made dashboard\'s own start: medications picked, until somebody picks something ***', hp.view().series.map((x) => x.what).join() === 'Examplol', hp.view().series.map((x) => x.what).join());
+      check('*** until the download is read, every panel is told so, from the first moment there is a chart ***', seen.length > 1 && seen[0].whole === false && seen.every((x) => (x.whole ? x.more === '' : x.more === H.STILL_READING)), J(seen));
+      check('...and with none of it found yet, it says still reading, not that nothing matches', H.emptyWords({ status: 'ready', rows: [], more: H.STILL_READING }).includes('Still reading') && /^Nothing chosen in the Data manager/.test(H.emptyWords({ status: 'ready', rows: [], more: '' })));
+      check('*** what could not be read is said on the charts too, in numbers ***', H.gapWords([{ need: 'permission' }], [{ skipped: 'too big' }, {}], 1) === '1 folder needs your OK before it can be read, and 1 table was not read, and the portal download could not be read, so this may not be everything. The Data manager says more.'
+        && H.gapWords([], [{}], 0) === '', H.gapWords([{ need: 'permission' }], [{ skipped: 'too big' }, {}], 1));
       mp.destroy(); bp2.remove();
     }
 

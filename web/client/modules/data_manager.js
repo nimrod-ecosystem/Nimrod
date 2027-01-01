@@ -27,7 +27,7 @@
 
 import { registerModule } from '../module.js';
 import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, gameTables,
-  DATA_MAX_FILES, checkWords, readPortals, withPortals, freshWords } from '../data_hub.js';
+  DATA_MAX_FILES, checkWords, readPortals, withPortals, freshWords, gapWords, STILL_READING } from '../data_hub.js';
 import { numWords, fixKey, rangeWord } from '../data_table.js';
 import { groupsOf, itemPicked, pickedOf, togglePick, keysOf, CATEGORIES } from '../data_groups.js';
 import { matchesQuery, searchBoxHTML, ensureSortFilterCss } from '../sort_filter.js';
@@ -156,7 +156,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   }
 
   async function load() {
-    hub.set({ status: 'reading', words: 'Looking for tables in your folders…' });
+    hub.set({ status: 'reading', words: 'Looking for tables in your folders…', portalWords: '', gaps: '' });
     paint();
     if (!known) {
       try { const kept = await folders.get(mineKey); if (kept && typeof kept === 'object') { mine = { picks: strings(kept.picks), series: strings(kept.series), tables: strings(kept.tables) }; had = true; } } catch { /* none kept */ }
@@ -173,7 +173,9 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     if (torn) return;
     notes = got.notes; about = got.about || [];
     const usable = got.tables.filter((t) => t.dated && t.rows.length);
-    hub.set({ tables: usable, allTables: got.tables, status: 'ready', words: '', choice: choiceNow(usable) });
+    hub.set({ tables: usable, allTables: got.tables, status: 'ready', words: '', choice: choiceNow(usable),
+      // Said in the same breath as the tables: between the two, a chart of part of it would look like all of it.
+      portalWords: sources.some((s) => !s.todo) && hasParser() ? STILL_READING : '', gaps: gapWords(notes, got.tables) });
     paint();
     await loadPortals(got.tables);
     if (!torn) await loadDocs();
@@ -181,21 +183,25 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
 
   // The medicines in a portal download, read after the tables so those are not kept waiting (row 2.870, 2027-01-01).
   let portalAsk = 0;
+  const hasParser = () => !!(view?.DOMParser || (typeof DOMParser !== 'undefined' && DOMParser));
   async function loadPortals(read) {
     const ask = ++portalAsk;
     const Parser = view?.DOMParser || (typeof DOMParser !== 'undefined' ? DOMParser : null);
     if (!Parser) return;
     const parser = new Parser();
-    const tell = (words) => { hub.set({ portalWords: words }); const p = el.querySelector('[data-dm-portal]'); if (p) p.textContent = words; };
+    let failed = 0;
+    // The count is only here. The other panels say "still reading" once, so they are not drawn again at every tenth file under somebody's finger.
+    const tell = (words) => { const p = el.querySelector('[data-dm-portal]'); if (p) p.textContent = words; };
     let portals = [];
     try {
       portals = await readPortals(sources, { parse: (t) => parser.parseFromString(t, 'application/xml'),
-        onProgress: (label, n, total) => { if (ask === portalAsk && !torn && (n % 10 === 0 || n === 1)) tell(`Reading the medicines in the portal download: ${n} of ${total} files…`); } });
-    } catch (err) { console.error('data manager: the portal download', err); }
+        onProgress: (label, n, total) => { if (ask === portalAsk && !torn && (n % 10 === 0 || n === 1)) tell(`Reading the medicines in the portal download: ${n} of ${total} files…`); }, onFail: () => { failed += 1; } });
+    } catch (err) { console.error('data manager: the portal download', err); failed += 1; }
     if (torn || ask !== portalAsk) return;
-    if (!portals.length) { tell(''); return; }
+    const gaps = gapWords(notes, read, failed);
+    if (!portals.length) { hub.set({ portalWords: '', gaps }); paint(); return; }
     const tables = withPortals(read.filter((t) => t.dated && t.rows.length), portals);
-    hub.set({ tables, allTables: [...read, ...portals], portalWords: '', choice: choiceNow(tables) });
+    hub.set({ tables, allTables: [...read, ...portals], portalWords: '', gaps, choice: choiceNow(tables) });
     paint();
   }
 

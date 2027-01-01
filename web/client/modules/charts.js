@@ -435,8 +435,8 @@ registerModule(
       const shown = numeric.slice(dataPage * dataMany, dataPage * dataMany + dataMany);
       return { v, empty: emptyWords(v), numeric, words, pages, shown, days, lanes, lanesOut: allLanes.length - lanes.length };
     }
-    function dataSpoken(d) {
-      if (d.empty) return d.empty;
+    function dataSpoken(d) { return d.empty || [d.v.more, chosenSpoken(d)].filter(Boolean).join(' '); }
+    function chosenSpoken(d) {
       if (dataShow === 'count') { const c = countBySource(d.v.series); return c.length ? `By who: ${c.map((x) => `${x.label} ${x.value}`).join(', ')}.` : 'Nothing chosen to count.'; }
       const now = dataShow === 'together' && (picked || atDay) ? keyOf(d).say : '';
       if (now) return now;
@@ -591,7 +591,7 @@ registerModule(
       rootEl.innerHTML = `<div class="pc${one && !asList ? ' pc-is-one' : ''}" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
           <p class="pc-title" data-title>Chosen data: ${[d.numeric.length || !d.lanes.length ? `${d.numeric.length} with numbers` : '', d.lanes.length ? `${d.lanes.length} on the time line` : ''].filter(Boolean).join(', ')}</p>
           ${unchecked ? `<p class="pc-note" data-unchecked>${esc(unchecked)}</p>` : ''}
-          ${d.v.more ? `<p class="pc-note" role="status" data-more-coming>${esc(d.v.more)} More may appear here.</p>` : ''}
+          ${d.v.more ? `<p class="pc-note" role="status" data-more-coming>${esc(d.v.more)}</p>` : ''}
           ${charts}${steps}${d.numeric.length || !d.lanes.length ? table : ''}${laneTable}${lanesNote}${wordsOnly}
           <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
           <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
