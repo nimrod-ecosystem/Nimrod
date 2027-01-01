@@ -116,6 +116,42 @@ try {
   check('leave() POSTs {leave:true} and passes the way back', r.ok && r.way === 'window' && sent[1][1] === 'POST' && sent[1][2] === J({ leave: true }), J(sent));
   const off = createFullscreenHelper({ url: 'http://127.0.0.1:8765/fullscreen', fetchImpl: async () => { throw new Error('down'); } });
   check('a helper that is down: null and not ok, no throw', (await off.way()) === null && (await off.leave()).ok === false);
+
+  section('A reload that keeps full screen (reload_inside.js; a real full screen needs a press, so made-up windows)');
+  const { holder, canStay, reloadKeepingFull, leaveByTheWholeWindow } = await import('../reload_inside.js');
+  const makeTop = (full, nav = true) => {
+    const went = [], made = [];
+    const root = { contains: (x) => x === root, append: (f) => made.push(f) };
+    const w = { location: { href: 'https://x.test/kiosk.html?a=1', origin: 'https://x.test', pathname: '/kiosk.html', reload: () => went.push('reload'), replace: (u) => went.push(u) }, addEventListener() {}, setInterval: () => 1, clearInterval() {},
+      navigation: nav ? { addEventListener() {} } : undefined };
+    w.parent = w;
+    w.document = { fullscreenElement: full ? root : null, addEventListener() {}, createElement: () => ({ dataset: {}, style: {}, addEventListener() {} }) };
+    return { w, root, went, made };
+  };
+  let t = makeTop(false), down = 0;
+  check('not full screen: an ordinary reload, and the dashboard is not taken down', reloadKeepingFull({ win: t.w, root: t.root, takeDown: () => { down += 1; } }) === 'page' && J(t.went) === J(['reload']) && down === 0);
+  t = makeTop(true, false);
+  check('a browser that could not let a link out of the frame: an ordinary reload', !canStay({ win: t.w, root: t.root }) && reloadKeepingFull({ win: t.w, root: t.root }) === 'page');
+  t = makeTop(true);
+  check('*** full screen: the dashboard goes first, and the same address opens inside, with no reload of the page ***',
+    reloadKeepingFull({ win: t.w, root: t.root, takeDown: () => { down += 1; } }) === 'inside' && down === 1 && !t.went.length && t.made.length === 1 && t.made[0].src === t.w.location.href);
+  const nav = [], inW = { went: [], navigation: { addEventListener: (_, f) => nav.push(f) }, parent: t.w, frameElement: t.made[0] };
+  inW.location = { ...t.w.location, reload: () => inW.went.push('reload') };
+  inW.document = { defaultView: inW, documentElement: 'the page', fullscreenElement: null };
+  check('the page inside knows it is full screen', holder(inW)?.win === t.w && fullscreenKind({ doc: inW.document, win: inW }) === 'page');
+  let asked = 0, left = 0;
+  t.root.requestFullscreen = async () => { asked += 1; }; t.w.document.exitFullscreen = async () => { left += 1; };
+  await enterFullscreen({ ownerDocument: inW.document, requestFullscreen: async () => {} }, { whole: true });
+  await leaveFullscreen({ doc: inW.document, win: inW });
+  check('entering and leaving from inside are the whole screen\'s', asked === 1 && left === 1, J([asked, left]));
+  check('the next reload is the frame\'s own', reloadKeepingFull({ win: inW }) === 'frame' && J(inW.went) === J(['reload']) && !t.went.length);
+  leaveByTheWholeWindow(inW);
+  const go = (url) => { let stopped = false; nav[0]({ destination: { url }, cancelable: true, downloadRequest: null, preventDefault: () => { stopped = true; } }); return stopped; };
+  check('a link to another page, or another site, takes the whole window; the same page does not',
+    !go('https://x.test/kiosk.html?profile=2') && go('https://x.test/home.html') && t.w.location.href === 'https://x.test/home.html' && go('https://other.test/sign-in') && t.w.location.href === 'https://other.test/sign-in');
+  t.w.document.fullscreenElement = null;
+  check('full screen left: the next reload is the whole page\'s again', reloadKeepingFull({ win: inW }) === 'whole' && J(t.went) === J([inW.location.href]));
+  check('an ordinary frame is not one of these', holder({ parent: {}, frameElement: {} }) === null && leaveByTheWholeWindow({ parent: {}, frameElement: {} }) === false);
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

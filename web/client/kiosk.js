@@ -117,7 +117,7 @@ import {
   RELOCK_CHOICES, lockHelperFrom, createLockReporter, ensureLockCss, desktopHelperUrl, createDesktopExit,
 } from './screen_lock.js';
 // (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
-import { fullscreenKind, canEnterFullscreen, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
+import { pageFullscreenElement, fullscreenKind, canEnterFullscreen, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE,
   isTouchFirst } from './fullscreen.js';
 import { isStandalone } from './push_notices.js';   // the installed app, or a browser tab
 // (2026-12-13) the account's dashboards kept together, or per person.
@@ -801,7 +801,7 @@ export async function mountKiosk(root, {
   // `embedded`: `{ get, set, subscribe }`, already loaded. It is the `person` level of the look (LOOK_ORDER), which a real
   // screen reads from the person's row itself. Null: an embed with no person level, as before.
   personLook = null,
-  fullscreenElement = () => (typeof document !== 'undefined' ? document.fullscreenElement : null),
+  fullscreenElement = () => pageFullscreenElement(),
   // *** THE SPEECH RECOGNISER, BY WHICH ENGINE THE PERSON CHOSE (2026-09-30). *** Called ONLY when a
   // person's row turns spoken commands (or subtitles) on - never at boot. `null` means "none here", and
   // the screen says so. 'browser' is the browser's own, which sends the room's sound to its maker
@@ -4882,7 +4882,7 @@ export async function mountKiosk(root, {
     return { element: el, browserFull: fsBrowserFull };
   }
   function toggleFs() {
-    if (fullscreenKind(fsOpts()) === 'none') { enterFullscreen(root); return; }
+    if (fullscreenKind(fsOpts()) === 'none') { enterFullscreen(root, { whole: true }); return; }
     // (2026-10-05, screen_lock.js: locked, full screen is entered but not left from here -- leaving it shows the browser.)
     if (lockRefuses('leaving full screen')) return;
     leaveFullscreen({ ...fsOpts(), helper: fsHelper }).then((r) => {
@@ -8658,7 +8658,7 @@ export async function mountKiosk(root, {
     // message over the panel for some seconds, which no page can close (2026-12-25). The Full screen button still asks.
     if (!fullscreenElement() && !(isStandalone(window) && isTouchFirst())) {
       fsByPromote = true;
-      enterFullscreen(root).then((r) => { if (!r.ok) fsByPromote = false; });
+      enterFullscreen(root, { whole: true }).then((r) => { if (!r.ok) fsByPromote = false; });
     }
     syncPromote();
     return 'screen';
@@ -12590,7 +12590,7 @@ export async function mountKiosk(root, {
     claimed(p);
     const kind = fullscreenKind(fsOpts());
     if (p?.on === true) {
-      if (kind === 'none') enterFullscreen(root).then((r) => { if (!torn && !r.ok) sayNote(r.reason === 'unsupported' ? 'This browser has no full screen.' : 'This browser needs a press for full screen. Use the full-screen button.'); });
+      if (kind === 'none') enterFullscreen(root, { whole: true }).then((r) => { if (!torn && !r.ok) sayNote(r.reason === 'unsupported' ? 'This browser has no full screen.' : 'This browser needs a press for full screen. Use the full-screen button.'); });
     } else if (kind === 'none' || (promotedScreen && fsByPromote)) demotePanel(); else toggleFs();
   }));
   // "Switch this panel to weather" (row 2.806): the panel picked now, or the module opened over the dashboard, in its own place.
@@ -13389,9 +13389,9 @@ export async function mountKiosk(root, {
       else if (typeof keepPlace.bigger === 'string') { promotePanel(keepPlace.bigger); if (keepPlace.screen && promotedScreen !== keepPlace.bigger) promotePanel(keepPlace.bigger); }
     } catch (err) { console.error('kiosk: what was over it', err); }
     if (keepPlace.full && fullscreenKind(fsOpts()) === 'none') {
-      enterFullscreen(root).then((r) => {
+      enterFullscreen(root, { whole: true }).then((r) => {
         if (torn || r.ok) return;
-        const again = mountFullAgain({ host: kioskEl, enter: () => enterFullscreen(root), isFull: () => fullscreenKind(fsOpts()) !== 'none' });
+        const again = mountFullAgain({ host: kioskEl, enter: () => enterFullscreen(root, { whole: true }), isFull: () => fullscreenKind(fsOpts()) !== 'none' });
         offsScreen.push(() => again.destroy());
       });
     }

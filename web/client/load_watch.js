@@ -95,10 +95,14 @@
     if (!t || t === window || t.tagName !== 'SCRIPT') return;
     var src = t.src || '';
     var host = src ? hostOf(src) : location.host;
-    if (!src || host === location.host) state.own = true;
-    else state.outside[host] = true;
-    if (document.body) show();
-    else document.addEventListener('DOMContentLoaded', show);
+    // (2027-01-01) Mike saw this line for a moment after a reload, and nothing was wrong by the time it was read: a file was lost on
+    // the way, and the page loaded itself again. So a page that does that gets its first tries first. 6 s: its first wait is 2 s, and
+    // the rest is for the site to answer and the new page to replace this one.
+    if (!src || host === location.host) {
+      if (document.getElementById('load-again')) { setTimeout(function () { state.own = true; later(); }, 6000); return; }
+      state.own = true;
+    } else state.outside[host] = true;
+    later();
   }, true);
 
   function later() { if (document.body) show(); else document.addEventListener('DOMContentLoaded', show); }
