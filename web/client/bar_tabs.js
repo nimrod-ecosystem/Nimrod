@@ -280,7 +280,8 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
       attr(el, 'data-always', k || null); attr(el, 'data-place', i >= 0 ? i + 1 : null); attr(el, 'data-tab-off', i < 0 && !k);
     }
     slots.forEach((s, i) => { attr(s, 'data-place', places[i] ? null : i + 1); attr(s, 'data-tab-off', !!places[i]); });
-    const waiting = !!up(act('save')) && !act('save').disabled;
+    // Home's own Save stands in the ordinary one's place, and is never off: it is lit while something is not saved (transport_bar.js drawHost).
+    const hostSave = hostButtons().find((b) => b.dataset.host === 'save'), waiting = hostSave ? hostSave.dataset.primary === '1' : !!up(act('save')) && !act('save').disabled;
     tabEls.forEach((b, i) => {
       attr(b, 'aria-pressed', String(TABS[i].id === tab));
       const dot = TABS[i].id === 'dashboards' && waiting;            // as Arrange had: something there is waiting
