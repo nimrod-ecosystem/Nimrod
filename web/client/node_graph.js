@@ -14,6 +14,7 @@
 // what it sends and takes is under the picture, in words.
 import { canWire, wireSentence, OTHER_SOURCES } from './wires.js';
 import { renderOptions } from './edit_mode.js';
+import { normalizeField } from './settings_fields.js';
 import { esc } from './esc.js';
 import { GROUP_NAME_MOST, nameIn, cleanNotes } from './graph_notes.js';
 
@@ -131,6 +132,7 @@ function ensureCss(doc) {
 .ngr-port{height:${ROW}px;display:flex;align-items:center;padding:0 12px;font-size:13px;white-space:nowrap;position:relative}.ngr-port[data-side="out"]{justify-content:flex-end}
 .ngr-port::before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid var(--text);background:var(--surface);box-sizing:border-box}
 .ngr-port[data-side="in"]::before{left:-7px}.ngr-port[data-side="out"]::before{right:-7px;background:var(--text)}
+.ngr-pic{position:absolute;right:12px;bottom:12px;width:min(34%,300px);aspect-ratio:16/9;border:2px solid var(--border);border-radius:10px;overflow:hidden;pointer-events:none}
 .ngr-say{padding:8px 12px;border-top:1px solid var(--border);max-height:42vh;overflow:auto}.ngr-say p{margin:0 0 6px}.ngr-say ul{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:6px}
 .ngr-say li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ngr-say li>span{flex:1 1 16em}
 .ngr-in{min-height:44px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 .6em}`;
@@ -143,10 +145,12 @@ function ensureCss(doc) {
  *   notes { get, set }   groups and places, kept where the wires are.
  *   connect(from, to)    make a wire: { ok, why }, or { ask: true } when it has more to ask, and this closes for it.
  *   remove(id)
+ *   hint(), options(end), watch(fn)   as a layer's (below), for the outside one. `backTo`: what the way out says. `picture(el)`, here or a layer's: draws what the
+ *                        boxes make in a small box at the corner, and returns how to stop (moving_stuff.js). `open`: the box to begin inside.
  *   look(id)             what is inside a box, as another layer of the same (module_inside.js), or null. In a layer with no `connect`, nothing is joined or
  *                        taken out; `options(end)` is what a box has to change (edit_mode.js selectionFor), `watch(fn)` says when it did, and `hint()` is said first.
  */
-export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, remove, look = () => null, onClose = () => {}, onActivity = () => {}, newId = () => `g${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` }) {
+export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, remove, look = () => null, hint = null, options = null, watch = null, backTo = 'Back to the list', picture = null, open = '', onClose = () => {}, onActivity = () => {}, newId = () => `g${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}` }) {
   const doc = near.ownerDocument, host = near.closest('.kiosk') || doc.body, had = doc.activeElement, win = doc.defaultView || globalThis;
   ensureCss(doc);
   const el = doc.createElement('div');
@@ -155,7 +159,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
   el.innerHTML = '<div class="ngr-top"></div><div class="ngr-view"><div class="ngr-world"><svg class="ngr-lines" aria-hidden="true"></svg><div class="ngr-boxes"></div></div></div><div class="ngr-say"><div></div><div></div></div>';
   host.append(el);
   const [top, view, say] = el.children, world = view.firstChild, [lines, boxes] = world.children, [words, more] = say.children;
-  let inside = null, layers = [], opts = null, optsFor = '', unwatch = null, picked = [], many = false, wire = null, from = null, said = '', closed = false, seen = { nodes: [], edges: [] }, places = {}, sight = { x: 40, y: 40, k: 1 }, drag = null, moved = false;
+  let endPicture = null, inside = null, layers = [], opts = null, optsFor = '', unwatch = null, picked = [], many = false, wire = null, from = null, said = '', closed = false, seen = { nodes: [], edges: [] }, places = {}, sight = { x: 40, y: 40, k: 1 }, drag = null, moved = false;
   const read = () => cleanNotes(notes.get());
   const btn = (act, id, words, more = '') => `<button type="button" class="n-btn is-soft" data-ngr="${act}" data-id="${esc(id)}"${more}>${esc(words)}</button>`;
   const endOf = (id) => ends().find((e) => e.id === id);
@@ -203,31 +207,37 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     }
     return `<p>${esc(hint ? hint() : seen.nodes.length ? 'Press a box to see what it does and to start a wire. Press a line to read it.' : 'There is nothing here to wire yet.')}</p>${status}`;
   }
-  let hint = null, options = null;
   /** What the picked box has to change, under what it says. Left alone while the same box is picked, so a box being typed in is not swept away. */
   function drawOptions() {
     const e = options && !many && picked.length === 1 ? endOf(picked[0]) : null, key = e ? `${layers.length}/${e.id}` : '', at = doc.activeElement;
     if (key && key === optsFor) { if (!(say.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName))) opts?.refresh(); return; }
     opts?.destroy(); opts = null; optsFor = key; more.innerHTML = '';
     const sel = e && options(e);
+    if (sel?.plain) sel.fields = sel.fields.map((f) => normalizeField(f)).filter(Boolean);        // written out by hand (moving_stuff.js), not read from a module
     if (sel) opts = renderOptions(more.appendChild(doc.createElement('div')), sel, { typed: true, level: 'advanced' });
+  }
+  function showPicture() {
+    try { endPicture?.(); } catch (err) { console.error('node graph: the picture', err); }
+    endPicture = null; view.querySelector('.ngr-pic')?.remove(); if (!picture) return;
+    const box = doc.createElement('div'); box.className = 'ngr-pic'; box.setAttribute('aria-hidden', 'true'); view.append(box);
+    try { endPicture = picture(box) || null; } catch (err) { console.error('node graph: the picture', err); }
   }
   /** Into a box: what is in it is the picture now, and this one is kept to come back to. */
   function goIn(id) {
     const next = look(id);
     if (!next) return;
-    layers.push({ title, ends, wires, notes, connect, remove, look, hint, options, inside, id, unwatch });
-    ({ title, ends, wires, notes, connect = null, remove = null, look = () => null, hint = null, options = null } = next);
+    layers.push({ title, ends, wires, notes, connect, remove, look, hint, options, picture, inside, id, unwatch });
+    ({ title, ends, wires, notes, connect = null, remove = null, look = () => null, hint = null, options = null, picture = null } = next);
     unwatch = next.watch?.(() => queueMicrotask(draw)) || null;
     inside = null; picked = []; wire = null; from = null; many = false; said = '';
-    draw(); fit();
+    showPicture(); draw(); fit();
   }
   function goOut() {
     const was = layers.pop();
     unwatch?.();
-    ({ title, ends, wires, notes, connect, remove, look, hint, options, inside, unwatch } = was);
+    ({ title, ends, wires, notes, connect, remove, look, hint, options, picture, inside, unwatch } = was);
     picked = [was.id]; wire = null; many = false; said = '';
-    draw(); fit();
+    showPicture(); draw(); fit();
   }
   function draw() {
     if (closed) return;
@@ -239,7 +249,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (from && !portOf(from)) from = null;
     const at = doc.activeElement, key = at && el.contains(at) ? [at.dataset.ngr, at.dataset.id, at.dataset.box] : null;
     const path = upFrom(n, inside).reverse();
-    top.innerHTML = `${btn('back', '', inside ? '◀ Out of this group' : layers.length ? `◀ Out of ${title}` : '◀ Back to the list')}<strong>${esc([...layers.map((l) => l.title), title, ...path.map((g) => n.groups[g].name)].join(', then '))}</strong>
+    top.innerHTML = `${btn('back', '', inside ? '◀ Out of this group' : layers.length ? `◀ Out of ${title}` : `◀ ${backTo}`)}<strong>${esc([...layers.map((l) => l.title), title, ...path.map((g) => n.groups[g].name)].join(', then '))}</strong>
       ${btn('many', '', 'Make a group', ` aria-pressed="${many}"`)}${btn('tidy', '', 'Tidy up')}${btn('in', '', 'Closer')}${btn('away', '', 'Further')}${btn('fit', '', 'See it all')}`;
     boxes.innerHTML = seen.nodes.map((b) => {
       const no = from && !(b.kind === 'group' ? membersOf(b.id).some((e) => fitting(e).length) : fitting(endOf(b.id)).length);
@@ -262,7 +272,7 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (closed) return;
     closed = true;
     win.removeEventListener('keydown', onKey, true);
-    opts?.destroy(); unwatch?.(); for (const l of layers) l.unwatch?.();
+    opts?.destroy(); unwatch?.(); try { endPicture?.(); } catch (err) { console.error('node graph: the picture', err); } for (const l of layers) l.unwatch?.();
     el.remove();
     try { had?.focus?.({ preventScroll: true }); } catch { /* it went */ }
     onClose(why);
@@ -344,7 +354,8 @@ export function openGraph(near, { title = 'Wires', ends, wires, notes, connect, 
     if (id && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); onActivity(); pick(id); }
   }
   win.addEventListener('keydown', onKey, true);
-  draw(); fit();
+  unwatch = watch?.(() => queueMicrotask(draw)) || null;
+  if (open && look(open)) goIn(open); else { showPicture(); draw(); fit(); }
   top.querySelector('button')?.focus({ preventScroll: true });
   return { draw, back, close, isOpen: () => !closed, state: () => ({ depth: layers.length, inside, picked: picked.slice(), from, wire, seen, places }) };
 }

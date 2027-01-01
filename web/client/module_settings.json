@@ -1381,7 +1381,7 @@
   {"key":"followPicked","label":"Whose settings it shows","kind":"toggle","default":true,"on":"The panel I press","off":"What I choose under “Settings for”"}
  ],
  "shader": [
-  {"key":"look","label":"Look","kind":"choice","default":"drift","options":[{"value":"drift","label":"Drifting colours"},{"value":"aurora","label":"Northern lights"},{"value":"ripples","label":"Slow ripples"},{"value":"own","label":"My own shader (pasted below)"}]},
+  {"key":"look","label":"Look","kind":"choice","default":"drift","options":[{"value":"drift","label":"Drifting colours"},{"value":"aurora","label":"Northern lights"},{"value":"ripples","label":"Slow ripples"},{"value":"grass","label":"Grass in the wind"},{"value":"stripes","label":"Sliding stripes"},{"value":"water","label":"Light on water"},{"value":"embers","label":"Rising embers"},{"value":"own","label":"My own shader (pasted below)"}]},
   {"key":"speed","label":"Speed","kind":"choice","default":1,"options":[{"value":0.25,"label":"A quarter speed"},{"value":0.5,"label":"Half speed"},{"value":1,"label":"As written"},{"value":2,"label":"Twice as fast"}]},
   {"key":"fps","label":"Pictures a second","kind":"choice","default":30,"options":[{"value":15,"label":"15"},{"value":30,"label":"30"},{"value":60,"label":"60"}]},
   {"key":"scale","label":"Sharpness","kind":"choice","default":0.5,"options":[{"value":0.5,"label":"Half (soft)"},{"value":0.75,"label":"Three quarters"},{"value":1,"label":"Full"}]}

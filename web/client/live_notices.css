@@ -169,7 +169,8 @@
 .dnd-live:is([data-sign="words"], [data-sign="hotel"]) .ml-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .dnd-letters { color: var(--words-fill, var(--text)); font-weight: 800; line-height: .92; }
 /* The edges are shares of the letter's size, so they are set where the size is. */
-.dnd-sheet { position: relative; isolation: isolate; white-space: nowrap; text-shadow: var(--words-edge-big, var(--panel-halo)); }
+/* A box and not a run of words: what moves inside the letters is cut to its size. */
+.dnd-sheet { display: inline-block; position: relative; isolation: isolate; white-space: nowrap; text-shadow: var(--words-edge-big, var(--panel-halo)); }
 .dnd-l { position: relative; display: inline-block; }
 .dnd-l::before, .dnd-l::after {
   content: attr(data-l); position: absolute; left: 0; top: 0; z-index: -1; opacity: 0;
@@ -178,6 +179,12 @@
 }
 .dnd-l::after { --swirl: var(--accent-warm, var(--accent)); }
 .dnd-l::before { opacity: .75; }
+/* Something moving inside the letters (dnd_sign.js createLetterFill): it is cut to them, so they have a dark edge to read by, and a light
+   line outside that for a dark background. The color does not go round as well: one thing moves. */
+.dnd-sheet[data-moving] { text-shadow: .05em 0 var(--letterbox), .035em .035em var(--letterbox), 0 .05em var(--letterbox), -.035em .035em var(--letterbox), -.05em 0 var(--letterbox), -.035em -.035em var(--letterbox), 0 -.05em var(--letterbox), .035em -.035em var(--letterbox), 0 0 .03em var(--on-dark), .07em 0 .02em var(--on-dark), .05em .05em .02em var(--on-dark), 0 .07em .02em var(--on-dark), -.05em .05em .02em var(--on-dark), -.07em 0 .02em var(--on-dark), -.05em -.05em .02em var(--on-dark), 0 -.07em .02em var(--on-dark), .05em -.05em .02em var(--on-dark), .03em .08em .14em var(--letterbox); }
+.dnd-sheet[data-moving] .dnd-l::before, .dnd-sheet[data-moving] .dnd-l::after { content: none; }
+.dnd-fill { position: absolute; inset: 0; z-index: 1; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.dnd-fill[hidden] { display: none; }
 /* In the corner: one line, as large as the words there. */
 .live-notices .dnd-letters { font-size: clamp(32px, 8vmin, 110px); padding: .22em .2em; }
 /* In a panel: a line for each word, as large as the panel takes; one line when the panel is a strip. The shares are a letter's width:

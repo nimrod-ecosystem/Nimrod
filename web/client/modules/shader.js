@@ -12,7 +12,8 @@
 
 import { registerModule } from '../module.js';
 import { flashLimit } from '../flash_limit.js';
-import { createShaderView, SHADER_PRESETS, DEFAULT_PRESET, SHADER_FPS, SHADER_SCALES, SHADER_SPEEDS, shaderProblem } from '../shader_view.js';
+import { createShaderView, SHADER_PRESETS, DEFAULT_PRESET, SHADER_FPS, SHADER_SCALES, SHADER_SPEEDS, shaderProblem, presetSource } from '../shader_view.js';
+import { onMine } from '../moving_stuff.js';
 
 export const SHADER_TYPE = 'shader';
 export const SHADER_CODE_MAX = 20000;
@@ -29,7 +30,7 @@ export function shaderConfig(s = {}) {
   return c;
 }
 /** The shader text to run: the pasted one when "My own" is chosen and there is one, else the look's. PURE. */
-export const sourceOf = (c) => (c.look === 'own' && c.code.trim() ? c.code : SHADER_PRESETS[c.look === 'own' ? DEFAULT_PRESET : c.look].source);
+export const sourceOf = (c) => (c.look === 'own' && c.code.trim() ? c.code : presetSource(c.look === 'own' ? DEFAULT_PRESET : c.look));
 
 const SETTINGS = [
   { key: 'look', label: 'Look', kind: 'choice', default: DEFAULT_PRESET, level: 'essential',
@@ -57,7 +58,7 @@ registerModule(
     settings: SETTINGS },
   (ctx) => {
     const { mount, state } = ctx;
-    let view = null, canvas = null, note = null, off = null, hidden = false, cfg = shaderConfig(state?.get?.());
+    let view = null, canvas = null, note = null, off = null, offMine = null, hidden = false, cfg = shaderConfig(state?.get?.());
     const reduced = () => {
       try { const a = typeof ctx.avatarContext === 'function' ? ctx.avatarContext() : null; if (a && (a.reduceMotion || a.deviceReduced)) return true; } catch { /* no host */ }
       try { return !!mount.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
@@ -74,6 +75,7 @@ registerModule(
         view = createShaderView(canvas, { source: sourceOf(cfg), speed: () => cfg.speed, fps: () => cfg.fps, scale: () => cfg.scale,
           flashLimit: () => flashLimit(ctx), still: reduced, onState: say });
         if (view.ok) view.start();
+        offMine = onMine(() => { view?.setSource?.(sourceOf(cfg)); if (hidden) view?.stop?.(); });
         off = state?.subscribe?.((s) => {
           const was = cfg; cfg = shaderConfig(s);
           if (sourceOf(was) !== sourceOf(cfg)) { const w = view?.setSource?.(sourceOf(cfg)); if (!w && hidden) view.stop(); }
@@ -82,7 +84,7 @@ registerModule(
       onResize() {},
       onHide() { hidden = true; view?.stop?.(); },
       onShow() { hidden = false; view?.start?.(); },
-      destroy() { try { off?.(); } catch { /* gone */ } view?.destroy?.(); view = null; mount.innerHTML = ''; },
+      destroy() { offMine?.(); try { off?.(); } catch { /* gone */ } view?.destroy?.(); view = null; mount.innerHTML = ''; },
       __probe: () => ({ cfg: { ...cfg }, problem: shaderProblem(sourceOf(cfg)), view: view?.probe?.() || null }),
     };
   },

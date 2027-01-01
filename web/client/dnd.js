@@ -30,6 +30,7 @@
 //                 limit: the warning comes again when it runs out, then it starts (built first, kept as the option).
 //   WARN_MAX 60   the longest warning a sentence can ask for: past an hour it is a reminder, not a warning.
 
+import { RECIPES, FOR_THEME } from './moving_stuff.js';
 import { personByName, peopleInside, whoIsMeant, isAnyone, isEveryone } from './person_by_name.js';
 
 export const DND_KEY = 'dnd';
@@ -73,6 +74,12 @@ export const DND_FIELDS = Object.freeze([
       { value: 'theme', label: 'The theme’s picture' },
       { value: 'own', label: 'Your own picture' }],
     note: 'It moves slowly, or not at all when movement is turned down.' },
+  // (Mike, 2027-01-01) "cut out", with "something moving behind or inside them that fits the theme". Five themes have one so far, and it is on
+  // for those by itself; the others keep the color that goes round the letters, which is also what "None" is.
+  { key: 'dndMoving', label: 'Do not disturb: what moves inside the large words', kind: 'choice', default: 'theme', level: 'standard',
+    options: [{ value: 'theme', label: 'What suits the theme' }, { value: 'none', label: 'None: a color goes round them' },
+      ...Object.entries(RECIPES).map(([value, r]) => ({ value, label: r.label }))],
+    note: 'Display also has “Moving materials…”, which shows how each one is made and lets you change it.' },
   { key: 'dndOwnPicture', label: 'Do not disturb: your own picture', kind: 'picture', sourceKey: 'dndOwnPictureFrom', default: '', level: 'standard',
     note: 'Shown when the sign above is set to your own picture.' },
   // (2026-12-02, Rule 1: the 6 s that was a fixed number in dnd_host.js) how long "Do not disturb is over" stays. The
@@ -139,6 +146,12 @@ export function dndSignOf(row, surface = '') {
   if (v === 'words' || v === 'hotel' || v === 'theme') return v;
   if (v === 'own' && row.dndOwnPicture) return v;
   return v !== 'own' && surface === 'solid' && row?.dndPicture !== false ? 'hotel' : 'words';
+}
+/** Which moving material is inside the letters, or ''. `theme`: the theme's id. PURE. */
+export function dndMovingOf(row, theme = '') {
+  const v = row?.dndMoving;
+  if (v === 'none') return '';
+  return Object.hasOwn(RECIPES, String(v)) ? v : Object.hasOwn(FOR_THEME, theme) ? FOR_THEME[theme] : '';
 }
 export const DND_ENDING_KEY = 'dndEndingMs';
 /** The screen's "is over" time from its settings row: the number if it is one in range, else the default. */
