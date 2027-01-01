@@ -124,15 +124,9 @@ try {
   }
   // Colours, and the next colour after the one chosen (the row opens a window of tiles); what the page now holds.
   async function pressColours() {
-    // On a slow page the ⚙ menu opened just after it shows is shut again when the page finishes loading (seen on GitHub 2027-01-01, and with 1.2 s
-    // added to each request). Then no color was pressed, and four checks below failed as if one had been lost. So the menu is opened again, as a
-    // person would.
-    for (let i = 0; i < 3 && $$('#stage [data-chp-pick]').length < 2; i++) {
-      await openGear();
-      (await themeRow())?.click();
-      await until(() => $$('#stage [data-chp-pick]').length > 1, 3000);
-    }
-    if ($$('#stage [data-chp-pick]').length < 2) return null;
+    const row = await themeRow();
+    row?.click();
+    if (!(await until(() => $$('#stage [data-chp-pick]').length > 1, 3000))) return null;
     const tiles = $$('#stage [data-chp-pick]');
     const on = tiles.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
     const next = tiles[(on + 1) % tiles.length];
@@ -219,6 +213,35 @@ try {
   check('*** ...and the change is on the server ***', (await rowOn(pe, landing, 'settings', E)).theme === want4, J((await rowOn(pe, landing, 'settings', E)).theme));
   await pressBar('people');
   check('(setup) ‹ Your people goes back', await until(isPlain, 15000));
+
+  // 2027-01-01: the page reads its saved versions after the stage is up, and then shut a ⚙ menu opened meanwhile. Every request here
+  // is slow, and that one answers only once the menu is open, so the order is the same on a fast computer and a slow one.
+  section('*** a slow connection: the ⚙ menu opened while the page is still loading stays open ***');
+  {
+    $('#stage [data-pp-act="more"]')?.click();
+    check('(setup) Start here shows', await until(startHereUp, 15000));
+    const quick = win.fetch;
+    const versionsURL = new URL(pe.stateURL(landing, HD.PROFILE_HISTORY_KEY), location.href).pathname;
+    let letGo; const go = new Promise((r) => { letGo = r; });
+    let asked = false, answered = false;
+    win.fetch = async (u, o) => {
+      const versions = (o?.method || 'GET').toUpperCase() === 'GET' && new URL(u?.url || u, location.href).pathname === versionsURL;
+      if (versions) asked = true;
+      await (versions ? go : sleep(300));          // 300 ms: a slow phone connection's answer, each time
+      try { return await quick.call(win, u, o); } finally { if (versions) answered = true; }
+    };
+    try {
+      await pressBar('people');
+      check('(setup) Your people is up, its saved versions still on the way', await until(() => isPlain() && asked, 30000) && !answered, `asked=${asked} answered=${answered}`);
+      check('(setup) ⚙ opens', await openGear());
+      letGo();
+      await until(() => answered, 10000);
+      let shut = false;
+      await until(() => { shut = shut || !gearOpen(); return shut; }, 2500);   // long enough for the page to finish and repaint
+      check('*** the menu is still open once the page has finished loading ***', !shut);
+      check('...and it closes when the person closes it', await closeGear());
+    } finally { letGo(); win.fetch = quick; }
+  }
 
   section('*** Edit, right after a change: saved, not "Unsaved changes" in the editor ***');
   check('(setup) ⚙ opens', await openGear());
