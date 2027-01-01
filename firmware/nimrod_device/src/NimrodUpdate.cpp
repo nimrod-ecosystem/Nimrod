@@ -31,7 +31,9 @@
 //   FIRST_MS 15 s        after starting: the first press comes before the first question.
 //   TRIAL_AGAIN_MS 30 s  a program on trial asks this often, so a site that is restarting does not fail it.
 //   TRIAL_MS 10 min      long enough for a router to restart, short enough that nobody goes looking for the cable.
-//   QUIET_MS 30 s        nothing pressed for this long before an install starts, so it does not cut into a conversation.
+//   QUIET_MS 30 s        nothing pressed for this long before an install starts, so it does not cut into a conversation. Nor
+//                        does it ask so soon after a press (2027-01-01): asking takes a 12 KB stack and a handshake of its
+//                        own, and the press's connection is still open then. A program on trial asks anyway.
 //   STALL_MS 15 s        a download that sends nothing for this long is over.
 //   CRASHES_MAX 5, STEADY_MS 5 min   one crash happens to good programs; five without five good minutes does not.
 #include "NimrodDevice.h"
@@ -248,7 +250,7 @@ bool serveUpdate(void (*installing)(bool)) {
     if (installing) installing(false);
     return true;
   }
-  if ((int32_t)(now - askAt) >= 0) {
+  if ((int32_t)(now - askAt) >= 0 && (onTrial || !inside::lastPressAt() || now - inside::lastPressAt() >= QUIET_MS)) {
     told = failed; refused = ""; answer = 0; offered = Offer();
     phase = ASKING;
     // 12 KB, as the Dial's sign gives its own asking: a TLS handshake wants a deep stack. Core 0, beside the Wi-Fi.

@@ -31,11 +31,15 @@
 //                         minute; long enough that a phone joining the setup network has time to do it.
 //   FORGET_HOLD_MS 5 s    (2026-12-27) how much longer the start-up hold must last, with a countdown, before Wi-Fi and
 //                         pairing are forgotten. A press as it starts was enough before, and a knob in use is pressed.
-//   ASIDE_FLOOR 40000     (2026-12-27) bytes: callAside's connection is kept open only while the largest free block of
-//                         memory is at least this, so the press connection always has room for a handshake of its own
-//                         (mbedTLS takes its 16 KB receive buffer and the handshake's working memory in one go). Below
-//                         it, the aside connection is closed after each question, as every connection was before. A
-//                         guess until the Dial's free-memory line has been read with both connections open.
+//   ASIDE_FLOOR 30000     (2026-12-27) bytes: callAside's connection is kept open only while the largest free block of
+//                         memory is at least this, so the press connection has room for a handshake of its own (its biggest
+//                         single pieces are two buffers of about 16 KB). Below it, the aside connection is closed after each
+//                         question, as every connection was before. 40000 first, a guess. (2027-01-01) Read on Mike's Dial:
+//                         after a press and a game the largest block stays at 36,852 even with both connections closed and
+//                         154,000 bytes free, so 40000 meant a new connection for every question from then on, 1.6 s each. And
+//                         some 270 new connections in a row were opened with the largest block at 31,732 to 36,852.
+//   ASIDE_FREE 70000      (2027-01-01) bytes free in all, the other half of that: an open connection takes about 43 KB and a
+//                         handshake some more while it lasts. The Dial has about 115,000 with the sign's connection open.
 //   IDLE_MS 20 s          (2026-12-27) a kept connection with no answer for this long is closed and opened fresh, not
 //                         reused: a router or the site may have dropped it without the device seeing, and then a press
 //                         is written into nothing and waits out its whole limit, lost. One new handshake for the first
@@ -87,7 +91,8 @@ static const uint32_t GOODBYE_MS = 100;
 static const uint32_t SETUP_MS = 600000;
 static const uint32_t RETRY_MS = 60000;
 static const uint32_t FORGET_HOLD_MS = 5000;
-static const uint32_t ASIDE_FLOOR = 40000;
+static const uint32_t ASIDE_FLOOR = 30000;
+static const uint32_t ASIDE_FREE = 70000;
 static const uint32_t IDLE_MS = 20000;
 static const uint32_t DROP_LINE_MS = 60000;
 static const int FACE_MARGIN = 4;
@@ -262,7 +267,7 @@ static bool neverWent(int code) { return code == HTTPC_ERROR_CONNECTION_REFUSED 
 
 // (2026-12-31) A press connection idle for IDLE_MS is never used again (requestOn opens a new one), but it kept its
 // memory, about 43 KB, until the next press. On Mike's Dial one press left the largest free block at 36,852 bytes, under
-// ASIDE_FLOOR, so from then on the sign opened a new connection for every question: 1.6 s each, not 0.2. So it is closed when
+// ASIDE_FLOOR as it was then, so from then on the sign opened a new connection for every question: 1.6 s each, not 0.2. So it is closed when
 // its time is up. Asked by callAside, before its own question; a press in progress has the lock, and is left alone.
 static void closeIdleMain() {
   if (!mainLock || xSemaphoreTakeRecursive(mainLock, 0) != pdTRUE) return;
@@ -935,7 +940,7 @@ static int aside(const char *method, const String &path, const String &json, Str
   bool cut = false;
   const int code = requestOn(asideConn, site, devKey, method, path, json, answer, true, waitMs, &open, &cut);
   const uint32_t took = millis() - t0;
-  const bool low = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < ASIDE_FLOOR;
+  const bool low = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < ASIDE_FLOOR || ESP.getFreeHeap() < ASIDE_FREE;
   if (close || low) tlsAside.stop();   // room for the presses first
   if (asideLock) xSemaphoreGive(asideLock);
   if (close) return code;   // the updater's: the figures are the sign's
