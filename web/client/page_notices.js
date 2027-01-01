@@ -14,10 +14,12 @@
 // that tablet to somebody else, as it is today. Signed out, or nobody on the account: nothing is drawn.
 //
 // NOT SAID OUT LOUD: a page has no output bus (the screen's voice, its speakers, quiet hours). The notices show and are
-// answerable; speaking them on a page is a later step if it is wanted.
+// answerable; speaking them on a page is a later step if it is wanted. An ANSWER to something asked here is the exception (Mike,
+// 2027-01-01): a dashboard drawn in the page has a voice, and it says it (`nimrod-answer`, kiosk.js).
 import { createDndHost } from './dnd_host.js';
 import { createNotifyHost } from './notify_host.js';
-import { askList, isAskWord, askablePeople } from './dnd.js';
+import { askList, isAskWord, askablePeople, dndEndingMs } from './dnd.js';
+import { createAnswerWatch, leaveNote, showMoment } from './ask_light.js';
 
 /**
  * user        the signed-in login (no user: nothing is mounted, null is returned)
@@ -44,8 +46,10 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
   host.className = 'page-notices';
   host.dataset.pageNotices = '';
   doc.body.append(host);
-  let dnd = null, notify = null, torn = false, personId = '';
+  let dnd = null, notify = null, answers = null, torn = false, personId = '';
   const makeState = (pid, key) => createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, ...(push ? { push } : {}) });
+  const show = (words) => showMoment({ host, words, ms: dndEndingMs(null) });
+  const tell = (spoken) => { doc.dispatchEvent(new CustomEvent('nimrod-answer', { detail: { spoken, taken: false } })); };
   const onCommand = (e) => { if (dnd && e.detail && !e.detail.taken) e.detail.taken = dnd.command(e.detail.act, e.detail.extra || {}); };
   const ready = (async () => {
     let people = [];
@@ -58,6 +62,8 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
         people: async () => ((await profiles.people()) || []).map((x) => ({ id: x.id, name: x.name })),
         selfId: () => personId,
         makePersonState: makeState,
+        askGlow: () => 'move', sign: () => 'words',   // (ask_light.js, dnd_sign.js) still where the device asks for less movement
+        onAnswer: (words) => { show(words); tell(words); },
         onChange: () => { try { notify?.paint?.(); } catch { /* not built */ } },
         askFor: async (pid, row) => {
           // (2026-12-14) The same people the screens ask (dnd.js askablePeople), not notify.js's letter list.
@@ -78,6 +84,10 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
     if (torn) return;
     if (typeof createEvents === 'function' && typeof profiles.personEventsURL === 'function') {
       try {
+        answers = createAnswerWatch({ doc, show, say: tell, unanswered: (words) => leaveNote(host, words),
+          makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, ...(push ? { push } : {}) }) });
+      } catch (err) { console.error('page notices: the answers', err); answers = null; }
+      try {
         notify = createNotifyHost({
           host,
           selfId: () => personId,
@@ -87,6 +97,7 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
           dndPhase: () => { try { return (dnd?.status() || []).find((s) => s.id === personId)?.phase || 'off'; } catch { return 'off'; } },
           dndSince: () => { try { return Number((dnd?.status() || []).find((s) => s.id === personId)?.since); } catch { return NaN; } },
           popup: true,
+          askGlow: () => 'move', saidElsewhere: (n) => n.kind === 'reply' && !!answers?.expects(personId, n.id),
         });
       } catch (err) { console.error('page notices: notifications', err); notify = null; }
     }
@@ -102,7 +113,8 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
       doc.removeEventListener('nimrod-dnd-command', onCommand);
       try { dnd?.destroy(); } catch { /* gone */ }
       try { notify?.destroy?.(); } catch { /* gone */ }
-      dnd = null; notify = null;
+      try { answers?.destroy(); } catch { /* gone */ }
+      dnd = null; notify = null; answers = null;
       host.remove();
     },
   };

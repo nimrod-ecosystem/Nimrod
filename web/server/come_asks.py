@@ -36,6 +36,7 @@ KIND = "come-here"
 REPLY = "reply"
 WORDS = "come here when you have a minute"                          # notify.js NOTIFY_KINDS, checked by test_come_asks.py
 ANSWERS = ("On my way", "In a few minutes", "Not right now")
+SEEN = "Saw it"     # OK pressed with no answer (client notify.js SEEN_ANSWER)
 
 # TEN IN TEN MINUTES, for each asker and person. Enough for somebody who presses again and again because nobody came; it stops a
 # stuck switch or a script from dinging on somebody's screen all evening. An answer is counted the same way.
@@ -74,8 +75,8 @@ def ended_letter(*, from_name: str, to: str) -> dict:
 
 
 def answer_letter(*, answer: str, from_card: str, from_name: str, to: str) -> dict:
-    """The answer, for the asker's mailbox. Raises ValueError for anything but one of the three. PURE."""
-    if answer not in ANSWERS:
+    """The answer, for the asker's mailbox. Raises ValueError for anything but one of the three, or that it was seen. PURE."""
+    if answer not in (*ANSWERS, SEEN):
         raise ValueError("not one of the answers")
     return {"re": 0, "reKind": KIND, "answer": answer, "from": from_card, "fromName": from_name, "to": to, "login": "other"}
 

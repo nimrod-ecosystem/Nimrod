@@ -127,6 +127,7 @@ def answer(text, re_id, to=None):
                {"kind": "reply", "data": {"re": re_id, "reKind": "come-here", "answer": text, "from": me[SKY], "fromName": "Sky"}})
 
 
+check("the ask says whose mailbox here its answer will come to", ask().json()["data"]["answer_to"] == me[ALEX])
 r = answer("On my way", got[0]["id"])
 back = box(ALEX)
 check("*** in Alex's mailbox, from Sky's card, though Alex never turned anything on ***", r.status_code == 200 and len(back) == 1
@@ -136,7 +137,8 @@ for who in (me[PAT], card(SKY, "Pat")["id"]):
     req("POST", SKY, f"/api/people/{alex_card}/events/notify", {"kind": "reply", "data": {"re": got[0]["id"], "reKind": "come-here", "answer": "On my way", "from": who}})
 check("*** nor is an answer sent in Pat's name ***", all(e["data"]["fromName"] == "Sky" for e in box(ALEX)) and len(box(ALEX)) == 1, str(box(ALEX)))
 check("*** anything but one of the answers is refused ***", answer("rude words", got[0]["id"]).status_code == 400 and len(box(ALEX)) == 1)
-check("*** an answer to nothing goes nowhere ***", answer("On my way", 999999).status_code == 200 and len(box(ALEX)) == 1)
+check("*** OK alone: the asker is told it was seen ***", answer(C.SEEN, got[0]["id"]).status_code == 200 and box(ALEX)[-1]["data"]["answer"] == C.SEEN and len(box(ALEX)) == 2)
+check("*** an answer to nothing goes nowhere ***", answer("On my way", 999999).status_code == 200 and len(box(ALEX)) == 2)
 
 section("*** a parent or guardian ***")
 keep = lambda u, who, **b: req("PUT", u, f"/api/people/{who}/come-keep", b)  # noqa: E731

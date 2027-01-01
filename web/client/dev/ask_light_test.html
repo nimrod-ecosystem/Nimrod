@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ask_light: the answer comes back to where it was asked</title>
+<style>.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}#host{position:relative;height:300px}</style>
+</head>
+<body>
+<h1>ask_light: the answer comes back to where it was asked</h1>
+<div id="results"></div><div id="summary">running…</div><div id="host" class="kiosk"></div>
+<script type="module">
+import { createAnswerWatch, showMoment, askEdge, leaveNote } from '../ask_light.js';
+import { tellAsked, askedFromHere, answerComesTo, ASKED_KEEP_MS } from '../come_ask.js';
+import { replyLetter, noticeWords, spokenWords, SEEN_ANSWER } from '../notify.js';
+import { createNotifyHost } from '../notify_host.js';
+const out = document.getElementById('results'); let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); ok ? passed++ : failed++; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+const host = document.getElementById('host');
+try {
+  // A mailbox for each person, as the site keeps them.
+  const boxes = new Map(); let nextId = 10;
+  const boxOf = (pid) => { if (!boxes.has(pid)) boxes.set(pid, { events: [], subs: new Set() }); return boxes.get(pid); };
+  const put = (pid, kind, data) => { const b = boxOf(pid), e = { id: ++nextId, kind, data, created_at: new Date().toISOString() }; b.events.push(e); for (const f of b.subs) f(); return e; };
+  const makePersonEvents = (pid) => { const b = boxOf(pid); return { load: async () => {}, get: () => ({ events: b.events }), subscribe: (f) => { b.subs.add(f); return () => b.subs.delete(f); }, startPolling() {}, destroy() {}, append: async (k, d) => put(pid, k, d) }; };
+  const storage = mem(); let t = 1e12;
+  const seen = [], said = [], none = [];
+  const make = () => createAnswerWatch({ makePersonEvents, storage, now: () => t, show: (w) => seen.push(w), say: (w) => said.push(w), unanswered: (w) => none.push(w) });
+  const ask = (to, name) => { const e = put(to, 'come-here', {}); tellAsked([answerComesTo({ id: e.id, data: { to } }, 'sam', { id: to, name })], { storage, now: t }); return e; };
+  const reply = (from, fromName, answer) => put('sam', 'reply', { from, fromName, answer, re: 0, reKind: 'come-here' });
+
+  reply('robin', 'Robin', 'An old answer');
+  let w = make();
+  ask('robin', 'Robin'); await sleep(20);
+  check('an answer from before the question is not its answer', seen.length === 0, seen.join());
+  check('while one is waited for, the ordinary notice leaves it', w.expects('sam', 999) && !w.expects('lee', 999));
+  const a = reply('robin', 'Robin', 'On my way');
+  check('*** the answer shows and is said, once ***', seen.join() === 'Robin: On my way' && said.join() === 'Robin answers: On my way.', `${seen} | ${said}`);
+  check('...and stays this one\'s after it was said', w.expects('sam', a.id));
+  w.destroy(); w = make(); await sleep(20);
+  check('a reload does not say it again', seen.length === 1);
+  ask('robin', 'Robin'); w.destroy();
+  reply('robin', 'Robin', SEEN_ANSWER);
+  w = make(); await sleep(20);
+  check('*** answered while the page was away: told when it is back ("saw it") ***', seen.at(-1) === 'Robin saw it' && said.at(-1) === 'Robin saw it.', seen.join());
+
+  ask('robin', 'Robin'); ask('lee', 'Lee'); ask('pat', 'Pat');
+  reply('lee', 'Lee', 'Not right now');
+  check('an answer is for the question put to that person', askedFromHere(storage, t).asks.filter((x) => x.answered).map((x) => x.name).includes('Lee'));
+  w.destroy(); t += ASKED_KEEP_MS + 1; w = make(); await sleep(40);
+  check('*** nobody answered: that is told, by name, and not for the one who did ***', none.join() === 'No answer from Robin or Pat' && said.at(-1) === 'No answer from Robin or Pat.', none.join('|'));
+  w.destroy(); w = make(); await sleep(40);
+  check('...once', none.length === 1);
+  w.destroy();
+  check('another login: the site says whose mailbox', answerComesTo({ id: 5, data: { answer_to: 'own' } }, 'lee', { id: 'card', name: 'Sky' }).box === 'own' && answerComesTo(undefined, 'sam') === null);
+
+  // ---- OK, and being told that it went ----
+  const n = { id: 1, kind: 'come-here', from: 'sam', fromName: 'Sam' };
+  check('OK on a question is "saw it"; on something that is no question it is nothing', replyLetter(n, SEEN_ANSWER)?.data.answer === SEEN_ANSWER && replyLetter(n, 'rude words') === null);
+  check('words that only look like it are an answer', noticeWords({ kind: 'come-here', fromName: 'Sam', words: SEEN_ANSWER }) === `Sam: ${SEEN_ANSWER}` && spokenWords({ kind: 'reply', fromName: 'Sam', words: 'Yes' }) === 'Sam answers: Yes.');
+  const row = {}; let down = false;
+  const person = () => ({ load: async () => {}, get: () => row, set: (p) => Object.assign(row, p), flush: async () => {}, subscribe: () => () => {}, startPolling() {}, destroy() {} });
+  const H = createNotifyHost({ host, selfId: () => 'robin2', selfName: () => 'Robin', makePersonState: person, popup: true, askGlow: () => 'move',
+    makePersonEvents: (pid) => { const b = makePersonEvents(pid); return { ...b, append: async (...x) => { if (down) throw new Error('down'); return b.append(...x); } }; } });
+  await H.ready;
+  const one = put('robin2', 'come-here', { from: 'sam', fromName: 'Sam', words: 'come here when you have a minute' });
+  const el = () => host.querySelector('[data-notify-id]');
+  check('a question lights the edge and its answers', !!host.querySelector('.ask-edge') && el()?.dataset.askGlow === 'move', host.innerHTML.slice(0, 300));
+  down = true; el().querySelector('[data-notify-ok]').click(); await sleep(20);
+  check('*** it could not be sent: it says so, and is still there ***', !!el() && !el().querySelector('[data-notify-err]').hidden);
+  el().querySelector('[data-notify-ok]').click(); await sleep(20);
+  check('...and a second OK clears it: nobody is held by a dead connection', !el() && !host.querySelector('.ask-edge'), host.innerHTML);
+  down = false; put('robin2', 'come-here', { from: 'sam', fromName: 'Sam', words: 'come here when you have a minute' });
+  el().querySelector('[data-notify-ok]').click(); await sleep(20);
+  check('*** OK: Sam is told Robin saw it, and Robin is told that went ***', boxOf('sam').events.at(-1).data.answer === SEEN_ANSWER && /Sam will be told you saw it/.test(host.textContent), host.textContent);
+  await sleep(4300);
+  check('...and that note goes by itself', !host.querySelector('.notify-sent'));
+  put('robin2', 'reply', { from: 'sam', fromName: 'Sam', answer: 'Yes' });
+  check('an answer is no question: no light', !!el() && !host.querySelector('.ask-edge') && !el().dataset.askGlow, host.innerHTML);
+  H.destroy();
+
+  // ---- the moment, the note, the edge ----
+  showMoment({ host, words: 'One', ms: 60 }); showMoment({ host, words: 'Two', ms: 60 });
+  check('one at a time, the newest', host.querySelectorAll('.ask-moment').length === 1 && host.querySelector('.ask-moment').textContent === 'Two');
+  askEdge(host, 'q', 'still');
+  await sleep(120);
+  check('it goes by itself, and takes only its own light', !host.querySelector('.ask-moment') && host.querySelectorAll('.ask-edge').length === 1);
+  askEdge(host, 'q', ''); check('no one asks: no light', !host.querySelector('.ask-edge'));
+  leaveNote(host, 'No answer from Robin'); host.querySelector('.notify-live button').click();
+  check('the note goes with OK', !host.querySelector('.notify-live'));
+} catch (err) { check('the suite ran to the end', false, String(err && err.stack || err)); }
+const s = document.getElementById('summary');
+s.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

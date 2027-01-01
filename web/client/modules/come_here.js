@@ -44,6 +44,7 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
+import { answerComesTo, tellAsked } from '../come_ask.js';
 import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, comeReachable, canAsk, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
 import { panelAccount, signInHref } from '../panel_account.js';
 import { dndFor, DND_COMMAND_TOPIC } from '../dnd.js';
@@ -232,7 +233,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     await Promise.all(targets.map(async (p) => {
       const letter = notifyLetter(KIND(), { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name });
       if (!letter) { lost.push(p); return; }
-      try { await send(p.id, letter); reached.push(p); } catch (err) {
+      try { const back = answerComesTo(await send(p.id, letter), me.id, p); reached.push(p); if (back) tellAsked([back]); } catch (err) {
         console.error('come here: sending', err);
         lost.push(p);
         // The server's own reason, when it gave one (a refused write says why: room, sign-in), in a few words.
@@ -349,7 +350,7 @@ registerModule(
           send: async (toId, letter) => {
             const box = account.makePersonEvents?.(toId, NOTIFY_STREAM) || null;
             if (!box) throw new Error('come here: this screen has no mailbox to send through');
-            try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
+            try { return await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
           },
           onNames: (ns) => { heardNames = ns; announce(); },
         });

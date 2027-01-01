@@ -34,10 +34,17 @@
 // is playing in; and told through `quiet`, the person's own "Worth knowing" row (a sound, unless they chose otherwise), not
 // spoken. One from their parent or guardian also shows during Do not disturb, without the sound.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, comesThrough, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, comesThrough, SEEN_ANSWER, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
+import { askEdge } from './ask_light.js';
 import { symbolSvg } from './aac_symbols.js';
 import { KIND_GLYPH, messengerSvg } from './notify_art.js';
+
+// How long the EDGE OF THE SCREEN stays lit for one question. A minute: long enough to be seen from across a room by somebody who looks up
+// now and then, and not the half hour a question can wait, over a game somebody has chosen to go on with. The light round its answers stays.
+const EDGE_MS = 60 * 1000;
+// How long "Sent to Robin: On my way" stays: time to read six words twice, for somebody already looking at it.
+const SENT_MS = 4000;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -83,6 +90,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   onUrgent = null,
   // (2026-12-27, light_cues.js) told once for each notice as it is first shown here ({ urgent }): never one Do not disturb holds.
   onShown = null,
+  // (Mike, 2027-01-01, ask_light.js) the light round a question somebody asks here: 'move' | 'still' | 'off'. `saidElsewhere(n)`: an
+  // answer that is shown and said by what asked for it, so it only waits here as a notice.
+  askGlow = () => 'off', saidElsewhere = () => false,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -161,6 +171,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     }
     clearOfColumn();
   };
+  const edgeKey = {}, edgeFrom = new Map();   // the light at the screen's edge, and when each question first lit it
+  let edgeT = null;
+  const sentT = new Map();         // "Sent to Robin" notes still up, and their clocks
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
   const told = new Set();          // (IB 2) ids `onNew` was told about
@@ -197,14 +210,30 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     let out = null;
     try {
       out = makePersonEvents?.(letter.data.to, NOTIFY_STREAM) || null;
-      if (!out) return false;
+      if (typeof out?.append !== 'function') return false;
       await out.append(letter.kind, letter.data);
     } catch (err) {
       console.error('notify: sending the answer', err);
       shown.get(n.id)?.querySelector('[data-notify-err]')?.removeAttribute('hidden');
       return false;
     } finally { try { out?.destroy?.(); } catch { /* gone */ } }
+    // TOLD THAT IT WENT (Mike, 2027-01-01), where the question was, and then gone by itself.
+    const el = doc.createElement('div');
+    el.className = 'live-note notify-sent';
+    el.setAttribute('role', 'status');
+    el.textContent = text === SEEN_ANSWER ? `${n.fromName || 'They'} will be told you saw it` : `Sent to ${n.fromName || 'them'}: ${text}`;
+    (place(n) || noticeStack(host)).append(el);
+    sentT.set(el, setTimeout(() => { sentT.delete(el); el.remove(); syncPop(); }, SENT_MS));
     return ok(n.id);
+  }
+
+  /** The OK button: on a question, whoever asked is told it was seen. If that cannot be sent it says so once, and OK again clears it. */
+  async function okPressed(n, el) {
+    if (!n.from || !n.answers?.length || 'okTried' in el.dataset) return ok(n.id);
+    if (await answer(n.id, SEEN_ANSWER)) return true;
+    if (el.querySelector('[data-notify-err]')?.hidden !== false) return ok(n.id);   // no way to send anything from here
+    el.dataset.okTried = '';
+    return false;
   }
 
   function events() { try { return box?.get()?.events || []; } catch { return []; } }
@@ -281,6 +310,17 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     const s0 = seenNow();
     const list = current().filter((n) => !heldNow(n, phase, s0));
     const keep = new Set(list.map((n) => n.id));
+    let glow = 'off';
+    try { glow = askGlow() || 'off'; } catch { glow = 'off'; }
+    // The edge is the whole screen's, so a panel's list leaves it to the screen's own host.
+    if (typeof stack !== 'function') {
+      // (Shown during this person's own Do not disturb, from a parent: no light, as no sound.)
+      for (const n of list) if (n.from && n.answers?.length && !edgeFrom.has(n.id) && !(n.other && heldBy(phase))) edgeFrom.set(n.id, now());
+      const left = Math.max(0, ...list.filter((n) => edgeFrom.has(n.id)).map((n) => EDGE_MS - (now() - edgeFrom.get(n.id))));
+      askEdge(host, edgeKey, left > 0 ? glow : 'off');
+      if (edgeT != null) { clearTimeout(edgeT); edgeT = null; }
+      if (left > 0) edgeT = setTimeout(paint, left);
+    }
     for (const [id, el] of shown) if (!keep.has(id)) { el.remove(); shown.delete(id); }
     let forSpace = 0;
     for (const n of list) {
@@ -307,14 +347,16 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       const glyph = KIND_GLYPH[n.kind] ? symbolSvg(KIND_GLYPH[n.kind]) : '';
       const mark = glyph ? `<span class="notify-sym" aria-hidden="true">${glyph}</span>` : '<span class="ml-dot" aria-hidden="true"></span>';
       el.innerHTML = `${mark}<span class="ml-word">${esc(noticeWords(n))}</span>`
-        + answers.map((a) => `<button type="button" class="notify-btn" data-notify-answer="${esc(a)}">${esc(a)}</button>`).join('')
+        + answers.map((a) => `<button type="button" class="notify-btn ask-lit" data-notify-answer="${esc(a)}">${esc(a)}</button>`).join('')
         + `<button type="button" class="notify-btn" data-notify-ok="${n.id}">OK</button>`
         + '<span class="notify-err" data-notify-err hidden>That answer did not go. Press it again.</span>';
       el.dataset.kind = n.kind;
       el.dataset.motion = motionOf();
       const urgent = isUrgent(n.kind);
+      // An emergency's buttons keep its own look (notify_art.js); the edge of the screen lights for it as for any question.
+      if (answers.length && !urgent && glow !== 'off') el.dataset.askGlow = glow;
       if (urgent) el.dataset.urgent = '';
-      el.querySelector('[data-notify-ok]').addEventListener('click', () => { ok(n.id); });
+      el.querySelector('[data-notify-ok]').addEventListener('click', () => { okPressed(n, el); });
       for (const b of el.querySelectorAll('[data-notify-answer]')) b.addEventListener('click', () => { answer(n.id, b.dataset.notifyAnswer); });
       // An urgent one goes to the top of the column, ahead of everything else there.
       if (urgent) want.prepend(el); else want.append(el);
@@ -365,6 +407,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     if (spoken.has(n.id) || isQuiet(n.kind) || typeof speak !== 'function') return;
     spoken.add(n.id);
     if (hushed) return;
+    try { if (saidElsewhere(n)) return; } catch { /* said here */ }
     try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
   }
 
@@ -405,6 +448,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     person: () => pid,
     destroy() {
       torn = true;
+      if (edgeT != null) { clearTimeout(edgeT); edgeT = null; }
+      askEdge(host, edgeKey, '');
+      for (const [el, t] of sentT) { clearTimeout(t); el.remove(); }
       if (ticker != null) { clearI(ticker); ticker = null; }
       if (chimer != null) { clearI(chimer); chimer = null; }
       try { offBox?.(); } catch { /* gone */ }

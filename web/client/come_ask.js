@@ -16,7 +16,7 @@
 //
 // A CARD ON AN AAC BOARD does the same (`boardComeAsk`, modules/board.js; beta): the card holds WHO by id, so it asks that person
 // and nobody else with a name like theirs.
-import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM } from './notify.js';
+import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM, NOTIFY_DEFAULTS } from './notify.js';
 import { personByName, personSoundingLike, isAnyone, whoIsMeant } from './person_by_name.js';
 import { loginOver, loginPaused } from './auth.js';
 
@@ -52,6 +52,35 @@ export function comeAskFor(raw) {
   return { name: isAnyone(name) ? '' : name };
 }
 
+// WHAT WAS ASKED FROM THIS BROWSER, so that the answer shows here (ask_light.js argues it): whose mailbox it comes to, and the question's
+// own number there (a later one answers it; no clock, as this computer's and the site's may differ). In the browser's own storage, so a
+// reload, another dashboard, and a board asked from before the rest of the page has loaded all lose nothing.
+const ASKED_KEY = 'nimrod:asked';
+export const ASKED_EVENT = 'nimrod-asked';
+export const ASKED_KEEP_MS = NOTIFY_DEFAULTS.keepMin * 60 * 1000;           // as long as the question itself is kept for the person asked
+const store = () => { try { return localStorage; } catch { return null; } };
+/** { asks: [{ box, after, at, to, name, answered }], shown: [id] }. One nobody answered is kept a while past its time, to be told. */
+export function askedFromHere(storage = store(), now = Date.now()) {
+  let r = null;
+  try { r = JSON.parse(storage?.getItem(ASKED_KEY) || 'null'); } catch { r = null; }
+  return { asks: (Array.isArray(r?.asks) ? r.asks : []).filter((a) => a?.box && now - a.at < ASKED_KEEP_MS * 2), shown: Array.isArray(r?.shown) ? r.shown : [] };
+}
+export function keepAsked(row, storage = store()) { try { storage?.setItem(ASKED_KEY, JSON.stringify(row)); } catch { /* this answer shows as an ordinary notice only */ } }
+/** A question went out from here. `sent`: [{ box, after, to, name }], `to` and `name` the person asked. */
+export function tellAsked(sent, { storage = store(), now = Date.now(), doc = typeof document !== 'undefined' ? document : null } = {}) {
+  if (!sent?.length) return;
+  const row = askedFromHere(storage, now);
+  // Asked again before they answered: one question, waiting from now.
+  for (const a of sent) {
+    const was = row.asks.find((x) => x.box === a.box && x.to === a.to);
+    row.asks = [...row.asks.filter((x) => x !== was), { ...a, at: now, after: was ? Math.min(was.after, a.after) : a.after }];
+  }
+  keepAsked(row, storage);
+  doc?.dispatchEvent(new CustomEvent(ASKED_EVENT));
+}
+/** What a sent letter adds to that list, or null: the site names the mailbox for somebody on another login. PURE. */
+export const answerComesTo = (row, from, who) => { const box = row?.data?.answer_to || from; return box && row?.id != null ? { box, after: Number(row.id) || 0, to: who?.id || '', name: who?.name || '' } : null; };
+
 /** Certainly not in the mailbox: the site said no, or it never left. Anything else (no answer, a site in trouble) may have arrived. */
 const notArrived = (err) => !!err?.notSent || (err?.status >= 400 && err.status < 500);
 /** `promise`, or an error after `ms` with no answer. */
@@ -70,12 +99,14 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     const name = who && typeof who === 'object' ? String(who.name || '') : who;
     const find = (list) => (id ? list.find((p) => p.id === id) || null : personByName(name, list));
     const done = (reached, said) => { say(said); return { reached: reached.map((p) => p.id), said }; };
-    let me, others, everyone;
+    let me, others, everyone, signed;
     try {
       const rows = (await people()) || [];
       if (!still()) throw new Error('come ask: not to be sent now');
       me = self() || {};                       // after the people: on a page that only tries a board, that is where the name comes from
       everyone = rows.filter((p) => p?.id && p.id !== me.id);
+      // A screen that is nobody's signs with the login's own person: with no name on it, a question could not be answered at all.
+      signed = me.id ? me : rows.find((p) => p?.kind === 'you') || rows[0] || {};
       others = comeReachable(everyone);
     } catch (err) {
       console.error('come ask: the people', err);
@@ -93,13 +124,17 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     const shut = !all && !one ? find(everyone) : null;
     if (shut) return done([], `${shut.name} has their own login, and has not said you may ask them to come, so nobody was asked.`);
     if (!targets.length) return done([], id ? `${name || 'That person'} is not on this account now, so nobody was asked.` : all || meant ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
-    const reached = [], lost = [], unsure = [];
+    const reached = [], lost = [], unsure = [], sent = [];
     await Promise.all(targets.map(async (p) => {
       try {
-        await send(p.id, notifyLetter('come-here', { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name }));
+        const from = signed.id === p.id ? {} : signed;
+        const got = await send(p.id, notifyLetter('come-here', { fromId: from.id, fromName: from.name, toId: p.id, toName: p.name }));
         reached.push(p);
+        const back = answerComesTo(got, from.id, p);
+        if (back) sent.push(back);
       } catch (err) { console.error('come ask: sending', err); (notArrived(err) ? lost : unsure).push(p); }
     }));
+    tellAsked(sent);
     const list = (ps) => { const n = targets.filter((p) => ps.includes(p)).map((p) => p.name || 'somebody'); return n.length < 3 ? n.join(' and ') : `${n.slice(0, -1).join(', ')}, and ${n[n.length - 1]}`; };
     let count = null;
     try { count = reached.length ? await screens() : null; } catch { count = null; }
@@ -176,7 +211,7 @@ export function boardComeAsk(account, { say = () => {}, now = () => Date.now(), 
     send: async (toId, letter) => {
       const box = account.makePersonEvents?.(toId, NOTIFY_STREAM) || null;
       if (!box) throw Object.assign(new Error('come ask: no mailbox to send through'), { notSent: true });
-      try { await inTime(box.append(letter.kind, letter.data), readMs); } finally { try { box.destroy?.(); } catch { /* gone */ } }
+      try { return await inTime(box.append(letter.kind, letter.data), readMs); } finally { try { box.destroy?.(); } catch { /* gone */ } }
     },
   });
   const last = new Map();                                           // person id -> when a press last asked them

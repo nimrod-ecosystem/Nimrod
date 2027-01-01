@@ -62,9 +62,19 @@ export const DND_FIELDS = Object.freeze([
   // (2026-12-02, Mike row 2.388: "cool DND ... artwork for different themes"; Design note 89) the theme's picture beside
   // the words (dnd_art.js). ON by default: it is what Mike asked for. `standard`, not advanced: a look somebody may simply
   // not want. It moves only where the device and the screen's own movement setting allow.
-  { key: 'dndPicture', label: 'Do not disturb: the theme’s picture beside the words', kind: 'toggle', default: true,
-    level: 'standard', onLabel: 'Shown', offLabel: 'Not shown',
-    note: 'A picture for each theme: a door with a sign on it, a cat asleep, a castle gate. It moves slowly, or not at all when movement is turned down.' },
+  // (Mike, 2027-01-01, dnd_sign.js) ...is now one of the ways the sign can look, and not the one somebody starts with: on the theme most
+  // screens have it was a door that read as a house. By default the sign goes with the panels: the words alone where the background shows
+  // through, a hotel sign on a solid one. A screen that had turned the picture off keeps to words.
+  { key: 'dndSign', label: 'Do not disturb: the sign', kind: 'choice', default: 'follow', level: 'standard',
+    options: [
+      { value: 'follow', label: 'Goes with the panels: words when see-through, a hotel sign when solid' },
+      { value: 'words', label: 'Large words' },
+      { value: 'hotel', label: 'A hotel door sign' },
+      { value: 'theme', label: 'The theme’s picture' },
+      { value: 'own', label: 'Your own picture' }],
+    note: 'It moves slowly, or not at all when movement is turned down.' },
+  { key: 'dndOwnPicture', label: 'Do not disturb: your own picture', kind: 'picture', sourceKey: 'dndOwnPictureFrom', default: '', level: 'standard',
+    note: 'Shown when the sign above is set to your own picture.' },
   // (2026-12-02, Rule 1: the 6 s that was a fixed number in dnd_host.js) how long "Do not disturb is over" stays. The
   // default is the old number, argued there: the picture opens over 2.2 s, four more read four words. The floor, 3 s, is
   // the opening plus a moment (shorter cuts it off); 60 s at most, since it covers a corner and goes by itself either way.
@@ -80,15 +90,15 @@ export const DND_FIELDS = Object.freeze([
   // reads anything: a light travels round Yes and No, and the edge of the whole screen slowly brightens and dims. SLOW: one turn in
   // 2.8 s and one breath in 4.8 s, far under the flash limit (three a second). Nothing but transform and opacity moves, so a Pi 400
   // draws each once and then only moves it.
-  { key: 'dndAskGlow', label: 'Do not disturb: a light around the question', kind: 'choice', default: 'move', level: 'standard',
+  { key: 'dndAskGlow', label: 'When somebody asks something: a light around it', kind: 'choice', default: 'move', level: 'standard',
     options: [{ value: 'move', label: 'Moving slowly' }, { value: 'still', label: 'Still' }, { value: 'off', label: 'None' }],
-    note: 'Around Yes and No, and at the edge of the screen, while the large question waits. Still for a person or a device that asks for less movement.' },
+    note: 'Around the answers, and at the edge of the screen, when somebody asks something here, and when an answer comes back. Still for a person or a device that asks for less movement.' },
   // The chime plays where this screen's sound plays (headphones too, when the screen's sound goes to them), and not while it is muted.
   { key: 'dndAskChime', label: 'Do not disturb: a soft chime when this screen’s person is asked', kind: 'toggle', default: true, level: 'standard',
     onLabel: 'Once', offLabel: 'No chime', note: 'Just before the question is said. Not in quiet hours, and not while the screen is muted.' },
   { key: 'dndEndingMs', label: 'Do not disturb: how long “Do not disturb is over” stays', kind: 'number',
     default: 6000, level: 'advanced', min: 3000, max: 60000, step: 1000, displayScale: 1000, unit: 'seconds', unitOne: 'second',
-    note: 'Only with the picture shown. It goes by itself; nothing waits on it.' },
+    note: 'Somebody’s answer to what was asked from this screen stays as long. Both go by themselves; nothing waits on them.' },
   // *** CALLS DURING DO NOT DISTURB (row 2.456, Mike 2026-12-08: "Calls can ring on DND and I can answer, but they
   // should only be audio calls."). *** A call already came through Do not disturb (notify.js: everything but emergency
   // and calls holds); now, while this screen's person has it ON, a call answered here opens no camera, and their picture
@@ -123,7 +133,13 @@ export function askGlowOf(row, calm = false) {
   return v === 'move' && calm ? 'still' : v;
 }
 export const askChimes = (row) => row?.dndAskChime !== false;
-export const DND_PICTURE_KEY = 'dndPicture';
+/** The sign while it is on: 'words' | 'hotel' | 'theme' | 'own'. `surface`: the background of the panel it is in. PURE. */
+export function dndSignOf(row, surface = '') {
+  const v = row?.dndSign;
+  if (v === 'words' || v === 'hotel' || v === 'theme') return v;
+  if (v === 'own' && row.dndOwnPicture) return v;
+  return v !== 'own' && surface === 'solid' && row?.dndPicture !== false ? 'hotel' : 'words';
+}
 export const DND_ENDING_KEY = 'dndEndingMs';
 /** The screen's "is over" time from its settings row: the number if it is one in range, else the default. */
 export function dndEndingMs(row) {
@@ -249,7 +265,8 @@ function noRow(row, now, opts = {}) {
   const who = typeof opts.who === 'string' ? opts.who : '';
   if (!asked.length || !who || !asked.includes(who)) return onRow(row, now, opts);
   const noFrom = [...new Set([...noesOf(row), who])];
-  if (asked.every((p) => noFrom.includes(p))) return onRow(row, now, opts);
+  // Who said no is kept, stamped as this start's, so the screen that asked can say so (`answerWords`).
+  if (asked.every((p) => noFrom.includes(p))) return { ...onRow(row, now, opts), noFrom, noAt: Number(now) };
   return { ...row, noFrom, noAt: row?.setAt ?? null };
 }
 
@@ -263,6 +280,14 @@ function noRow(row, now, opts = {}) {
  */
 export function noesOf(row) {
   return row && row.noAt != null && row.noAt === row.setAt ? ids(row.noFrom) : [];
+}
+
+/** What the person who asked is told when the asking ends: '' when nobody else answered (they started or ended it themselves). PURE. */
+export function answerWords(row, phase, owner, nameOf = () => '') {
+  const names = (a) => { const n = a.filter((id) => id !== owner).map((id) => nameOf(id) || 'Somebody'); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] || ''; };
+  const who = phase === 'paused' ? names(row?.pausedBy ? [row.pausedBy] : []) : phase === 'on' ? names(noesOf(row)) : '';
+  if (!who) return '';
+  return phase === 'paused' ? `${who} said yes. Do not disturb waits until they are done.` : `${who} said no. Do not disturb is on.`;
 }
 
 /** EVERYBODY: the default for whom the warning asks (Mike's "default notification group including everyone"). */

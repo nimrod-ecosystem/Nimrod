@@ -143,13 +143,19 @@ export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toNa
     toName: String(toName || '').slice(0, 80), words: k.words } };
 }
 
+// OK ON A QUESTION SAYS IT WAS SEEN (Mike, 2027-01-01: what is an answer for "if the person who asked ... doesn't see it"). It is no answer,
+// so it is none of the kinds' own: the asker is told "Robin saw it". AGAINST, and said: somebody may not want it known that they looked.
+// Leaving the question alone still tells nothing but that nobody answered.
+export const SEEN_ANSWER = 'Saw it';
+const isSeen = (n) => n.kind === REPLY_KIND.id && n.words === SEEN_ANSWER;
+
 /**
  * The reply to notification `n` (from `waiting`), with `answer` (one of its kind's answers): `{ kind: 'reply', data }`,
  * for the SENDER's mailbox. Null when there is nobody to send it back to, or the answer is not one of the kind's. PURE.
  */
 export function replyLetter(n, answer, { fromId = '', fromName = '' } = {}) {
   const k = kindOf(n?.kind);
-  if (!k || k === REPLY_KIND || !n.from || !k.answers.includes(answer)) return null;
+  if (!k || k === REPLY_KIND || !n.from || !(k.answers.includes(answer) || (answer === SEEN_ANSWER && k.answers.length))) return null;
   return { kind: REPLY_KIND.id, data: { re: Number(n.id) || 0, reKind: k.id, answer: String(answer).slice(0, ANSWER_MAX),
     from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: n.from } };
 }
@@ -220,11 +226,12 @@ export function seenRow(seen, id, events = [], now = NaN) {
 const seenIds = (seen) => new Set(Array.isArray(seen?.ids) ? seen.ids.map(Number) : []);
 
 /** What a notice says: "Robin: come here when you have a minute." / a reply, "Robin: On my way". PURE. */
-export const noticeWords = (n) => `${n.fromName || 'Somebody'}${n.kind === ENDED_KIND.id ? '' : ':'} ${n.words}`;   // (an ended connection's words carry on from the name)
+export const noticeWords = (n) => isSeen(n) ? `${n.fromName || 'Somebody'} saw it` : `${n.fromName || 'Somebody'}${n.kind === ENDED_KIND.id ? '' : ':'} ${n.words}`;   // (an ended connection's words carry on from the name)
 /** What is said out loud: "Robin asks: come here when you have a minute." / "Robin answers: On my way." /
  * an urgent kind: "Emergency from Robin: come now." PURE. */
 export const spokenWords = (n) => {
   if (kindOf(n?.kind)?.urgent) return `Emergency from ${n.fromName || 'somebody'}: come now.`;
+  if (isSeen(n)) return `${noticeWords(n)}.`;
   const w = String(n.words || '').replace(/[.?!]+$/, '');
   const end = /\?$/.test(n.words || '') ? '?' : '.';
   return `${n.fromName || 'Somebody'} ${n.kind === REPLY_KIND.id ? 'answers' : 'asks'}: ${w}${end}`;

@@ -68,6 +68,19 @@ try {
   check('*** "ask Robin to come here": in Robin\'s mailbox, from Sam ***', await until(async () => { const m = await mail('Robin'); return m.length === 1 && m[0].kind === 'come-here' && m[0].data.fromName === 'Sam'; }), JSON.stringify([await mail('Robin'), spoken]));
   check('*** ...and it shows on Robin\'s own screen, with answers to press ***', await until(shown), robin.text().slice(0, 300));
 
+  check('*** ...and Sam\'s screen does not write "not a command" under it (Mike, 2027-01-01) ***', !/not a command/i.test(sam.text()), sam.text().slice(0, 300));
+  // THE LIGHT AND THE ANSWER (Mike, 2027-01-01; ask_light.js). Two screens in one page share its storage, so either may show the answer.
+  const moment = () => document.querySelector('.ask-moment');
+  const asked = () => robin.el.querySelector('.notify-live[data-ask-glow]');
+  check('*** the question has the light round its answers, and the edge of the screen is lit ***', asked()?.querySelectorAll('.notify-btn.ask-lit').length === 3
+    && !asked().querySelector('[data-notify-ok].ask-lit') && !!robin.el.querySelector('.ask-edge'), asked()?.outerHTML);
+  spoken.length = 0;
+  asked().querySelector('[data-notify-answer="On my way"]').click();
+  check('*** Robin answers: it shows large where it was asked, with the light ***', await until(() => moment()?.textContent === 'Robin: On my way' && moment().dataset.askGlow), moment()?.outerHTML);
+  check('*** and Robin is told it went ***', /Sent to Sam: On my way/.test(robin.text()));
+  check('...Robin\'s own light is gone with the question', await until(() => !asked()));
+  check('...it goes by itself', await until(() => !moment(), 9000));
+
   await sleep(3200);   // a second ask within three seconds is taken for the same one (come_ask.js COME_CARD_AGAIN_MS)
   sam.say(`${W} please notify Robin`);
   check('*** "please notify Robin": the same notice again ***', await until(async () => (await mail('Robin')).filter((x) => x.kind === 'come-here').length === 2), JSON.stringify([await mail('Robin'), spoken]));
@@ -98,6 +111,21 @@ try {
   check('*** the microphone in the corner says it is listening ***', !!mark && !mark.hidden && mark.dataset.state === 'listening', mark?.outerHTML);
   check('...and Robin\'s, where spoken commands are off, has none', !robin.el.querySelector('[data-voice-mark]:not([hidden])'));
   check('Lee, who was never named, was sent nothing', (await mail('Lee')).length === 0);
+
+  // THE ASKER CHANGED DASHBOARDS, to one that is somebody else's, and their own Do not disturb is on. Asked before, answered after.
+  await sleep(3200);
+  sam.say(`${W} ask Robin to come here`);
+  check('(asked once more)', await until(async () => (await mail('Robin')).filter((x) => x.kind === 'come-here').length === 3));
+  const askedId = (await mail('Robin')).at(-1).id;
+  sam.say(`${W} start do not disturb now`);
+  for (const s of screens.splice(0)) { s.k.destroy(); s.el.remove(); }
+  const lee = await screenFor('Lee');
+  const o = lee.k.output(), real = o.say; spoken.length = 0; o.say = (x, ...a) => { spoken.push(x); return real.call(o, x, ...a); };
+  await fetch(profiles.personEventsURL(ppl.Sam.id, 'notify'), { method: 'POST', headers: { ...authHeaders(USER), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'reply', data: { from: ppl.Robin.id, fromName: 'Robin', to: ppl.Sam.id, toName: 'Sam', re: askedId, reKind: 'come-here', answer: 'Not right now' } }) });
+  check('*** the answer still shows, on the dashboard now open, whoever it is for ***', await until(() => lee.el.querySelector('.ask-moment')?.textContent === 'Robin: Not right now', 40000), lee.text().slice(0, 300));
+  check('*** ...and is said, once ***', spoken.filter((x) => /Robin answers: Not right now/.test(x)).length === 1, JSON.stringify(spoken));
+  check('...and only the new answer, not the one before', !spoken.some((x) => /On my way/.test(x)), JSON.stringify(spoken));
   for (const s of screens) s.k.destroy();
 } catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
 const s = document.getElementById('summary');

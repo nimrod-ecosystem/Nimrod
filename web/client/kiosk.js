@@ -218,13 +218,14 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, dndSignOf, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createStatusLight } from './status_light.js';
 import { createLightCues, lightFields, LIGHT_CUE_TOPIC, CUE_SOURCES, BEDTIME_TOPIC, DAYLIGHT, INDOOR, FOLLOW_PREFIX, NOTICE_PREFIX, LIGHT_BRIGHT_KEY, LIGHT_GAP_KEY } from './light_cues.js';   // real lights
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
+import { createAnswerWatch, leaveNote, showMoment } from './ask_light.js';
 import { createNotifyHost } from './notify_host.js';
 import { playSound } from './room_notify.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
@@ -258,7 +259,7 @@ import { userFoldersPage, USER_FOLDER_ITEMS, USER_FOLDERS_PAGE, createDeviceLook
 import { createControlWalk } from './control_walk.js';
 import { createHistoryHost, folderSink, serverSink, deviceSweep,   // deviceSweep: history to the drive
   agentSink, nimrodFolder, localAgentBases, deviceTag } from './history_place.js';   // agent history (2026-10-08)
-import { createMediaSourcesClient } from './media_sources.js';                   // agent history: finds the agent
+import { createMediaSourcesClient, resolveItemUrl, sourceById } from './media_sources.js';                   // agent history: finds the agent
 import { GAMEPLAY_STREAM } from './telemetry.js';
 import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
@@ -1561,6 +1562,7 @@ export async function mountKiosk(root, {
   let checkInRx = null;          // the room's half of the silent check-in (checkin.js), once the drive socket exists
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
   let dndHost = null;            // Do not disturb on this screen (dnd_host.js, note HI 2), once the screen's person is known
+  let answerWatch = null;        // the answers to what was asked from this browser (ask_light.js)
   let dndViewer = '';            // ...and that person (row 2.456: a call during their Do not disturb is sound only)
   // (2026-12-17, status_light.js) the light beside this screen that shows its person's emergency, call or Do not disturb,
   // through the Home Assistant bridge on this computer. Made with Do not disturb (startDnd), once the person is known;
@@ -6753,7 +6755,7 @@ export async function mountKiosk(root, {
     // (row 2.191, Mike 2026-11-02) The corner buttons retire to the bar; a screen may still have them.
     { ...PANEL_CORNERS_FIELD, default: !!panelCornersDefault },
     // Do not disturb's frame (note HI 2, dnd.js): on by default, so DND is obvious; the screen's to turn off.
-    ...(realRow ? DND_FIELDS.map((f) => ({ ...f })) : []),
+    ...(realRow ? DND_FIELDS.map((f) => ({ ...f, ...(f.kind === 'picture' ? { sources: listedSources(screenPersonNow()) } : {}) })) : []),
     // "Show a small clock" (2026-10-03; arrangement.js SMALL_CLOCK_FIELD argues it): off or a corner. Only where
     // it can act (`canOverlayHere`: Home, or a screen whose arrangement this menu may change).
     ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }, { ...CLOCK_GAMES_FIELD }] : []),
@@ -10915,6 +10917,33 @@ export async function mountKiosk(root, {
     offsScreen.push(bus.subscribe(LIGHT_CUE_TOPIC, (p) => { if (CUE_SOURCES.includes(p?.source)) lightCues?.cue(p.source, p); }));
     offsScreen.push(bus.subscribe(BEDTIME_TOPIC, (p) => { lightCues?.bedtime(p); }));   // a bedtime song's end: lights set to the music go off
   }
+  // ASKING, ON THIS SCREEN (ask_light.js). Less movement only when a person asked for it: `sceneMotion` is also still on a slow device, and
+  // this light is cheap there.
+  const askCalm = () => {
+    try { const a = avatarContextNow(); return !!(a && (a.reduceMotion || a.deviceReduced)) || sceneSetting(SCENE_MOTION_KEY) === 'still'; } catch { return false; }
+  };
+  const askLight = () => (kioskEl.dataset.askLight = askGlowOf(settings.get() || {}, askCalm()));
+  const sayAnswer = (spoken) => { try { output?.say?.(spoken, { source: 'notify', through: 'alarm' }); } catch (err) { console.error('kiosk: saying the answer', err); } };
+  function tellAnswer(words, spoken) {
+    showMoment({ host: kioskEl, words, glow: askLight(), ms: dndEndingMs(settings.get() || {}) });
+    sayAnswer(spoken);
+  }
+  // Their own picture for the Do not disturb sign: fetched once for each choice, and the sign is drawn again when it is here.
+  let ownSign = { key: '', url: '', release: null };
+  function ownSignUrl() {
+    const row = settings.get() || {}, from = row.dndOwnPictureFrom || '', path = row.dndOwnPicture || '', key = path ? `${from}|${path}` : '';
+    if (ownSign.key === key) return ownSign.url;
+    try { ownSign.release?.(); } catch { /* gone */ }
+    const mine = ownSign = { key, url: '', release: null };
+    if (key) (async () => {
+      const list = await createMediaSourcesClient({ user, cache: true, personId: screenPersonNow() || null }).list();
+      const got = await resolveItemUrl(sourceById(list, from), path);
+      if (torn || ownSign !== mine) { got?.release?.(); return; }
+      mine.url = got?.url || ''; mine.release = got?.release || null;
+      dndHost?.paint();
+    })().catch((err) => console.error('kiosk: the picture for do not disturb', err));
+    return '';
+  }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
@@ -10938,18 +10967,20 @@ export async function mountKiosk(root, {
         frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
         // (2026-12-02, row 2.388) the theme's picture beside the words: the setting, the painted theme, and still when
         // the screen's movement is turned right down (dnd_art.js argues the rest).
-        artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${STILL_ART.includes(sceneMotion()) ? 'still' : 'moving'}`),
+        artKey: () => `${artThemeId || 'default'}|${STILL_ART.includes(sceneMotion()) ? 'still' : 'moving'}`,
+        // (Mike, 2027-01-01) the sign goes with the background of the panel it is in, or the screen's in the corner.
+        sign: (into) => {
+          const look = dndSignOf(settings.get() || {}, into?.querySelector(':scope > .k-mod')?.dataset.panelSurface || kioskEl.dataset.panelSurface || '');
+          return look === 'own' && !ownSignUrl() ? 'words' : look;
+        },
+        ownPicture: ownSignUrl, calm: askCalm,
+        onAnswer: (words) => tellAnswer(words, words),
         picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: STILL_ART.includes(sceneMotion()) }),
         endingMs: () => dndEndingMs(settings.get() || {}),   // (2026-12-02) "is over" stays this long, the screen's row
         // (2026-12-13, notes JI 3 and JJ 5) somebody else's question to this screen's person: large, where their notifications
         // show (dnd.js askLookOf); in their space on this dashboard when they chose one and it is picked here.
         askLook: () => askLookOf(settings.get() || {}, notifyHost?.how?.() || 'popup'),
-        // Less movement only when a person asked for it: `sceneMotion` is also still on a slow device, and this light is cheap there.
-        askGlow: () => {
-          let calm = false;
-          try { const a = avatarContextNow(); calm = !!(a && (a.reduceMotion || a.deviceReduced)) || sceneSetting(SCENE_MOTION_KEY) === 'still'; } catch { calm = false; }
-          return askGlowOf(settings.get() || {}, calm);
-        },
+        askGlow: askLight,
         chime: () => { if (askChimes(settings.get() || {}) && !quietNow()) playSound('chime-soft', { level: shortSoundLevel(audio) }); },
         askBox: () => {
           let how = 'popup';
@@ -11199,6 +11230,15 @@ export async function mountKiosk(root, {
           try { connCheck = createCheckAnswerer({ link: drive, config: (settings.get() || {}).call || {} }); }
           catch (err) { console.error('kiosk: connection check', err); }
           startDnd(p.person_id || '');
+          // THE ANSWER TO WHAT WAS ASKED FROM THIS BROWSER (ask_light.js argues it): whoever this screen's person is, and after a reload.
+          if (profiles.personEventsURL) {
+            answerWatch = createAnswerWatch({
+              makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
+              show: (words) => showMoment({ host: kioskEl, words, glow: askLight(), ms: dndEndingMs(settings.get() || {}) }),
+              unanswered: (words) => leaveNote(kioskEl, words),
+              say: sayAnswer,
+            });
+          }
           // NOTIFICATIONS, STEP 1 (note HI 3): what waits in this screen's person's own mailbox ("come here when you have a
           // minute", sent from another screen's Ask someone to come), in the notice column with OK, said once, held while
           // their Do not disturb is on. Never a modal; nobody pressing OK, it goes when it is too old (notify.js).
@@ -11232,6 +11272,8 @@ export async function mountKiosk(root, {
                 dndSince: () => { try { return Number((dndHost?.status() || []).find((s) => s.id === viewer)?.since); } catch { return NaN; } },
                 // (HK 2 b) the person's "how it shows": a pop-up over the dashboard (the default) or the corner.
                 popup: true,
+                askGlow: askLight,
+                saidElsewhere: (n) => n.kind === 'reply' && !!answerWatch?.expects(viewer, n.id),
                 // (HK 2 c) "in a space": the dashboard's picked panel, swapped in while something waits.
                 space: () => !!notifySpaceId(),
                 // (2026-12-14, notify.js showHere) a panel picked here by hand: where they go for a person who never chose.
@@ -12441,6 +12483,12 @@ export async function mountKiosk(root, {
       document.dispatchEvent(e);
       return e.detail.taken;
     };
+    // An answer shown by the page this dashboard is drawn in (page_notices.js, which has no voice) is said here.
+    if (embedded) {
+      const onAnswered = (e) => { if (!e.detail?.taken && output) { e.detail.taken = true; sayAnswer(e.detail.spoken); } };
+      document.addEventListener('nimrod-answer', onAnswered);
+      offsShell.push(() => document.removeEventListener('nimrod-answer', onAnswered));
+    }
     const dndAct = (act, extra = {}) => { dndCommand(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
     offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => {
       if (m && m.act && m.to) dndAskOne(m.act, m.to).catch((err) => console.error('kiosk: do not disturb', err));
@@ -13859,6 +13907,7 @@ export async function mountKiosk(root, {
       try { checkInRx?.destroy(); } catch { /* already gone */ } checkInRx = null;
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
       try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
+      try { answerWatch?.destroy(); ownSign.release?.(); } catch { /* already gone */ } answerWatch = null;
       try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
     try { lightCues?.destroy(); } catch { /* already gone */ } lightCues = null;
     try { statusLight?.destroy(); } catch { /* already gone */ } statusLight = null;

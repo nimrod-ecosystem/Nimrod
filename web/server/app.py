@@ -5923,7 +5923,9 @@ def _pass_come_ask(user: str, person_id: str, kind: str, data, background: Backg
     _usage.added(user, adding)
     _push.publish(account, f"/api/people/{person}/events/notify")
     background.add_task(_webpush_letter, account, person, kind, out)
-    return {"id": got["id"], "kind": kind, "created_at": got["created_at"], "data": {"to": person_id}}
+    # `answer_to`: whose mailbox HERE the answer will come to, so the screen that asked can watch for it (client ask_light.js).
+    back = me if cards_there.get(me) else store.first_person_id(user) or ""
+    return {"id": got["id"], "kind": kind, "created_at": got["created_at"], "data": {"to": person_id, **({} if answering else {"answer_to": back})}}
 
 
 def _come_ask_changed(link: dict, user: str, other: str) -> dict:
