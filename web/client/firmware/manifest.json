@@ -124,7 +124,60 @@
           "bytes": 1390448,
           "sha256": "1911363a338a19515831830f3c5e82da585b1498a56dabb6d6e57b5b54119155"
         }
-      ]
+      ],
+      "update": {
+        "board": "dial",
+        "target": "dial_wifi",
+        "version": "0.3.17",
+        "path": "trying/dial_wifi/app.bin",
+        "bytes": 1627824,
+        "sha256": "9982e7ba438e8bee0109ace627480129474229c1cba93995735478550c69fc7b",
+        "sig": "MEYCIQDimUeS+Xql+uI6Ki6pxfqBpDldn4oKxrpcaka/KHKDegIhAL1UyjRxdSB9ERJb6q3Z5nD4GIj1dVMI2nUdRJRuPha6"
+      },
+      "trying": {
+        "id": "dial_wifi",
+        "label": "Dial on Wi-Fi (turn, press, hold)",
+        "chip": "ESP32-S3",
+        "version": "0.3.17",
+        "board": "dial",
+        "about": "It can also run a scrolling sign and small games on M5Stack Puzzle units in a row on Port B. Plug only Puzzle units into Port B. For its menu, hold the knob in for 3 seconds, then let go.",
+        "says": "Nimrod Dial",
+        "parts": [
+          {
+            "path": "trying/dial_wifi/bootloader.bin",
+            "offset": 0,
+            "bytes": 19984,
+            "sha256": "3a06e81d78e928687d7acd8abcd069543a4413de4398e2e2940a97b3fc739fd8"
+          },
+          {
+            "path": "trying/dial_wifi/partitions.bin",
+            "offset": 32768,
+            "bytes": 3072,
+            "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+          },
+          {
+            "path": "trying/dial_wifi/boot_app0.bin",
+            "offset": 57344,
+            "bytes": 8192,
+            "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+          },
+          {
+            "path": "trying/dial_wifi/app.bin",
+            "offset": 65536,
+            "bytes": 1627824,
+            "sha256": "9982e7ba438e8bee0109ace627480129474229c1cba93995735478550c69fc7b"
+          }
+        ],
+        "update": {
+          "board": "dial",
+          "target": "dial_wifi",
+          "version": "0.3.17",
+          "path": "trying/dial_wifi/app.bin",
+          "bytes": 1627824,
+          "sha256": "9982e7ba438e8bee0109ace627480129474229c1cba93995735478550c69fc7b",
+          "sig": "MEYCIQDimUeS+Xql+uI6Ki6pxfqBpDldn4oKxrpcaka/KHKDegIhAL1UyjRxdSB9ERJb6q3Z5nD4GIj1dVMI2nUdRJRuPha6"
+        }
+      }
     },
     {
       "id": "dial_keyboard",
