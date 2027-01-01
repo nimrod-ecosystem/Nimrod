@@ -1207,6 +1207,14 @@ export function createBarScan({
       if (w.rows) { level = 'groups'; gAt = d < 0 && v !== 'select' ? w.gs.length - 1 : 0; gk = w.gs[gAt].key; }
       else { level = 'items'; const all = w.gs.flatMap((g) => g.stops); sAt = d < 0 && v !== 'select' ? all.length - 1 : 0; sk = stopKey(all[sAt]); }
       laps = 0;
+      // The bar comes back on the last tab (bar_tabs.js), and Modules may hold two dozen buttons before the tabs. So when every button is taken in
+      // turn and another tab than Control is open, the first light is on Control: one press and it is there, a step or two and the tab that was
+      // open is. The lap that starts in the middle is not counted, or somebody with one lap would be let go before they saw the rest.
+      const now = rootNow()?.dataset?.tabNow;
+      if (!w.rows && now && now !== 'control' && !(d < 0 && v !== 'select')) {
+        const all = w.gs.flatMap((g) => g.stops), at = all.findIndex((el) => el.dataset.tab === 'control');
+        if (at > 0) { sAt = at; sk = stopKey(all[at]); laps = -1; }
+      }
       paint();
       return;
     }

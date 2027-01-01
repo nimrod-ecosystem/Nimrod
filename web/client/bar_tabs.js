@@ -23,7 +23,12 @@
 //     small computer, and the screen behind is the picture. The settings' list has them, one press away.
 //   EIGHT is how many hardware buttons somebody may have (bar_numbers.js), and two rows of four on a phone.
 //   ALWAYS THERE: Mute, Settings, Pin (bar_toggle.js), Full screen, Hide, and Hang up during a call, whichever tab is open.
-//   BACK TO CONTROL when the bar goes away, so a switch starts from the same place. AGAINST: somebody arranging has to pick Modules again.
+//   THE LAST TAB, AND ITS PAGE, when the bar goes away and comes back, however long that is (Mike, 2027-01-01: "sometimes it just drops away when
+//     I'm still doing something or thinking. Then I go back and I have to go back and find where I was ... let's try having it stay on the last
+//     tab you selected always for a while"). It was Control again, so that a switch started from the same place: for that, the scan's first
+//     light is on the Control tab when another is open and every button is taken in turn (transport_bar.js), and by rows Control is the first
+//     button of the tabs' row. One for a screen's bars (`shell.kept`), so a bar drawn again has it. NOT KEPT past a reload: a page that starts
+//     again starts on Control, which is where somebody looks first. AGAINST: after an update it has to be picked again.
 //   A GAME THAT FILLS THE SCREEN keeps its own row (row 2.718): its buttons, and More, which brings the tabs. AGAINST having the tabs there all
 //     along: two more rows off the game on a phone. FOR, and it is why its buttons stay when More is open: nobody looks for them in a tab.
 //
@@ -178,7 +183,7 @@ const LAST = ['+more', 'hush', 'settings', '+pin', 'fs', 'hidebar'];
 export function createBarTabs({ root, actions, mods, host = () => null, sections = () => ({}), on = () => false, line = () => 'shown', screen = () => null, shell = {}, show = () => {},
   setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (t) => clearTimeout(t) } = {}) {
   const doc = root.ownerDocument, win = doc.defaultView;
-  let active = false, tab = TABS[0].id, page = 0, dead = false, before = null, boards = null, who = null, told = null, wide = null;
+  let active = false, tab = TABS[0].id, page = 0, dead = false, before = null, boards = null, who = null, told = null, wide = null, away = null;
   let hold = null, held = false, what = null;
   const safe = (fn, dflt = null) => { try { return fn() ?? dflt; } catch (err) { console.error('bar tabs', err); return dflt; } };
   const has = (name) => typeof shell[name] === 'function';
@@ -199,7 +204,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   const slots = Array.from({ length: PLACES }, (_, i) => { const s = doc.createElement('i'); s.className = 'bt-slot'; s.setAttribute('aria-hidden', 'true'); s.dataset.slot = i + 1; return s; });
   const info = doc.createElement('div'); info.className = 'bt-line';
   const infoB = doc.createElement('b'), infoS = doc.createElement('span'); info.append(infoB, infoS);
-  const more = mk('more', 'More', 'more buttons for this tab', () => { page += 1; sync(); idle(); });
+  const more = mk('more', 'More', 'more buttons for this tab', () => { page += 1; sync(); keep(); idle(); });
   more.dataset.goes = 'places';
   const sec = () => safe(sections, {});
   const menu = (which, only) => () => {
@@ -522,6 +527,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
 
   function start() {
     active = true;
+    if (TABS.some((t) => t.id === shell?.kept?.tab)) { tab = shell.kept.tab; page = shell.kept.page || 0; if (tab === 'dashboards') readBoards(); if (tab === 'ask') readWho(); }
     ensureCss(doc);
     before = [...actions.children];
     root.prepend(strip); root.append(looks, info, ...slots);
@@ -545,7 +551,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     for (const [t, fn] of Object.entries(LISTEN)) root.removeEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
     looks.replaceChildren(); looks.removeAttribute('data-bar-grown'); lookSig = null;
     for (const el of [strip, looks, info, ...slots, ...Object.values(E), ...boardEls]) el.remove();
-    boardEls = []; boards = null; tab = TABS[0].id; page = 0;
+    boardEls = []; boards = null; away = null; tab = TABS[0].id; page = 0;
     mods.removeAttribute('data-bar-grown'); mods.style.maxHeight = mods.style.overflow = ''; if (grew) { grew = ''; placeMenus(root); }
     for (const a of ['data-tabs', 'data-tab-now', 'data-hang', 'data-what']) root.removeAttribute(a);
     for (const el of root.querySelectorAll('[data-place],[data-list],[data-always],[data-tab-off]')) for (const a of ['data-place', 'data-list', 'data-always', 'data-tab-off']) el.removeAttribute(a);
@@ -554,12 +560,14 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     for (const c of since) actions.insertBefore(c, act('settings'));        // drawn while the tabs were on (talk_note.js): before the gear, where it goes
     before = null;
   }
+  /** For a bar of this screen that is drawn again: the tab somebody picked, and the page they went to. */
+  function keep() { const k = shell?.kept; if (k) { k.tab = tab; k.page = page; } }
   /** Show a tab. */
   function open(id) {
     if (dead || !TABS.some((t) => t.id === id)) return;
     if (id !== tab) { sec().sound?.fold?.(); sec().music?.fold?.(); sec().pdf?.fold?.(); sec().row?.fold?.(); }
     if (id === 'themes' && id !== tab) { tried = false; toNow = true; }
-    tab = id; page = 0; sync(); safe(show);
+    away = null; tab = id; page = 0; sync(); keep(); safe(show);
     if (!active) return;
     told = null;
     const t = TABS.find((x) => x.id === id);
@@ -576,8 +584,18 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   return {
     sync, open,
     tab: () => tab, active: () => active, boards: readBoards,
-    /** The bar went away: Control again, for the next person. Not while "What is this?" is waiting for its touch. */
-    reset() { if (!active || what) return; if (tab === TABS[0].id && page === 0) return; tab = TABS[0].id; page = 0; sync(); idle(); },
+    /** The bar is going away. Called before its rows are folded, which spares a small computer the meters, so that `back` can open them again. */
+    rest() { if (!active || away) return; away = { sound: tab === 'sound' && !!sec().sound?.isOpen?.() }; if (!what) idle(); },
+    /** The bar is back: the same tab and page, its rows, and its lists read again. Asked at every touch, so it is nothing when the bar was not away. */
+    back() {
+      if (!away) return;
+      const { sound } = away; away = null;
+      if (!active) return;
+      if (tab === 'dashboards') readBoards();
+      if (tab === 'ask') readWho();
+      if (sound) sec().sound?.toggle?.(true);
+      sync();
+    },
     destroy() { size?.disconnect(); if (active) stop(); dead = true; },
   };
 }

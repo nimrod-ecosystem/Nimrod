@@ -24,7 +24,7 @@ import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
 import { createState } from '../state.js';
-import { barGroups } from '../transport_bar.js';
+import { barGroups, createBarScan } from '../transport_bar.js';
 import { verbTopic } from '../actions.js';
 import { registerModule } from '../module.js';
 import { createPanelButtons } from '../panel_buttons.js';
@@ -306,6 +306,34 @@ try {
     t.key('pictures').click(); await sleep(500);
     check(`${which}With pictures opens the settings on Theme`, [...t.box.querySelectorAll('.st-panel')].some((e) => seen(e) && /Theme/.test(e.textContent)));
     t.close(); document.documentElement.setAttribute('style', html || '');
+  }
+  // Away and back: the last tab, its page, and its rows; and a switch still gets to Control.
+  for (const placed of [false, true]) {
+    const which = placed ? 'the placed bar: ' : 'the plain bar: ', t = await open(['clock', 'weather'], { placed, width: 380 });
+    const up = () => seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1';
+    const at = () => t.bar().querySelector('[data-tab][aria-pressed="true"]')?.dataset.tab;
+    const away = async () => { if (!up()) { t.bus.publish('system/bar-toggle', {}); await until(up, 3000); } t.bus.publish('system/bar-toggle', {}); const went = await until(() => !up(), 3000); await sleep(150); t.bus.publish('system/bar-toggle', {}); return went && await until(up, 3000); };
+    await t.go('themes'); t.key('more').click(); await sleep(80);
+    const more = () => [...t.bar().querySelectorAll('button')].filter(seen).find((b) => /^More/.test(b.textContent))?.textContent, paged = more();
+    check(`${which}*** the bar goes away and comes back on the same tab, and the same page of More ***`, /2 of/.test(paged || '') && await away() && at() === 'themes' && more() === paged, `${at()} ${paged} ${more()}`);
+    await t.go('sound'); await sleep(80);
+    const rows = () => seen(t.bar().querySelector('[data-sound-mix]')), had = rows();
+    check(`${which}...Sound with its rows`, had && await away() && at() === 'sound' && await until(rows, 1500));
+    t.key('every').click(); await sleep(80);
+    check(`${which}...and without them, when they were put away by hand`, !rows() && await away() && (await sleep(200), at() === 'sound' && !rows()));
+    for (const mode of ['one', 'rows']) {
+      await t.go('modules');
+      const bus = createBus(), scan = createBarScan({ bus, barRoot: () => t.bar(), mode: () => mode, pause: () => {}, isPaused: () => true, othersHold: () => false, show: () => {}, idleMs: () => 0 });
+      scan.enter();
+      const lit = () => t.bar().querySelector('[data-bar-scan="item"]');
+      const press = async (v) => { bus.publish(verbTopic(v), {}); await sleep(40); };
+      let n = 0;
+      while (n < 8 && lit()?.dataset.tab !== 'control') { n += 1; await press(mode === 'rows' && n === 3 ? 'select' : 'next'); }
+      const got = lit()?.dataset.tab; await press('select');
+      check(`${which}*** from Modules, a switch is on Control in ${mode === 'one' ? 'one step' : 'three'}, and a press opens it (${mode}) ***`, got === 'control' && n === (mode === 'one' ? 1 : 3) && at() === 'control', `${got} ${n} ${at()}`);
+      scan.leave();
+    }
+    t.close();
   }
   // What the bar is made of in a theme.
   for (const placed of [false, true]) {
