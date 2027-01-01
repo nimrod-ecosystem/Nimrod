@@ -766,6 +766,11 @@ const FAVS = normalizeFavourites([
         const broken = shufflePlaces({ getItem: () => '{nope', setItem() { throw new Error('full'); }, removeItem() {} });
         broken.set('x', { seed: 1, at: 2, behind: [] });
         check('storage that is broken or full still works for the page', broken.get('x').at === 2);
+        const one = shufflePlaces(storage), two = shufflePlaces(storage);
+        one.set('panel-1', { seed: 1, at: 5, behind: [] }); two.set('panel-2', { seed: 2, at: 6, behind: [] }); one.set('panel-1', { seed: 1, at: 7, behind: [] });
+        check('*** two Music panels open at once: each keeps its place, and neither takes the other\'s back ***', two.get('panel-1')?.at === 7 && shufflePlaces(storage).get('panel-2')?.at === 6);
+        one.clear(); two.set('panel-2', { seed: 2, at: 8, behind: [] });
+        check('...and one of them cleared does not come back from the other', two.get('panel-1') === null);
         shufflePlaces(storage).clear();
         check('*** disconnecting clears the places ***', !mem.has(PLACES_KEY) && shufflePlaces(storage).get('fav-1') === null);
       }

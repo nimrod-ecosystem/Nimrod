@@ -105,15 +105,18 @@ export const PLACES_KEY = 'nimrod:shuffle-places';
 const PLACES_KEEP = 200;
 /** The places, by list, on this device: `get(list)`, `set(list, place)`, `clear()`. Storage that refuses leaves them for the page. */
 export function shufflePlaces(storage = null) {
-  let all = new Map();
-  try { all = new Map(JSON.parse(storage?.getItem(PLACES_KEY) || '[]')); } catch { all = new Map(); }
-  const keep = () => { try { storage?.setItem(PLACES_KEY, JSON.stringify([...all])); } catch { /* full or refused: this page only */ } };
+  let all = new Map(), refused = !storage;
+  // Read again each time: another Music panel or another tab may have moved a place since, or Disconnect cleared them all.
+  const look = () => { if (!refused) try { all = new Map(JSON.parse(storage.getItem(PLACES_KEY) || '[]')); } catch { /* what this page has */ } };
+  const keep = () => { if (!refused) try { storage.setItem(PLACES_KEY, JSON.stringify([...all])); } catch { refused = true; /* full or refused: this page only */ } };
   return {
     get(list) {
+      look();
       const p = all.get(list);
       return p && Number.isInteger(p.seed) && Number.isFinite(p.at) ? { seed: p.seed, at: p.at, behind: (Array.isArray(p.behind) ? p.behind : []).filter(Number.isFinite) } : null;
     },
     set(list, p) {
+      look();
       all.delete(list);
       all.set(list, p);
       while (all.size > PLACES_KEEP) all.delete(all.keys().next().value);
