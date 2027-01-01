@@ -55,11 +55,12 @@ import { CHARTS_SAY_TOPIC } from '../actions.js';
 // and numbers (health results, a weather log, a spreadsheet), a line over time for each thing chosen, with its normal
 // range where the table gives one. One Charts module for plays and for data, not a second charts module for data.
 import { dataHub, emptyWords, seriesLabel, tableWords, uncheckedWords } from '../data_hub.js';
-import { seriesStats, numWords } from '../data_table.js';
+import { seriesStats, numWords, chooseRows } from '../data_table.js';
+import { mountChartPicker } from '../chart_picker.js';
 import { resultSVG } from '../health_results.js';
 import { joinSeries } from '../data_groups.js';
-import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, spanWords, blockWords, laneBlocks, COLORS } from '../health_chart.js';
-import { createMainEvents, notesNaming } from '../main_events.js';
+import { lanesOf, sharedDays, inDays, linesOf, daysOf, chartSvg, dayAt, dayFacts, periodsOf, inPeriods, spanWords, blockWords, laneBlocks, COLORS } from '../health_chart.js';
+import { createMainEvents, notesNaming, saveEventsFile, openEventsFile } from '../main_events.js';
 import { contrast, luminance, themeOn, pageTheme, paintedThemeId } from '../theme.js';
 
 // The ready-made views "Next view" walks, in order. The first is what a new panel shows (row 2.53: most people never
@@ -332,10 +333,11 @@ registerModule(
     function paintEvents() {
       if (!evEl) return;
       const was = { day: evEl.querySelector('[data-ev-day]')?.value || '', title: evEl.querySelector('[data-ev-title]')?.value || '' };
-      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them, so write down anything important somewhere else too.</p>
+      evEl.innerHTML = `<p class="pc-note">Mark the days that matter, and they stand under the chart. They are kept in this browser on this device, and are not sent to the site. Another device does not have them, and clearing this browser’s data removes them, so save them to a file after you change them.</p>
         <div class="pc-btns"><label class="pc-note">Day <input type="date" class="pc-in" data-ev-day value="${esc(was.day || atDay)}"></label><label class="pc-note">What happened <input type="text" class="pc-in" maxlength="80" data-ev-title value="${esc(was.title)}"></label>
         <button type="button" class="pc-btn" data-walk data-act="evadd">Add it</button></div>
         <ul class="pc-evs">${events2.map((e) => `<li>${esc(e.day)}: ${esc(e.title)} <button type="button" class="pc-btn" data-walk data-act="evdel" data-ev="${esc(e.id)}" aria-label="Remove ${esc(e.title)}">Remove</button></li>`).join('')}</ul>
+        <div class="pc-btns"><button type="button" class="pc-btn" data-walk data-act="evsave"${events2.length ? '' : ' disabled'}>Save them to a file</button><button type="button" class="pc-btn" data-walk data-act="evload">Load them from a file</button></div>
         <p class="pc-said" role="status" data-ev-said>${esc(evSaid)}</p>`;
       paintLit();
     }
@@ -464,7 +466,11 @@ registerModule(
       const pages = Math.max(1, Math.ceil(numeric.length / dataMany));
       if (dataPage >= pages) dataPage = pages - 1;
       const shown = numeric.slice(dataPage * dataMany, dataPage * dataMany + dataMany);
-      return { v, empty: emptyWords(v), numeric, words, pages, shown, days, lanes, lanesOut: allLanes.length - lanes.length };
+      // "Only while": the days its medicines are listed, from every table in use, shown or not.
+      const asked = together && days ? v.choice.during || [] : [];
+      const whiles = asked.length ? { names: asked.map((w) => w.label), missing: asked.some((w) => !w.keys.length),
+        ...periodsOf(asked.map((w) => { const rows = w.keys.length ? chooseRows(tables.flatMap((t) => t.rows), { tables: v.choice.tables, series: w.keys }) : []; return lanesOf({ tables, rows })[0] || { label: w.label, spans: [] }; }), days) } : null;
+      return { v, whiles, empty: emptyWords(v), numeric, words, pages, shown, days, lanes, lanesOut: allLanes.length - lanes.length };
     }
     function dataSpoken(d) { return d.empty || [d.v.more, chosenSpoken(d)].filter(Boolean).join(' '); }
     function chosenSpoken(d) {
@@ -478,7 +484,7 @@ registerModule(
     }
     /** The key under the one chart: the thing picked, and everything there is on the day marked. -> { html, say }. */
     function keyOf(d, id = picked, day = atDay) {
-      const lines = d.days ? linesOf(d.shown, d.days, (s) => seriesLabel(s, d.v.series)) : [];
+      const lines = d.days ? linesOf(d.whiles ? d.shown.map((s) => ({ ...s, rows: s.rows.filter((r) => inPeriods(r.when, d.whiles.periods)) })) : d.shown, d.days, (s) => seriesLabel(s, d.v.series)) : [];
       const lane = d.lanes.find((l) => l.id === id), line = lines.find((l) => l.id === id) || (!lane && lines.length === 1 ? lines[0] : null);
       const sw = (x) => `<span class="pc-sw" style="background:var(--hc-${colorOf(x)})"></span>`;
       let html = '', say = '';
@@ -541,15 +547,22 @@ registerModule(
       try { const cs = getComputedStyle(rootEl); vars = { s: cs.getPropertyValue('--surface').trim(), t: cs.getPropertyValue('--text').trim() }; } catch { /* the light ones */ }
       const hues = huesFor(vars.s, vars.t);
       hues.forEach((c, i) => rootEl.style.setProperty(`--hc-${i + 1}`, c));
-      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues), blocks: inBlocks(), events: events2 }), d, ids };
+      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues), blocks: inBlocks(), events: events2, during: d.whiles?.periods || null }), d, ids };
       const scales = new Set(key.lines.map((l) => l.scale)).size;
       return `<figure class="pc-fig pc-one" data-one><div data-plot>${drawn.svg}</div><figcaption class="pc-note">${[
+        d.whiles ? whileWords(d.whiles) : '',
         scales > 1 ? 'Lines in different units are on different scales, so where two cross or look alike means nothing by itself.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.level != null)) ? (inBlocks() ? 'More blocks is a higher dose of that one medicine. What a block is worth is by its name.' : 'A taller bar is a higher dose of that one medicine.') : '',
         inBlocks() && d.lanes.some((l) => l.cat === 'meds' && l.spans.some((s) => s.level == null)) ? 'An empty outline: no dose is written there, or not in that medicine’s own unit.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.differs.length)) ? 'A question mark: your tables disagree there, and a hollow part is in only some of them.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.open)) ? inBlocks() ? 'Faint: no end date is written.' : 'Faint with dashes: no end date is written.' : '',
         d.lanes.some((l) => l.notes?.some((x) => x.when >= d.days.from && x.when <= d.days.to)) ? 'A dot: another line of your tables names that medicine. Press it, or use Next thing and Later, to read it.' : ''].filter(Boolean).join(' ')}</figcaption></figure>`;
+    }
+    function whileWords(w) {
+      if (w.missing) return 'Only while: one of the medicines picked for it is not in these tables, so every day is faded.';
+      const names = list(w.names);
+      if (!w.periods.length) return `Only while ${names} ${w.names.length > 1 ? 'are all' : 'is'} listed: there is no such day in these dates, so every day is faded.`;
+      return `Only while ${names} ${w.names.length > 1 ? 'are all' : 'is'} listed. Other days are faded, and their numbers are left out.${w.open.length ? ` No end date is written for ${list(w.open)}, so the last day it is listed, or the last day shown, is used.` : ''}`;
     }
     /** The visit or procedure picked, on the day marked, when it is not a main event yet: offered, never decided. */
     function asEvent(d) {
@@ -564,7 +577,7 @@ registerModule(
     }
     function stepDay(by) {
       if (!drawn) return;
-      const all = daysOf(drawn.d.lanes, keyOf(drawn.d).lines, drawn.d.days, events2);
+      const all = daysOf(drawn.d.lanes, keyOf(drawn.d).lines, drawn.d.days, events2).filter((x) => inPeriods(x, drawn.d.whiles?.periods));
       if (!all.length) return;
       const next = by > 0 ? all.find((x) => x > atDay) : [...all].reverse().find((x) => !atDay || x < atDay);
       if (next) atDay = next;
@@ -729,6 +742,12 @@ registerModule(
       }
       if (a === 'evadd') { addEvent(evEl.querySelector('[data-ev-day]').value, evEl.querySelector('[data-ev-title]').value); return; }
       if (a === 'evdel') { marked.remove(b.dataset.ev).then((bad) => { if (dead) return; evSaid = bad || 'Removed.'; paintEvents(); }); return; }
+      if (a === 'evsave' || a === 'evload') {
+        const view = ctx.folderView || mount.ownerDocument.defaultView;
+        (a === 'evsave' ? saveEventsFile(events2, { view, now: new Date(now()) }) : openEventsFile({ view }).then((got) => (got.list ? marked.addAll(got.list) : got.words)))
+          .then((words) => { if (dead) return; evSaid = words; paintEvents(); });
+        return;
+      }
       if (a === 'evmark') { const l = asEvent(dataModel()); if (l) addEvent(atDay, l.label); return; }
       if (a === 'aslist') { asList = !asList; try { state?.set?.({ asList }); } catch { /* memory only */ } render(); return; }
       if (a === 'view') { const v = nextView(cfg); setCfg({ show: v.show, count: v.count, win: v.win }); }
@@ -762,6 +781,8 @@ registerModule(
     }
 
     return {
+      /** The bar's full-width row for this panel's "What to show" button. -> closes it. */
+      barRow: (key, el) => (key === 'show' ? mountChartPicker(el, { hub }) : null),
       __probe: () => ({ cfg: { ...cfg }, asList, lit, screen, example: !plays, from, dataShow, dataMany, dataPage, picked, atDay, over, look, fromFolder: fromFolder(), folderNote, labels: Object.fromEntries(labels),
         said: lastSaid, colours, first: live[0] === me, model: model() }),
       init() {

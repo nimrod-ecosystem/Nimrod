@@ -108,7 +108,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   const mineKey = keep ? `${DM_PICKS_KEY}:${keep}` : DM_PICKS_KEY;
   // What this device keeps: `picks` ids of categories, panels and things (data_groups.js); `series` ticks from before there
   // were groups, until the next pick turns them into picks; `tables` the tables ticked.
-  let mine = { picks: [], series: [], tables: [] };
+  let mine = { picks: [], series: [], tables: [], during: [] };      // during: the medicines of "only while" (chart_picker.js)
   let known = false;                 // has this device's record been read yet
   let had = false;                   // and was there one
   const cfg = () => dmConfig({ ...(state?.get?.() || {}), series: mine.series, tables: mine.tables });
@@ -147,7 +147,8 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   function choiceNow(tables) {
     const keys = keysOf(groupsNow(tables), mine.picks);
     const series = [...new Set([...cfg().series, ...keys])];
-    return { ...choiceOf(cfg(), now()), series: series.length || !mine.picks.length ? series : [NOTHING] };
+    const during = mine.during.map((id) => { const it = groupsNow(tables).flatMap((c) => c.items).find((x) => x.id === id); return { id, label: it?.label || '', keys: it?.keys || [] }; });
+    return { ...choiceOf(cfg(), now()), series: series.length || !mine.picks.length ? series : [NOTHING], during };
   }
   function publish() { hub.set({ choice: choiceNow() }); }
   function savePicks(next) {
@@ -155,11 +156,16 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     publish(); paint();
   }
 
+  // The same picks for a picker that is somewhere else (chart_picker.js, on the bar): one record, so the two agree.
+  const pick = { groups: () => (hub.get().status === 'ready' ? groupsNow() : []), picks: () => picksNow(groupsNow()), during: () => mine.during,
+    set({ picks, during }) { if (during) keepMine({ during: [...new Set(during)] }); if (picks) savePicks(picks); else { publish(); paint(); } } };
+  hub.set({ pick });
+
   async function load() {
     hub.set({ status: 'reading', words: 'Looking for tables in your folders…', portalWords: '', gaps: '' });
     paint();
     if (!known) {
-      try { const kept = await folders.get(mineKey); if (kept && typeof kept === 'object') { mine = { picks: strings(kept.picks), series: strings(kept.series), tables: strings(kept.tables) }; had = true; } } catch { /* none kept */ }
+      try { const kept = await folders.get(mineKey); if (kept && typeof kept === 'object') { mine = { picks: strings(kept.picks), series: strings(kept.series), tables: strings(kept.tables), during: strings(kept.during) }; had = true; } } catch { /* none kept */ }
       known = true;
     }
     await takeOver();
@@ -318,6 +324,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
       <div class="dm-row">${searchBoxHTML({ attr: 'data-dm-q', label: 'Find something to show', placeholder: 'Find, for example blood pressure', value: query })}
         ${query.trim() ? '<button type="button" class="dm-btn" data-dm-act="tick-shown">Pick the ones found</button>' : ''}
         <button type="button" class="dm-btn" data-dm-act="clear"${some ? '' : ' disabled'}>Clear the picks</button></div>
+      ${mine.during.length ? `<p class="dm-hint" data-dm-during>Only while listed: ${esc(mine.during.map((id) => groups.flatMap((c) => c.items).find((x) => x.id === id)?.label || 'something not in these tables').join(', ')}. Other days are faded. <button type="button" class="dm-btn" data-dm-act="any-day">Show every day</button></p>` : ''}
       <div data-dm-groups>${list || '<p class="dm-hint" data-dm-none>Nothing by that name in the tables in use.</p>'}</div>`;
   }
 
@@ -380,6 +387,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
         savePicks([...picksNow(groupsNow()), ...[...el.querySelectorAll('[data-dm-item]')].map((x) => x.dataset.dmItem)]); return;
       }
       if (act === 'all-tables') { saveTables([]); return; }
+      if (act === 'any-day') { pick.set({ during: [] }); return; }
       if (act === 'clear') savePicks([]);
     } catch (err) {
       line = err?.name === 'AbortError' ? 'No folder was chosen.' : String(err?.message || err);
@@ -416,7 +424,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   return {
     ready, reload: load,
     size: () => hub.get().tables.length,
-    destroy() { torn = true; try { offState?.(); } catch { /* gone */ } el.removeEventListener('click', onClick); el.removeEventListener('change', onChange); el.removeEventListener('input', onInput); el.innerHTML = ''; },
+    destroy() { torn = true; if (hub.get().pick === pick) hub.set({ pick: null }); try { offState?.(); } catch { /* gone */ } el.removeEventListener('click', onClick); el.removeEventListener('change', onChange); el.removeEventListener('input', onInput); el.innerHTML = ''; },
   };
 }
 

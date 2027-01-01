@@ -446,14 +446,77 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       hit('tnext'); for (let i = 0; i < 12 && !el.querySelector('[data-note-words]'); i++) hit('daynext');
       check('*** ...and reached with the buttons alone, and said ***', !!el.querySelector('[data-pop]') && !!el.querySelector('[data-note-words]') && (hit('say'), /Written that day: Made-up words/.test(voice[0] || '')), voice[0]);
       hit('events');
-      check('the box says the events are only here, and to write down what matters', /write down anything important/.test(el.querySelector('[data-events]')?.textContent || ''));
+      check('the box says the events are only here, and to save them', /save them to a file/.test(el.querySelector('[data-events]')?.textContent || ''));
       el.querySelector('[data-ev-title]').value = 'Made-up surgery'; el.querySelector('[data-ev-day]').value = ''; hit('evadd'); await sleep(20);
       check('no day: it says so and keeps nothing', /Choose the day/.test(el.querySelector('[data-ev-said]').textContent) && !kept.size);
       el.querySelector('[data-ev-title]').value = 'Made-up surgery'; el.querySelector('[data-ev-day]').value = '2026-02-15'; hit('evadd'); await sleep(20);
       check('*** a typed event stands under the chart, kept here and not in the settings the site keeps ***', /Made-up surgery/.test(el.querySelector('[data-event]')?.textContent || '') && kept.get(ME.EVENTS_KEY).length === 1 && !/surgery|event/i.test(J(row2.get())), J(row2.get()));
+      {
+        let wrote = '';
+        const v1 = { showSaveFilePicker: async () => ({ name: 'mine.json', createWritable: async () => ({ write: async (x) => { wrote += x; }, close: async () => {} }) }) };
+        const said = await ME.saveEventsFile(ME.cleanEvents([{ day: '2026-02-15', title: 'Made-up surgery' }, { day: '2026-02-20', title: 'Came home' }]), { view: v1 });
+        const file = (text) => ({ showOpenFilePicker: async () => [{ getFile: async () => ({ text: async () => text }) }] });
+        const back = await ME.openEventsFile({ view: file(wrote) }), box = ME.createMainEvents({ store });
+        const first = await box.addAll(back.list), again = await box.addAll(back.list);
+        check('*** saved to a file and loaded back: the one missing is added, none twice ***', /Saved 2 main events to mine.json/.test(said) && /Added 1 from the file/.test(first) && /already here/.test(again) && kept.get(ME.EVENTS_KEY).length === 2, [said, first, again].join(' | '));
+        const odd = await Promise.all(['not json', '{"events":[]}', '[]', 'null'].map((x) => ME.openEventsFile({ view: file(x) })));
+        const no = await ME.openEventsFile({ view: { showOpenFilePicker: async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); } } });
+        check('...another file, or none chosen, says so and adds nothing', odd.every((x) => !x.list && x.words) && no.words === 'No file was chosen.', J(odd));
+        await box.remove('2026-02-20|came home');
+      }
       hit('evdel'); await sleep(20);
       check('...and Remove takes it away', !el.querySelector('[data-event]') && kept.get(ME.EVENTS_KEY).length === 0);
       ci.destroy(); el.remove();
+    }
+
+    // *** THE PICKER FOR THE BAR: lines with "and also" and "only while" (chart_picker.js), beside the Data manager's ticks. ***
+    {
+      const CP = await import('../chart_picker.js'), HC = await import('../health_chart.js');
+      const days = { from: '2026-01-01', to: '2026-12-31' }, sp = (when, until = '', seen = '') => ({ when, until, seen, open: !until });
+      check('*** only while both are listed: the days they share ***', J(HC.periodsOf([{ label: 'A', spans: [sp('2026-01-10', '2026-03-01'), sp('2026-02-01', '2026-04-01')] }, { label: 'B', spans: [sp('2026-03-15', '2026-09-01')] }], days)) === J({ periods: [['2026-03-15', '2026-04-01']], open: [] }));
+      check('no end written: to the day last listed, or the last day shown, and it is named', J(HC.periodsOf([{ label: 'A', spans: [sp('2025-01-10', '', '2026-02-01'), sp('2026-06-01')] }], days)) === J({ periods: [['2026-01-01', '2026-02-01'], ['2026-06-01', '2026-12-31']], open: ['A'] }));
+
+      const hp = H.dataHub('suite-picker'); hp.set({ tables: [table('timeline.csv', EVENTS), table('results.csv', LABS)], status: 'ready', words: '' });
+      const gs = G.groupsOf(hp.get().tables);
+      let mine = { picks: [], during: [] };
+      const publish = () => hp.set({ choice: { tables: [], series: G.keysOf(gs, mine.picks), from: '', to: '', q: '', during: mine.during.map((id) => { const it = gs.flatMap((c) => c.items).find((x) => x.id === id); return { id, label: it.label, keys: it.keys }; }) } });
+      hp.set({ pick: { groups: () => gs, picks: () => mine.picks, during: () => mine.during, set(p) { mine = { ...mine, ...p }; publish(); } } });
+      const box = document.createElement('div'); box.style.width = '360px'; document.body.append(box);
+      const shut = CP.mountChartPicker(box, { hub: hp });
+      const words = () => [...box.querySelectorAll('button')].map((b) => b.textContent).join('|');
+      const press = (t) => { const b = [...box.querySelectorAll('button')].find((x) => x.textContent.startsWith(t)); if (!b) throw new Error(`no button ${t}: ${words()}`); b.focus(); b.click(); };
+      check('buttons only, and nothing picked is said', !box.querySelector('select,input') && /everything is shown/.test(box.textContent));
+      press('Pick something'); press('Medications');
+      check('...a group leads to what is in it, and nothing changed yet', /All of them/.test(words()) && !mine.picks.length, words());
+      press('All of them'); press('+ and also'); press('Blood pressure'); press('All of them');
+      check('*** two lines: the second says "and also" ***', words().startsWith('Medications: all|and also Blood pressure: all|') && J(mine.picks) === J(['meds', 'bp']), words());
+      press('and also Blood'); press('Blood pressure'); 
+      while (!words().includes('Blood work')) press('More');
+      press('Blood work'); press('All of them');
+      check('...and a line can be changed for another', J(mine.picks) === J(['meds', 'blood']), J(mine.picks));
+      press('+ only while'); press('Examplol');
+      check('*** "only while" a medicine ***', J(mine.during) === J(['meds#examplol']) && /only while Examplol/.test(words()), words());
+      check('no button carries a name in its data-id or its title', [...box.querySelectorAll('button')].every((b) => /^[a-z]+(-[a-z]+)?(-\d+)?$/.test(b.dataset.id) && !b.title));
+      const chart = document.createElement('div'); chart.style.width = '900px'; document.body.append(chart);
+      const ci = mountModule('charts', { mount: chart, bus: createBus(), state: fakeRow({ from: 'data' }), instanceId: 'pk', personId: null, profileId: 'p', dataHub: hp });
+      ci.init(); await sleep(30);
+      check('...and the chart fades the other days and says so', !!chart.querySelector('[data-left-out]') && /Only while Examplol is listed\. Other days are faded/.test(chart.textContent), chart.textContent.slice(0, 300));
+      const row = document.createElement('div'), close = ci.barRow('show', row);
+      check('the chart hands the bar its row, and the row closes clean', /only while/.test(row.textContent) && (close(), row.innerHTML === ''));
+      press('only while'); press('Remove this line'); await sleep(5);
+      check('...Remove shows every day again, and the light is on a button still', !chart.querySelector('[data-left-out]') && box.contains(document.activeElement) && !mine.during.length);
+      ci.destroy(); chart.remove(); shut(); box.remove();
+
+      // The real Data manager: the two pickers are one record.
+      const hm = H.dataHub('suite-picker-manager'), kept = new Map(), store = { get: async (k) => kept.get(k) ?? null, put: async (k, x) => { kept.set(k, x); }, del: async (k) => { kept.delete(k); } };
+      const me = document.createElement('div'); document.body.append(me);
+      const row3 = fakeRow({}), man = (await import('../modules/data_manager.js')).mountDataManager(me, { state: row3, hub: hm, store });
+      await man.ready; hm.set({ tables: [table('timeline.csv', EVENTS)], status: 'ready' });
+      hm.get().pick.set({ picks: ['meds'], during: ['meds#examplol'] }); await sleep(5);
+      check('*** picked in the row: ticked in the Data manager too, kept here, and no name in the settings the site keeps ***', me.querySelector('[data-dm-pick="meds"]')?.checked && /Only while listed: Examplol/.test(me.textContent) && /examplol/.test(J([...kept.values()])) && !/examplol|meds/i.test(J(row3.get())), J(row3.get()));
+      me.querySelector('[data-dm-act="any-day"]').click();
+      check('...and Show every day there clears it here', hm.get().pick.during().length === 0 && hm.get().pick.picks().length === 1);
+      man.destroy(); check('the Data manager gone: its picks are not offered', hm.get().pick === null); me.remove();
     }
 
     // *** THE SAME MEDICINE IN SEVERAL TABLES, AND THE PORTAL DOWNLOAD READ WHERE IT IS (row 2.870, 2027-01-01) ***

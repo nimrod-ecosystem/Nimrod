@@ -169,6 +169,22 @@ export function linesOf(numeric, days, label = (s) => s.what) {
   return lines;
 }
 
+/** The days on which every one of these medicines is listed: { periods: [[from, to]], open: [names with no end written] }. PURE.
+ *  A day only some of the tables cover counts. With no end written it runs to the day it was last listed, or to the last day shown; the chart says so. */
+export function periodsOf(lanes, days) {
+  const open = [];
+  const each = lanes.map((l) => {
+    const runs = l.spans.map((s) => { if (s.open) open.push(l.label); return [s.when, s.until || (s.seen > s.when ? s.seen : '') || days.to]; })
+      .map(([a, b]) => [a < days.from ? days.from : a, b > days.to ? days.to : b]).filter(([a, b]) => a <= b).sort((p, q) => (p[0] < q[0] ? -1 : 1));
+    const out = [];
+    for (const [a, b] of runs) { const last = out[out.length - 1]; if (last && a <= last[1]) { if (b > last[1]) last[1] = b; } else out.push([a, b]); }
+    return out;
+  });
+  const both = (p, q) => p.flatMap(([a, b]) => q.map(([c, d]) => [a > c ? a : c, b < d ? b : d]).filter(([x, y]) => x <= y));
+  return { periods: each.length ? each.reduce(both) : [], open: uniq(open) };
+}
+export const inPeriods = (day, periods) => !periods || periods.some(([a, b]) => day >= a && day <= b);
+
 /** Every day something starts, ends or is measured, in order: what Earlier and Later step through. PURE. */
 export function daysOf(lanes, lines, { from, to }, events = []) {
   return uniq([...events.map((e) => e.day), ...lanes.flatMap((l) => [...l.spans.flatMap((s) => [s.when, s.until]), ...(l.notes || []).map((x) => x.when)]), ...lines.flatMap((l) => l.rows.map((r) => r.when))].filter((d) => d && d >= from && d <= to)).sort();
@@ -231,7 +247,7 @@ const clip = (s, px) => { const n = Math.max(4, Math.floor(px / 6.6)); return s.
  * The one picture. `picked` the id with its numbers shown, `day` the day marked, `over` lays the lines over the bars, `h` the room there is,
  * `color(id)` a number from 1 to COLORS, `paint` (the theme's look) { defs, fill(n), edge }, `blocks` doses as stacked blocks, not as the height of a bar. -> { svg, x0, x1, w, h }. PURE.
  */
-export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null, blocks = false, events = [] }) {
+export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null, blocks = false, events = [], during = null }) {
   const beside = blocks && w >= 820;      // room for what a block is worth beside the name, so no row needs a second line for it
   const gut = Math.round(beside ? 250 : Math.max(blocks ? 112 : 84, Math.min(170, w * 0.27))), right = 40;
   const x0 = gut, x1 = w - right;
@@ -314,10 +330,12 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
       + marks.map((v) => `<text x="${x1 + 5}" y="${n(Y(s, v) + 4)}" data-scale ${small}>${esc(numWords(v))}</text>`).join('');
   }
   const draw = (l) => {
-    const i = lines.indexOf(l), c = col(l.id), on = l === chosen, pts = l.rows.map((r) => `${n(X(r.when))},${n(Y(l.scale, r.value))}`).join(' ');
+    const i = lines.indexOf(l), c = col(l.id), on = l === chosen, at = (r) => `${n(X(r.when))},${n(Y(l.scale, r.value))}`;
+    // With "only while", a line stops where a stretch of days does: joined across, it would show days that are left out.
+    const runs = (during ? during.map(([a, b]) => l.rows.filter((r) => r.when >= a && r.when <= b)) : [l.rows]).filter((x) => x.length > 1).map((x) => x.map(at).join(' '));
     const title = `<title>${esc(`${l.label}${l.unit ? `, ${l.unit}` : ''}`)}</title>`;
     return `<g data-series="${esc(l.id)}" data-pick="${esc(l.id)}" opacity="${on || !chosen ? 1 : 0.55}">${title}`
-      + (l.rows.length > 1 ? `<polyline points="${pts}" fill="none" stroke="transparent" stroke-width="16"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${on ? 3 : 1.5}" stroke-linejoin="round"${on || !DASHES[i % 8] ? '' : ` stroke-dasharray="${DASHES[i % 8]}"`}/>` : '')
+      + runs.map((pts) => `<polyline points="${pts}" fill="none" stroke="transparent" stroke-width="16"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${on ? 3 : 1.5}" stroke-linejoin="round"${on || !DASHES[i % 8] ? '' : ` stroke-dasharray="${DASHES[i % 8]}"`}/>`).join('')
       + l.rows.map((r) => { const word = rangeWord(r), out = word === 'high' || word === 'low';
         return `<circle data-at="${r.when}" cx="${n(X(r.when))}" cy="${n(Y(l.scale, r.value))}" r="${on ? 4 : 2.5}" fill="${out ? 'var(--surface)' : c}" stroke="${c}" stroke-width="2"><title>${esc(`${l.label} ${numWords(r.value)}${l.unit ? ` ${l.unit}` : ''} on ${r.when}${out ? `, ${word}` : ''}`)}</title></circle>`; }).join('') + '</g>';
   };
@@ -326,6 +344,9 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
     return `<g data-pick="${esc(l.id)}"><rect x="0" y="${y - 9}" width="${gut - 4}" height="17" fill="${on ? 'var(--surface-alt)' : 'transparent'}"/><line x1="1" x2="19" y1="${y}" y2="${y}" stroke="${col(l.id)}" stroke-width="${on ? 3 : 2}"${DASHES[i % 8] ? ` stroke-dasharray="${DASHES[i % 8]}"` : ''}/>${txt(24, y + 4, clip(l.label, gut - 30), on ? 'font-weight="700"' : '')}</g>`;
   }).join('');
   const drawn = `${scale}${lines.filter((l) => l !== chosen).map(draw).join('')}${chosen ? draw(chosen) : ''}`;
+  // The days left out are faded and not gone, so a bar still shows where it really starts.
+  const gaps = !during ? [] : [...during, [null]].map(([a], i) => [i ? X(during[i - 1][1]) : x0, a == null ? x1 : X(a)]).filter(([p, q]) => q - p > 0.5);
+  const fade = gaps.map(([p, q]) => `<rect data-left-out x="${n(p)}" y="0" width="${n(q - p)}" height="${n(bottom)}" fill="var(--surface)" fill-opacity="0.82" pointer-events="none"/>`).join('');
   const mark = day && day >= days.from && day <= days.to ? `<line data-day x1="${n(X(day))}" x2="${n(X(day))}" y1="0" y2="${n(bottom)}" stroke="var(--text-strong)" stroke-width="2"/>` : '';
   const ey = H - foot + axisFoot + 10;
   const under = !placed.length ? '' : `<rect x="0" y="${n(ey - 10)}" width="${w}" height="${foot - axisFoot}" fill="var(--surface-alt)" fill-opacity="0.6"/>${w < 620 ? '' : txt(2, ey + 4, 'Main events', 'font-weight="700"')}`
@@ -333,7 +354,7 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
       + `<rect x="${n(e.x - 11)}" y="${n(ey - 11)}" width="22" height="22" fill="transparent"/><path d="M${n(e.x)} ${n(ey - 6)}l6 6l-6 6l-6 -6z" fill="${day === e.day ? 'var(--accent)' : 'var(--text)'}"/>`
       + `${e.row ? `<line x1="${n(e.x)}" x2="${n(e.x)}" y1="${n(ey + 6)}" y2="${n(ey + e.row * 16)}" stroke="var(--text-muted)"/>` : ''}${e.words ? txt(e.side === 'right' ? e.x + 9 : e.x - 9, ey + 4 + e.row * 16, e.words, e.side === 'right' ? '' : 'text-anchor="end"') : ''}</g>`).join('');
   // The lines go on top of the bars only when asked; either way both are in this one picture, on the same days.
-  const svg = `<svg class="hc-svg" viewBox="0 0 ${w} ${H}" width="100%" aria-hidden="true" focusable="false">${paint?.defs ? `<defs>${paint.defs}</defs>` : ''}${axis}${over ? `${bars}${drawn}` : `${drawn}${bars}`}${names}${under}${mark}</svg>`;
+  const svg = `<svg class="hc-svg" viewBox="0 0 ${w} ${H}" width="100%" aria-hidden="true" focusable="false">${paint?.defs ? `<defs>${paint.defs}</defs>` : ''}${axis}${over ? `${bars}${drawn}` : `${drawn}${bars}`}${fade}${names}${under}${mark}</svg>`;
   return { svg, x0, x1, w, h: H };
 }
 /** The day at a place across the drawing. PURE. */
