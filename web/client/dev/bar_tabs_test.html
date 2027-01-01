@@ -31,6 +31,7 @@ import { createPanelButtons } from '../panel_buttons.js';
 import { readBar } from '../screen_bar.js';
 import { barColors, barLookFrom, BAR_VARS, SOLID } from '../bar_theme.js';
 import { listThemes, THEMES, onColor, contrast, applyTheme, TEXT_MIN } from '../theme.js';
+import { LOOKS, second } from '../bar_looks.js';
 import { themeName, listRows, LEAST_PANELS, pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
 
 const out = document.getElementById('results');
@@ -64,6 +65,8 @@ try {
       check('...and no theme of the site’s own needs the dark look', !dark.length, dark.join());
       check('a theme whose words are too faint, or that has none: the dark look', barColors({ '--surface': '#ffffff', '--text': '#bbbbbb' }) === null && barColors({}) === null && barColors(null) === null);
       check('a theme’s name on its button is short, and the rest is for the line', JSON.stringify(['Medieval — a castle and its village', 'Dusk (dark, calm)', 'Warm'].map(themeName)) === JSON.stringify([{ name: 'Medieval', more: 'a castle and its village' }, { name: 'Dusk', more: 'dark, calm' }, { name: 'Warm', more: '' }]));
+      check('*** what a bar is made of: every word still reads on both of its colors ***', Object.keys(LOOKS).every((id) => { const c = all.find(([x]) => x === id)?.[1]; if (!c) return false;
+        const words = ['--bar-text', '--bar-soft', '--bar-off', '--bar-mark'].map((k) => c[k]), two = second(c['--bar-solid'], c['--bar-edge'], words); return words.every((w) => contrast(w, two) >= TEXT_MIN); }));
       check('the setting for it', barLookFrom({}) === 'theme' && barLookFrom({ barLook: 'dark' }) === 'dark' && barLookFrom({ barLook: 'x' }) === 'theme' && SOLID > 0);
     }
     check('the setting: a screen’s own choice, else the page’s', barTabsFrom({}, true) && !barTabsFrom({ barTabs: false }, true) && !barTabsFrom(null) && barLineFrom({ barLine: 'nonsense' }) === 'shown');
@@ -284,6 +287,25 @@ try {
     t.key('pictures').click(); await sleep(500);
     check(`${which}With pictures opens the settings on Theme`, [...t.box.querySelectorAll('.st-panel')].some((e) => seen(e) && /Theme/.test(e.textContent)));
     t.close(); document.documentElement.setAttribute('style', html || '');
+  }
+  // What the bar is made of in a theme.
+  for (const placed of [false, true]) {
+    const which = placed ? 'the placed bar: ' : 'the plain bar: ', html = document.documentElement.getAttribute('style');
+    const t = await open(['clock', 'weather', 'photos'], { placed, row: { theme: 'default' } }), k = t.box.querySelector('.kiosk'), img = () => getComputedStyle(t.bar()).backgroundImage;
+    await t.go('modules');
+    check(`${which}a theme with no look of its own has none`, !k.dataset.barLook && img() === 'none', `${k.dataset.barLook} ${img().slice(0, 40)}`);
+    const size = () => t.at(1).getBoundingClientRect().height, tall = size();
+    for (const id of Object.keys(LOOKS)) {
+      applyTheme(document.documentElement, id);
+      await until(() => k.dataset.barLook === id && img() !== 'none', 4000);
+      check(`${which}*** ${id}: its look, with nothing outside the bar, on top of another, or cut off, and the buttons the same size ***`, k.dataset.barLook === id && img() !== 'none' && !inside(t).length && !laid(t) && !spill(t).length && Math.abs(size() - tall) < 1, `${k.dataset.barLook} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)} ${tall} ${size()}`);
+      const off = [...t.bar().querySelectorAll('.k-dot.k-off')].find(seen);
+      check(`${which}${id}: a panel that is not on the screen keeps its dashes`, !!off && getComputedStyle(off).borderTopStyle === 'dashed', off && getComputedStyle(off).borderTopStyle);
+    }
+    const st = createState({ url: profiles.stateURL(t.id, 'settings'), user: USER }); await st.load(); st.set({ barLook: 'plain' }); await st.flush();
+    await until(() => !k.dataset.barLook, 8000);
+    check(`${which}colors and plain: no look, and still the theme's colors`, !k.dataset.barLook && img() === 'none' && !!k.style.getPropertyValue('--bar-solid'));
+    st.destroy(); t.close(); document.documentElement.setAttribute('style', html || '');
   }
   // Full screen, where the bar goes away by itself: pinned it stays, from the start (a reload there), and when a switch pins it.
   for (const placed of [false, true]) {

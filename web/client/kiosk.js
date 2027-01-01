@@ -4267,7 +4267,7 @@ export async function mountKiosk(root, {
   // The listening cue starts on its defaults (the visual cue on, the tone off, duck): the person's own
   // row replaces them once whoever this screen is for has been resolved (below).
   attachListen({});
-  const barTheme = watchBarTheme(kioskEl, { dark: () => barLookFrom(settings.get()) === 'dark' });
+  const barTheme = watchBarTheme(kioskEl, { dark: () => barLookFrom(settings.get()) === 'dark', plain: () => barLookFrom(settings.get()) === 'plain' });
   settings.subscribe((s) => {
     applyKioskTheme(shownTheme());
     barTheme.sync();
