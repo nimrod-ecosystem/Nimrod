@@ -477,6 +477,8 @@
   .view.v-docked > .v-dock-bottom.v-game.v-game-over{position:absolute !important;left:0;right:0;bottom:0;pointer-events:none !important}
   .view.v-docked > .v-dock-bottom.v-game.v-game-over > .v-chrome{pointer-events:none !important;height:auto}
   .view.v-docked > .v-dock-bottom.v-game.v-game-over > .v-chrome > .tb-bar{pointer-events:auto}
+  /* The bar is pinned (bar_toggle.js): the panels end above it. A placed bar is a row then, as a game's is. */
+  .kiosk[data-bar-pinned]:not(.k-embed) > :is(.k-stage,.k-dash){bottom:max(var(--bar-pin-room,0px),var(--subtitles-reserve,0px))}
   .view.v-docked > .v-dock-bottom.v-game-away{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
   .tb-bar[data-game="folded"] > :not(.tb-game){display:none}
   .tb-bar[data-game="folded"],.tb-bar[data-game="open"]{padding:6px 8px}

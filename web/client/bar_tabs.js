@@ -12,7 +12,7 @@
 //     is gray there, and a place nobody uses is an empty box. FOR gray over gone: a hand learns where things are. AGAINST: gray is clutter.
 //     A switch steps past gray ones and boxes, so they cost it nothing.
 //   EIGHT is how many hardware buttons somebody may have (bar_numbers.js), and two rows of four on a phone.
-//   ALWAYS THERE: Mute, Settings, Full screen, Hide, and Hang up during a call, whichever tab is open.
+//   ALWAYS THERE: Mute, Settings, Pin (bar_toggle.js), Full screen, Hide, and Hang up during a call, whichever tab is open.
 //   BACK TO CONTROL when the bar goes away, so a switch starts from the same place. AGAINST: somebody arranging has to pick Modules again.
 //   A GAME THAT FILLS THE SCREEN keeps its own row (row 2.718): its buttons, and More, which brings the tabs. AGAINST having the tabs there all
 //     along: two more rows off the game on a phone. FOR, and it is why its buttons stay when More is open: nobody looks for them in a tab.
@@ -47,8 +47,9 @@ export const PLACES = 8;
 export const HOLD_MS = 500;
 // "What is this?" waits this long for the touch it explains, then lets touches press again: nobody is left with a screen that only explains.
 export const WHAT_MS = 15000;
-// Under this many pixels across, the eight places are two rows of four: the words need about 75 pixels each.
-export const NARROW_PX = 620;
+// Under this many pixels across, the eight places are two rows of four: the smallest button on the wide one (Full screen) would be under a
+// fingertip, 44 pixels.
+export const NARROW_PX = 860;
 // Under this, five tabs are each less than a fingertip (44 pixels) across, so the old row, which scrolls sideways, stays.
 export const LEAST_PX = 340;
 
@@ -72,9 +73,10 @@ function ensureCss(doc) {
   const thin = [[1, 4], [5, 4], [9, 5], [14, 4], [18, 3]];          // a phone's: Dashboards is the long word, Ask the short one
   const tab = TABS.map((_, i) => `${W} [data-tab-at="${i}"]{grid-column:${i * 5 + 1}/span 5;grid-row:3}${N} [data-tab-at="${i}"]{grid-column:${thin[i][0]}/span ${thin[i][1]};grid-row:7}`).join('');
   // Wide: Hang up has the room between the tabs and Mute, kept for it, so a call that starts moves nothing.
-  const always = [['hang', 26, 5], ['hush', 31, 5], ['settings', 36, 5], ['fs', 41, 4], ['hidebar', 45, 4]]
+  const always = [['hang', 26, 4], ['hush', 30, 4], ['settings', 34, 4], ['pin', 38, 4], ['fs', 42, 3], ['hidebar', 45, 4]]
     .map(([k, at, n]) => `${W} [data-always="${k}"]{grid-column:${at}/span ${n};grid-row:3}`).join('')
-    + ['hush', 'settings', 'fs', 'hidebar'].map((k, i) => `${N} [data-always="${k}"]{grid-column:${i * 5 + 1}/span 5;grid-row:6}${N}[data-hang] [data-always="${k}"]{grid-column:${(i + 1) * 4 + 1}/span 4}`).join('')
+    + [['hush', 1, 4, 5, 4], ['settings', 5, 4, 9, 3], ['pin', 9, 4, 12, 3], ['fs', 13, 4, 15, 3], ['hidebar', 17, 4, 18, 3]]      // a phone's: where, and where during a call
+      .map(([k, a, n, b, m]) => `${N} [data-always="${k}"]{grid-column:${a}/span ${n};grid-row:6}${N}[data-hang] [data-always="${k}"]{grid-column:${b}/span ${m}}`).join('')
     + `${N} [data-always="hang"]{grid-column:1/span 4;grid-row:6}`;
   st.textContent = `.k-controls${W},.tb-bar${W}{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:0 6px;align-items:stretch;box-sizing:border-box;padding:6px 10px;width:min(74rem,100%);margin-inline:auto}`
     + `.kiosk>.k-controls${W}{width:min(74rem,calc((100% - 4.4vmin)/var(--bar-zoom,1)));max-height:calc(66vh/var(--bar-zoom,1))}`
@@ -96,6 +98,7 @@ function ensureCss(doc) {
     + `${W} [data-tab]{font:inherit;font-size:.95rem;font-weight:600;color:#cfe0d6;background:none;border:1px solid transparent;border-bottom:4px solid transparent;border-radius:9px 9px 0 0;cursor:pointer}`
     + `${W} [data-tab]:hover{background:rgba(255,255,255,.10)}`
     + `${W} [data-tab][aria-pressed="true"]{background:#F7F4D5;color:#0A3323;border-bottom-color:#ffd36e}`
+    + `${W} [data-always="pin"][aria-pressed="true"]{box-shadow:inset 0 0 0 3px #f3f7f4}`
     + `${W} [data-always]{font-weight:600}${W} [data-always]:not([data-on="1"]){color:#cfe0d6}`
     + `${W} .bt-line{grid-column:1/-1;grid-row:5;margin-top:6px;padding:4px 4px 0;border-top:1px solid #35463d;color:#f3f7f4;font-size:.95rem;line-height:1.35;height:calc(1.35em + 5px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}`
     + `${W} .bt-line[hidden]{display:none}${W} .bt-line b{color:#ffd36e}`
@@ -115,7 +118,7 @@ function ensureCss(doc) {
 // The order the keyboard goes through the bar's buttons: as they are placed. Anything not named here keeps its turn after these.
 const ORDER = ['mediatrackprev', 'back', 'playpause', 'mediatracknext', 'next', '@call', '@picked', 'mediarewind', 'mediaforward', 'mediastop', 'pageprev', 'pagenext',
   'shuffle', 'shufflekeep0', 'shufflekeep1', 'shufflekeep2', 'panel', 'switch', 'bigger', 'smaller', 'editpanel', 'swap', 'notifyspace', 'save', 'pdf', '+editdash', 'gohome', '+boards', 'who'];
-const LAST = ['+more', 'hush', 'settings', 'fs', 'hidebar'];
+const LAST = ['+more', 'hush', 'settings', '+pin', 'fs', 'hidebar'];
 
 /**
  * The tabs, for one bar (the plain one, and a placed one, each have theirs).
@@ -124,7 +127,7 @@ const LAST = ['+more', 'hush', 'settings', 'fs', 'hidebar'];
  *   sections()            { sound, music }: sound_section.js and music_section.js, as made for this bar
  *   on(), line()          whether the tabs are on; 'shown' | 'aloud' | 'off'
  *   screen()              the element "What is this?" explains things in
- *   shell                 what only the shell can do: boards(), goBoard(kind, id), editDashboard(), editing(), askMore(), askWho(), help(), say(words). Any may be missing.
+ *   shell                 what only the shell can do: boards(), goBoard(kind, id), editDashboard(), editing(), askMore(), askWho(), help(), pin(), pinned(), say(words). Any may be missing.
  *   show()                bring this bar up, or keep it up
  * Returns { sync, open, tab, active, reset, destroy }.
  */
@@ -165,6 +168,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   const sound = (op) => () => { sec().sound?.pressPicked?.(op); sync(); tell(E[op], 'press'); };
   const E = {
     more,
+    pin: mk('pin', 'Pin', '', () => { shell.pin(); sync(); tell(E.pin, 'press'); }),
     lists: mk('lists', 'Playlists', 'play one of your playlists', menu('music', 'list')),
     moods: mk('moods', 'Moods', 'play music in a mood, like calm or happy', menu('music', 'mood')),
     down: mk('down', 'Quieter', '', sound('down')), up: mk('up', 'Louder', '', sound('up')),
@@ -234,6 +238,9 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     attr(E.mute, 'aria-pressed', String(!!row?.muted)); attr(E.solo, 'aria-pressed', String(!!row?.solo));
     const m = sec().music;
     for (const [b, yes] of [[E.lists, m?.isOpen?.() && m.only?.() === 'list'], [E.moods, m?.isOpen?.() && m.only?.() === 'mood'], [E.every, sec().sound?.isOpen?.()]]) attr(b, 'aria-expanded', String(!!yes));
+    const pinned = has('pinned') && !!safe(() => shell.pinned());
+    put(E.pin, pinned ? 'Pinned' : 'Pin'); attr(E.pin, 'aria-pressed', String(pinned));
+    E.pin.title = pinned ? 'the bar stays up. Press to let it go away by itself again' : 'keeps the bar up, and the panels make room for it. Press it again, or Hide, to undo it';
     const editing = has('editing') && !!safe(() => shell.editing());
     put(E.editdash, editing ? 'Stop editing' : 'Edit dashboard'); E.editdash.title = editing ? 'put the editing windows away' : 'move and size the panels, and change what is on this dashboard';
     attr(E.editdash, 'aria-pressed', String(editing));
@@ -243,7 +250,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   }
   function order() {
     const call = actions.querySelector(':scope > [data-call-controls]'), own = actions.querySelector(':scope > [data-picked-bar]');
-    const at = (k) => (k === '@call' ? [call] : k === '@picked' ? [own] : k === '+boards' ? boardEls : k === '+more' ? [more] : k === '+editdash' ? [E.editdash] : [act(k)]);
+    const at = (k) => (k === '@call' ? [call] : k === '@picked' ? [own] : k === '+boards' ? boardEls : k === '+more' ? [more] : k === '+pin' ? [E.pin] : k === '+editdash' ? [E.editdash] : [act(k)]);
     const head = ORDER.flatMap(at).filter(Boolean), tail = LAST.flatMap(at).filter(Boolean), named = new Set([...head, ...tail]);
     const want = [...head, ...[...actions.children].filter((c) => !named.has(c)), ...tail];
     if (want.some((c, i) => actions.children[i] !== c)) { const f = doc.activeElement; actions.append(...want); if (f && actions.contains(f) && doc.activeElement !== f) f.focus({ preventScroll: true }); }
@@ -271,7 +278,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     put(more, p.pages > 1 && p.page > 0 ? `More (${p.page + 1} of ${p.pages})` : 'More');
     more.title = p.page + 1 < p.pages ? 'more buttons for this tab' : 'back to the first buttons';
     order();
-    const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...['hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k])]);
+    const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...['hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k]), [has('pin') ? E.pin : null, 'pin']]);
     attr(root, 'data-hang', !!hang);
     const all = [...actions.children, ...mods.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
     for (const el of all) {

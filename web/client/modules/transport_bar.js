@@ -216,8 +216,9 @@ registerModule(
     // `host.barOver()`). Then it is a full screen's bar in every way that matters -- over the panels, nothing
     // reflowing -- so it tucks itself away as it does in full screen, on the same delay.
     const overHost = () => { try { return typeof host?.barOver === 'function' && !!host.barOver(); } catch { return false; } };
+    const pinned = () => { try { return !!ctx.shell?.barPinned?.(); } catch { return false; } };
     function inFull() {
-      if (gameOn()) return false;                 // a game's bar is a row, never over the game: it does not tuck
+      if (gameOn() || pinned()) return false;     // a game's bar is a row, never over the game, and so is a pinned one: it does not tuck
       if (root && overHost()) return true;
       const f = fullEl();
       return !!(f && root && (f === root || f.contains?.(root)));
@@ -243,7 +244,7 @@ registerModule(
     function syncGame() {
       const dock = root?.closest?.('.v-dock-bottom');
       if (dock) {
-        dock.classList.toggle('v-game', gameOn() && !tucked);
+        dock.classList.toggle('v-game', (gameOn() || pinned()) && !tucked);
         dock.classList.toggle('v-game-away', gameOn() && tucked);
         const over = gameOn() && !tucked && !!gameBar.over;       // over the picture, for a game that asks (row 2.786)
         dock.classList.toggle('v-game-over', over);
@@ -573,6 +574,7 @@ registerModule(
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
             || 'notifySpace' in s || 'pages' in s || 'shuffle' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
+          if ('barPinned' in s) { syncGame(); tabs?.sync(); reveal(); }
           if ('barHeld' in s) { held = !!s.barHeld; reveal(); }
           // bar toggle: the key put the bar away (tucked, whether or not in full screen) or brought it back.
           if (BAR_KEY_HIDDEN in s) {

@@ -71,7 +71,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -4269,6 +4269,7 @@ export async function mountKiosk(root, {
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
+    try { syncPin(); } catch { /* not built yet: it is read once it is, below */ }
     try { plainTabs?.sync(); if (useDashboard) bus.publish(SHELL_STATE, { barTabs: true }); } catch { /* not built yet */ }
     try { paintGroups(); if (useDashboard) bus.publish(SHELL_STATE, { arrangeAlways: arrangeOpenFrom(s || {}, arrangeOpenDefault) }); } catch { /* not built yet */ }
     try { const was = audio.mutesAlarms(); if (audio.setMuteAlarms((s || {})[MUTE_ALARMS_KEY]) !== was) renderHush(); } catch { /* the default stands */ }
@@ -5524,6 +5525,8 @@ export async function mountKiosk(root, {
     ...(makeState ? {} : { askMore: () => askMore() }),
     askWho: async () => { const m = await import('./ask_about.js'), found = await m.whoCanAnswer({ user }); return m.setUpHere(found) ? found[0].label : false; },
     help: () => explainHelp(),
+    pin: () => settings.set({ [BAR_PIN_KEY]: !barPinned() }),
+    pinned: () => barPinned(),
     say: (text) => { try { output?.say?.(text, { source: 'buttons' }); } catch { /* no voice yet */ } },
   };
   /** Bring the bar that is there up, on one of its tabs, with the switch on that tab's first button (as the strip took it). */
@@ -5924,7 +5927,7 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
     plainBarHoldMs: ['devices', 1], hideAskTimeoutMs: ['audio', 2],
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
-    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2],
+    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
     [ARRANGE_OPEN_FIELD.key]: ['devices', 2],   // (row 2.191) under "The bar", with how it comes and goes
     [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2],   // tabs on the bar, under "The bar"
     [BAR_PERSON_KEY]: ['devices', 2],   // (ruling 34) the person button
@@ -6820,6 +6823,7 @@ export async function mountKiosk(root, {
     // First under "The bar", so the old bar is easy to get back (Mike, 2027-01-01: "leave an option to switch between the old version for now").
     { ...BAR_TABS_FIELD, default: !!barTabsDefault },
     ...(barTabsNow().on ? [{ ...BAR_LINE_FIELD, options: BAR_LINE_FIELD.options.map((o) => ({ ...o })) }] : []),
+    { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_SELF_FIELD, options: BAR_SELF_FIELD.options.map((o) => ({ ...o })) },
     // (row 2.191) "Arrange buttons on the bar": folded behind "Arrange ▸" (default) or always shown.
@@ -11927,6 +11931,26 @@ export async function mountKiosk(root, {
     if (useDashboard) bus.publish(SHELL_STATE, { barHeld });
     return barHeld;
   }
+  // *** PINNED (bar_toggle.js argues it). *** Up until it is let go, and the panels end above it.
+  const barPinned = () => !torn && barPinnedFrom(settings.get());
+  let pinnedWas = false, pinWatch = null, pinReady = false;
+  function pinRoom() {
+    // A menu open on the bar lies over the panels (bar_menu.js), so it is not room they make.
+    const menus = [...controlsEl.querySelectorAll('[data-bar-menu]')].reduce((n, m) => n + m.getBoundingClientRect().height, 0);
+    const r = controlsEl.getBoundingClientRect(), k = kioskEl.getBoundingClientRect();
+    kioskEl.style.setProperty('--bar-pin-room', r.height && !placedBarEl() ? `${Math.max(0, Math.round(k.bottom - r.top - menus))}px` : '0px');
+  }
+  function syncPin() {
+    const on = barPinned();
+    if (!pinReady || on === pinnedWas) return;
+    pinnedWas = on;
+    kioskEl.toggleAttribute('data-bar-pinned', on);
+    pinWatch?.disconnect(); pinWatch = null;
+    if (on) { pinRoom(); if (typeof ResizeObserver === 'function') { pinWatch = new ResizeObserver(pinRoom); pinWatch.observe(controlsEl); pinWatch.observe(kioskEl); } } else kioskEl.style.removeProperty('--bar-pin-room');
+    bus.publish(SHELL_STATE, { barPinned: on });
+    plainTabs?.sync();
+    if (on) poke(); else armBarHide();
+  }
   function poke() {
     controlsEl.classList.remove('hidden');
     // bar toggle: anything that pokes is somebody asking for the bar (the automatic reveals ask `autoPoke` first),
@@ -11946,7 +11970,7 @@ export async function mountKiosk(root, {
   function armBarHide() {
     clearTimeout(hideT);
     hideT = null;
-    if (barHeld) return;
+    if (barHeld || barPinned()) return;
     let wait = BAR_HIDE_MS;
     if (screensOpen) {
       try { wait = trayOpenMsFrom(settings.get() || {}); } catch { wait = BAR_HIDE_MS; }
@@ -12027,6 +12051,7 @@ export async function mountKiosk(root, {
   const isBarToggleKey = (e) => { try { return isBarToggleControl(toggleBindings(), 'keyboard', keyControl(e)); } catch { return false; } };
   const isBarToggleEdge = (device, control) => isBarToggleControl(toggleBindings(), device, control);
   function hideBarByKey() {
+    if (barPinned()) settings.set({ [BAR_PIN_KEY]: false });
     barQuiet.hide();
     clearTimeout(hideT); hideT = null;
     try { toggleScreens(false); } catch { /* the picker hangs off the bar and goes with it, as on the auto-hide */ }
@@ -12727,7 +12752,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
   offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); if (theBar()?.dataset.tabs) { showBarTab('sound'); return; } revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
-  offsScreen.push(() => { plainTabs?.destroy(); soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); });
+  offsScreen.push(() => { pinWatch?.disconnect(); plainTabs?.destroy(); soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); });
   const barScan = createBarScan({
     bus,
     barRoot: theBar,
@@ -12739,6 +12764,7 @@ export async function mountKiosk(root, {
     idleMs: () => { try { return editIdleMsFrom(settings.get() || {}); } catch { return 0; } },
   });
   offsScreen.push(() => barScan.destroy());
+  pinReady = true; syncPin();             // everything that shows or hides a bar is built: a screen that was pinned comes up with its bar
   barNumbers = createBarNumbers({ barRoot: theBar, showing: barShowing, bindings: toggleBindings, game: gameBarState,
     reveal: () => { if (plainBarState === 'summoned') summonPlainBar(); else showBarByKey(); },       // the bar that is there: a summoned one stays up a while longer
     press: (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'bar-number' }) });
@@ -13340,7 +13366,7 @@ export async function mountKiosk(root, {
         shell: {
           dockMenu, helpOn: () => helpOn(storage),
           // Home (2026-09-30): the host page's actions for the placed bar, and what its words need.
-          host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld,
+          host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
           barMayPopUp: () => barMayPopUp(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },

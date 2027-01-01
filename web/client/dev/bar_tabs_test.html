@@ -131,6 +131,19 @@ try {
       check(`${which}...a touch on a panel too, and then touches press again`, hit === 0 && !t.bar().hasAttribute('data-what') && !/Touch anything/.test(t.line()), `${hit} ${t.line()}`);
     }
     {
+      const top = () => t.box.getBoundingClientRect().top, panels = () => Math.round(t.box.querySelector('.k-cell').getBoundingClientRect().bottom - top()), low = panels();
+      t.key('pin').click(); await sleep(250);
+      const up = () => seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1';
+      check(`${which}*** pinned: the panels end above the bar, and the button says so ***`, panels() <= Math.ceil(t.bar().getBoundingClientRect().top - top()) + 1 && panels() < low && t.key('pin').textContent === 'Pinned' && t.key('pin').getAttribute('aria-pressed') === 'true', `${low} ${panels()} ${t.bar().getBoundingClientRect().top}`);
+      await sleep(3600);
+      check(`${which}*** ...and it is still up after the time it goes away by itself ***`, up());
+      const held = panels(); await t.go('sound'); await sleep(150);
+      check(`${which}a menu opened on a pinned bar lies over the panels, and moves none of them`, seen(t.bar().querySelector('[data-sound-mix]')) && Math.abs(panels() - held) <= 6, `${held} ${panels()}`);
+      t.act('hidebar').click(); await sleep(250);
+      check(`${which}Hide lets the pin go too, and the panels have their room back`, !up() && t.key('pin').textContent === 'Pin' && panels() === low, `${up()} ${t.key('pin').textContent} ${panels()} ${low}`);
+      t.bus.publish('system/bar-toggle', {}); await sleep(150);
+    }
+    {
       await t.go('control');
       const g = barGroups(t.bar());
       check(`${which}*** a switch has three rows: the open tab, the tabs, and what is always there ***`, g.map((x) => x.key).join() === 'places,tabs,always' && g[1].stops.length === 5
@@ -168,6 +181,14 @@ try {
     const u = await open(['clock', 'weather'], { width: 330 });
     check('a screen too narrow for five fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);
     u.close();
+  }
+  for (const placed of [false, true]) {
+    const t = await open(['clock', 'weather'], { width: 380, placed, row: { barPinned: true } });
+    await sleep(3600);
+    const b = t.bar().getBoundingClientRect(), c = [...t.box.querySelectorAll('.k-cell')].filter(seen).map((x) => x.getBoundingClientRect().bottom);
+    check(`*** a pinned bar is there after the page loads, on a phone, ${placed ? 'placed' : 'plain'}: up, and under the panels ***`, seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1'
+      && c.every((y) => y <= Math.ceil(b.top) + 1) && !laid(t) && !inside(t).length && !spill(t).length, `${c} / ${b.top} ${laid(t)} ${spill(t)}`);
+    t.close();
   }
   {
     const old = await open(['clock', 'weather'], { tabs: false });
