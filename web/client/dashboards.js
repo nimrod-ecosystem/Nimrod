@@ -271,6 +271,21 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     layout: { preset: 'quad', slots: ['charts', 'manager', 'timeline', 'info'] },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
+  // *** MED TRACKER (Mike, 2027-01-01; row 2.870): "Is there like a default med tracker dashboard, like we have the default dashboards up top?" ***
+  // There was not: "Your data" starts on everything in every table. This is its panels with the one chart large, and with medications and blood
+  // pressure picked until somebody picks something else. `start` holds the groups' own ids, never a name from anybody's tables.
+  meds: Object.freeze({
+    key: 'meds', label: 'Med tracker', name: 'Med tracker', kind: 'static', title: 'Med tracker',
+    blurb: 'Every medicine as a bar from its start to its stop, going up and down with the dose, with blood pressure or any test over it. '
+      + 'Read from folders on your computer, never sent to the site.',
+    modules: [
+      { ref: 'charts', type: 'charts', state: { from: 'data', dataShow: 'together' } },
+      { ref: 'manager', type: 'datamanager', state: { start: ['meds', 'bp'] } },
+      { ref: 'info', type: 'datainfo' },
+    ],
+    layout: { preset: 'main', slots: ['charts', 'manager', 'info'] },
+    settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
+  }),
   // *** THROUGH HISTORY (Mike, 2026-12-26; row 2.714). *** "Where one's a timeline, one module is a timeline, another module is a map. The
   // other module is whatever the verse is ... And then, the next module next to it could have any information or other notes about it."
   // They follow one choice (history_hub.js). It starts on everything (Mike, the same evening, having seen it on religion and philosophy: "I
@@ -513,7 +528,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // 2026-12-26: Through history joins it too, after Word quests.
 // 2026-12-27: the Concert stage joins the rooms, last of them.
 // 2026-12-30: Did you know, on a map and a timeline, joins the Still group, after Through history.
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'history', 'facts', 'classic', 'room', 'study', 'fireside', 'stage', 'room3d']);
+// 2027-01-01: Med tracker joins it, after Your data.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'meds', 'quests', 'history', 'facts', 'classic', 'room', 'study', 'fireside', 'stage', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {

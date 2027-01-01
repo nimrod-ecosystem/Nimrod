@@ -46,6 +46,15 @@ const SAMPLE = 40;
 
 const flat = (h) => String(h || '').toLowerCase().replace(/[\s_\-./()]+/g, '');
 
+// A unit at the end of a wide table's column name, as programs write it: "Glucose_mg_dL" is Glucose, in mg/dL (row 2.870).
+// Only after an underscore and only these, so a column called "Walk_in" keeps its name.
+const NAME_UNIT = /^(.+?)_(mg_dL|g_dL|ng_mL|mmol_L|mEq_L|U_L|K_uL|M_uL|mL_min|mmHg|bpm|fL|pg|pct)$/i;
+/** A wide column's name -> { what, unit }. PURE. */
+export function columnName(head) {
+  const m = NAME_UNIT.exec(String(head || '').trim());
+  return m ? { what: m[1].replace(/_/g, ' '), unit: /^pct$/i.test(m[2]) ? '%' : m[2].replace('_', '/') } : { what: head, unit: '' };
+}
+
 /** A cell as a day, 'YYYY-MM-DD', or '' when it is not one. Accepts 2026-03-01, 2026/3/1, 20260301(...), 3/1/2026. PURE. */
 export function dayOfCell(v) {
   const s = String(v ?? '').trim();
@@ -138,7 +147,8 @@ export function readTable(text, { name = 'table' } = {}) {
       for (const k of wide) {
         const raw = String(r[k] ?? '').trim();
         if (!raw) continue;
-        out.rows.push({ ...base, what: head[k], value: numberOfCell(raw), text: raw });
+        const c = columnName(head[k]);
+        out.rows.push({ ...base, what: c.what, unit: c.unit || base.unit, value: numberOfCell(raw), text: raw });
       }
       continue;
     }

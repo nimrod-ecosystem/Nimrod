@@ -24,7 +24,7 @@ import { remoteFolder, remoteBase, remoteName } from './records_remote.js';
 import { todoTable } from './todo_table.js';
 import { TODO_FOLDER } from './todo_folder.js';
 import { roundsTable } from './word_hands_stats.js';
-import { IMPORT_SOURCE, TIMELINE_FILE } from './health_import.js';
+import { IMPORT_SOURCE, TIMELINE_FILE, DOWNLOAD_FOLDER, readPortalMeds } from './health_import.js';
 
 export const DATA_FOLDER_KEY = 'folder:data';
 // How deep a folder is looked into for tables: the folder, and three below it (a records folder's Sorted/CSVs/2026 is
@@ -145,6 +145,7 @@ export function gameTables(events) {
 export async function readSources(sources, { onProgress = null, now = () => new Date() } = {}) {
   const tables = [];
   const notes = [];
+  const about = [];   // how much each folder gave, and its newest table: an old copy of a folder is easy to take for the folder
   for (const s of sources) {
     const perm = await readPermission(s.handle);
     if (perm !== 'granted') { notes.push({ source: s.id, need: 'permission', label: s.label }); continue; }
@@ -153,6 +154,8 @@ export async function readSources(sources, { onProgress = null, now = () => new 
     let stamp = null;
     if (stampHandle) { try { stamp = JSON.parse(await (await stampHandle.getFile()).text()); } catch { stamp = null; } }
     let n = 0;
+    const mine = { source: s.id, tables: 0, newest: 0 };
+    about.push(mine);
     for (const f of files) {
       n += 1;
       try { onProgress?.(s.label, n, files.length); } catch { /* the caller's */ }
@@ -164,13 +167,54 @@ export async function readSources(sources, { onProgress = null, now = () => new 
         const buf = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : new TextEncoder().encode(await file.text());
         const text = new TextDecoder().decode(buf);
         const t = s.todo ? todoTable(text, { name: id, now: now() }) : readTable(text, { name: id });
+        if (t.rows.length) { mine.tables += 1; mine.newest = Math.max(mine.newest, Number(file.lastModified) || 0); }
         const check = s.todo ? null : importCheck(f.path, text, CHECKED_TABLES.includes(f.path) ? await sha256Hex(buf) : '', stamp);
         tables.push({ id, source: s.id, path: f.path, rows: t.rows, dated: t.dated, problems: t.problems, roles: t.roles, wide: t.wide,
           ...(check ? { check } : {}) });
       } catch { tables.push({ id, source: s.id, path: f.path, rows: [], dated: false, skipped: 'could not be read' }); }
     }
   }
-  return { tables, notes };
+  return { tables, notes, about };
+}
+
+// ---- the medicines in a portal download, read where it is (row 2.870, 2027-01-01; health_import.js readPortalMeds) ----
+/** The medicines of every source that holds a download, each as one table: [{ id: 'health:IHE_XDM', ..., portal: { docs, skipped, undated } }]. */
+export async function readPortals(sources, { parse = null, onProgress = null } = {}) {
+  const out = [];
+  for (const s of parse ? sources : []) {
+    if (s.todo || await readPermission(s.handle) !== 'granted') continue;
+    let dir = null;
+    try { for await (const [name, h] of s.handle.entries()) if (h.kind === 'directory' && name.toLowerCase() === DOWNLOAD_FOLDER.toLowerCase()) { dir = h; break; } } catch { dir = null; }
+    if (!dir) continue;
+    try {
+      const got = await readPortalMeds(dir, { parse, onProgress: (n, total) => onProgress?.(s.label, n, total) });
+      const id = `${s.id}:${DOWNLOAD_FOLDER}`;
+      if (got.rows.length || got.undated.length) out.push({ id, source: s.id, path: DOWNLOAD_FOLDER, rows: got.rows.map((r) => ({ ...r, table: id })), dated: got.rows.length > 0, problems: 0,
+        roles: { when: 'start', until: 'end', what: 'medicine' }, wide: [], portal: { docs: got.docs, skipped: got.skipped, undated: got.undated } });
+    } catch (err) { console.error('data hub: the portal download', err); }
+  }
+  return out;
+}
+/** The tables with the downloads' medicines in them, and without the same source's older copy of those (the lines an
+ *  import wrote into its timeline table): one download is never two sources. PURE. */
+export function withPortals(tables, portals) {
+  const has = new Set(portals.filter((p) => p.rows.length).map((p) => p.source));
+  const kept = tables.map((t) => (has.has(t.source) && t.path === TIMELINE_FILE
+    ? { ...t, rows: t.rows.filter((r) => !(r.source === IMPORT_SOURCE && /^medicine$/i.test(r.kind))) } : t));
+  return [...kept, ...portals].filter((t) => t.rows.length);
+}
+
+// After how many days a folder's newest table is called old. Argued: records that are kept up change every day or few, so a
+// week says "this may be a copy" without calling a folder old over a weekend. It is only a sentence: everything is still read.
+export const OLD_DAYS = 7;
+/** How much a folder gave and how new it is, in words. PURE. */
+export function freshWords(a, now = new Date()) {
+  if (!a) return '';
+  const n = `${a.tables} table${a.tables === 1 ? '' : 's'} read`;
+  if (!a.newest) return n;
+  const at = new Date(a.newest), days = Math.floor((now.getTime() - a.newest) / 864e5);
+  const iso = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+  return `${n}, the newest from ${isoWords(iso)}${days > OLD_DAYS ? `. That is ${days} days old, so this may be an old copy` : ''}`;
 }
 
 // ---- documents, for finding a word in them (doc_text.js; Mike, 2026-12-15) ---------------------------------------------
@@ -244,13 +288,13 @@ export function dataHub(name = 'main') {
   // docs: the documents read for finding a word (docsStatus 'none' | 'reading' | 'ready'; docsWords the progress; pdfs
   // the PDFs left out).
   let st = { tables: [], choice: { tables: [], series: [], from: '', to: '', q: '' }, status: 'none', words: '', at: 0,
-    docs: [], docsStatus: 'none', docsWords: '', pdfs: 0 };
+    docs: [], docsStatus: 'none', docsWords: '', pdfs: 0, portalWords: '' };
   let cache = null;
   const subs = new Set();
   const hub = {
     get: () => st,
     set(patch) {
-      const tablesChanged = ['tables', 'choice', 'status', 'words'].some((k) => k in patch);
+      const tablesChanged = ['tables', 'choice', 'status', 'words', 'portalWords'].some((k) => k in patch);
       st = { ...st, ...patch, at: Date.now() };
       if (tablesChanged) cache = null;
       for (const fn of [...subs]) { try { fn(st); } catch (e) { console.error('data hub', e); } }
@@ -261,7 +305,7 @@ export function dataHub(name = 'main') {
       if (cache) return cache;
       const all = st.tables.flatMap((t) => t.rows);
       const rows = chooseRows(all, st.choice);
-      cache = { status: st.status, words: st.words, rows, series: seriesOf(rows), choice: st.choice,
+      cache = { status: st.status, words: st.words, more: st.portalWords, rows, series: seriesOf(rows), choice: st.choice,
         tables: st.tables.filter((t) => rows.some((r) => r.table === t.id)) };
       return cache;
     },
@@ -271,7 +315,7 @@ export function dataHub(name = 'main') {
 }
 
 /** A table's id in words: its file, and which folder. PURE. */
-export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src === 'todo' ? 'to-do list' : src === 'games' ? 'game results' : src})`; };
+export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i), file = String(id).slice(i + 1); return `${file === DOWNLOAD_FOLDER ? 'the portal download' : file} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src === 'todo' ? 'to-do list' : src === 'games' ? 'game results' : src})`; };
 /** A series' name with its table when two tables have the same name in them. PURE. */
 export const seriesLabel = (s, all = []) => (all.filter((x) => x.what.toLowerCase() === s.what.toLowerCase()).length > 1 ? `${s.what} (${tableWords(s.table).replace(/ \(.*$/, '')})` : s.what);
 

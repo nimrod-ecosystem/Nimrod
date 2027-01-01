@@ -344,7 +344,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
 
     // Charts, set to the chosen data, on the same hub.
     const ch = document.createElement('div'); document.body.append(ch);
-    const chState = fakeRow({ from: 'data', dataMany: 2 });
+    const chState = fakeRow({ from: 'data', dataShow: 'lines', dataMany: 2 });
     const cInst = mountModule('charts', { mount: ch, bus: createBus(), state: chState, instanceId: 'c1', personId: null, profileId: 'p', dataHub: hub,
       output: { say() { return 'u'; }, cancel() {} } });
     cInst.init();
@@ -362,7 +362,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('...Next shows the next ones', /2 of 2/.test(ch.querySelector('[data-page]')?.textContent || ''));
     cInst.destroy();
 
-    // *** STACKED ON ONE TIME LINE (Mike, 2026-12-27: a panel over time beside the medications) ***
+    // *** ONE CHART ON ONE TIME LINE (Mike, 2027-01-01: "it should be like one graph"; health_chart.js) ***
     {
       const C = await import('../modules/charts.js');
       const HR = await import('../health_results.js');
@@ -374,27 +374,88 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       const st2 = fakeRow({ from: 'data' });
       const ci = mountModule('charts', { mount: cs, bus: createBus(), state: st2, instanceId: 'stack', personId: null, profileId: 'p', dataHub: hs, output: { say(t) { say.push(t); return 'u'; }, cancel() {} } });
       ci.init(); await sleep(30);
-      const lineX = (svg) => [...svg.querySelectorAll('line[x1]')].filter((l) => l.getAttribute('x1') === l.getAttribute('x2')).map((l) => l.getAttribute('x1')).join();
-      const svgs = [...cs.querySelectorAll('.pc-fig svg')];
-      check('*** the charts and the medicines are drawn on the same days: their date lines are at the same places ***', svgs.length === 3 && new Set(svgs.map((x) => x.getAttribute('viewBox').split(' ')[2])).size === 1
-        && new Set(svgs.map(lineX)).size === 1, J(svgs.map(lineX)));
-      check('...one column; the medicine still going is there, dashed and said; the visit before these dates is counted, not drawn', !!cs.querySelector('.pc-stack')
-        && [...cs.querySelectorAll('[data-lane]')].map((x) => x.dataset.lane).join() === 'meds#examplol' && /no end date in the table/.test(cs.querySelector('[data-lane] title').textContent)
-        && !!cs.querySelector('[data-lane] line[stroke-dasharray]') && /^1 more is outside/.test(cs.querySelector('[data-lanes-out]')?.textContent || ''), cs.textContent.slice(0, 300));
+      check('*** one picture: the lines and the medicines in it, on the same days ***', cs.querySelectorAll('svg').length === 1 && cs.querySelectorAll('.hc-svg [data-series]').length === 2
+        && cs.querySelectorAll('.hc-svg [data-lane]').length === 2, cs.innerHTML.slice(0, 300));
+      check('...the medicine still going is dashed and said', /no end date/.test(cs.querySelector('[data-lane="meds#examplol"]').textContent) && !!cs.querySelector('[data-lane] line[stroke-dasharray]'), cs.textContent.slice(0, 300));
       check('...and in a table a screen reader reads', /Examplol/.test(cs.querySelector('table[data-lanes-reading]')?.textContent || ''));
+      const press = (x) => cs.querySelector(`[data-act="${x}"]`).click();
+      check('*** nothing picked: no line\'s numbers are at the edge ***', !cs.querySelector('[data-scale]'));
+      press('tnext');
+      check('*** Next thing, with no pointer: the first line\'s own unit in words, its range drawn, its numbers at the edge ***', /in mmol\/L/.test(cs.querySelector('[data-key]').textContent) && !!cs.querySelector('[data-scale]') && !!cs.querySelector('[data-range]'), cs.querySelector('[data-key]').textContent);
+      press('tprev');
+      check('...Previous thing goes round to the last', cs.querySelectorAll('[data-key] li').length === 1 && /Office visit/.test(cs.querySelector('[data-key]').textContent), cs.querySelector('[data-key]').textContent);
+      press('daynext'); press('daynext'); press('daynext');
+      check('*** Later steps through the days something happened, and everything of that day is said together ***', !!cs.querySelector('[data-day]') && /On 2026-02-01/.test(cs.querySelector('[data-key]').textContent)
+        && /Examplol: 10 mg/.test(cs.querySelector('[data-key]').textContent), cs.querySelector('[data-key]').textContent);
+      press('over');
+      check('...the lines over the bars, kept as a setting; what is picked is not', st2.get().dataOver === true && !/examplol|sodium|2026/i.test(J(st2.get())), J(st2.get()));
+      press('over');
+      cs.querySelector('[data-lane="meds#examplol"] rect').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5, clientY: 5 }));
+      check('*** a press on a bar picks it: every stretch with its dose, and that it went up ***', cs.querySelectorAll('[data-key] > ul:not(.pc-day) li').length === 2 && /20 mg \(from its name\), higher than before/.test(cs.querySelector('[data-key]').textContent), cs.querySelector('[data-key]').textContent);
+      press('look');
+      for (let i = 0; i < 100 && !cs.querySelector('.hc-svg defs pattern'); i++) await sleep(50);
+      check('*** the theme look: the same bars made of something, the same numbers ***', !!cs.querySelector('.hc-svg defs pattern') && st2.get().dataLook === 'theme' && /20 mg/.test(cs.querySelector('[data-key]').textContent));
+      press('look');
       hs.set({ choice: { tables: ['health:timeline.csv'], series: [], from: '', to: '', q: '' } });
-      check('*** only medicines and visits: bars and dots, no empty table of numbers ***', cs.querySelectorAll('[data-lane]').length === 2 && cs.querySelectorAll('[data-lane] rect').length === 1
+      check('*** only medicines and visits: bars and dots, no empty table of numbers ***', cs.querySelectorAll('[data-lane]').length === 2 && !!cs.querySelector('[data-lane="meds#examplol"] g[data-level]') && !!cs.querySelector('[data-lane] circle')
         && !cs.querySelector('[data-series]') && !/0 with numbers/.test(cs.textContent), cs.textContent.slice(0, 200));
       cs.querySelector('[data-act="say"]').click();
-      check('...Say it names them', /Examplol; Office visit/.test(say[0] || ''), say[0]);
+      check('...Say it says what is picked', /^Examplol\. /.test(say[0] || ''), say[0]);
       st2.push({ dataShow: 'lines' });
-      check('...set to "A line over time for each": as it was before', !cs.querySelector('[data-lane]') && !cs.querySelector('.pc-stack'));
+      check('...set to "A line over time for each": as it was before', !cs.querySelector('[data-lane]') && !cs.querySelector('[data-one]'));
       ci.destroy(); cs.remove();
       check('...date lines: a year of months, ten years of years, none for a week', HR.dateTicks('2026-01-10', '2026-12-20').every((x) => /^2026-\d\d$/.test(x.label))
         && HR.dateTicks('2016-01-10', '2026-12-20').every((x) => /^\d{4}$/.test(x.label)) && !HR.dateTicks('2026-05-02', '2026-05-09').length);
       check('...a narrow drawing has fewer date lines, and a panel is drawn at its own width', HR.dateTicks('2026-01-10', '2026-12-20', 300).length < HR.dateTicks('2026-01-10', '2026-12-20').length
         && C.drawWidth(390) === 350 && C.drawWidth(100) === 260 && C.drawWidth(0) === 600);
       check('...one day only still has a time line', C.sharedDays({}, [{ rows: [{ when: '2026-05-10' }] }], []).from === '2026-04-26');
+    }
+
+    // *** THE SAME MEDICINE IN SEVERAL TABLES, AND THE PORTAL DOWNLOAD READ WHERE IT IS (row 2.870, 2027-01-01) ***
+    {
+      const K = await import('../health_chart.js');
+      const row = (table2, when, until, what, more = {}) => ({ table: `health:${table2}`, when, until, what, kind: 'medicine', extra: {}, note: '', ...more });
+      const same = K.spansOf([row('a.csv', '2026-01-01', '2026-02-01', 'Examplol 10 mg tablet'), row('b.csv', '2026-01-01', '2026-02-01', 'EXAMPLOL 10 mg tablet')]).spans;
+      check('*** two tables saying the same: one bar that names both, and no disagreement ***', same.length === 1 && J(same[0].from) === J(['a.csv', 'b.csv']) && !same[0].differs.length, J(same));
+      const off = K.spansOf([row('a.csv', '2026-01-01', '2026-02-01', 'Examplol 10 mg tablet'), row('b.csv', '2026-01-04', '2026-02-20', 'Examplol 10 mg tablet')]).spans;
+      check('*** different dates: both are kept and said, neither is chosen ***', off.length === 1 && off[0].when === '2026-01-01' && off[0].sureFrom === '2026-01-04' && off[0].sureTo === '2026-02-01' && off[0].until === '2026-02-20'
+        && off[0].differs.length === 2 && /2026-01-01 in a\.csv, 2026-01-04 in b\.csv/.test(off[0].differs[0]), J(off));
+      const dd = K.spansOf([row('a.csv', '2026-01-01', '2026-02-01', 'Examplol 10 mg tablet'), row('b.csv', '2026-01-01', '2026-02-01', 'Examplol 20 mg tablet')]).spans;
+      check('*** different doses the same day from two tables: both bars, each saying so; two strengths in one table are not a disagreement ***', dd.length === 2 && dd.every((x) => /disagree on the dose/.test(x.differs.join()))
+        && K.spansOf([row('a.csv', '2026-01-01', '', 'Examplol 10 mg tablet'), row('a.csv', '2026-01-01', '', 'Examplol 20 mg tablet')]).spans.every((x) => !x.differs.length), J(dd));
+      const apart = K.spansOf([row('a.csv', '2026-01-01', '2026-01-10', 'Examplol'), row('b.csv', '2026-03-01', '2026-03-10', 'Examplol')]).spans;
+      check('...two courses months apart stay two bars, with no dose written and none made up', apart.length === 2 && apart.every((x) => x.level === null && x.dose.value === null));
+      const up = K.spansOf([row('a.csv', '2026-01-01', '2026-01-31', 'Examplol', { dose: 5, doseUnit: 'mg' }), row('a.csv', '2026-02-01', '', 'Examplol', { dose: 20, doseUnit: 'mg' }), row('a.csv', '2026-03-01', '', 'Examplol', { kind: 'medicine stop' })]).spans;
+      check('*** the height is the dose against its own highest; a rise is marked; a "stop" line ends what was open ***', J(up.map((x) => x.level)) === '[0.25,1]' && up[1].change === 'up' && up[1].until === '2026-03-01', J(up));
+      check('...how strong a liquid is, is not a dose', K.doseOf({ what: 'Examplol 10 mg/5 mL liquid' }).value === null && K.doseOf({ what: 'Examplol 1,000 units' }).value === 1000);
+      const two = K.linesOf([{ key: 'a', what: 'A', unit: 'mg/dL', rows: [{ when: '2026-01-01', value: 1 }, { when: '2026-01-02', value: 2 }] }, { key: 'b', what: 'B', unit: 'MG/DL', rows: [{ when: '2026-01-01', value: 9 }] }, { key: 'c', what: 'C', unit: 'mmHg', rows: [{ when: '2026-01-01', value: 120 }] }], { from: '2026-01-01', to: '2026-01-31' });
+      check('*** one unit, one scale; another unit has its own ***', two[0].scale === two[1].scale && two[0].scale.hi === 9 && two[2].scale !== two[0].scale);
+      check('...an old start does not squeeze the time line; it is drawn from the edge', K.sharedDays({}, [], [{ spans: [{ when: '2010-01-01', until: '' }, { when: '2026-01-01', until: '2026-05-01' }] }]).from === '2026-01-01');
+      check('*** a wide table\'s "Glucose_mg_dL" is Glucose in mg/dL; "Walk_in" keeps its name ***', J(T.columnName('Glucose_mg_dL')) === J({ what: 'Glucose', unit: 'mg/dL' }) && T.columnName('Walk_in').what === 'Walk_in' && T.columnName('O2_sat_pct').unit === '%');
+      const diary = G.groupsOf([table('diary.csv', 'date,end,kind,title\n2026-01-01,,imaging,Example scan\n2026-01-02,,medicine dose,Examplol 5 mg\n2026-01-03,,stay,Example stay\n2026-01-04,,planned,Example plan\n2026-01-05,,medicine stop,Examplol\n')]);
+      check('*** a diary\'s own words are its groups, and none of it is filed as a test ***', diary.map((g) => g.label).join('|') === 'Medications|Medicines given during a stay|Visits|Procedures and scans|Planned', diary.map((g) => g.label).join('|'));
+
+      const sa = (name, low, high, dose, extra = '') => `<entry><substanceAdministration><effectiveTime xsi:type="IVL_TS">${low ? `<low value="${low}"/>` : ''}<high ${high ? `value="${high}"` : 'nullFlavor="UNK"'}/></effectiveTime><effectiveTime xsi:type="PIVL_TS"><period value="0.5" unit="d"/></effectiveTime>
+        <doseQuantity value="${dose}" unit="mg"/><consumable><manufacturedProduct><manufacturedMaterial><code displayName="${name}"/></manufacturedMaterial></manufacturedProduct></consumable>${extra}</substanceAdministration></entry>`;
+      const DOCM = (day2, meds, given = '') => `<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><title>V</title><effectiveTime value="${day2}"/><component><structuredBody>
+        <component><section><code code="10160-0"/>${meds}</section></component><component><section><code code="29549-3"/>${given}</section></component></structuredBody></component></ClinicalDocument>`;
+      const xdm = memDir('IHE_XDM', { Doe: memDir('Doe', { 'DOC0002.XML': DOCM('20260301', sa('Examplol', '20260101', '20260215', 10) + sa('Undatol', '', '', 5)), 'DOC0001.XML': DOCM('20260201', sa('Examplol', '20260101', '', 10), sa('Dripol', '20260115', '20260115', 2)) }) });
+      const old = 'date,kind,title,detail,source,until\n2026-01-01,medicine,Examplol,,portal download,\n2026-01-05,visit,Office visit,,portal download,\n';
+      const rec = memDir('Records', { 'timeline.csv': old, IHE_XDM: xdm });
+      const day30 = new Date('2026-12-16T12:00:00');
+      for (const f of rec.kids.values()) if (f.kind === 'file') f.getFile = async () => ({ size: f.text.length, lastModified: day30.getTime(), text: async () => f.text });
+      const hp = H.dataHub('suite-portal');
+      const bp2 = document.createElement('div'); document.body.append(bp2);
+      const mp = mountDataManager(bp2, { state: fakeRow({ start: ['meds', 'no such group'] }), hub: hp, store: memStore({ 'folder:health': rec }), view: window, now: () => new Date('2027-01-01T12:00:00') });
+      await mp.ready;
+      const pr = hp.get().tables.find((t2) => t2.portal);
+      check('*** the download\'s medicines are read from it, with the dose, how often, and the newest document\'s end ***', pr?.rows.length === 2 && J(pr.rows.find((x) => x.what === 'Examplol')) .includes('"until":"2026-02-15"')
+        && pr.rows.find((x) => x.what === 'Examplol').dose === 10 && pr.rows.find((x) => x.what === 'Examplol').often === '2 times a day' && pr.rows.find((x) => x.what === 'Dripol').kind === 'medicine given', J(pr?.rows));
+      check('*** ...in place of the older copy of them, and the visits beside them stay ***', J(hp.get().tables.find((t2) => t2.path === 'timeline.csv').rows.map((x) => x.kind)) === J(['visit']));
+      check('...a medicine with no start date is named, not dropped without a word', /1 medicine has no start date there, so it cannot be drawn: Undatol/.test(bp2.textContent), bp2.querySelector('[data-dm-download]')?.textContent);
+      check('*** how new the folder is, and that it may be an old copy ***', /1 table read, the newest from .*December.*16 days old, so this may be an old copy/.test(bp2.querySelector('[data-dm-fresh]')?.textContent || ''), bp2.querySelector('[data-dm-fresh]')?.textContent);
+      check('*** a ready-made dashboard\'s own start: medications picked, until somebody picks something ***', hp.view().series.map((x) => x.what).join() === 'Examplol', hp.view().series.map((x) => x.what).join());
+      mp.destroy(); bp2.remove();
     }
 
     // *** CHARTS LEFT AT ITS DEFAULT FOLLOWS A DATA MANAGER ON THE PAGE (Mike built his own data dashboard from the modules
@@ -450,6 +511,8 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       && J(rec.layout.slots) === J(['charts', 'manager', 'timeline', 'info'])
       && rec.modules.find((x) => x.ref === 'charts').state.from === 'data' && rec.modules.find((x) => x.ref === 'timeline').state.source === 'data'
       && D.EXAMPLE_ORDER.includes('data'));
+    check('*** the ready-made Med tracker: the one chart, the chooser on medications and blood pressure, and the summary ***', J(D.PREBUILT_DASHBOARDS.meds.modules.map((x) => x.type)) === J(['charts', 'datamanager', 'datainfo'])
+      && J(D.PREBUILT_DASHBOARDS.meds.modules[1].state.start) === J(['meds', 'bp']) && D.EXAMPLE_ORDER.includes('meds'));
     if (D.recordProblems) check('...a sound record', !D.recordProblems(rec).length, J(D.recordProblems(rec)));
     const { readyMadeHTML } = await import('../home.js');
     const rm = document.createElement('div'); rm.innerHTML = readyMadeHTML();

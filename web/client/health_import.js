@@ -99,6 +99,44 @@ export async function readDownload(dir, { parse, onProgress = null, depth = DOWN
 }
 
 /**
+ * THE DOWNLOAD'S MEDICINES, READ FRESH AND KEPT IN MEMORY (row 2.870, 2027-01-01). Mike chose "show all" medicines and saw about
+ * two: the timeline table had been written before this site learned how a portal names them (row 2.637) and never again. A table
+ * made once goes out of date; the download does not. So the data panels read it each time, and nothing is written.
+ * -> { docs, skipped, undated: [names with no start date anywhere], rows } in data_table.js's shape, with `dose`, `doseUnit`,
+ * `often`, and `seen` (the day of the newest document that lists it).
+ *
+ * ONE SOURCE, SAID OFTEN: each visit's document lists the medicines again. The same name, start and dose is one line, and its
+ * end is what the NEWEST document says (an older one could not know it). A different dose or start is a line of its own.
+ */
+export async function readPortalMeds(dir, { parse, onProgress = null, depth = DOWNLOAD_DEPTH } = {}) {
+  const files = await xmlFiles(dir, depth, []);
+  const by = new Map(); const names = new Map(); const dated = new Set();
+  let docs = 0, skipped = 0;
+  for (let i = 0; i < files.length; i++) {
+    let d = null;
+    try { d = readCcda(await (await files[i].getFile()).text(), { parse }); } catch { d = null; }
+    if (d?.ok) {
+      docs++;
+      for (const [kind, list] of [['medicine', d.meds], ['medicine given', d.given]]) for (const m of list) {
+        const name = m.title.toLowerCase();
+        if (kind === 'medicine') names.set(name, m.title);
+        if (!m.date) continue;
+        if (kind === 'medicine') dated.add(name);
+        const key = [kind, name, m.date, m.dose, m.doseUnit, kind === 'medicine' ? '' : m.until].join('|');
+        const had = by.get(key);
+        if (!had || d.date >= had.seen) by.set(key, { ...m, kind, seen: d.date || had?.seen || '' });
+      }
+    } else skipped++;
+    try { onProgress?.(i + 1, files.length); } catch { /* not load-bearing */ }
+    if (i % 5 === 4) await new Promise((r) => setTimeout(r, 0));   // the page stays alive while a few hundred files are read
+  }
+  const rows = [...by.values()].map((m) => ({ when: m.date, until: m.until || '', what: m.title, value: null, text: '', unit: '', low: null, high: null,
+    note: '', source: IMPORT_SOURCE, kind: m.kind, extra: {}, dose: m.dose, doseUnit: m.doseUnit, often: m.often, seen: m.seen }))
+    .sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : a.what.localeCompare(b.what)));
+  return { docs, skipped, undated: [...names].filter(([n]) => !dated.has(n)).map(([, t]) => t).sort(), rows };
+}
+
+/**
  * results.csv's text with the import's rows replaced by `rows`: every line not written by an import is kept as it was
  * (its header too, when it has the columns needed). PURE.
  */
