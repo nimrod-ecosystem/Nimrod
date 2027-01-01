@@ -25,7 +25,7 @@ service running on 127.0.0.1:8797 to send a real clip to a real recogniser.</p>
 <script type="module">
 import {
   createSegmenter, createRanker, connectEngine, rankedRecognizer, enginePlanFrom, levelDb, sameWords,
-  SPEECH_PASS_FIELDS, ENGINE_DEFAULTS, SEGMENT_DEFAULTS, LOCAL_URL, PASS_CHOICES, RETRY_MS,
+  SPEECH_PASS_FIELDS, ENGINE_DEFAULTS, QUIET_BOOST, createQuietBoost, SEGMENT_DEFAULTS, LOCAL_URL, PASS_CHOICES, RETRY_MS,
   MIC_CHOICES, findMic, micStatusHint,
   addressRefusal, addressHost, skippedSays, cautionSays, pageProtocol, fallbackSays,
   hearingFrom, HEARING_DEFAULTS, looksVirtual, micName,
@@ -322,6 +322,64 @@ try {
     check('flush ends what is open (the microphone went away)', (() => { const s = createSegmenter({}); let tt = 0;
       for (let i = 0; i < 5; i++) { s.push(frame(QUIET, i), tt); tt += 20; } for (let i = 0; i < 30; i++) { s.push(frame(LOUD, i), tt); tt += 20; }
       const f = s.flush(tt); return f.length === 1 && f[0].type === 'end' && f[0].cut; })());
+  }
+
+  // ======================================================================================
+  section('a quiet voice through a phone held close (row 2.500): off by default, a phone only');
+  {
+    const field = SPEECH_PASS_FIELDS.find((f) => f.key === 'speechQuietVoice');
+    check('the setting is a switch, off by default, and its plan follows the row', field?.kind === 'toggle' && field.default === false
+      && enginePlanFrom({}).quietVoice === false && enginePlanFrom({ speechQuietVoice: true }).quietVoice === true
+      && enginePlanFrom({ speechQuietVoice: 'yes' }).quietVoice === false);
+    // The boost by itself.
+    const amp = (db) => Math.SQRT2 * 32768 * 10 ** (db / 20);          // a tone's height for a level in dB
+    const b = createQuietBoost();
+    const soft = frame(amp(-45), 1); const before = soft.slice();
+    const up = [b(soft), b(frame(amp(-45), 2))][1];
+    check('*** a soft frame is lifted to the target, and the frame given is left alone ***',
+      Math.abs(levelDb(up) - QUIET_BOOST.targetDb) < 1 && soft.every((v, i) => v === before[i]), levelDb(up).toFixed(1));
+    const b2 = createQuietBoost();
+    b2(frame(amp(-65), 1));
+    check('it adds no more than its limit', Math.abs(levelDb(b2(frame(amp(-65), 2))) - (-65 + QUIET_BOOST.maxDb)) < 1);
+    const b3 = createQuietBoost();
+    b3(frame(amp(-50), 1));
+    const loud = b3(frame(amp(-6), 2));
+    const top = loud.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    check('*** a loud frame straight after a soft one does not clip ***', top < 32767, top);
+    check('a loud voice goes through as it is', Math.abs(levelDb(b3(frame(amp(-6), 3))) - (-6)) < 0.5);
+    check('...and the next pause is not swollen: the volume only comes down within one utterance',
+      Math.abs(levelDb(b3(frame(amp(-60), 4))) - (-60)) < 1);
+    check('a silent or empty frame is fine', b3(new Int16Array(320)).every((v) => v === 0) && b3(new Int16Array(0)).length === 0);
+
+    // Through the recogniser: what each engine is really sent.
+    const hear = async (values, ear, db) => {
+      const c = fakeClock(); const { FakeWS, server, sockets } = makeServers();
+      const srv = server(LOCAL_URL, { answer: () => ({ text: 'hello there', confidence: 0.9, words: [] }) });
+      const rec = rankedRecognizer({ plan: enginePlanFrom(values), WebSocketImpl: FakeWS, capture: false, now: c.now,
+        setTimer: c.setTimer, clearTimer: c.clearTimer });
+      const kept = [];
+      rec.onUtterance((u) => { if (u.type === 'audio') kept.push(levelDb(u.pcm)); });
+      rec.start(() => {});
+      await settle(); await settle(); await settle();
+      let t = c.now();
+      const run = (a, n) => { for (let i = 0; i < n; i++) { rec.feed(ear, frame(a, i), t); t += 20; } };
+      run(amp(-75), 25); await settle(); await settle(); await settle();
+      run(amp(db), 40); run(amp(-75), 60);
+      await settle(); await settle(); await settle();
+      const sent = sockets.flatMap((s) => s.sent).filter((d) => typeof d !== 'string')
+        .map((d) => levelDb(d instanceof Int16Array ? d : new Int16Array(d.buffer || d, d.byteOffset || 0, d.byteLength / 2)));
+      rec.stop();
+      return { begun: srv.begun.length, loudest: sent.length ? Math.max(...sent) : null, kept: kept.length ? Math.max(...kept) : null };
+    };
+    const off = await hear({}, 'phone1', -60);
+    check('off: a voice under the usual lowest level is not sent at all', off.begun === 0, JSON.stringify(off));
+    const on = await hear({ speechQuietVoice: true }, 'phone1', -60);
+    check('*** on: the same voice from a phone is sent, and louder ***', on.begun === 1 && on.loudest > -60 + QUIET_BOOST.maxDb - 1.5, JSON.stringify(on));
+    check('...and a recording of it keeps the sound as it came', Math.abs(on.kept - -60) < 1, JSON.stringify(on));
+    const room = await hear({ speechQuietVoice: true }, 'room', -60);
+    check('*** the room’s own microphone is not changed by it ***', room.begun === 0, JSON.stringify(room));
+    const usual = await hear({}, 'phone1', -40);
+    check('off: an ordinary voice from a phone is sent as it came', usual.begun === 1 && Math.abs(usual.loudest - -40) < 1, JSON.stringify(usual));
   }
 
   // ======================================================================================
