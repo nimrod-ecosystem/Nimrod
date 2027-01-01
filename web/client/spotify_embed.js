@@ -246,7 +246,8 @@ export function createEmbedPlayer({
     if (g !== gen || !run || dead) return;
     if (!e.ok) { st.stopped = 'would-not-start'; finished(); return; }
     run.from = null;
-    try { ctl.loadUri(run.current); ctl.play(); } catch { /* the watch goes on to the next song */ }
+    // Paused while there was no player to tell: the new one was made with this song in it, and waits for Play.
+    if (!userPaused) { try { ctl.loadUri(run.current); ctl.play(); } catch { /* the watch goes on to the next song */ } }
     armStart();
   }
 

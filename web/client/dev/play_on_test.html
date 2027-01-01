@@ -370,6 +370,24 @@ try {
       emb5.destroy();
       check('no timer left after destroy', T5.live.size === 0, J([...T5.live.values()].map((t) => t.ms)));
     }
+    {
+      const f = fakeIframeApi(); const T = heldTimers();
+      const e = createEmbedPlayer({ host: () => stage, loadApi: f.load, picker: createMusicPicker(), now: () => 1000,
+        tracksFor: async () => ({ ok: true, tracks: POOL }), setTimer: T.setTimer, clearTimer: T.clearTimer });
+      await e.play({ uri: PL });
+      await settle();
+      const loads = (c) => c.log.filter((l) => l[0] === 'loadUri').length;
+      for (let i = 1; i < START_TRIES - 1; i++) await T.fire((t) => t.ms === START_WAIT_MS);
+      const old = f.ctl, again = T.fire((t) => t.ms === START_WAIT_MS);      // the ask that makes a fresh player
+      await e.pause();
+      await again;
+      await settle();
+      check('*** Pause pressed while the fresh player is being made: it does not start by itself ***', f.ctl !== old && loads(f.ctl) === 0, J(f.ctl.log));
+      await e.resume();
+      await T.fire((t) => t.ms === START_WAIT_MS);
+      check('...and the song is asked for after Play', f.all.slice(1).some((c) => loads(c) > 0), J(f.all.map((c) => c.log)));
+      e.destroy();
+    }
     section('2e2. (2027-01-01) the end of a song, seen other than at "position === duration"');
     {
       const start = async (opts = {}) => {
