@@ -30,7 +30,7 @@ import { registerModule } from '../module.js';
 import { createPanelButtons } from '../panel_buttons.js';
 import { readBar } from '../screen_bar.js';
 import { barColors, barLookFrom, BAR_VARS, SOLID } from '../bar_theme.js';
-import { listThemes, THEMES, onColor, contrast, applyTheme, TEXT_MIN } from '../theme.js';
+import { listThemes, THEMES, onColor, contrast, applyTheme, TEXT_MIN, FOCUS_MIN } from '../theme.js';
 import { LOOKS, second } from '../bar_looks.js';
 import { themeName, listRows, LEAST_PANELS, pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
 
@@ -67,6 +67,10 @@ try {
       check('a theme’s name on its button is short, and the rest is for the line', JSON.stringify(['Medieval — a castle and its village', 'Dusk (dark, calm)', 'Warm'].map(themeName)) === JSON.stringify([{ name: 'Medieval', more: 'a castle and its village' }, { name: 'Dusk', more: 'dark, calm' }, { name: 'Warm', more: '' }]));
       check('*** what a bar is made of: every word still reads on both of its colors ***', Object.keys(LOOKS).every((id) => { const c = all.find(([x]) => x === id)?.[1]; if (!c) return false;
         const words = ['--bar-text', '--bar-soft', '--bar-off', '--bar-mark'].map((k) => c[k]), two = second(c['--bar-solid'], c['--bar-edge'], words); return words.every((w) => contrast(w, two) >= TEXT_MIN); }));
+      const pale = Object.entries(LOOKS).flatMap(([id, l]) => { const c = all.find(([x]) => x === id)?.[1]; return [...l.css.matchAll(/border-color:(#\w{6})/g)].filter((m) => !c || contrast(m[1], c['--bar-solid']) < FOCUS_MIN).map((m) => `${id} ${m[1]}`); });
+      check('...and a button\'s edge can be seen on its bar', !pale.length, pale.join());
+      const none = all.map(([x]) => x).filter((x) => !LOOKS[x]);
+      check('every theme but the plain one and high contrast has a look', none.sort().join() === 'contrast,default', none.join());
       check('the setting for it', barLookFrom({}) === 'theme' && barLookFrom({ barLook: 'dark' }) === 'dark' && barLookFrom({ barLook: 'x' }) === 'theme' && SOLID > 0);
     }
     check('the setting: a screen’s own choice, else the page’s', barTabsFrom({}, true) && !barTabsFrom({ barTabs: false }, true) && !barTabsFrom(null) && barLineFrom({ barLine: 'nonsense' }) === 'shown');
@@ -297,8 +301,10 @@ try {
     const size = () => t.at(1).getBoundingClientRect().height, tall = size();
     for (const id of Object.keys(LOOKS)) {
       applyTheme(document.documentElement, id);
-      await until(() => k.dataset.barLook === id && img() !== 'none', 4000);
-      check(`${which}*** ${id}: its look, with nothing outside the bar, on top of another, or cut off, and the buttons the same size ***`, k.dataset.barLook === id && img() !== 'none' && !inside(t).length && !laid(t) && !spill(t).length && Math.abs(size() - tall) < 1, `${k.dataset.barLook} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)} ${tall} ${size()}`);
+      await t.go('modules');               // and the bar stays up: it goes away by itself, and nothing can be measured on it then
+      const drawn = () => img() !== 'none' || !LOOKS[id].bar;
+      await until(() => k.dataset.barLook === id && drawn(), 4000);
+      check(`${which}*** ${id}: its look, with nothing outside the bar, on top of another, or cut off, and the buttons the same size ***`, k.dataset.barLook === id && drawn() && seen(t.at(1)) && !inside(t).length && !laid(t) && !spill(t).length && Math.abs(size() - tall) < 1, `${k.dataset.barLook} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)} ${tall} ${size()}`);
       const off = [...t.bar().querySelectorAll('.k-dot.k-off')].find(seen);
       check(`${which}${id}: a panel that is not on the screen keeps its dashes`, !!off && getComputedStyle(off).borderTopStyle === 'dashed', off && getComputedStyle(off).borderTopStyle);
     }
