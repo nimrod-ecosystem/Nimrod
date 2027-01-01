@@ -55,6 +55,7 @@ export function readBar(bar, lent = {}) {
     if (act ? !ACTS.includes(act) || group === 'call' || group === 'page' : !GROUPS.includes(group)) continue;
     if (key && NOT_KEYS.includes(key)) continue;
     if (away(el, bar)) continue;
+    if (el.dataset.row != null || el.closest('[data-bar-row]')) continue;      // a module's own row stays on this screen, and so does its button (bar_row.js)
     const id = stopKey(el), label = words(el);
     if (!label || seen.has(id)) continue;
     seen.add(id);

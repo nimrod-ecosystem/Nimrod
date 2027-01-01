@@ -54,6 +54,8 @@ import {
 import { createSoundSection } from '../sound_section.js';
 import { createMusicSection } from '../music_section.js';
 import { createPdfSection } from '../pdf_section.js';
+import { createBarRow } from '../bar_row.js';
+import { createBarTabs } from '../bar_tabs.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -130,7 +132,9 @@ registerModule(
     const say = ctx.rootBus || ctx.bus;
     let root = null, modsEl = null;
     let hushed = !!ctx.audio?.isMuted?.();        // the bar's Mute (the shell's word is still `hushed`)
+    let tabs = null;                              // the bar's buttons in tabs (bar_tabs.js), while the screen's setting says so
     let sound = null;                             // "Sound ▸" (sound_section.js)
+    let barRow = null;                            // a row the picked panel draws in (bar_row.js)
     let pdf = null;                               // "Save as PDF ▸" (pdf_section.js), where a shell can
     let music = null;                             // "Music ▸" (music_section.js), where a shell has the person's playlists
     // Whether the Nimrod button is offered: the shell's reading of the person's "Cat help" when there
@@ -214,8 +218,9 @@ registerModule(
     // `host.barOver()`). Then it is a full screen's bar in every way that matters -- over the panels, nothing
     // reflowing -- so it tucks itself away as it does in full screen, on the same delay.
     const overHost = () => { try { return typeof host?.barOver === 'function' && !!host.barOver(); } catch { return false; } };
+    const pinned = () => { try { return !!ctx.shell?.barPinned?.(); } catch { return false; } };
     function inFull() {
-      if (gameOn()) return false;                 // a game's bar is a row, never over the game: it does not tuck
+      if (gameOn() || pinned()) return false;     // a game's bar is a row, never over the game, and so is a pinned one: it does not tuck
       if (root && overHost()) return true;
       const f = fullEl();
       return !!(f && root && (f === root || f.contains?.(root)));
@@ -231,7 +236,7 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
-      if (tucked) { sound?.fold(); music?.fold(); pdf?.fold(); }
+      if (tucked) { sound?.fold(); music?.fold(); pdf?.fold(); barRow?.fold(); tabs?.reset(); }
       const fold = tucked && pickedS?.items?.find((it) => it.expanded);      // the picked panel's own (panel_buttons.js data-bar-fold)
       if (fold) say?.publish(SHELL_GAME_BAR_PRESS, { id: pickedS.id, key: fold.key, from: 'transport_bar' });
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
@@ -241,7 +246,7 @@ registerModule(
     function syncGame() {
       const dock = root?.closest?.('.v-dock-bottom');
       if (dock) {
-        dock.classList.toggle('v-game', gameOn() && !tucked);
+        dock.classList.toggle('v-game', (gameOn() || pinned()) && !tucked);
         dock.classList.toggle('v-game-away', gameOn() && tucked);
         const over = gameOn() && !tucked && !!gameBar.over;       // over the picture, for a game that asks (row 2.786)
         dock.classList.toggle('v-game-over', over);
@@ -395,6 +400,7 @@ registerModule(
     function drawPicked() {
       paintPickedBar(root?.querySelector('.tb-actions:not(.tb-host):not(.tb-game)'), pickedS,
         (id, key) => say?.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'transport_bar' }));
+      barRow?.sync(pickedS);
     }
 
     function draw() {
@@ -479,6 +485,7 @@ registerModule(
       drawPicked();
       paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
+      tabs?.sync();
     }
 
     return {
@@ -525,10 +532,15 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
-        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) { music?.fold(); pdf?.fold(); } reveal(); },
-          model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
-        if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) { sound?.fold(); pdf?.fold(); } reveal(); } });
-        if (typeof ctx.shell?.pdf === 'function' && ctx.shell.pdf()) pdf = createPdfSection({ root, actions, choices: () => ctx.shell.pdf(), onOpen: (on) => { if (on) { sound?.fold(); music?.fold(); } reveal(); } });
+        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) { music?.fold(); pdf?.fold(); barRow?.fold(); } reveal(); },
+          listen: (id) => ctx.soundBoard?.listen?.(id) || null, model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
+        if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) { sound?.fold(); pdf?.fold(); barRow?.fold(); } reveal(); } });
+        if (typeof ctx.shell?.pdf === 'function' && ctx.shell.pdf()) pdf = createPdfSection({ root, actions, choices: () => ctx.shell.pdf(), onOpen: (on) => { if (on) { sound?.fold(); music?.fold(); barRow?.fold(); } reveal(); } });
+        if (typeof ctx.shell?.drawBarRow === 'function') barRow = createBarRow({ root, draw: ctx.shell.drawBarRow, onOpen: () => { sound?.fold(); music?.fold(); pdf?.fold(); reveal(); } });
+        const tabState = () => { try { return ctx.shell?.barTabs?.() || null; } catch { return null; } };
+        tabs = createBarTabs({ root, actions, mods: modsEl, host: () => hostEl, sections: () => ({ sound, music, pdf, row: barRow }), screen: () => root?.closest('.kiosk'),
+          // A page with nothing to arrange (PLAIN_HIDES) has too few buttons left to put in tabs.
+          on: () => !!tabState()?.on && !plainHost(), line: () => tabState()?.line, shell: ctx.shell?.tabs || {}, show: () => reveal() });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');
         gameEl.className = 'tb-actions tb-game';
@@ -555,14 +567,19 @@ registerModule(
             const was = gameOn();
             gameBar = s.gameBar || null;
             if (was !== gameOn()) { draw(); if (!tucked) reveal(); }   // becoming a row, or going back to tucking
-            else if (gameOn()) drawGame();
+            else if (gameOn()) { drawGame(); tabs?.sync(); }
           }
           if ('pickedBar' in s) { pickedS = s.pickedBar || null; drawPicked(); }
+          if (s.barRow) barRow?.toggle(s.barRow.id, s.barRow.item);
           if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
+          if ('barTabs' in s) tabs?.sync();
+          if ('arrangeFold' in s) tabs?.reset();
+          if (s.barTab) tabs?.open(s.barTab);
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
             || 'notifySpace' in s || 'pages' in s || 'shuffle' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
+          if ('barPinned' in s) { syncGame(); tabs?.sync(); reveal(); }
           if ('barHeld' in s) { held = !!s.barHeld; reveal(); }
           // bar toggle: the key put the bar away (tucked, whether or not in full screen) or brought it back.
           if (BAR_KEY_HIDDEN in s) {
@@ -639,7 +656,7 @@ registerModule(
       onResize() {},
       onHide() {},
       destroy() {
-        sound?.destroy(); sound = null; music?.destroy(); music = null;      // each listens on the screen's bus
+        tabs?.destroy(); tabs = null; pdf?.destroy(); pdf = null; barRow?.destroy(); barRow = null; sound?.destroy(); sound = null; music?.destroy(); music = null;      // each listens on the screen's bus
         clearTimeout(hideT); hideT = null;
         try { endWakePress(); } catch { /* none under way */ }
         gameBar = null;

@@ -181,6 +181,15 @@ export const BAR_SELF_FIELD = Object.freeze({
   ]),
 });
 
+// *** PINNED (2027-01-01; Mike: "a pin button that keeps the bar open, so it doesn't go up and down"). *** The bar stays up until the pin is
+// pressed again, or the bar is hidden (its button, its key, two fingers down): somebody who hides it wants it gone, and it would otherwise
+// come back at the next touch and stay. THE PANELS MAKE ROOM FOR IT. FOR lying over them, as it does when it comes and goes: nothing is
+// resized. AGAINST, and it wins: what is under it would be out of reach for good. Kept with the screen, so it is there after a reload.
+export const BAR_PIN_KEY = 'barPinned';
+export const BAR_PIN_FIELD = Object.freeze({ key: BAR_PIN_KEY, label: 'Keep the bar up', kind: 'toggle', level: 'standard', default: false,
+  onLabel: 'Yes, and the panels make room for it', offLabel: 'No, it goes away by itself' });
+export const barPinnedFrom = (row) => row?.[BAR_PIN_KEY] === true;
+
 // *** BAR WHILE PLAYING (row 2.65, 2026-10-07). *** Mike, after playing Quiz mix: *"Pretty much every game has the issue
 // of the transport bar being a bit annoying. Maybe have a deactivate transport bar when playing setting."* Two parts.
 //

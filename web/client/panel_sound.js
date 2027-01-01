@@ -30,6 +30,8 @@ export const PANEL_VOLUME_KEY = 'panelVolume';
 export const ROOM_SOUND_KEY = 'roomSound';
 // What a TV's own row keeps about the things on it: { [innerOwnerId]: true } for each one muted.
 export const NESTED_MUTED_KEY = 'nestedMuted';
+// ...and { [innerOwnerId]: 0 to 1 } for each one turned down. Apart from the mutes, so pressing Mute again goes back to the volume it had.
+export const NESTED_VOLUME_KEY = 'nestedVolume';
 // The level a chip's "sound on" goes back to when somebody muted the panel from the bar.
 export const PANEL_VOLUME_ON_KEY = 'panelVolumeOn';
 
@@ -70,6 +72,22 @@ export function nestedMutedFrom(row) {
   return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
 }
 
+/** How loud one thing on a TV is, from the TV's row: 0 to 1, 0 when it is muted. */
+export function nestedVolumeFrom(row, inner) {
+  return nestedMutedFrom(row)[inner] ? 0 : panelVolumeFrom({ [PANEL_VOLUME_KEY]: row?.[NESTED_VOLUME_KEY]?.[inner] });
+}
+/** One thing on a TV as if it had a row of its own ({ get, set } of a panel's volume), kept on the TV's. */
+export function nestedSoundState(state, inner) {
+  return {
+    get() { const row = state.get?.() || {}; return { [PANEL_VOLUME_KEY]: nestedVolumeFrom(row, inner), [PANEL_VOLUME_ON_KEY]: panelVolumeFrom({ [PANEL_VOLUME_KEY]: row[NESTED_VOLUME_KEY]?.[inner] }) }; },
+    set(patch) {
+      const row = state.get?.() || {}, v = panelVolumeFrom(patch), muted = { ...nestedMutedFrom(row) };
+      if (v === 0) muted[inner] = true; else delete muted[inner];
+      state.set({ [NESTED_MUTED_KEY]: muted, ...(v === 0 ? {} : { [NESTED_VOLUME_KEY]: { ...(row[NESTED_VOLUME_KEY] || {}), [inner]: v } }) });
+    },
+  };
+}
+
 /** Apply one panel's row to the bus and the effects. `id` is the panel's instance id. */
 export function applyPanelSound(audio, id, row) {
   if (!audio || !id) return;
@@ -77,13 +95,8 @@ export function applyPanelSound(audio, id, row) {
   try { audio.setOwnerReverb?.(id, roomSoundFrom(row)); } catch (err) { console.error('panel sound: room', err); }
   // A TV's things: each one muted by name is a level of 0 on [tv, thing]; the rest are cleared.
   try {
-    const muted = nestedMutedFrom(row);
-    const seen = new Set();
-    for (const [inner, on] of Object.entries(muted)) {
-      if (!inner) continue;
-      seen.add(inner);
-      audio.setLevel?.([id, inner], on ? 0 : 1);
-    }
+    const seen = new Set([...Object.keys(nestedMutedFrom(row)), ...Object.keys(row?.[NESTED_VOLUME_KEY] || {})].filter(Boolean));
+    for (const inner of seen) audio.setLevel?.([id, inner], nestedVolumeFrom(row, inner));
     for (const inner of audio.ownersWithin?.(id) || []) if (!seen.has(inner)) audio.setLevel?.([id, inner], 1);
   } catch (err) { console.error('panel sound: on a TV', err); }
 }

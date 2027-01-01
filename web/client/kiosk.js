@@ -40,6 +40,8 @@ import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } f
 import { createSoundSection } from './sound_section.js';
 import { createMusicSection } from './music_section.js';
 import { createPdfSection } from './pdf_section.js';
+import { createBarRow } from './bar_row.js';
+import { createBarTabs, barTabsFrom, barLineFrom, BAR_TABS_FIELD, BAR_LINE_FIELD } from './bar_tabs.js';
 import { pdfChoices } from './save_pdf.js';
 import { createScreenSpeech } from './screen_speech.js';
 import { createCameraOwner } from './camera_owner.js';
@@ -70,7 +72,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -760,6 +762,9 @@ export async function mountKiosk(root, {
   // (row 2.191) Whether the bar's arrange group starts open when this screen has not chosen (transport_bar.js: folded).
   // The same kind of seam, for a suite that presses Bigger or Save for real.
   arrangeOpenDefault = ARRANGE_OPEN_FIELD.default,
+  // Whether the bar's buttons are in tabs when this screen has not chosen (bar_tabs.js, beta). A page that is a screen says yes (kiosk.html,
+  // home_embed.js). Not the shell's own default: a preview of one module has one panel and no dashboards, so three of the tabs would be all gray.
+  barTabsDefault = BAR_TABS_FIELD.default,
   // STEP 6 STAGE 3b -- both read only on the dashboard path (`embedded` + `dashboardModule`).
   // `dashboardChrome`: what the dashboard PLACES besides its panels -- by default the transport bar
   // along the bottom and the settings menu down the side (Mike, 2.33: the default dashboard "will
@@ -4265,6 +4270,8 @@ export async function mountKiosk(root, {
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
+    try { syncPin(); } catch { /* not built yet: it is read once it is, below */ }
+    try { plainTabs?.sync(); if (useDashboard) bus.publish(SHELL_STATE, { barTabs: true }); } catch { /* not built yet */ }
     try { paintGroups(); if (useDashboard) bus.publish(SHELL_STATE, { arrangeAlways: arrangeOpenFrom(s || {}, arrangeOpenDefault) }); } catch { /* not built yet */ }
     try { const was = audio.mutesAlarms(); if (audio.setMuteAlarms((s || {})[MUTE_ALARMS_KEY]) !== was) renderHush(); } catch { /* the default stands */ }
     // A volume or a mix changed from the menu, or from another device, is heard now.
@@ -5013,6 +5020,8 @@ export async function mountKiosk(root, {
   }
 
   function toggleScreens(want) {
+    // With the bar's buttons in tabs the dashboards are one of them, and no strip comes up over the panels (bar_tabs.js).
+    if (!embedded && !screensOpen && want !== false && theBar()?.dataset.tabs) { showBarTab('dashboards'); return; }
     const was = screensOpen;
     screensOpen = want === undefined ? !screensOpen : !!want;
     screensEl.hidden = !screensOpen;
@@ -5489,12 +5498,51 @@ export async function mountKiosk(root, {
   try { if (muteStore()?.getItem(MUTE_STORE) === '1') audio?.mute?.(true); } catch { /* starts with its sound on */ }
   hushBtn.addEventListener('click', () => { setMute(!audio?.isMuted?.()); });
   renderHush();
+  // *** THE BAR'S BUTTONS IN TABS (bar_tabs.js, beta). *** What only the shell can do for them, the same for both bars.
+  let plainTabs = null;
+  function barTabsNow() { const s = settings.get() || {}; return { on: barTabsFrom(s, barTabsDefault), line: barLineFrom(s) }; }
+  const barTabShell = {
+    ...(embedded ? {} : {
+      boards: async () => {
+        const got = await listDashboards(), list = got || [], prev = screenStack[screenStack.length - 1], maker = got && offersOn(settings.get()) ? dashboardMaker() : null;
+        let offers = [];
+        try { if (maker) offers = (await maker.offered(list)).map((key) => ({ key, label: PREBUILT_DASHBOARDS[key].label, blurb: PREBUILT_DASHBOARDS[key].blurb })); } catch (err) { console.error('kiosk: ready-made dashboards', err); }
+        for (const d of list) nameScreen(d?.id, d?.name);
+        if (got) applyDashboards(list);
+        return { list: list.map((d) => ({ id: d.id, name: d.name })), current: profileId, offers, leave: !screenLocked(),
+          back: prev ? { id: prev, name: crumbName(prev, screenNames) } : null, home: screenStack.length ? { id: homeProfileId, name: crumbName(homeProfileId, screenNames) } : null };
+      },
+      goBoard: async (kind, id) => {
+        if (kind === 'leave') { goHome(); return null; }
+        if (kind === 'back') await showPreviousScreen();
+        else if (kind === 'home') await goHomeScreen();
+        else if (kind === 'offer') { pickerNote = null; await goToPrebuilt(id); return pickerNote ? { note: pickerNote } : null; }
+        else await switchScreen(id);
+        return null;
+      },
+      editDashboard: () => { if (!lockRefuses('changing this dashboard')) toggleEditView(); },
+      editing: () => !!editorNow(),
+    }),
+    ...(makeState ? {} : { askMore: () => askMore() }),
+    askWho: async () => { const m = await import('./ask_about.js'), found = await m.whoCanAnswer({ user }); return m.setUpHere(found) ? found[0].label : false; },
+    help: () => explainHelp(),
+    pin: () => settings.set({ [BAR_PIN_KEY]: !barPinned() }),
+    pinned: () => barPinned(),
+    say: (text) => { try { output?.say?.(text, { source: 'buttons' }); } catch { /* no voice yet */ } },
+  };
+  /** Bring the bar that is there up, on one of its tabs, with the switch on that tab's first button (as the strip took it). */
+  function showBarTab(id) {
+    showBarByKey();
+    if (theBar() === controlsEl) plainTabs?.open(id); else bus.publish(SHELL_STATE, { barTab: id });
+    barScan.enterPlaces();
+  }
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
-  let soundSection = null, musicSection = null, pdfSection = null;
+  let soundSection = null, musicSection = null, pdfSection = null, barRow = null;
   soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
-    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) { musicSection?.fold(); pdfSection?.fold(); } } });
+    listen: (id) => fxReal?.listen(id) || null,
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) { musicSection?.fold(); pdfSection?.fold(); barRow?.fold(); } } });
   // "Music ▸": the person's playlists, or a mood (music_section.js).
-  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) { soundSection?.fold(); pdfSection?.fold(); } },
+  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) { soundSection?.fold(); pdfSection?.fold(); barRow?.fold(); } },
     hold: (on) => { if (on || !barScan?.held?.()) holdBar(on); } });      // a switch on the bar is holding it up as well
   // "Save as PDF ▸" (row 2.936). Not on a screen let in by its own key: the browser's print window would be left open there (save_pdf.js).
   function pdfNow() {
@@ -5505,7 +5553,12 @@ export async function mountKiosk(root, {
     const el = rec?.el?.closest?.('.k-cell, .k-pcell, .k-voiceview') || rec?.el;
     return pdfChoices({ screen: kioskEl, dashboard: name, panel: el ? { el, name: panelName(rec) } : null });
   }
-  if (!screenKey) pdfSection = createPdfSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), choices: pdfNow, onOpen: (on) => { if (on) { soundSection?.fold(); musicSection?.fold(); } } });
+  if (!screenKey) pdfSection = createPdfSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), choices: pdfNow, onOpen: (on) => { if (on) { soundSection?.fold(); musicSection?.fold(); barRow?.fold(); } } });
+  // A row the picked panel draws in (bar_row.js).
+  const drawBarRow = (id, key, el) => barPanelImpl(id)?.barRow?.(key, el);
+  barRow = createBarRow({ root: controlsEl, draw: drawBarRow, onOpen: () => { soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); } });
+  plainTabs = createBarTabs({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, sections: () => ({ sound: soundSection, music: musicSection, pdf: pdfSection, row: barRow }),
+    on: () => barTabsNow().on, line: () => barTabsNow().line, screen: () => kioskEl, shell: barTabShell, show: () => poke() });
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
   controlsEl.querySelector('[data-act="pageprev"]')?.addEventListener('click', () => { turnPagePanel(-1); });
@@ -5878,8 +5931,9 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
     plainBarHoldMs: ['devices', 1], hideAskTimeoutMs: ['audio', 2],
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
-    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2],
+    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
     [ARRANGE_OPEN_FIELD.key]: ['devices', 2],   // (row 2.191) under "The bar", with how it comes and goes
+    [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2],   // tabs on the bar, under "The bar"
     [BAR_PERSON_KEY]: ['devices', 2],   // (ruling 34) the person button
     [BAR_SIZE_FIELD.key]: ['devices', 2],   // (2026-11-08) the bar's size, under "The bar"
     [BAR_PLAY_FIELD.key]: ['devices', 2],   // bar while playing (row 2.65): under "The bar" with the other two
@@ -6770,10 +6824,14 @@ export async function mountKiosk(root, {
       options: [1000, 1500, 2000, 2500, 3000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })) }] : []),
     // bar toggle (2026-10-06; bar_toggle.js argues both rows and why there are two). The SCREEN's, beside the hold row:
     // they are about the keys and the hands in front of this device, the same reason that row is the screen's.
+    // First under "The bar", so the old bar is easy to get back (Mike, 2027-01-01: "leave an option to switch between the old version for now").
+    { ...BAR_TABS_FIELD, default: !!barTabsDefault },
+    ...(barTabsNow().on ? [{ ...BAR_LINE_FIELD, options: BAR_LINE_FIELD.options.map((o) => ({ ...o })) }] : []),
+    { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_SELF_FIELD, options: BAR_SELF_FIELD.options.map((o) => ({ ...o })) },
     // (row 2.191) "Arrange buttons on the bar": folded behind "Arrange ▸" (default) or always shown.
-    { ...ARRANGE_OPEN_FIELD, default: !!arrangeOpenDefault },
+    ...(barTabsNow().on ? [] : [{ ...ARRANGE_OPEN_FIELD, default: !!arrangeOpenDefault }]),      // with tabs there is nothing folded
     BAR_PERSON_FIELD,   // (ruling 34) the person button on the bar
     // (Mike, 2026-11-08: "I need a way to resize the transport bar. It looks very small on the TV.") The SCREEN's, like
     // the other bar rows: a TV across a room and a monitor at arm's length want different sizes. Normal by default.
@@ -8438,6 +8496,7 @@ export async function mountKiosk(root, {
     if (torn) return;
     const s = pickedBarState();
     paintPickedBar(controlsEl.querySelector('.k-actions'), s, (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'kiosk' }));
+    barRow?.sync(s);
     if (useDashboard) bus.publish(SHELL_STATE, { pickedBar: s });
     const on = barCanCarry();
     pickedCarried = on;
@@ -8569,7 +8628,7 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
-      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold();
+      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); barRow?.fold(); plainTabs?.reset();
       for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
@@ -11877,6 +11936,26 @@ export async function mountKiosk(root, {
     if (useDashboard) bus.publish(SHELL_STATE, { barHeld });
     return barHeld;
   }
+  // *** PINNED (bar_toggle.js argues it). *** Up until it is let go, and the panels end above it.
+  function barPinned() { return !torn && barPinnedFrom(settings.get()); }      // a function: a bar asks while the screen is still being built
+  let pinnedWas = false, pinWatch = null, pinReady = false;
+  function pinRoom() {
+    // A menu open on the bar lies over the panels (bar_menu.js), so it is not room they make.
+    const menus = [...controlsEl.querySelectorAll('[data-bar-menu]')].reduce((n, m) => n + m.getBoundingClientRect().height, 0);
+    const r = controlsEl.getBoundingClientRect(), k = kioskEl.getBoundingClientRect();
+    kioskEl.style.setProperty('--bar-pin-room', r.height && !placedBarEl() ? `${Math.max(0, Math.round(k.bottom - r.top - menus))}px` : '0px');
+  }
+  function syncPin() {
+    const on = barPinned();
+    if (!pinReady || on === pinnedWas) return;
+    pinnedWas = on;
+    kioskEl.toggleAttribute('data-bar-pinned', on);
+    pinWatch?.disconnect(); pinWatch = null;
+    if (on) { pinRoom(); if (typeof ResizeObserver === 'function') { pinWatch = new ResizeObserver(pinRoom); pinWatch.observe(controlsEl); pinWatch.observe(kioskEl); } } else kioskEl.style.removeProperty('--bar-pin-room');
+    bus.publish(SHELL_STATE, { barPinned: on });
+    plainTabs?.sync();
+    if (on) poke(); else armBarHide();
+  }
   function poke() {
     controlsEl.classList.remove('hidden');
     // bar toggle: anything that pokes is somebody asking for the bar (the automatic reveals ask `autoPoke` first),
@@ -11896,7 +11975,7 @@ export async function mountKiosk(root, {
   function armBarHide() {
     clearTimeout(hideT);
     hideT = null;
-    if (barHeld) return;
+    if (barHeld || barPinned()) return;
     let wait = BAR_HIDE_MS;
     if (screensOpen) {
       try { wait = trayOpenMsFrom(settings.get() || {}); } catch { wait = BAR_HIDE_MS; }
@@ -11977,6 +12056,7 @@ export async function mountKiosk(root, {
   const isBarToggleKey = (e) => { try { return isBarToggleControl(toggleBindings(), 'keyboard', keyControl(e)); } catch { return false; } };
   const isBarToggleEdge = (device, control) => isBarToggleControl(toggleBindings(), device, control);
   function hideBarByKey() {
+    if (barPinned()) settings.set({ [BAR_PIN_KEY]: false });
     barQuiet.hide();
     clearTimeout(hideT); hideT = null;
     try { toggleScreens(false); } catch { /* the picker hangs off the bar and goes with it, as on the auto-hide */ }
@@ -11987,7 +12067,7 @@ export async function mountKiosk(root, {
     }
     // This file's own bar, unless a placed bar carries the bar -- then the plain bar is left alone, so it still comes
     // up by itself if that bar fails (the plain bar's own rule, `syncPlainBar`). Read AFTER a summoned one is let go.
-    if (!placedBarEl()) controlsEl.classList.add('hidden', 'k-bar-hidden');
+    if (!placedBarEl()) { controlsEl.classList.add('hidden', 'k-bar-hidden'); foldArrange(); }     // as when it goes away by itself
     syncCarried();
     try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
   }
@@ -12676,8 +12756,8 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_HUSH, (p) => { claimed(p); setMute(!audio?.isMuted?.()); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
-  offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
-  offsScreen.push(() => { soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); });
+  offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); if (theBar()?.dataset.tabs) { showBarTab('sound'); return; } revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
+  offsScreen.push(() => { pinWatch?.disconnect(); plainTabs?.destroy(); soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); barRow?.destroy(); });
   const barScan = createBarScan({
     bus,
     barRoot: theBar,
@@ -12689,6 +12769,7 @@ export async function mountKiosk(root, {
     idleMs: () => { try { return editIdleMsFrom(settings.get() || {}); } catch { return 0; } },
   });
   offsScreen.push(() => barScan.destroy());
+  pinReady = true; syncPin();             // everything that shows or hides a bar is built: a screen that was pinned comes up with its bar
   barNumbers = createBarNumbers({ barRoot: theBar, showing: barShowing, bindings: toggleBindings, game: gameBarState,
     reveal: () => { if (plainBarState === 'summoned') summonPlainBar(); else showBarByKey(); },       // the bar that is there: a summoned one stays up a while longer
     press: (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'bar-number' }) });
@@ -12746,6 +12827,14 @@ export async function mountKiosk(root, {
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
     if (p?.key === BAR_FULL_KEY) { toggleFs(); return; }
+    // One that opens the bar's row: on the bar it was pressed on, or the one that is up. Not from another screen, which could not see it.
+    const own = p?.id ? pickedBarState() : null, opens = own?.id === p?.id ? own?.items.find((it) => it.key === p.key && it.row) : null;
+    if (opens && barPanelImpl(p.id)?.barRow) {
+      if (p.far) return;
+      if (p.from === 'kiosk' || (p.from !== 'transport_bar' && !placedBarEl())) barRow?.toggle(p.id, opens);
+      else bus.publish(SHELL_STATE, { barRow: { id: p.id, item: opens } });
+      return;
+    }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
@@ -13290,7 +13379,7 @@ export async function mountKiosk(root, {
         shell: {
           dockMenu, helpOn: () => helpOn(storage),
           // Home (2026-09-30): the host page's actions for the placed bar, and what its words need.
-          host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld,
+          host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
           barMayPopUp: () => barMayPopUp(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
@@ -13307,8 +13396,10 @@ export async function mountKiosk(root, {
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)
           bigger: () => biggerState(),
           editPanel: () => editPanelState(), // row 2.191: ✎ Edit panel at mount (then SHELL_STATE `editPanel`)
+          barTabs: () => barTabsNow(), tabs: barTabShell,      // the bar's buttons in tabs (then SHELL_STATE `barTabs`, and `barTab` to open one)
           arrangeAlways: () => { try { return arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault); } catch { return false; } },   // row 2.191
           // row 2.109: what its Save and ⇄ Swap show at mount (then SHELL_STATE `save` / `swap`).
+          drawBarRow,                // bar_row.js: the picked panel draws in the bar's row
           pdf: () => pdfNow(),       // row 2.936: what can be saved as a PDF now, or null where that is not offered
           save: () => saveState(), swap: () => swapState(), notifySpace: () => notifySpaceState(),
           fullscreenElement: () => {
