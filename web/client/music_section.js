@@ -73,7 +73,7 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
   const doc = root?.ownerDocument;
   if (!doc || !actions || typeof bus?.subscribe !== 'function') return { toggle() {}, isOpen: () => false, fold() {}, paint() {}, destroy() {} };
   ensureCss(doc);
-  let open = false, dead = false;
+  let open = false, dead = false, shown = null;       // shown: 'list', 'mood', or null for both
   let mood = { playing: false, waiting: false, id: null, name: '', say: '', volume: 0.5 };      // mood/state
   let now = { playing: false, name: null, message: '', asking: null };                         // music/now
   let wanted = null;               // the playlist pressed last, until it plays: { id, name }
@@ -226,6 +226,8 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
       b.setAttribute('aria-label', `The mood music: ${word}`);
     }
     const all = favs();
+    // A bar with its buttons in tabs has one for each (bar_tabs.js), so only that one's rows are shown. Here because `choices` keeps them drawn.
+    lists.hidden = shown === 'mood'; moods.hidden = typed.hidden = shown === 'list';
     choices(lists, 'list', 'Playlists', all, now.playing ? all.find((f) => f.name === now.name)?.id : null, startList, 'None yet. Add some in a Music panel, or on the Media page.');
     choices(moods, 'mood', 'Moods', MOODS, moodOn() ? mood.id : null, (m) => startMood({ id: m.id }));
     room.show(true);               // last, so it is measured with everything in it
@@ -241,14 +243,19 @@ export function createMusicSection({ root, actions, bus = null, playlists = () =
     }),
   ];
   const api = {
-    toggle(want = !open) {
-      if (dead || !!want === open) return;
+    /** `only`: 'list' or 'mood', to show that one's rows alone. */
+    toggle(want = !open, only = null) {
+      if (dead) return;
+      if (want && open && only !== shown) { shown = only; paint(); return; }
+      if (!!want === open) return;
+      shown = want ? only : null;
       open = !!want;
       if (!open) doneTyping();
       paint();
       try { onOpen?.(open); } catch (err) { console.error('music section', err); }
     },
     isOpen: () => open,
+    only: () => shown,
     fold() { if (open) { open = false; doneTyping(); paint(); } },
     paint,
     destroy() { doneTyping(); forget(); dead = true; for (const off of offs) { try { off?.(); } catch { /* gone */ } } opener.remove(); room.destroy(); mix.remove(); },

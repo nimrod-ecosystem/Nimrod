@@ -54,6 +54,7 @@ import {
 import { createSoundSection } from '../sound_section.js';
 import { createMusicSection } from '../music_section.js';
 import { createPdfSection } from '../pdf_section.js';
+import { createBarTabs } from '../bar_tabs.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -130,6 +131,7 @@ registerModule(
     const say = ctx.rootBus || ctx.bus;
     let root = null, modsEl = null;
     let hushed = !!ctx.audio?.isMuted?.();        // the bar's Mute (the shell's word is still `hushed`)
+    let tabs = null;                              // the bar's buttons in tabs (bar_tabs.js), while the screen's setting says so
     let sound = null;                             // "Sound ▸" (sound_section.js)
     let pdf = null;                               // "Save as PDF ▸" (pdf_section.js), where a shell can
     let music = null;                             // "Music ▸" (music_section.js), where a shell has the person's playlists
@@ -231,7 +233,7 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
-      if (tucked) { sound?.fold(); music?.fold(); pdf?.fold(); }
+      if (tucked) { sound?.fold(); music?.fold(); pdf?.fold(); tabs?.reset(); }
       const fold = tucked && pickedS?.items?.find((it) => it.expanded);      // the picked panel's own (panel_buttons.js data-bar-fold)
       if (fold) say?.publish(SHELL_GAME_BAR_PRESS, { id: pickedS.id, key: fold.key, from: 'transport_bar' });
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
@@ -479,6 +481,7 @@ registerModule(
       drawPicked();
       paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, byHand: arrangeOpen, waiting: arrangeWaiting(saveS, bigger) });
       drawGame();
+      tabs?.sync();
     }
 
     return {
@@ -529,6 +532,10 @@ registerModule(
           model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
         if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) { sound?.fold(); pdf?.fold(); } reveal(); } });
         if (typeof ctx.shell?.pdf === 'function' && ctx.shell.pdf()) pdf = createPdfSection({ root, actions, choices: () => ctx.shell.pdf(), onOpen: (on) => { if (on) { sound?.fold(); music?.fold(); } reveal(); } });
+        const tabState = () => { try { return ctx.shell?.barTabs?.() || null; } catch { return null; } };
+        tabs = createBarTabs({ root, actions, mods: modsEl, host: () => hostEl, sections: () => ({ sound, music, pdf }), screen: () => root?.closest('.kiosk'),
+          // A page with nothing to arrange (PLAIN_HIDES) has too few buttons left to put in tabs.
+          on: () => !!tabState()?.on && !plainHost(), line: () => tabState()?.line, shell: ctx.shell?.tabs || {}, show: () => reveal() });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');
         gameEl.className = 'tb-actions tb-game';
@@ -555,11 +562,17 @@ registerModule(
             const was = gameOn();
             gameBar = s.gameBar || null;
             if (was !== gameOn()) { draw(); if (!tucked) reveal(); }   // becoming a row, or going back to tucking
-            else if (gameOn()) drawGame();
+            else if (gameOn()) { drawGame(); tabs?.sync(); }
           }
           if ('pickedBar' in s) { pickedS = s.pickedBar || null; drawPicked(); }
           if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
+          if ('barTabs' in s) tabs?.sync();
+          if ('arrangeFold' in s) tabs?.reset();
+          if (s.barTab) {
+            if (gameOn() && !moreOpen) { moreOpen = true; draw(); }      // asked for over a game: its bar is folded, and the tab would open out of sight
+            tabs?.open(s.barTab);
+          }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
             || 'notifySpace' in s || 'pages' in s || 'shuffle' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
@@ -639,7 +652,7 @@ registerModule(
       onResize() {},
       onHide() {},
       destroy() {
-        sound?.destroy(); sound = null; music?.destroy(); music = null;      // each listens on the screen's bus
+        tabs?.destroy(); tabs = null; pdf?.destroy(); pdf = null; sound?.destroy(); sound = null; music?.destroy(); music = null;      // each listens on the screen's bus
         clearTimeout(hideT); hideT = null;
         try { endWakePress(); } catch { /* none under way */ }
         gameBar = null;

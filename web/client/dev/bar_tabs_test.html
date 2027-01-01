@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bar tabs: the bar's buttons in five tabs</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  .screen{position:relative;height:640px;margin-top:16px;border:1px solid #ddd8b4;overflow:hidden}
+  .screen .kiosk{position:absolute}    /* the whole window's, otherwise: this box is the screen here */
+</style>
+</head>
+<body>
+<h1>The bar’s buttons in tabs (row 2.894)</h1>
+<p>Real screens, both bars, at a computer’s and a phone’s width. Needs the server.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+import { createState } from '../state.js';
+import { barGroups } from '../transport_bar.js';
+import { verbTopic } from '../actions.js';
+import { pageOf, barTabsFrom, barLineFrom, PLACES, HOLD_MS } from '../bar_tabs.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; if (ok) passed++; else failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(30); } return false; };
+const seen = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const USER = 'bartabs-' + Math.floor(Math.random() * 1e6);
+const profiles = createProfilesClient({ user: USER });
+
+(async () => {
+try {
+  {
+    const p = pageOf(['a', null, 'c'], ['d', null, 'e'], 0), q = pageOf(['a', null, 'c'], ['d', null, 'e'], 1);
+    check('*** a page is seven places, an empty one kept empty, and the rest is behind More ***', p.places.join() === 'a,,c,,,,' && p.pages === 2 && q.places.join() === 'd,e,,,,,' && pageOf(['a'], ['b'], 2).page === 0);
+    check('...and nothing behind it means no More', pageOf(['a'], [], 0).pages === 1);
+    check('the setting: a screen’s own choice, else the page’s', barTabsFrom({}, true) && !barTabsFrom({ barTabs: false }, true) && !barTabsFrom(null) && barLineFrom({ barLine: 'nonsense' }) === 'shown');
+  }
+  const open = async (types, { width = 1100, placed = false, tabs = true, row = null } = {}) => {
+    const p = await profiles.create('bar tabs ' + types.join());
+    for (const t of types) await profiles.addModule(p.id, t);
+    const ids = (await profiles.get(p.id)).modules.map((m) => m.id);
+    const st = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
+    await st.load(); st.set({ kiosk: { layout: { preset: ids.length > 1 ? 'side' : 'full', slots: ids } }, ...(row || {}) }); await st.flush(); st.destroy();
+    const box = document.createElement('div');
+    box.className = 'screen'; box.style.width = `${width}px`;
+    document.body.append(box);
+    const bus = createBus();
+    const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus, barTabsDefault: tabs, dashboardDefault: placed, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {} });
+    const bar = () => box.querySelector(placed ? '.tb-bar' : '.k-controls');
+    await until(() => bar() && (!tabs || width < 340 || bar().dataset.tabs || bar().dataset.game) && box.querySelectorAll('.k-dot').length >= ids.length, 10000);
+    bus.publish('shell/panel', {});
+    await sleep(200);
+    const t = { box, bus, k, bar, ids, id: p.id, act: (a) => bar().querySelector(`[data-act="${a}"]`), key: (a) => bar().querySelector(`[data-tab-key="${a}"]`),
+      go: async (id) => { bar().querySelector(`[data-tab="${id}"]`).click(); await sleep(60); },
+      at: (n) => [...bar().querySelectorAll(`[data-place="${n}"]`)].find(seen), places: () => Array.from({ length: PLACES }, (_, i) => t.at(i + 1)?.textContent.trim() || ''),
+      line: () => bar().querySelector('.bt-line')?.textContent || '', close: () => { k.destroy(); box.remove(); } };
+    return t;
+  };
+  const inside = (t) => { const b = t.bar().getBoundingClientRect(); return [...t.bar().querySelectorAll('button')].filter(seen).filter((x) => { const r = x.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1; }); };
+  const laid = (t) => { const r = [...t.bar().querySelectorAll('button')].filter(seen).map((x) => [x, x.getBoundingClientRect()]);
+    for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i][1], b = r[j][1]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) return `${r[i][0].textContent} / ${r[j][0].textContent}`; } return ''; };
+  const spill = (t) => [...t.bar().querySelectorAll('button')].filter(seen).filter((b) => b.scrollWidth > b.clientWidth + 2 || b.scrollHeight > b.clientHeight + 2).map((b) => b.textContent);
+
+  for (const placed of [false, true]) {
+    const which = placed ? 'the placed bar: ' : 'the plain bar: ';
+    const t = await open(['clock', 'weather'], { placed });
+    check(`${which}*** five tabs, Control first and open ***`, [...t.bar().querySelectorAll('[data-tab]')].filter(seen).map((b) => b.textContent).join() === 'Control,Modules,Dashboards,Sound,Ask'
+      && t.bar().querySelector('[data-tab="control"]').getAttribute('aria-pressed') === 'true');
+    const home = JSON.stringify(['hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+    check(`${which}Back, Pause, Next, and Next panel in places 1, 2, 3, and 7`, t.at(1) === t.act('back') && t.at(2) === t.act('playpause') && t.at(3) === t.act('next') && t.at(7) === t.act('panel'), t.places().join('|'));
+    for (const id of ['modules', 'dashboards', 'sound', 'ask', 'control']) {
+      await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
+      const now = JSON.stringify(['hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+      check(`${which}*** ${id}: Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
+        now === home && !inside(t).length && !laid(t) && !spill(t).length, `${now !== home ? 'moved ' + home + now : ''} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
+      if (id === 'modules') check(`${which}the panels are in Modules, and only there`, [...t.bar().querySelectorAll('.k-dot')].filter(seen).length === 2, t.places().join('|'));
+      if (id === 'dashboards') check(`${which}this dashboard is in Dashboards, marked as the one you are on`, [...t.bar().querySelectorAll('[data-now]')].length === 1, t.places().join('|'));
+    }
+    check(`${which}the panels are not in Control`, ![...t.bar().querySelectorAll('.k-dot')].some(seen));
+    {
+      const before = t.places();
+      await t.go('modules'); [...t.bar().querySelectorAll('.k-dot')].filter(seen)[1].click(); await sleep(150); await t.go('control');
+      const after = t.places();
+      check(`${which}*** picking the other panel: every button stays where it was ***`, [1, 2, 3, 7].every((n) => !!after[n - 1]) && t.at(2) === t.act('playpause') && t.at(7) === t.act('panel'), `${before} > ${after}`);
+    }
+    {
+      await t.go('sound');
+      t.key('every').click(); await sleep(120);
+      check(`${which}Every panel opens a row for each, and another tab puts them away`, seen(t.bar().querySelector('[data-sound-mix]')) && (await t.go('ask'), !seen(t.bar().querySelector('[data-sound-mix]'))));
+      await t.go('sound');
+      t.key('lists').click(); await sleep(150);
+      check(`${which}Playlists shows playlists and Moods shows moods`, t.key('lists').getAttribute('aria-expanded') === 'true' && (t.key('moods').click(), await sleep(150), t.key('moods').getAttribute('aria-expanded') === 'true' && t.key('lists').getAttribute('aria-expanded') === 'false'));
+    }
+    {
+      await t.go('control');
+      const b = t.at(7), at = b.getBoundingClientRect(), o = { bubbles: true, pointerType: 'touch', isPrimary: true, clientX: at.x + 5, clientY: at.y + 5 };
+      const picked = () => t.bar().querySelector('.k-dot.on')?.dataset.id; const was = picked();
+      b.dispatchEvent(new PointerEvent('pointerdown', o)); await sleep(HOLD_MS + 80); b.dispatchEvent(new PointerEvent('pointerup', o)); b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      await sleep(80);
+      check(`${which}*** a finger held on a button says what it does, and letting go does not press it ***`, picked() === was && t.line().startsWith(b.textContent.trim()), `${was} ${picked()} ${t.line()}`);
+      b.click(); await sleep(80);
+      check(`${which}...and the next press presses`, picked() !== was);
+    }
+    {
+      await t.go('ask');
+      t.key('what').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(40);
+      const quiet = t.act('hush').getAttribute('aria-pressed');
+      t.act('hush').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
+      check(`${which}*** What is this?: the next touch is explained and not pressed ***`, t.act('hush').getAttribute('aria-pressed') === quiet && /Mute/.test(t.line()), t.line());
+      t.key('what').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(40);
+      let hit = 0; const panel = t.box.querySelector('.k-stage, .v-stage') || t.box.querySelector('.kiosk'); panel.addEventListener('click', () => { hit++; });
+      panel.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
+      check(`${which}...a touch on a panel too, and then touches press again`, hit === 0 && !t.bar().hasAttribute('data-what') && !/Touch anything/.test(t.line()), `${hit} ${t.line()}`);
+    }
+    {
+      await t.go('control');
+      const g = barGroups(t.bar());
+      check(`${which}*** a switch has three rows: the open tab, the tabs, and what is always there ***`, g.map((x) => x.key).join() === 'places,tabs,always' && g[1].stops.length === 5
+        && g[0].stops.every((b) => !b.disabled && b.dataset.place), g.map((x) => `${x.key}:${x.stops.map((b) => b.textContent)}`).join(' / '));
+      t.bus.publish('system/dashboards', {}); await sleep(400);
+      const lit = t.bar().querySelector('[data-cursor]');
+      check(`${which}*** the dashboards button opens the tab, no strip over the panels, and the switch is on its first button ***`, t.bar().querySelector('[data-tab="dashboards"]').getAttribute('aria-pressed') === 'true'
+        && lit?.dataset.place && !seen(t.box.querySelector('.k-screens')), lit?.textContent);
+      t.bus.publish(verbTopic('next'), {}); await sleep(80);
+      check(`${which}...next moves it on, and the line says what it is on`, t.bar().querySelector('[data-cursor]') !== lit && t.line().length > 3, t.line());
+    }
+    t.close();
+  }
+  {
+    const t = await open(['clock', 'weather'], { width: 360 });
+    check('*** a phone: two rows of four, the tabs along the bottom ***', t.bar().dataset.tabs === 'narrow' && t.at(7).getBoundingClientRect().top > t.at(1).getBoundingClientRect().top
+      && t.bar().querySelector('[data-tab]').getBoundingClientRect().top > t.act('settings').getBoundingClientRect().top, `${t.bar().dataset.tabs} ${[t.at(1), t.at(7), t.act('settings'), t.bar().querySelector('[data-tab]')].map((b) => Math.round(b.getBoundingClientRect().top))}`);
+    for (const id of ['modules', 'dashboards', 'sound', 'ask', 'control']) {
+      await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
+      check(`a phone, ${id}: inside the bar, nothing on top of another, and the words fit`, !inside(t).length && !laid(t) && !spill(t).length, `out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
+    }
+    check('...and each is a fingertip tall', [...t.bar().querySelectorAll('button')].filter(seen).every((b) => b.getBoundingClientRect().height >= 43));
+    check('...with most of the screen left for the panels', t.bar().offsetHeight < 640 * .5, String(t.bar().offsetHeight));
+    t.close();
+  }
+  {
+    const t = await open(['word_hands'], { width: 380, placed: true });
+    await until(() => t.bar().dataset.game === 'folded');
+    const tabsUp = () => [...t.bar().querySelectorAll('[data-tab],button[data-place],[data-always]')].filter(seen);
+    check('*** a game that fills the screen keeps its own row: no tabs until More ***', t.bar().dataset.game === 'folded' && !tabsUp().length, `${t.bar().dataset.game} ${tabsUp().map((b) => b.textContent)}`);
+    t.bar().querySelector('.tb-game [data-game="more"]').click(); await sleep(150);
+    check('...More brings the tabs under the game’s buttons, and nothing is on top of another', tabsUp().length > 8 && !laid(t) && !inside(t).length, `${tabsUp().length} ${laid(t)} ${inside(t).map((b) => b.textContent)}`);
+    check('...with the game’s own first for a switch', barGroups(t.bar())[0].key === 'game' && barGroups(t.bar()).some((g) => g.key === 'tabs'), barGroups(t.bar()).map((g) => g.key).join());
+    t.bar().querySelector('.tb-game [data-game="more"]').click(); await sleep(150);
+    const folded = t.bar().dataset.game === 'folded' && !tabsUp().length;
+    t.bus.publish('system/dashboards', {}); await sleep(400);
+    const lit = t.bar().querySelector('[data-cursor]');
+    check('*** asked for the dashboards while the game has the bar folded: the tab can be seen, and the switch is on its first button ***', folded
+      && seen(t.bar().querySelector('[data-tab="dashboards"][aria-pressed="true"]')) && seen(lit) && !!lit.dataset.place, `${folded} ${t.bar().dataset.game} ${lit?.textContent}`);
+    t.close();
+    const u = await open(['clock', 'weather'], { width: 330 });
+    check('a screen too narrow for five fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);
+    u.close();
+  }
+  {
+    const old = await open(['clock', 'weather'], { tabs: false });
+    const order = (t) => [...t.bar().querySelectorAll('.k-actions > *')].map((e) => e.dataset.act || e.className || [...e.attributes].map((a) => a.name).join()).join();
+    check('*** the old bar is as it was: no tabs, no places ***', !old.bar().querySelector('[data-tab],[data-place],.bt-line') && !old.bar().dataset.tabs);
+    const was = order(old);
+    old.close();
+    const t = await open(['clock', 'weather'], { row: { barTabs: false } });
+    check('*** a screen that chose the old bar has it ***', !t.bar().dataset.tabs && order(t) === was, `${was}\n${order(t)}`);
+    t.close();
+    const u = await open(['clock', 'weather']);
+    const st = createState({ url: profiles.stateURL(u.id, 'settings'), user: USER });
+    await st.load(); st.set({ barTabs: false }); await st.flush();
+    const went = await until(() => !u.bar().dataset.tabs, 15000);
+    check('*** turning them off while the screen is up puts the old bar back, in its order, with no reload ***', went && order(u) === was && !u.bar().querySelector('[data-place],[data-tab-off],[data-always]'), `${went}\n${was}\n${order(u)}`);
+    st.destroy(); u.close();
+  }
+  {
+    // The bar changes under a switch that is partway along it: a window made narrower and wider again does it at once.
+    const t = await open(['clock', 'weather']);
+    t.bus.publish('system/dashboards', {}); await sleep(200);
+    const lit = () => [...t.bar().querySelectorAll('[data-bar-scan]')].some(seen);
+    const before = lit(), after = [];
+    for (const [width, want] of [[330, false], [1100, true]]) {
+      t.box.style.width = `${width}px`;
+      const turned = await until(() => !!t.bar().dataset.tabs === want);
+      await sleep(80);
+      const still = lit();
+      t.bus.publish(verbTopic('next'), {}); await sleep(80);
+      after.push(turned, still, lit());
+    }
+    check('*** the tabs going and coming back while a switch is on the bar: it keeps its light, and next still moves it ***', before && after.every(Boolean), `${before} ${after}`);
+    t.close();
+  }
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String((err && err.stack) || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

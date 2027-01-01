@@ -734,7 +734,7 @@ const CHECK_MS = 1000;
 // A thin gap marks where a group starts (`data-group-start`), not a box: the bar gets no longer.
 export const BAR_GROUP_NAMES = Object.freeze({
   game: 'this game', picked: 'the panel you picked', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
-  arrange: 'arrange the panels', music: 'music: a playlist, or a mood', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
+  arrange: 'arrange the panels', places: 'the buttons of the open tab', tabs: 'what the bar shows', always: 'sound, settings, full screen and hide', music: 'music: a playlist, or a mood', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
 });
 export const BAR_ACT_GROUPS = Object.freeze({
   who: 'go', gohome: 'go', home: 'go',
@@ -816,6 +816,7 @@ export function paintPickedBar(actionsEl, s, send) {
       const b = doc.createElement('button');
       b.type = 'button';
       b.dataset.picked = it.key;
+      if (it.does) b.dataset.does = it.does;        // 'prev' or 'next': where a bar with tabs puts it (bar_tabs.js)
       b.addEventListener('click', () => { if (!b.disabled) { try { send(s.id, it.key); } catch (err) { console.error('transport bar: picked panel', err); } } });
       el.append(b);
       if (had === it.key) b.focus({ preventScroll: true });
@@ -940,7 +941,7 @@ function ensureBarGroupCss(doc) {
   if (!doc || doc.getElementById(BAR_GROUP_CSS_ID)) return;
   const st = doc.createElement('style');
   st.id = BAR_GROUP_CSS_ID;
-  st.textContent = '[data-arrange="folded"]>[data-bar-group="arrange"]:not([data-act="arrange"]){display:none!important}'
+  st.textContent = '[data-arrange="folded"]>[data-bar-group="arrange"]:not([data-act="arrange"],[data-place]){display:none!important}'
     + '[data-group-start]{margin-inline-start:.9em!important}';
   (doc.head || doc.documentElement).append(st);
 }
@@ -972,13 +973,26 @@ export function stopKey(el) {
   if (d.soundFor) return `sound:${d.soundFor}`;
   if (d.soundKey) return `mix:${d.soundKey}`;
   if (d.musicKey) return `music:${d.musicKey}`;
+  if (d.tabKey) return `tab:${d.tabKey}`;
   if (d.id) return `id:${d.id}`;
   if (d.i != null) return `i:${d.i}`;
   return `text:${(el?.textContent || '').trim()}`;
 }
+/**
+ * A BAR WITH TABS (bar_tabs.js) has three, whatever is on the screen: the open tab's buttons by their places (and the rows of a menu that is open,
+ * after them), the tabs, and the ones always there. A game's own come first. By place and not by the order in the page, which is the old bar's.
+ */
+function tabGroups(root) {
+  const key = (el) => (el.closest('.tb-game') ? 'game' : el.dataset.tab ? 'tabs' : el.dataset.always ? 'always' : 'places');
+  const at = (el) => Number(el.dataset.place || el.dataset.tabAt) || (el.closest('[data-bar-menu]') ? 99 : 0);
+  const all = [...root.querySelectorAll('button')].filter(isStop);
+  return ['game', 'places', 'tabs', 'always'].map((k) => ({ key: k, name: BAR_GROUP_NAMES[k], stops: all.map((el, i) => ({ el, i })).filter((x) => key(x.el) === k)
+    .sort((a, b) => at(a.el) - at(b.el) || a.i - b.i).map((x) => x.el) })).filter((g) => g.stops.length);
+}
 /** The bar's groups, in order, each with the buttons that can act now: [{ key, name, stops: [el] }]. */
 export function barGroups(root) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
+  if (root.dataset?.tabs) return tabGroups(root);
   const out = [];
   const byKey = new Map();
   for (const el of root.querySelectorAll('button')) {
@@ -1168,6 +1182,17 @@ export function createBarScan({
   function press(el) {
     laps = 0;
     try { el.click(); } catch (err) { console.error('transport bar: switch press', err); }
+    if (held && rootNow()?.dataset?.tabs) follow(el);
+  }
+  /** A bar with tabs: a tab, or More, sends the light to the first button it brought, and one that opens rows sends it into them. */
+  function follow(el) {
+    const goes = el.dataset.goes, opened = el.dataset.opens === 'menu' && el.getAttribute('aria-expanded') === 'true';
+    if (!goes && !opened) return;
+    const gs = barGroups(rootNow()), gi = gs.findIndex((g) => g.key === 'places');
+    const to = gi < 0 ? null : gs[gi].stops.find((s) => !opened || s.closest('[data-bar-menu]'));
+    if (!to) return;
+    const rows = modeNow() === 'rows', list = rows ? gs[gi].stops : gs.flatMap((g) => g.stops);
+    level = 'items'; gk = 'places'; gAt = gi; sk = stopKey(to); sAt = list.indexOf(to);
   }
 
   function step(v) {
@@ -1193,7 +1218,7 @@ export function createBarScan({
           if (!stillMine()) return;
           // (row 2.191) A folded group's own opener ("Arrange ▸"): the select that opened it goes INTO the group, its
           // first button lit, so a switch user is where they were heading rather than back at the groups.
-          if (only.dataset?.opens) {
+          if (only.dataset?.opens && !rootNow()?.dataset?.tabs) {
             const now = barGroups(rootNow());
             const gi2 = now.findIndex((x) => x.key === g.key);
             const first = gi2 >= 0 ? now[gi2].stops.find((s) => s !== only) : null;
@@ -1249,8 +1274,17 @@ export function createBarScan({
     }));
   }
 
+  /** Take the switch, with the light on the open tab's first button: for somebody who asked for that tab by its name. */
+  function enterPlaces() {
+    if (!enter()) return false;
+    const gs = barGroups(rootNow()), gi = gs.findIndex((g) => g.key === 'places');
+    if (gi >= 0) { level = 'items'; gk = 'places'; gAt = gi; sk = stopKey(gs[gi].stops[0]); sAt = modeNow() === 'rows' ? 0 : gs.flatMap((g) => g.stops).indexOf(gs[gi].stops[0]); paint(); }
+    return true;
+  }
+
   return {
     enter,
+    enterPlaces,
     leave,
     toggle: () => (held ? (leave(), false) : enter()),
     held: () => held,
