@@ -197,6 +197,7 @@ import { createProfilesClient, ensureProfile } from './profile.js';
 import { cachedFetch } from './cache.js';
 import { getDeviceKey, whoIsHere, rememberHere, lastHere, isAuthError } from './auth.js';
 import { mountKiosk } from './kiosk.js';
+import { reloadKeepingFull, leaveByTheWholeWindow } from './reload_inside.js';
 import { loadAlpha } from './alpha.js';
 import {
   createLocalBackend, createLocalMediaSources, seedStarterScreen,
@@ -207,6 +208,7 @@ import { mountScreenPairing, shouldPair, KEY_RECHECK_MS } from './screen_pair.js
 import { screenLabelGuess } from './device_id.js';   // 2026-10-27: a new screen asks with its device's name, not "This screen"
 import { searchAfterPairing } from './restart.js';
 
+leaveByTheWholeWindow();
 const params = new URLSearchParams(location.search);
 const wantProfile = params.get('profile');
 const boot = document.getElementById('boot');
@@ -465,8 +467,10 @@ function offerCat(kiosk) {
       }
     }
     // reloadSwitch (row 2.89, screen_switch.js): a person changing dashboard gets the dashboards page's own load.
-    const kiosk = await mountKiosk(root, { firstBoardKey: pageKey(location.search), firstBoardWhose: who.whose || '', user: who.user, profileId, profiles, reloadSwitch: true, siteOwner: who.siteOwner === true,
+    let up = null;   // full screen kept through a reload (reload_inside.js)
+    const kiosk = await mountKiosk(root, { reloadPage: () => reloadKeepingFull({ root, takeDown: () => up?.destroy() }), firstBoardKey: pageKey(location.search), firstBoardWhose: who.whose || '', user: who.user, profileId, profiles, reloadSwitch: true, siteOwner: who.siteOwner === true,
     ownerWhy: who.ownerWhy || '', screenKey: who.screen === true });   // row 2.172: a screen's own key has no Home page; its Home is its first dashboard
+    up = kiosk;
     boot.remove();
     early?.finish(kiosk.inputsReady);
     offerTour(kiosk);

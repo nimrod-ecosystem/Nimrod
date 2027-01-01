@@ -27,6 +27,8 @@
 // browser's full screen they still put their element over the page, and take it back (element full screen works inside
 // the browser's). Nothing here waits on an answer: a browser that refuses leaves the page as it was.
 
+import { holder } from './reload_inside.js';   // a page reloaded inside itself: the full screen is the page's around it
+
 export const FULLSCREEN_KINDS = Object.freeze(['none', 'page', 'browser']);
 export const LEAVE_KEY_LINE = 'To leave full screen, press F11.';
 
@@ -36,7 +38,10 @@ const defWin = () => (typeof window !== 'undefined' ? window : null);
 /** The element the PAGE put in full screen, or null. `element` (a seam: suites cannot make a real one) wins when given. */
 export function pageFullscreenElement({ doc = defDoc(), element } = {}) {
   if (element !== undefined) return element || null;
-  try { return (doc && (doc.fullscreenElement || doc.webkitFullscreenElement)) || null; } catch { return null; }
+  try {
+    const own = doc && (doc.fullscreenElement || doc.webkitFullscreenElement);
+    return own || (holder(doc?.defaultView)?.doc.fullscreenElement ? doc.documentElement : null);
+  } catch { return null; }
 }
 export function isPageFullscreen(o = {}) { return !!pageFullscreenElement(o); }
 
@@ -60,8 +65,10 @@ export function isTouchFirst(win = defWin()) {
 }
 /** Whether this browser has a full screen to give `el` (an iPhone's has none for a page). */
 export function canEnterFullscreen(el) { return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen)); }
-/** Put `el` in full screen. -> Promise<{ ok, reason }>; never throws (the browser refusing is not an error to show). */
-export async function enterFullscreen(el) {
+/** Put `el` in full screen. -> Promise<{ ok, reason }>; never throws (the browser refusing is not an error to show).
+ *  `whole`: it is the whole screen's, so a page held in a frame asks for the page around it, and the next reload keeps it. */
+export async function enterFullscreen(el, { whole = false } = {}) {
+  if (whole) el = holder(el?.ownerDocument?.defaultView)?.el || el;
   const fn = el && (el.requestFullscreen || el.webkitRequestFullscreen);
   if (!fn) return { ok: false, reason: 'unsupported' };
   try { await fn.call(el); return { ok: true, reason: null }; } catch { return { ok: false, reason: 'refused' }; }
@@ -80,9 +87,10 @@ export async function leaveFullscreen({ doc = defDoc(), win = defWin(), element,
   if (kind === 'none' || (pageOnly && kind !== 'page')) return { ok: false, way: null, reason: 'none' };
   try { if (typeof canLeave === 'function' && !canLeave()) return { ok: false, way: null, reason: 'locked' }; } catch { /* asking failed: allowed */ }
   if (kind === 'page') {
-    const fn = doc && (doc.exitFullscreen || doc.webkitExitFullscreen);
+    const of = doc && !doc.fullscreenElement && !doc.webkitFullscreenElement ? holder(doc.defaultView)?.doc || doc : doc;
+    const fn = of && (of.exitFullscreen || of.webkitExitFullscreen);
     if (!fn) return { ok: false, way: null, reason: 'unsupported' };
-    try { await fn.call(doc); return { ok: true, way: 'page', reason: null }; } catch { return { ok: false, way: null, reason: 'refused' }; }
+    try { await fn.call(of); return { ok: true, way: 'page', reason: null }; } catch { return { ok: false, way: null, reason: 'refused' }; }
   }
   if (!helper || typeof helper.leave !== 'function') return { ok: false, way: null, reason: 'key' };
   let r = null;
