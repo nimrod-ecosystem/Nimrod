@@ -70,6 +70,8 @@ class DeskTest(unittest.TestCase):
             self.assertNotIn('room', a()[0])
             Path(d, 'local_ai.json').write_text(json.dumps({'names': {'qwen2.5:3b': 'Pebble'}}), encoding='utf-8')
             self.assertEqual(a(True)[0]['ai'], 'Pebble')
+            self.assertEqual(a(True)[0]['on'], 'Qwen 3B, a local AI')       # which model it is stays in sight
+            self.assertNotIn('on', a(True)[1])
 
     def test_no_ollama_no_desks_and_nothing_breaks(self):
         def gone(p):
