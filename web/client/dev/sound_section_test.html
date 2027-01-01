@@ -19,7 +19,7 @@ audio bus, output bus and speech channel; no server, and no sound is played.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { createSoundSection, soundRows, stepVolume, VOLUME_STEPS, OWN_SOUND } from '../sound_section.js';
+import { meterAt, createSoundSection, soundRows, stepVolume, VOLUME_STEPS, OWN_SOUND } from '../sound_section.js';
 import { createAudioBus } from '../audio_bus.js';
 import { createOutputBus } from '../output.js';
 import { createSpeechChannel } from '../output_channels.js';
@@ -189,9 +189,51 @@ function voice(audio) {
         && ['volume', 'ask', 'state'].every((w) => real.TOPICS[w] === words[w])), J(real?.TOPICS));
     }
 
+    // ---- every sound has a row, and a meter where one can be read (2027-01-01) ----
+    {
+      const a = createAudioBus(), tvState = row(), yt = { id: 'yt', type: 'youtube', title: 'YouTube', state: row() };
+      const tv = { id: 'tv', type: 'dashboard', title: 'TV', state: tvState, instance: { impl: { arrangement: () => ({ slotRecs: [{ id: 'mu', title: 'Music' }], placedRecs: [] }) } } };
+      const offT = watchPanelSound(a, 'tv', tvState);
+      ownedAudio(a, 'yt').register('yt-1', { tier: 'media' }); a.setActive('yt-1', true);
+      ownedAudio(ownedAudio(a, 'tv'), 'mu').register('mu-1', { tier: 'media' }); a.setActive('mu-1', true);
+      ownedAudio(a, 'hid').register('comet-music:hid', { tier: 'media' }); a.setActive('comet-music:hid', true);
+      a.register('rain_bed', { tier: 'media' }); a.setActive('rain_bed', true);
+      a.register('listening', { tier: 'talk' });
+      const m3 = { slotRecs: [yt, tv], placedRecs: [], profile: { modules: [{ id: 'hid', type: 'comet', title: 'Comet' }] } };
+      const loud = { mu: 0.5 }, stopped = [];
+      const bar3 = document.createElement('div'); bar3.className = 'tb-bar'; bar3.style.cssText = 'position:static;width:330px';
+      bar3.innerHTML = '<div class="tb-actions"><button data-act="hush">Mute</button></div>'; document.getElementById('host').append(bar3);
+      const s3 = createSoundSection({ root: bar3, actions: bar3.querySelector('.tb-actions'), audio: a, model: () => m3, listen: (id) => ({ level: () => loud[id] ?? null, stop: () => stopped.push(id) }) });
+      const line = (id) => [...bar3.querySelectorAll('[data-sound-row]')].find((l) => l.dataset.soundRow === id), k3 = (id, op) => [...bar3.querySelectorAll('button')].find((b) => b.dataset.soundKey === `${id}:${op}`);
+      await sleep(150);
+      check('no meter runs while the rows are folded', !stopped.length && !bar3.querySelector('.snd-lvl'));
+      s3.toggle(true); await sleep(250);
+      const names = [...bar3.querySelectorAll('.snd-name')].map((n) => n.textContent);
+      check('*** every sound has a row: a panel, what is on a TV, a module out of sight, and the screen\'s own ***', J(names) === J(['YouTube', 'TV', 'Music, on TV', 'Comet, not on show', 'rain bed, not on show']), J(names));
+      check('*** one that can be measured has a meter, and it is as loud as the sound ***', !line('tv>mu').querySelector('.snd-lvl').hidden && line('tv>mu').querySelector('.snd-lvl i').style.transform === `scaleX(${meterAt(0.5).toFixed(2)})`, line('tv>mu').innerHTML);
+      check('*** one that cannot says so, and has no meter ***', line('yt').querySelector('.snd-lvl').hidden && /no level to read/.test(line('yt').querySelector('.snd-word').textContent));
+      k3('tv>mu', 'down').click(); await sleep(10);
+      check('*** a thing on a TV has its own volume, kept with the TV ***', a.levelOf('mu-1') === 0.75 && tvState.get().nestedVolume.mu === 0.75 && tvState.get().panelVolume === undefined, `${a.levelOf('mu-1')} ${J(tvState.get())}`);
+      k3('tv>mu', 'mute').click(); check('...muted', a.levelOf('mu-1') === 0 && tvState.get().nestedMuted.mu === true);
+      k3('tv>mu', 'mute').click(); check('...and back to the volume it had', a.levelOf('mu-1') === 0.75 && !tvState.get().nestedMuted.mu, J(tvState.get()));
+      k3('source:rain_bed', 'mute').click(); await sleep(10);
+      check('*** a sound that is no panel\'s can be muted, by itself ***', a.levelOf('rain_bed') === 0 && a.levelOf('yt-1') === 1 && line('source:rain_bed').querySelector('.snd-vol').textContent === 'Muted');
+      a.setActive('rain_bed', false); await sleep(20);
+      check('...and its row stays after it stops, or nobody could bring it back', !!line('source:rain_bed'));
+      k3('source:rain_bed', 'mute').click(); await sleep(20);
+      check('...and goes once it is neither playing nor turned down', !line('source:rain_bed') && !line('source:listening'));
+      k3('hid', 'solo').click(); await sleep(10);
+      check('hear only the one out of sight', a.levelOf('comet-music:hid') === 1 && a.levelOf('yt-1') === 0 && a.levelOf('mu-1') === 0); k3('hid', 'solo').click();
+      check('nothing runs off the side on a phone', bar3.querySelector('.snd-mix').scrollWidth <= bar3.querySelector('.snd-mix').clientWidth, `${bar3.querySelector('.snd-mix').scrollWidth}`);
+      stopped.length = 0; s3.fold(); await sleep(150);
+      check('*** folded: every meter is taken off ***', stopped.includes('mu') && stopped.includes('yt'), J(stopped));
+      s3.destroy(); offT(); bar3.remove(); a.destroy();
+    }
+
     // ---- letting go ----
     audio.solo('gone'); await sleep(10);
     check('a solo whose panel has gone does not leave the screen silent', audio.soloed() === null);
+    recs[1].state.set({ panelVolume: 1 }); await sleep(10);      // a sound turned down keeps its row with its panel gone (above), and here it is to have none
     // Seen in a picture, 2026-12-27: a screen showing one panel at a time listed nothing.
     const one = { layout: () => null, profile: () => ({}), slotRecs: [], placedRecs: [], stageDefs: () => [{ id: 'quiz' }], primary: () => 0,
       focusedRec: () => recs[0], stageRec: () => recs[0] };

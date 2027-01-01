@@ -473,6 +473,7 @@ export function barModel(arr, runtime, { audio = null } = {}) {
     placedRecs: arr.placedRecs || [],             // Stage R: modules placed freely are panels too
     // `primary` is a place in the list; the panel itself, on a screen that shows one at a time, is `stageRec`.
     stageRec: arr.stageRec?.() || null, clockRec: arr.clockRec?.() || null,     // (the corner clock: it rings)
+    behindRecs: [arr.ambientRec?.(), arr.cameraRec?.()].filter(Boolean),           // behind everything, and the corner camera: heard, and no button
     stageDefs: arr.stageDefs(), primary: arr.primary(), focusId: piece ? piece.id : arr.focusedRec()?.id,
     piece: piece ? { id: piece.id, label: piece.label } : null,
     runtime: runtime || null,

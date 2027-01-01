@@ -452,6 +452,8 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     if (!what) say(t.label, `${t.say[0].toUpperCase()}${t.say.slice(1)}.`);
     if (id === 'dashboards') readBoards();
     if (id === 'ask') readWho();
+    // Its rows at once: what is making that noise is most of why somebody opens it. AGAINST: a taller bar. "Every panel" puts them away.
+    if (id === 'sound') { sec().sound?.toggle?.(true); sync(); }
   }
   // Watched with the tabs off as well: a window made wider has room for them. Given at once by the browser, so a bar put on the page later is measured then.
   const size = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(soon) : null;

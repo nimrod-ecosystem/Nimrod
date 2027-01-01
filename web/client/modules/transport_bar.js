@@ -529,7 +529,7 @@ registerModule(
           root.append(modsEl, actions);
         }
         sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) { music?.fold(); pdf?.fold(); } reveal(); },
-          model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
+          listen: (id) => ctx.soundBoard?.listen?.(id) || null, model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
         if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) { sound?.fold(); pdf?.fold(); } reveal(); } });
         if (typeof ctx.shell?.pdf === 'function' && ctx.shell.pdf()) pdf = createPdfSection({ root, actions, choices: () => ctx.shell.pdf(), onOpen: (on) => { if (on) { sound?.fold(); music?.fold(); } reveal(); } });
         const tabState = () => { try { return ctx.shell?.barTabs?.() || null; } catch { return null; } };

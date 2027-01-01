@@ -5535,6 +5535,7 @@ export async function mountKiosk(root, {
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
   let soundSection = null, musicSection = null, pdfSection = null;
   soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
+    listen: (id) => fxReal?.listen(id) || null,
     model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) { musicSection?.fold(); pdfSection?.fold(); } } });
   // "Music ▸": the person's playlists, or a mood (music_section.js).
   musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) { soundSection?.fold(); pdfSection?.fold(); } },

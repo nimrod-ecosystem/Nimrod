@@ -15,19 +15,38 @@
 // WHERE THE SMALL SPEAKER GOES: on the panel's button on the bar, and on its row here. AGAINST putting it on the panel itself, which
 // was the other choice: it would lie over a photo or a game's words, and come and go beside something somebody is reading.
 //
+// EVERY SOUND HAS A ROW, 2027-01-01. Mike: every module that can make sound, including ones running out of sight, "so you can find where a
+// sound comes from", each with a live level meter. So besides the panels: what is behind everything, each thing on a TV, and any sound
+// that is no panel's. Those last have no settings to keep a volume in, so theirs lasts until a reload, and the row says so.
+//
+// THE METER (mixer_fx.js `listen`) is the sound on its way to the speaker, after its volume. Only what the page makes itself can be measured.
+// YouTube, Spotify, a music file, and the browser's voice cannot, and say so: an empty meter would say they are silent. It runs only while the
+// rows are open.
+//
 // A MODULE THAT IS TURNED ON AND OFF (OWN_SOUND): the Background band. Mike, 2026-12-28: its on, off, and volume here. Its row gets one more
 // button, and its - and + move the band's OWN volume. AGAINST a second line for it: two volumes for one thing. AGAINST the panel's
 // volume, which every other row moves: that is a share of the band's own (half, to start), so + would stop well short of loud.
 //
 // A GAME BEING PLAYED WITH ITS SOUNDS ON COUNTS AS MAKING SOUND between its beeps too: that is what games tell the bus, and a speaker
 // blinking with every beep would be a light flashing for no reason.
-import { PANEL_VOLUME_KEY, PANEL_VOLUME_FIELD, panelVolumeFrom, toggleMutePatch } from './panel_sound.js';
+import { PANEL_VOLUME_KEY, PANEL_VOLUME_ON_KEY, PANEL_VOLUME_FIELD, panelVolumeFrom, toggleMutePatch, nestedSoundState } from './panel_sound.js';
+import { SOURCE_PATH } from './audio_bus.js';
 import { gameVoiceKeys } from './game_voice.js';
 import { getManifest } from './module.js';
 import { createBarMenu } from './bar_menu.js';
 import { newWords } from './browser_translate.js';
 
 export const SOUND_ACT = 'sound';
+// Five times a second, and no slide between. Measured 2027-01-01 on a desktop, one meter moving: a slide kept the page 9 to 12% busy, and steps
+// 3 to 4%, where the same screen without meters is under 2%. A Pi has far less to spare. AGAINST steps: they look rougher, so a meter falls gently.
+export const METER_MS = 200;
+const METER_FALL = .15;                // the most it drops in one step: a beat is seen, and the bar does not jump about
+const METER_LOW_DB = -48;              // the bottom of the meter: quieter than this is lost under a room's own noise [a guess, to be heard]
+/** Where a loudness (root mean square, 0 to 1) sits on the meter, 0 to 1. In decibels, as ears count. PURE. */
+export function meterAt(rms) {
+  if (!(rms > 0)) return 0;
+  return Math.max(0, Math.min(1, 1 - (20 * Math.log10(rms)) / METER_LOW_DB));
+}
 // The steps are the panel's own volume choices, so a level set here is one its settings can show. Without 0: Quieter stops at the
 // quietest that is heard, and silence is Mute's.
 export const VOLUME_STEPS = Object.freeze(PANEL_VOLUME_FIELD.options.map((o) => o.value).filter((v) => v > 0).sort((a, b) => a - b));
@@ -46,25 +65,74 @@ export function stepVolume(v, dir) {
   return [...VOLUME_STEPS].reverse().find((s) => s < v - 0.001) ?? VOLUME_STEPS[0];
 }
 
-/** The panels on this screen that can make a sound: [{ rec, name, sounding, volume, muted, solo, own }]. `model` is barModel's; `heard` is what
+/** A module with a setting for its sound can make one, though it has not yet (Mike, 2027-01-01: every module that can). PURE. */
+export function saysItSounds(manifest) {
+  let decls = manifest?.settings;
+  try { if (typeof decls === 'function') decls = decls(); } catch { decls = null; }
+  return (Array.isArray(decls) ? decls : []).some((d) => /^(sounds?|volume|music|musicVolume)$|Sound$/.test(d?.key || ''));
+}
+
+/** What on this screen can make a sound: [{ rec, name, sounding, volume, muted, solo, own, ear, brief }]. `ear` is whose sound a meter listens to (null:
+ *  nobody's), and `brief` a volume that a reload forgets.
+ *  `model` is barModel's; `heard` is what
  *  each OWN_SOUND type last answered (type -> { on, volume }). PURE reads. */
 export function soundRows(model, audio, heard = null) {
   if (!model || !audio) return [];
   let on = new Set();
   try { on = audio.sounding?.() || on; } catch { /* nothing is lit */ }
   const recs = new Map();
-  for (const r of [...(model.slotRecs || []), ...(model.placedRecs || []), model.stageRec, model.clockRec]) if (r?.id && r.state && !recs.has(r.id)) recs.set(r.id, r);
-  const out = [];
+  for (const r of [...(model.slotRecs || []), ...(model.placedRecs || []), model.stageRec, model.clockRec, ...(model.behindRecs || [])]) if (r?.id && r.state && !recs.has(r.id)) recs.set(r.id, r);
+  const out = [], solo = audio.soloed?.() || null, known = new Set(recs.keys());
   for (const rec of recs.values()) {
     let can = false;
     const own = heard?.get?.(rec.type) || null;
     // A game that reads aloud has said nothing yet when it opens, so its settings say it for it.
-    try { can = !!own || !!audio.canSound?.(rec.id) || gameVoiceKeys(getManifest(rec.type)).length > 0; } catch { can = false; }
+    try { can = !!own || !!audio.canSound?.(rec.id) || gameVoiceKeys(getManifest(rec.type)).length > 0 || saysItSounds(getManifest(rec.type)); } catch { can = false; }
     if (!can) continue;
     const mine = panelVolumeFrom(rec.state.get?.() || {});
-    out.push({ rec, name: rec.title || rec.type, sounding: on.has(String(rec.id)), volume: own ? own.volume : mine, muted: mine === 0, own, solo: audio.soloed?.() === String(rec.id) });
+    out.push({ rec, name: rec.title || rec.type, sounding: on.has(String(rec.id)), volume: own ? own.volume : mine, muted: mine === 0, own, solo: solo === String(rec.id), ear: rec.id });
+    // What is on a TV: each its own row, under the TV's.
+    for (const inner of audio.ownersWithin?.(rec.id) || []) {
+      if (known.has(inner)) continue;
+      known.add(inner);
+      out.push(plain({ id: `${rec.id}>${inner}`, type: '', title: `${nameOn(rec, inner)}, on ${rec.title || rec.type}`, state: nestedSoundState(rec.state, inner) }, on.has(String(inner)), solo, inner));
+    }
+  }
+  return [...out, ...strays(model, audio, known, solo)];
+}
+const plain = (rec, sounding, solo, ear, brief = false) => { const volume = panelVolumeFrom(rec.state.get()); return { rec, name: rec.title, sounding, volume, muted: volume === 0, own: null, solo: solo === rec.id, ear, brief }; };
+function nameOn(rec, inner) {
+  try { const a = rec.instance?.impl?.arrangement?.(), r = [a?.stageRec?.(), ...(a?.slotRecs || []), ...(a?.placedRecs || [])].find((x) => x && String(x.id) === String(inner)); if (r) return r.title || r.type; } catch { /* not a dashboard, or not up yet */ }
+  return 'Something';
+}
+// A sound's id, as words: "comet-music:x1" is "comet music". Only for one with no panel to name it.
+const wordsOf = (id) => String(id).split(':')[0].replace(/[-_]+/g, ' ').trim() || 'a sound';
+const CHANNEL_WORDS = Object.freeze({ call: 'The call', voice: 'The screen’s voice', aac: 'The talk board’s voice' });
+/** Sounds no panel above answers for: a module that is not on show, and the screen's own. While they play, or while they are turned down. */
+function strays(model, audio, known, solo) {
+  const all = new Map();
+  for (const [id, s] of Object.entries(audio.state?.() || {})) {
+    if (s.tier === 'talk' || (s.owner && known.has(s.owner)) || (s.within || []).some((w) => known.has(w))) continue;
+    const key = s.owner || `${SOURCE_PATH}${id}`, had = all.get(key);
+    all.set(key, { owner: s.owner, id, channel: s.channel, active: !!had?.active || s.active, sounding: !!had?.sounding || (s.active && s.level > 0) });
+  }
+  const out = [], defs = (() => { try { return model.profile?.modules || []; } catch { return []; } })();
+  for (const [key, s] of all) {
+    const state = briefState(audio, key);
+    if (!s.active && panelVolumeFrom(state.get()) === 1 && solo !== key) continue;
+    const def = s.owner && defs.find((d) => String(d.id) === String(s.owner)), type = def && getManifest(def.type);
+    const name = def ? `${def.title || type?.title || def.type}, not on show` : (!s.owner && CHANNEL_WORDS[s.channel]) || `${wordsOf(s.id)}, not on show`;
+    out.push(plain({ id: key, type: '', title: name, state }, s.sounding, solo, s.owner || null, true));
   }
   return out;
+}
+// A volume with no panel to keep it: the bus has it, and the one it goes back to after Mute is kept here.
+const briefOn = new WeakMap();
+function briefState(audio, key) {
+  if (!briefOn.has(audio)) briefOn.set(audio, new Map());
+  const on = briefOn.get(audio);
+  return { get: () => ({ [PANEL_VOLUME_KEY]: audio.levelFor(key), [PANEL_VOLUME_ON_KEY]: on.get(key) ?? 1 }),
+    set(p) { if (PANEL_VOLUME_ON_KEY in p) on.set(key, p[PANEL_VOLUME_ON_KEY]); audio.setLevel(key, panelVolumeFrom(p)); } };
 }
 
 /** What the OWN_SOUND modules on a screen answer, kept: { heard (for soundRows), send(topic, msg), ask(), destroy() }. `onChange` is told of each
@@ -106,7 +174,11 @@ function ensureCss(doc) {
   st.textContent = '.snd-mix{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;display:flex;flex-direction:column;gap:6px;color:#cfe0d6;font:.82rem system-ui,sans-serif}'
     + '.snd-mix[hidden]{display:none}'
     + '.snd-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}'
-    + '.snd-name{flex:1 1 9em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}'
+    + '.snd-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}'
+    + '.snd-who{flex:1 1 9em;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:2.6em}'
+    + '.snd-lvl{display:block;height:7px;border:1px solid #6d8277;border-radius:4px;overflow:hidden;margin-top:2px;max-width:22em}.snd-lvl[hidden]{display:none}'
+    + '.snd-lvl i{display:block;height:100%;background:#cfe0d6;transform:scaleX(0);transform-origin:left}'
+    + '.snd-word{font-size:.92em;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snd-word:empty{display:none}'
     + '.snd-ear{width:1.5em;flex:none;text-align:center}'
     + '.snd-vol{width:4.2em;flex:none;text-align:center}'
     + '.snd-mix button{font:inherit;color:#cfe0d6;background:transparent;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 10px;min-width:44px;min-height:36px;cursor:pointer}'
@@ -116,8 +188,8 @@ function ensureCss(doc) {
     + '.snd-note{margin:0;opacity:.85}'
     // Seen at 390 pixels wide: each row broke onto two lines, and Mute was pushed out of sight below them. So on a phone a row is one line,
     // and the bar may be taller while this is open (its 40% is for a bar nobody has just opened something on; this leaves a third to see).
-    + '@media (max-width:480px){.snd-row{flex-wrap:nowrap;gap:4px}.snd-name{flex-basis:4em}.snd-ear{width:1.2em}.snd-vol{width:3.4em}.snd-mix button{padding:6px 4px;min-width:38px}'
-    + '.snd-row[data-own]{flex-wrap:wrap}.snd-row[data-own] .snd-name{flex-basis:calc(100% - 8em)}'      // its name and Turn on, then the rest
+    + '@media (max-width:480px){.snd-row{flex-wrap:nowrap;gap:4px}.snd-who{flex-basis:4em}.snd-ear{width:1.2em}.snd-vol{width:3.4em}.snd-mix button{padding:6px 4px;min-width:38px}'
+    + '.snd-row[data-own]{flex-wrap:wrap}.snd-row[data-own] .snd-who{flex-basis:calc(100% - 8em)}'      // its name and Turn on, then the rest
     + '.kiosk>.k-controls:has(.snd-mix:not([hidden])){max-height:calc(66vh / var(--bar-zoom,1))}}'
     + '.k-dot[data-sounding]{position:relative}'
     + '.k-dot[data-sounding]::after{content:"\\1F50A";position:absolute;top:-.55em;right:-.4em;font-size:.8em;line-height:1;pointer-events:none}';
@@ -131,10 +203,11 @@ function ensureCss(doc) {
  *   mods     where the panels' buttons are, for the small speakers
  *   model()  transport_bar.js barModel, read fresh
  *   bus      the screen's, for a module that is turned on and off (OWN_SOUND); without it those have an ordinary row
+ *   listen(id) a meter on one panel: { level(), stop() }, or null while there is nothing to measure (kiosk.js soundBoard)
  *   onOpen() after it opens or folds (a bar that tucks itself away starts its wait again)
  * Returns { toggle(on), isOpen, fold, paint, destroy }.
  */
-export function createSoundSection({ root, actions, mods = null, audio = null, model = () => null, bus = null, onOpen = null } = {}) {
+export function createSoundSection({ root, actions, mods = null, audio = null, model = () => null, bus = null, listen = null, onOpen = null } = {}) {
   const doc = root?.ownerDocument;
   const none = { toggle() {}, isOpen: () => false, fold() {}, paint() {}, destroy() {} };
   if (!doc || !actions || typeof audio?.sounding !== 'function') return none;     // no bus, or an older one: no button that does nothing
@@ -157,14 +230,42 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
 
   const own = ownSounds(bus, () => paint());
   const rowsNow = () => { try { return soundRows(model(), audio, own.heard); } catch (err) { console.error('sound section', err); return []; } };
+  const taps = new Map(), was = new Map(); let ticking = 0;       // whose sound -> mixer_fx.js's listen(), and where its meter was
+  const dropTap = (id) => { was.delete(id); try { taps.get(id)?.stop(); } catch { /* gone */ } taps.delete(id); };
+  /** The meters, only while the rows are open. */
+  function meters() {
+    clearTimeout(ticking); ticking = 0;
+    if (dead || !open || typeof listen !== 'function') { for (const id of [...taps.keys()]) dropTap(id); return; }
+    for (const line of mix.children) {
+      const ear = line.dataset.ear;
+      if (!line.dataset.soundRow) continue;
+      if (ear && !taps.has(ear)) { const t = listen(ear); if (t) taps.set(ear, t); }
+      let loud = null;
+      try { loud = taps.get(ear)?.level() ?? null; } catch { /* not measured */ }
+      const bar = line.querySelector('.snd-lvl'), word = line.querySelector('.snd-word');
+      if (bar.hidden !== (loud === null)) bar.hidden = loud === null;
+      if (loud !== null) {
+        const at = Math.max(meterAt(loud), (was.get(ear) || 0) - METER_FALL), to = `scaleX(${at.toFixed(2)})`, i = bar.firstElementChild;
+        was.set(ear, at); if (i.style.transform !== to) i.style.transform = to;
+      }
+      const says = loud === null && line.dataset.sounding === '1' ? 'playing, no level to read' : '';
+      if (newWords(word, says)) { word.textContent = says; word.title = says && 'The site can play this, and turn it up or down, and cannot measure it.'; }
+    }
+    ticking = setTimeout(meters, METER_MS);
+  }
   function build(rows) {
+    for (const id of [...taps.keys()]) if (!rows.some((r) => String(r.ear) === id)) dropTap(id);
     mix.replaceChildren();
     for (const r of rows) {
       const line = doc.createElement('div');
       line.className = 'snd-row';
       line.dataset.soundRow = r.rec.id;
-      const span = (cls) => { const s = doc.createElement('span'); s.className = cls; line.append(s); return s; };
-      span('snd-ear'); span('snd-name').textContent = r.name;
+      if (r.ear) line.dataset.ear = r.ear;
+      const span = (cls, into = line) => { const s = doc.createElement('span'); s.className = cls; into.append(s); return s; };
+      span('snd-ear');
+      const who = span('snd-who'), name = span('snd-name', who), lvl = span('snd-lvl', who);
+      name.textContent = name.title = r.name;
+      lvl.hidden = true; lvl.setAttribute('aria-hidden', 'true'); lvl.append(doc.createElement('i')); span('snd-word', who);
       const btn = (op, text) => {
         const b = doc.createElement('button');
         b.type = 'button'; b.dataset.soundKey = `${r.rec.id}:${op}`; b.textContent = text;
@@ -177,7 +278,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
     }
     const note = doc.createElement('p');
     note.className = 'snd-note';
-    note.textContent = rows.length ? `${audio.mutesAlarms?.() ? '' : 'An alarm still rings on a muted panel. '}${SOUND_NOTE}` : 'Nothing on this screen has made a sound yet.';
+    note.textContent = rows.length ? `${rows.some((r) => r.brief) ? 'A sound that is not on show keeps its volume until the page loads again. ' : ''}${audio.mutesAlarms?.() ? '' : 'An alarm still rings on a muted panel. '}${SOUND_NOTE}` : 'Nothing on this screen has made a sound yet.';
     mix.append(note);
   }
   function paint() {
@@ -196,7 +297,8 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
       const on = lit.has(c.dataset.id);
       if (on !== c.hasAttribute('data-sounding')) c.toggleAttribute('data-sounding', on);
     }
-    if (!open) { room.show(false); return; }
+    if (!open) { meters(); room.show(false); return; }
+    if (!ticking) meters();
     const next = JSON.stringify(rows.map((r) => [r.rec.id, r.name, !!r.own]));
     if (next !== sig || !mix.childElementCount) { sig = next; build(rows); }    // else the same buttons stay, with the focus on them
     for (const r of rows) {
@@ -241,7 +343,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
     isOpen: () => open,
     fold() { if (open) { open = false; paint(); } },
     paint,
-    destroy() { dead = true; own.destroy(); try { unwatch?.(); } catch { /* gone */ } opener.remove(); room.destroy(); mix.remove(); },
+    destroy() { dead = true; meters(); own.destroy(); try { unwatch?.(); } catch { /* gone */ } opener.remove(); room.destroy(); mix.remove(); },
   };
   paint();
   own.ask();      // answered at once by whoever is there, so last
