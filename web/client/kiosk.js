@@ -11932,7 +11932,7 @@ export async function mountKiosk(root, {
     return barHeld;
   }
   // *** PINNED (bar_toggle.js argues it). *** Up until it is let go, and the panels end above it.
-  const barPinned = () => !torn && barPinnedFrom(settings.get());
+  function barPinned() { return !torn && barPinnedFrom(settings.get()); }      // a function: a bar asks while the screen is still being built
   let pinnedWas = false, pinWatch = null, pinReady = false;
   function pinRoom() {
     // A menu open on the bar lies over the panels (bar_menu.js), so it is not room they make.
