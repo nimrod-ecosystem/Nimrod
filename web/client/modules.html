@@ -1783,10 +1783,13 @@ async function openSubject(subject, { view = null } = {}) {
       if (mine !== pickSeq) return;
     }
     // "Dashboard" pressed on a module page: the Home subject is back, so it fills the window now.
-    if (HOME.landAfter) { HOME.landAfter = false; if (subject === HD.PROFILE_SUBJECT) setLand(true); }
+    // (2027-01-01) A new stage's ⚙ menu starts shut, so one that is open here was opened by the person while the saved versions
+    // above were being read (a second or more on a slow connection). It stays open; it used to be shut in front of them.
+    const opened = menuOpen();
+    if (HOME.landAfter) { HOME.landAfter = false; if (subject === HD.PROFILE_SUBJECT) setLand(true, { view: false }); }
     HOME.opening = false;
-    // Filling the window, the ⚙ menu stays shut (a drawer over the dashboard is not "the whole screen").
-    applyView(HOME.land ? 'live' : (view || (subject === HD.PROFILE_SUBJECT ? HOME.settings.openIn : 'live')));
+    // Filling the window, the ⚙ menu is not opened for anybody (a drawer over the dashboard is not "the whole screen").
+    applyView(opened ? 'edit' : HOME.land ? 'live' : (view || (subject === HD.PROFILE_SUBJECT ? HOME.settings.openIn : 'live')));
   } catch (err) {
     if (mine === pickSeq) HOME.opening = false;
     console.error(`home: ${subject} would not open`, err);
@@ -2086,7 +2089,8 @@ function togglePicker() {
 // -- and the device's restart/recovery config), and it can only show a dashboard that already exists, while
 // "Start here" is tried, not made, until somebody saves it.
 // Each change is a history entry (`?edit=1` marks the editor), so the browser's Back goes back across it.
-function setLand(on, { push = true } = {}) {
+// `view: false`: the caller sets the view itself (openSubject, right after).
+function setLand(on, { push = true, view = true } = {}) {
   const next = !!on && HOME.on && HOME.subject === HD.PROFILE_SUBJECT;
   const was = HOME.land;
   // Leaving the page that saves by itself (Edit, Back): what it was about to save is saved now, rather than turning
@@ -2104,7 +2108,7 @@ function setLand(on, { push = true } = {}) {
       history.pushState({ land: next }, '', u);
     } catch { /* a frame that may not change its address: the view still changes */ }
   }
-  if (was !== next && embed) applyView(next ? 'live' : (HOME.subject === HD.PROFILE_SUBJECT ? HOME.settings.openIn : 'live'));
+  if (view && was !== next && embed) applyView(next ? 'live' : (HOME.subject === HD.PROFILE_SUBJECT ? HOME.settings.openIn : 'live'));
   paintHome();
 }
 window.addEventListener('popstate', (e) => {
