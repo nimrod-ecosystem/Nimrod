@@ -585,7 +585,7 @@ const toTab = (m, id) => {
       check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops, not every row of the menu ***',
         lapStops.length === 17 && oldStops.length > lapStops.length && oldStops.some((i) => i.id === 'set:myPlace') && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
-        && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
+        && oldStops.some((i) => i.id === 'set:dndSign') && oldStops.some((i) => i.id === 'set:dndOwnPicture') /* the Do not disturb sign */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
         && oldStops.some((i) => i.id === 'set:barPerson') /* the person button */
         && oldStops.some((i) => i.id === 'set:quietHours') /* quiet hours */

@@ -39,7 +39,7 @@ try {
     check(`${name}: nothing to scroll`, q.scrollHeight <= q.clientHeight + 1, `${q.scrollHeight} in ${q.clientHeight}`);
     if (w === 1920 && where === 'screen') check('a large screen keeps the large question', q.style.getPropertyValue('--ask-k') === '1', q.style.getPropertyValue('--ask-k'));
     if (w === 1920 && where === 'screen') {
-      const cs = (el, p) => f.contentWindow.getComputedStyle(el, p), yes = q.querySelector('[data-dnd-act="yes"]'), edge = () => doc.querySelector('.dnd-ask-edge');
+      const cs = (el, p) => f.contentWindow.getComputedStyle(el, p), yes = q.querySelector('[data-dnd-act="yes"]'), edge = () => doc.querySelector('.ask-edge');
       const moving = !f.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
       check('*** a light goes round Yes and No, and the edge of the screen breathes ***', !!edge() && (!moving || (cs(yes, '::before').animationName === 'dnd-ask-round' && cs(edge()).animationName === 'dnd-ask-breathe')));
       check('...slowly: far under three a second', !moving || parseFloat(cs(edge()).animationDuration) >= 2);
@@ -47,7 +47,7 @@ try {
       check('*** one soft chime for the question, not one a second ***', chimes === 1, String(chimes));
     }
     d.destroy();
-    check(`${name}: gone, and its light with it`, !doc.querySelector('.dnd-ask-edge') && !doc.querySelector('.dnd-live'));
+    check(`${name}: gone, and its light with it`, !doc.querySelector('.ask-edge') && !doc.querySelector('.dnd-live'));
     f.remove(); chimes = 0;
   }
   const { askGlowOf } = await import('../dnd.js');

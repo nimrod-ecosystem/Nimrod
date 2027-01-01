@@ -139,7 +139,7 @@ function fakeState() {
     H.paint(); H.paint();
     check('painting again does not say it again, nor draw it twice', said.length === 1 && host.querySelectorAll('.notify-live').length === 1);
     note().querySelector('[data-notify-ok]').click();
-    await sleep(0);
+    await sleep(20);
     check('*** OK: gone, and the seen row says so (so it goes from every one of their screens) ***', !note() && seen.get().upTo === 7);
     // Another screen's OK reaches this one through the seen row.
     box.push(ev(8, 0));
@@ -437,7 +437,7 @@ function fakeState() {
       check('held while their Do not disturb is on, as in the corner', !it());
       ph7 = 'off'; NP.paint();
       it().querySelector('[data-notify-ok]').click();
-      await sleep(0); await sleep(0);
+      await sleep(20); await sleep(0);
       check('*** OK here: gone, and the seen row says so (gone from every screen of theirs) ***', !it() && (seen7.get().upTo >= 70 || (seen7.get().ids || []).includes(70)));
       NP.destroy();
       const N0 = mountNotifications(pane, { personId: '' });
@@ -734,7 +734,7 @@ function fakeState() {
       seenP.set({ show: 'popup' });
       check('...and back', HP.popup().shown === true && popEl().querySelectorAll('.notify-live').length === 1);
       popEl().querySelector('[data-notify-ok]').click();
-      await sleep(0);
+      await sleep(20);
       check('*** OK on the last one in it: the pop-up is gone ***', HP.popup().shown === false
         && (seenP.get().upTo >= 60 || seenP.get().ids?.includes(60)), J(seenP.get()));
       boxP.push(ev(62, 0, 'hungry', 'Sam'));
@@ -834,7 +834,7 @@ function fakeState() {
         String(stop.walk.stops().length));
       check('...the lit one is still OK on the first', !!hostW.querySelector('.notify-pop [data-notify-ok].is-scan'));
       press('select');
-      await sleep(0);
+      await sleep(20);
       check('*** a press on the lit OK: that one is answered ***', !HW.status().some((x) => x.id === 80), J(HW.status().map((x) => x.id)));
       check('...the stop stays while the emergency is up', stop.live() && router.focused()?.id === NOTIFY_STOP_ID);
       seenW.set({ upTo: 81 });

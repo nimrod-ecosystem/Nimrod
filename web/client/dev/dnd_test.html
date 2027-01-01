@@ -225,7 +225,7 @@ function fakeStore() {
     // ---- 2026-12-02 (row 2.388, Design note 89): the theme's picture beside the words ---------------------------------
     {
       const { dndPicture, dndArtTheme, DND_THEMES, HOLIDAY_SEASON } = await import('../dnd_art.js');
-      const { DND_PICTURE_KEY } = await import('../dnd.js');
+      const { askRow, dndSignOf, answerWords, noesOf: noes } = await import('../dnd.js');
       check('*** a picture for each of Design\'s eleven themes ***', Object.keys(DND_THEMES).length === 11, Object.keys(DND_THEMES).join());
       check('the site\'s theme ids: default is Design\'s door, a holiday its season, a theme with none the door',
         dndArtTheme('default') === 'nimrod' && dndArtTheme('cozy') === 'cozy' && dndArtTheme('halloween') === 'fall'
@@ -241,8 +241,24 @@ function fakeStore() {
           const s = dndPicture({ theme: t, phase: p });
           return /aria-hidden="true"/.test(s) && !/<text/.test(s);
         })));
-      check('the setting: on by default, standard level', DND_FIELDS.find((f) => f.key === DND_PICTURE_KEY)?.default === true
-        && DND_FIELDS.find((f) => f.key === DND_PICTURE_KEY)?.level === 'standard');
+      check('*** the sign goes with the panels: words where the background shows through, a hotel sign on a solid one ***',
+        dndSignOf({}, 'clear') === 'words' && dndSignOf({}, 'veil') === 'words' && dndSignOf({}, 'solid') === 'hotel' && dndSignOf(null) === 'words');
+      check('...or the one chosen, anywhere; a picture turned off before this stays words; your own needs one chosen',
+        dndSignOf({ dndSign: 'hotel' }, 'clear') === 'hotel' && dndSignOf({ dndSign: 'theme' }, 'solid') === 'theme' && dndSignOf({ dndPicture: false }, 'solid') === 'words'
+        && dndSignOf({ dndSign: 'own' }, 'solid') === 'words' && dndSignOf({ dndSign: 'own', dndOwnPicture: 'x' }) === 'own');
+      {
+        const { lettersOf, signLetters } = await import('../dnd_sign.js');
+        const at = lettersOf('Do not disturb');
+        check('the words are a line each, and every letter has its place round the middle', at.map((l) => l.map((x) => x.ch).join('')).join('|') === 'Do|not|disturb'
+          && new Set(at.flat().map((x) => x.at)).size > 8 && at.flat().every((x) => x.at >= 0 && x.at <= 1), J(at));
+        check('...and words from a translation cannot put markup in', !signLetters('<img src=x>').includes('<img'));
+        const names = (id) => ({ a: 'Lee', b: 'Sam', me: 'Robin' })[id];
+        const one = dndApply(askRow({}, 1, { ask: ['a', 'b'] }), 'no', 2, { who: 'a' }), both = dndApply(one, 'no', 3, { who: 'b' });
+        check('*** who answered is kept for whoever asked: everybody said no ***', both.phase === 'on' && J(noes(both)) === '["a","b"]'
+          && answerWords(both, 'on', 'me', names) === 'Lee and Sam said no. Do not disturb is on.', J(both));
+        check('...a yes, and nothing for what the asker did alone', answerWords({ pausedBy: 'a' }, 'paused', 'me', names) === 'Lee said yes. Do not disturb waits until they are done.'
+          && answerWords({ pausedBy: 'me' }, 'paused', 'me', names) === '' && answerWords({}, 'on', 'me', names) === '' && answerWords({}, 'off', 'me', names) === '');
+      }
       let theme = 'cozy'; let show = true; let drawn = 0; let endF = null; let endMs = 0;
       const H3 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
         now: () => now, setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; },

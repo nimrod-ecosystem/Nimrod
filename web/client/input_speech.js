@@ -2640,7 +2640,10 @@ export function attachSpeech(input, {
     try { onHeard?.(h); } catch (err) { console.error('speech: onHeard', err); }
     // HEARD_TOPIC: every utterance that began with the wake phrase, unless it was the screen hearing itself.
     if (h && h.woke && !h.echo) {
-      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.nearMiss || h.conversation || (h.answer && h.sent));
+      // Every kind of thing a sentence can have done. Mike, 2027-01-01: "ask ... to come" was sent, and the screen wrote "not a command":
+      // asking, the intercom, the sign, a settings page, and "switch to" had each been added below and not here.
+      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.comeAsk || h.intercom || h.sign || h.settings || h.switchTo
+        || h.nearMiss || h.conversation || (h.answer && h.sent));
       publish(HEARD_TOPIC, { text: splitWake(h.text, wakes).rest, acted });
     }
   }

@@ -74,6 +74,7 @@ export function mountNotifications(mount, { personId = '', personName = () => ''
     host = createNotifyHost({
       host: root, stack: () => list, selfId: () => personId, selfName: personName,
       makePersonEvents, makePersonState, say: null, alert: null, dndPhase, dndSince,
+      askGlow: () => root.closest('.kiosk')?.dataset.askLight || 'move',   // the screen's setting (kiosk.js)
       ...(now ? { now } : {}), ...(setInterval ? { setInterval } : {}), ...(clearInterval ? { clearInterval } : {}),
     });
   }

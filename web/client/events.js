@@ -105,6 +105,7 @@ export function createEvents({ url, user, pollMs = 1500, limit = null,
     };
     loaded = true;
     notify();
+    return row;
   }
 
   // Vouch for one row. NOTE THERE IS NO "who" PARAMETER: the attester is whoever is signed

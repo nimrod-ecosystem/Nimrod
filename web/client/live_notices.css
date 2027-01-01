@@ -127,28 +127,114 @@
 .kiosk:has(.dnd-ask-big) :is(.voice-mark, .voice-fix) { visibility: hidden; }
 /* THE LIGHT AROUND IT (Mike, 2026-12-31; dnd.js argues it): a bright tail goes round Yes and No, inside each one's border, and the
    screen's edge breathes. Only transform and opacity are animated. Still: the same light, not moving. The words' own color and the
-   theme's accent, so it reads on every theme; the button's face stays plain behind its word. */
-.dnd-live[data-ask-glow] { --ask-face: var(--letterbox, #111); }
-.dnd-live.dnd-ask-in-space[data-ask-glow], .kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) .dnd-live[data-ask-glow] { --ask-face: var(--surface); }
-.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"]) { position: relative; isolation: isolate; overflow: hidden; }
-.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before {
+   theme's accent, so it reads on every theme; the button's face stays plain behind its word.
+   ONE LIGHT FOR EVERYTHING SOMEBODY ASKS (Mike, 2027-01-01; ask_light.js): `data-ask-glow` on the question, `ask-lit` on what it goes
+   round: each answer button, and the box an answer comes back in. */
+[data-ask-glow] { --ask-face: var(--letterbox, #111); }
+.dnd-live.dnd-ask-in-space[data-ask-glow], .kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) [data-ask-glow],
+.notify-pop [data-ask-glow], .nf-list [data-ask-glow] { --ask-face: var(--surface); }
+[data-ask-glow] .ask-lit { position: relative; isolation: isolate; overflow: hidden; }
+.ask-moment[data-ask-glow] { isolation: isolate; overflow: hidden; }
+:is([data-ask-glow] .ask-lit, .ask-moment[data-ask-glow])::before {
   content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 160%; aspect-ratio: 1; transform: translate(-50%, -50%);
   background: conic-gradient(transparent 35%, var(--accent, currentColor) 72%, currentColor 98%, transparent);
 }
-.dnd-live[data-ask-glow="still"] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before { background: var(--accent, currentColor); }
-.dnd-live[data-ask-glow] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::after {
+:is([data-ask-glow="still"] .ask-lit, .ask-moment[data-ask-glow="still"])::before { background: var(--accent, currentColor); }
+:is([data-ask-glow] .ask-lit, .ask-moment[data-ask-glow])::after {
   content: ""; position: absolute; z-index: -1; inset: max(5px, 1vmin); border-radius: .7em; background: var(--ask-face);
 }
-.dnd-ask-edge {
+/* In the corner and the pop-up the buttons are small, and round-ended. */
+:is(.notify-live, .dnd-live:not(.dnd-ask-big))[data-ask-glow] .ask-lit::after { inset: 4px; border-radius: 999px; }
+.ask-edge {
   position: fixed; inset: 0; pointer-events: none; z-index: var(--z-floating, 900);
   box-shadow: inset 0 0 0 max(6px, 1.2vmin) var(--on-dark, #fff), inset 0 0 max(40px, 12vmin) max(14px, 3vmin) var(--accent, #fff);
 }
+/* THE ANSWER, where it was asked: large, over the middle, for a few seconds (dnd.js dndEndingMs). Never in the way of a press. */
+.ask-moment {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: calc(var(--z-transport, 900) + 1); pointer-events: none;
+  box-sizing: border-box; width: max-content; max-width: 88vw; padding: 5vmin 6vmin; border-radius: 1em;
+  background: var(--letterbox, #111); color: var(--on-dark, #fff); text-align: center;
+  font: 800 clamp(26px, 7vmin, 96px)/1.15 var(--font, system-ui, sans-serif);
+}
+.kiosk:is([data-panel-surface="veil"], [data-panel-surface="clear"]) .ask-moment { background: var(--surface); color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
-  .dnd-live[data-ask-glow="move"] .dnd-btn:is([data-dnd-act="yes"], [data-dnd-act="no"])::before { animation: dnd-ask-round 2.8s linear infinite; }
-  .dnd-ask-edge[data-ask-glow="move"] { animation: dnd-ask-breathe 2.4s ease-in-out infinite alternate; }
+  :is([data-ask-glow="move"] .ask-lit, .ask-moment[data-ask-glow="move"])::before { animation: dnd-ask-round 2.8s linear infinite; }
+  .ask-edge[data-ask-glow="move"] { animation: dnd-ask-breathe 2.4s ease-in-out infinite alternate; }
 }
 @keyframes dnd-ask-round { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(1turn); } }
 @keyframes dnd-ask-breathe { from { opacity: .2; } to { opacity: 1; } }
+
+/* THE SIGN WHILE IT IS ON (Mike, 2027-01-01; dnd_sign.js): `data-sign` = words | hotel | theme | own. */
+.dnd-letters[hidden], .dnd-knob { display: none; }
+.dnd-live:is([data-sign="words"], [data-sign="hotel"]) .ml-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dnd-letters { color: var(--words-fill, var(--text)); font-weight: 800; line-height: .92; }
+/* The edges are shares of the letter's size, so they are set where the size is. */
+.dnd-sheet { position: relative; isolation: isolate; white-space: nowrap; text-shadow: var(--words-edge-big, var(--panel-halo)); }
+.dnd-l { position: relative; display: inline-block; }
+.dnd-l::before, .dnd-l::after {
+  content: attr(data-l); position: absolute; left: 0; top: 0; z-index: -1; opacity: 0;
+  --swirl: var(--accent); color: var(--swirl);
+  text-shadow: .15em 0 .1em var(--swirl), .11em .11em .1em var(--swirl), 0 .15em .1em var(--swirl), -.11em .11em .1em var(--swirl), -.15em 0 .1em var(--swirl), -.11em -.11em .1em var(--swirl), 0 -.15em .1em var(--swirl), .11em -.11em .1em var(--swirl), 0 0 .45em var(--swirl);
+}
+.dnd-l::after { --swirl: var(--accent-warm, var(--accent)); }
+.dnd-l::before { opacity: .75; }
+/* In the corner: one line, as large as the words there. */
+.live-notices .dnd-letters { font-size: clamp(32px, 8vmin, 110px); padding: .22em .2em; }
+/* In a panel: a line for each word, as large as the panel takes; one line when the panel is a strip. The shares are a letter's width:
+   a bold small letter is about .6 of its height, with room left for the color round it. */
+.dnd-live.dnd-on-in-space:is([data-sign="words"], [data-sign="hotel"]) { padding: clamp(6px, 2vmin, 24px); }
+.dnd-on-in-space .dnd-letters { flex: 1 1 0; min-height: 0; align-self: stretch; container-type: size; display: grid; place-items: center; }
+.dnd-on-in-space .dnd-letters[hidden] { display: none; }
+.dnd-on-in-space .dnd-sheet { font-size: min(calc(98cqh / var(--lines)), calc(150cqw / var(--n))); text-align: center; }
+.dnd-on-in-space .dnd-line { display: block; }
+@container (min-aspect-ratio: 3/1) {
+  .dnd-on-in-space:not([data-sign="hotel"]) .dnd-sheet { font-size: min(78cqh, calc(150cqw / var(--all))); }
+  .dnd-on-in-space:not([data-sign="hotel"]) .dnd-line { display: inline; }
+}
+/* A strip has no room under the words: End beside them. */
+@container (min-aspect-ratio: 4/1) {
+  .dnd-on-in-space:is([data-sign="words"], [data-sign="hotel"]) .dnd-btn { position: absolute; right: 2%; top: 50%; transform: translateY(-50%); }
+  .dnd-on-in-space .dnd-letters { margin: 0 110px; }
+}
+/* End over a scene, and beside a sign in the corner: its own small background, so it reads. */
+.dnd-live:is([data-sign="words"], [data-sign="hotel"]) .dnd-btn { background: var(--surface); color: var(--text); text-shadow: none; }
+.live-notices .live-note.dnd-live[data-sign="hotel"] { background: none; box-shadow: none; }
+/* THE HOTEL SIGN: a card on a door knob. `--h` is how tall it is; everything else is a share of it. */
+.dnd-live[data-sign="hotel"] .dnd-sheet {
+  --h: min(94cqh, 150cqw);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;
+  height: var(--h); width: calc(var(--h) * .62); padding-top: calc(var(--h) * .17); border-radius: calc(var(--h) * .06); overflow: hidden;
+  font-size: calc(var(--h) * .98 / var(--n)); line-height: 1.36; transform-origin: 50% 13%; box-shadow: 0 .05em .2em rgba(0,0,0,.45);
+}
+.live-notices .dnd-live[data-sign="hotel"] .dnd-sheet { --h: clamp(170px, 38vmin, 440px); }
+.dnd-live[data-sign="hotel"] .dnd-line { display: block; }
+.dnd-live[data-sign="hotel"] .dnd-l::before, .dnd-live[data-sign="hotel"] .dnd-l::after { content: none; }
+.dnd-live[data-sign="hotel"] .dnd-sheet::before {
+  content: ""; position: absolute; z-index: -3; left: 50%; top: 50%; width: 200%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  background: conic-gradient(var(--accent-warm, var(--accent)), var(--words-fill, var(--text)) 30%, var(--accent-warm, var(--accent)) 55%, var(--accent) 80%, var(--accent-warm, var(--accent)));
+}
+.dnd-live[data-sign="hotel"] .dnd-sheet::after { content: ""; position: absolute; z-index: -2; inset: calc(var(--h) * .022); border-radius: calc(var(--h) * .042); background: var(--accent); }
+.dnd-live[data-sign="hotel"] .dnd-knob {
+  display: block; position: absolute; left: 50%; top: calc(var(--h) * .05); width: calc(var(--h) * .17); aspect-ratio: 1; margin-left: calc(var(--h) * -.085);
+  border-radius: 50%; box-sizing: border-box; border: calc(var(--h) * .018) solid var(--letterbox, #111);
+  background: radial-gradient(circle at 36% 32%, #fff6d8, #d9ae55 38%, #8a6220 82%);
+}
+/* ...in a strip, a card on its side, on one line. */
+@container (min-aspect-ratio: 3/1) {
+  .dnd-on-in-space[data-sign="hotel"] .dnd-sheet { --h: 92cqh; display: block; width: auto; line-height: var(--h); padding: 0 calc(var(--h) * .3) 0 calc(var(--h) * .7); font-size: min(calc(var(--h) * .5), calc(120cqw / var(--all))); transform-origin: 8% 50%; }
+  .dnd-on-in-space[data-sign="hotel"] .dnd-line { display: inline; }
+  .dnd-on-in-space[data-sign="hotel"] .dnd-knob { left: calc(var(--h) * .14); top: 50%; width: calc(var(--h) * .42); margin: calc(var(--h) * -.21) 0 0; }
+}
+.dnd-on-in-space[data-sign="own"] .dnd-art img { max-height: 62cqh; max-width: 90cqw; object-fit: contain; border-radius: .5em; }
+.live-notices .dnd-live[data-sign="own"] .dnd-art img { height: clamp(96px, 24vmin, 300px); width: auto; max-width: 50vw; object-fit: contain; border-radius: .5em; }
+@media (prefers-reduced-motion: no-preference) {
+  .dnd-live:not([data-motion="still"]) .dnd-l::before { animation: dnd-swirl 4.8s linear calc(var(--at) * 4.8s - 4.8s) infinite; }
+  .dnd-live:not([data-motion="still"]) .dnd-l::after { animation: dnd-swirl 4.8s linear calc(var(--at) * 4.8s - 7.2s) infinite; }
+  .dnd-live[data-sign="hotel"]:not([data-motion="still"]) .dnd-sheet { animation: dnd-sway 3.6s ease-in-out infinite alternate; }
+  .dnd-live[data-sign="hotel"]:not([data-motion="still"]) .dnd-sheet::before { animation: dnd-ask-round 9.6s linear infinite; }
+}
+@keyframes dnd-swirl { 0%, 60%, 100% { opacity: 0; } 30% { opacity: 1; } }
+@keyframes dnd-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and
    still, so the flash and motion settings have nothing to stop. Never in the way of a press. */
 .dnd-frame {

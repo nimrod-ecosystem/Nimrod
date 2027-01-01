@@ -27,10 +27,12 @@
 // ASKING (Mike, rows 2.479-2.480, note IA 2): no countdown. The asked see their OWN question (dnd.js questionOf, a setting
 // on their row: "Do you need to leave your office for anything?") with Yes / No; the asker sees "Asking Lee..." with
 // Cancel, and, once nobody has answered for the nudge time, "Start anyway" -- offered, never done by itself.
-import { DND_KEY, dndNow, dndApply, dndPatch, noesOf, clockLeft, askedOf, questionOf } from './dnd.js';
+import { DND_KEY, dndNow, dndApply, dndPatch, noesOf, clockLeft, askedOf, questionOf, answerWords } from './dnd.js';
 import { noticeStack } from './live_notices.js';
 import { fitQuestion, fitKey } from './ask_fit.js';
 import { newWords } from './browser_translate.js';
+import { askEdge } from './ask_light.js';
+import { signLetters } from './dnd_sign.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -71,6 +73,10 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // (Mike, 2026-12-31) what makes a large question catch the eye from the side: 'move' | 'still' | 'off' (dnd.js `askGlowOf`), and
   // `chime()`, one soft sound just before the question is said to the person being asked.
   askGlow = () => 'off', chime = null,
+  // (Mike, 2027-01-01) `sign(into)`: how "Do not disturb" itself looks while it is on, in the panel `into` or (null) the corner:
+  // 'words' | 'hotel' | 'theme' | 'own' (dnd.js `dndSignOf`; the default here is what it always was). `ownPicture()`: the address of their
+  // own picture. `calm()`: nothing moves. `onAnswer(words)`: the people this screen's person asked have answered.
+  sign = () => 'theme', ownPicture = () => '', calm = () => false, onAnswer = null,
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
@@ -78,7 +84,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   const spoken = new Set();        // `${pid}:${setAt}` warnings already said
   const later = new Set();         // `${pid}:${setAt}` large questions put off to the corner ("Later") on this screen
   let frameEl = null;
-  let edgeEl = null;               // the light at the screen's edge while a large question waits here
+  const edgeKey = {};              // the light at the screen's edge while a question waits here (ask_light.js)
   let lastSig = null;              // whose phase onChange last told
   let ticker = null;
   let torn = false;
@@ -107,20 +113,21 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   }
 
   // (2026-12-02, Design note 89.1 'ending') IT JUST ENDED, seen here: "Do not disturb is over" with the picture opening once,
-  // then the notice goes by itself (DND_ENDING_MS). Only with the picture on (it is the picture's moment), only for an end this
+  // then the notice goes by itself (DND_ENDING_MS). In words alone when the sign is not the theme's picture. Only for an end this
   // screen SAW (a screen loaded after it ended shows nothing), never a gate: no button, nothing waits on it.
   function ending(pid, r, mine) {
-    let key = '';
-    if (typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
-    if (!key || !r.el) { r.el?.remove(); r.el = null; return; }
-    let svg = '';
-    try { svg = picture('ending') || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; }
-    if (!svg) { r.el.remove(); r.el = null; return; }
+    let key = '', svg = '', look = 'theme';
+    try { look = sign(null) || 'theme'; } catch { look = 'theme'; }
+    if (look === 'theme' && typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
+    if (!r.el || (look === 'theme' && !key)) { r.el?.remove(); r.el = null; return; }
+    if (key) { try { svg = picture('ending') || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; } }
+    if (key && !svg) { r.el.remove(); r.el = null; return; }
     r.el.classList.remove('dnd-big');
+    delete r.el.dataset.sign;
     r.el.dataset.phase = 'ending';
     r.el.dataset.sig = 'ending';
     r.el.dataset.art = `ending|${key}`;
-    r.el.innerHTML = `<span class="dnd-art" aria-hidden="true">${svg}</span><span class="ml-word">${esc(`${mine ? '' : `${r.name || 'Somebody'}: `}Do not disturb is over`)}</span>`;
+    r.el.innerHTML = `<span class="dnd-art" aria-hidden="true"${svg ? '' : ' hidden'}>${svg}</span><span class="ml-word">${esc(`${mine ? '' : `${r.name || 'Somebody'}: `}Do not disturb is over`)}</span>`;
     const el = r.el;
     let ms = DND_ENDING_MS;
     try { const v = Number(endingMs()); if (Number.isFinite(v) && v > 0) ms = v; } catch { ms = DND_ENDING_MS; }
@@ -132,6 +139,16 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const mine = !!pid && pid === selfId();
     const was = r.lastPhase;
     r.lastPhase = ph.phase;
+    if (mine && was === 'asking' && typeof onAnswer === 'function') {
+      const line = answerWords(rowOf(pid), ph.phase, pid, (id) => rows.get(id)?.name || '');
+      if (line) { try { onAnswer(line); } catch (err) { console.error('dnd: the answer', err); } }
+      // Nobody has answered by the time this screen offers to start anyway: that is told too, once for each time of asking.
+      const since = rowOf(pid).setAt, left = askedOf(rowOf(pid), pid).filter((id) => id !== pid && !noesOf(rowOf(pid)).includes(id));
+      if (ph.phase === 'asking' && ph.nudge && left.length && r.lateFor !== since) {
+        r.lateFor = since;
+        try { onAnswer(`No answer yet from ${left.map((id) => rows.get(id)?.name || 'somebody').join(' or ')}`); } catch (err) { console.error('dnd: no answer', err); }
+      }
+    }
     if (ph.phase === 'off') {
       if (r.endT != null) return null;                                     // already showing that it ended
       if (was === 'on' || was === 'paused') { ending(pid, r, mine); return null; }
@@ -208,7 +225,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     if (r.el.parentElement !== parent) parent.append(r.el);
     r.el.classList.toggle('dnd-ask-big', big);
     let glow = 'off';
-    if (big) { try { glow = askGlow() || 'off'; } catch { glow = 'off'; } }
+    if (questionHere && !later.has(`${pid}:${row0.setAt}`)) { try { glow = askGlow() || 'off'; } catch { glow = 'off'; } }
     if (glow === 'off') delete r.el.dataset.askGlow; else r.el.dataset.askGlow = glow;
     r.el.classList.toggle('dnd-ask-in-space', big && !!into);
     r.el.classList.toggle('dnd-on-in-space', !big && onHere && !!into);
@@ -222,20 +239,28 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const sig = btns.map((b) => `${b[0]}:${b[1]}`).join();
     if (r.el.dataset.sig !== sig) {
       r.el.dataset.sig = sig;
-      r.el.innerHTML = '<span class="dnd-art" aria-hidden="true" hidden></span>'
+      r.el.innerHTML = '<span class="dnd-letters" hidden></span><span class="dnd-art" aria-hidden="true" hidden></span>'
         + '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word"></span><span class="dnd-who" hidden></span>'
-        + btns.map(([act, text]) => `<button type="button" class="dnd-btn" data-dnd-act="${act}">${esc(text)}</button>`).join('');
+        + btns.map(([act, text]) => `<button type="button" class="dnd-btn${act === 'yes' || act === 'no' ? ' ask-lit' : ''}" data-dnd-act="${act}">${esc(text)}</button>`).join('');
       delete r.el.dataset.art;
     }
+    // Which sign (dnd_sign.js): asked again on every paint, since a panel's background can change under it.
+    let signNow = 'theme', still = false;
+    try { signNow = sign(into) || 'theme'; } catch { signNow = 'theme'; }
+    try { still = !!calm(); } catch { still = false; }
+    if (onHere) r.el.dataset.sign = signNow; else delete r.el.dataset.sign;
+    if (still) r.el.dataset.motion = 'still'; else delete r.el.dataset.motion;
     // The picture: on or paused only (a countdown is a question, not a state to look at).
     const artEl = r.el.querySelector('.dnd-art');
     if (artEl) {
       let key = '';
-      if ((ph.phase === 'on' || ph.phase === 'paused') && typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
+      if ((ph.phase === 'on' || ph.phase === 'paused') && signNow === 'theme' && typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
+      if (onHere && signNow === 'own') { try { key = `own|${ownPicture() || ''}`; } catch { key = ''; } }
       const sigArt = key ? `${ph.phase}|${key}` : '';
       if ((r.el.dataset.art || '') !== sigArt) {
         let svg = '';
-        if (sigArt) { try { svg = picture(ph.phase) || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; } }
+        if (sigArt && signNow === 'own') svg = `<img alt="" src="${esc(key.slice(4))}">`;
+        else if (sigArt) { try { svg = picture(ph.phase) || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; } }
         artEl.innerHTML = svg;
         artEl.hidden = !svg;
         if (sigArt && svg) r.el.dataset.art = sigArt; else delete r.el.dataset.art;
@@ -243,6 +268,14 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     }
     const w = r.el.querySelector('.ml-word');
     if (w && newWords(w, words)) w.textContent = words;
+    // ON, as its words: letter by letter, so the color can go round them; `.ml-word` is then for a screen reader only.
+    const lettersEl = r.el.querySelector('.dnd-letters');
+    if (lettersEl) {
+      const show = onHere && (signNow === 'words' || signNow === 'hotel');
+      const text = show ? w?.textContent || words : '';                   // as the browser translated it, when it did
+      if (show && lettersEl.dataset.of !== text) { lettersEl.innerHTML = signLetters(text); lettersEl.dataset.of = text; }
+      lettersEl.hidden = !show;
+    }
     if (big) {
       for (const b of host.querySelectorAll('.k-controls, .tb-bar')) sized?.observe(b);
       const key = fitKey({ host, into }, ask);
@@ -296,13 +329,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       host.append(frameEl);
     } else if (!want && frameEl) { frameEl.remove(); frameEl = null; }
     const lit = [...rows.values()].map((r) => r.el?.dataset.askGlow || '').find(Boolean) || '';
-    if (lit && !edgeEl) {
-      edgeEl = doc.createElement('div');
-      edgeEl.className = 'dnd-ask-edge';
-      edgeEl.setAttribute('aria-hidden', 'true');
-      host.append(edgeEl);
-    } else if (!lit && edgeEl) { edgeEl.remove(); edgeEl = null; }
-    if (edgeEl && edgeEl.dataset.askGlow !== lit) edgeEl.dataset.askGlow = lit;
+    askEdge(host, edgeKey, lit);
     // A second's tick only while something counts down.
     // (Asking, until its nudge: so "Start anyway" appears on time. A once-a-second repaint changes nothing on screen.)
     const counting = [...rows.keys()].some((pid) => { const n = dndNow(rowOf(pid), now());
@@ -379,7 +406,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } if (r.endT != null) { try { clearT(r.endT); } catch { /* gone */ } } r.el?.remove(); }
       rows.clear();
       frameEl?.remove(); frameEl = null;
-      edgeEl?.remove(); edgeEl = null;
+      askEdge(host, edgeKey, '');
     },
   };
 }
