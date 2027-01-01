@@ -163,6 +163,12 @@ try {
     t.bar().querySelector('.tb-game [data-game="more"]').click(); await sleep(150);
     check('...More brings the tabs under the game’s buttons, and nothing is on top of another', tabsUp().length > 8 && !laid(t) && !inside(t).length, `${tabsUp().length} ${laid(t)} ${inside(t).map((b) => b.textContent)}`);
     check('...with the game’s own first for a switch', barGroups(t.bar())[0].key === 'game' && barGroups(t.bar()).some((g) => g.key === 'tabs'), barGroups(t.bar()).map((g) => g.key).join());
+    t.bar().querySelector('.tb-game [data-game="more"]').click(); await sleep(150);
+    const folded = t.bar().dataset.game === 'folded' && !tabsUp().length;
+    t.bus.publish('system/dashboards', {}); await sleep(400);
+    const lit = t.bar().querySelector('[data-cursor]');
+    check('*** asked for the dashboards while the game has the bar folded: the tab can be seen, and the switch is on its first button ***', folded
+      && seen(t.bar().querySelector('[data-tab="dashboards"][aria-pressed="true"]')) && seen(lit) && !!lit.dataset.place, `${folded} ${t.bar().dataset.game} ${lit?.textContent}`);
     t.close();
     const u = await open(['clock', 'weather'], { width: 330 });
     check('a screen too narrow for five fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);

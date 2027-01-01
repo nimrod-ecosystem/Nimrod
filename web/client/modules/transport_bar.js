@@ -569,7 +569,10 @@ registerModule(
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('barTabs' in s) tabs?.sync();
           if ('arrangeFold' in s) tabs?.reset();
-          if (s.barTab) tabs?.open(s.barTab);
+          if (s.barTab) {
+            if (gameOn() && !moreOpen) { moreOpen = true; draw(); }      // asked for over a game: its bar is folded, and the tab would open out of sight
+            tabs?.open(s.barTab);
+          }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
             || 'notifySpace' in s || 'pages' in s || 'shuffle' in s || 'media' in s || 'who' in s || 'mirror' in s || 'editPanel' in s) draw();
