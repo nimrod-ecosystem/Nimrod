@@ -190,6 +190,23 @@ try {
     check('*** turning them off while the screen is up puts the old bar back, in its order, with no reload ***', went && order(u) === was && !u.bar().querySelector('[data-place],[data-tab-off],[data-always]'), `${went}\n${was}\n${order(u)}`);
     st.destroy(); u.close();
   }
+  {
+    // The bar changes under a switch that is partway along it: a window made narrower and wider again does it at once.
+    const t = await open(['clock', 'weather']);
+    t.bus.publish('system/dashboards', {}); await sleep(200);
+    const lit = () => [...t.bar().querySelectorAll('[data-bar-scan]')].some(seen);
+    const before = lit(), after = [];
+    for (const [width, want] of [[330, false], [1100, true]]) {
+      t.box.style.width = `${width}px`;
+      const turned = await until(() => !!t.bar().dataset.tabs === want);
+      await sleep(80);
+      const still = lit();
+      t.bus.publish(verbTopic('next'), {}); await sleep(80);
+      after.push(turned, still, lit());
+    }
+    check('*** the tabs going and coming back while a switch is on the bar: it keeps its light, and next still moves it ***', before && after.every(Boolean), `${before} ${after}`);
+    t.close();
+  }
 } catch (err) {
   check('the suite ran to the end without throwing', false, String((err && err.stack) || err));
 }
