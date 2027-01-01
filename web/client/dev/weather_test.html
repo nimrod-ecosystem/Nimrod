@@ -604,19 +604,18 @@ try {
     const tops = steps.concat(dressFor({ minC: 15, maxC: 15, icon: 'rain' })).map((d) => OUTFITS[d.outfit]);
     const made = (o, n = '72°') => /data-made="(\w+)"/.exec(printOn(n, o))?.[1];
     // Mike, 2026-12-31: "more like a patch on this shirt, not like something superimposed on the shirt".
-    check('*** the number is part of the clothes: knitted into a sweater, a badge on a fur-hooded coat, a patch on the rest ***', tops.map((o) => made(o)).join() === 'badge,badge,knitted,knitted,patch,patch,patch',
+    check('*** the number is a patch sewn on the clothes: round on a coat, square on a sweater or a shirt ***', tops.map((o) => made(o)).join() === 'badge,badge,patch,patch,patch,patch,badge',
       tops.map((o) => made(o)).join());
-    check('*** the number can be read on every patch, badge and band ***', tops.every((o) => {
-      const fills = [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]), ink = fills.at(-1), cloth = made(o) === 'knitted' ? fills[0] : fills.at(-2);
-      return contrast(ink, cloth) >= 4.5;
+    check('*** the number can be read on every patch ***', Object.values(OUTFITS).every((o) => {
+      const fills = [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]);
+      return contrast(fills.at(-1), fills.at(-2)) >= 4.5;
     }), tops.map((o) => [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]).join(' ')).join(' | '));
     check('and on every outfit there is, a number has a place', Object.values(OUTFITS).every((o) => made(o) && !/undefined|NaN/.test(printOn('-104°', o))));
     {
       const box = (o, n, pick) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 200 320'); e.innerHTML = printOn(n, o); document.body.append(e);
         const r = e.querySelector(pick).getBBox(); e.remove(); return r; };
-      const shirt = tops[4], knit = tops[3];
-      check('a long number stays on its patch, and in its band', ['8°', '72°', '104°', '-12°'].every((n) => box(shirt, n, 'text').width <= 31 && box(knit, n, 'path:last-child').width <= 75),
-        ['8°', '72°', '104°', '-12°'].map((n) => `${box(shirt, n, 'text').width.toFixed(1)}/${box(knit, n, 'path:last-child').width.toFixed(1)}`).join());
+      const wide = ['8°', '72°', '104°', '-12°'].map((n) => box(tops[4], n, 'text').width);
+      check('a long number stays inside its patch’s stitches', wide.every((w) => w > 0 && w <= 31), wide.map((w) => w.toFixed(1)).join());
     }
     check('what is printed cannot be anything but a number', printOn('<b>', tops[4]) === '');
     check('the same person every week, and seven of them', new Set(DAY_PEOPLE).size === 7 && personOfDay('2026-10-01') === personOfDay('2026-10-08') && personOfDay('2026-10-01') !== personOfDay('2026-10-02'));

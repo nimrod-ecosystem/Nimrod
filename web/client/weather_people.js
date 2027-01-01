@@ -32,36 +32,20 @@ const clearFront = (pieces) => Object.fromEntries(Object.entries(pieces).map(([k
 
 // WHERE A NUMBER GOES ON A TOP. Mike, 2026-12-31, of the first try, a big outlined number over the whole front: "I was picturing it more
 // like a patch on this shirt, not like something superimposed on the shirt ... it's okay if you have to look in closer to see it ... something
-// more on the article of clothing that made sense." So it is made the way that piece of clothing would have it, out of its own colors:
-//   a knitted sweater has it knitted in, stitch by stitch, in a band of its second yarn;
-//   a coat with a fur hood has a round badge sewn on the chest;
-//   a shirt, a raincoat and the rest have a small cloth patch sewn on the chest.
+// more on the article of clothing that made sense." So it is a small patch of cloth sewn on the chest, in the clothes' own second color,
+// with its stitches showing: round on a parka or a raincoat, as a coat's badge is, and square on a shirt or a sweater.
+// (Tried and dropped: knitted into the sweaters, stitch by stitch. At the size a week is drawn, 68 could not be told from 88.)
 // AGAINST: it is small, so the panel also writes the high in words under each person.
 const LIGHT = '#fffdf5', DARK = '#1b1d22';
 const inkOn = (cloth) => (contrast(LIGHT, cloth) >= contrast(DARK, cloth) ? LIGHT : DARK);
-const KNITTED = ['sweater', 'jumper', 'xmas'];
-// In the figure's own 200 x 320. A patch sits on the heart side, clear of the zip at 100, the arm at 138, a beard (138 down) and a belt or pocket (186 down).
+// In the figure's own 200 x 320. It sits on the heart side, clear of the zip at 100, the arm at 138, a beard (138 down) and a belt or pocket (186 down).
 const PATCH = Object.freeze({ x: 120, y: 164, w: 35, h: 28, round: 17.5 });
-const BAND = Object.freeze({ y: 148, h: 40, wide: 74, stitch: 6 });
-// Each character as knitters chart it, five rows of stitches.
-const CHART = Object.freeze({ 0: '111 101 101 101 111', 1: '010 110 010 010 111', 2: '111 001 111 100 111', 3: '111 001 111 001 111', 4: '101 101 111 001 001',
-  5: '111 100 111 001 111', 6: '111 100 111 101 111', 7: '111 001 001 010 010', 8: '111 101 111 101 111', 9: '111 101 111 001 111', '-': '00 00 11 00 00', '°': '11 11 00 00 00' });
 
-function knitted(s, c) {
-  const wool = shade(c.top2 || c.top, 0.62), yarn = contrast(c.top, wool) >= 4.5 ? c.top : inkOn(wool);
-  const rows = Array.from({ length: 5 }, (_, r) => [...s].map((ch) => CHART[ch].split(' ')[r]).join('0'));
-  const w = Math.min(BAND.stitch, BAND.wide / rows[0].length), h = w * 0.9, x0 = 100 - (w * rows[0].length) / 2, y0 = BAND.y + BAND.h / 2 - h * 2.7;
-  const n = (v) => +v.toFixed(2);
-  // One stitch is a V, and each sits in the one under it.
-  const v = (x, y) => `M${n(x)} ${n(y)}l${n(w / 2)} ${n(h * 0.4)}l${n(w / 2)} ${n(-h * 0.4)}v${n(h * 0.94)}l${n(-w / 2)} ${n(h * 0.4)}l${n(-w / 2)} ${n(-h * 0.4)}Z`;
-  const d = rows.flatMap((row, r) => [...row].map((on, k) => (on === '1' ? v(x0 + k * w, y0 + r * h) : ''))).join('');
-  const edge = (y) => `<path d="M58 ${y}${Array.from({ length: 14 }, (_, k) => `l3 ${k % 2 ? -3 : 3}l3 ${k % 2 ? 3 : -3}`).join('')}" stroke="${c.top}" stroke-width="1.6" fill="none"/>`;
-  return `<path d="M59.2 ${BAND.y}H140.8L142.3 ${BAND.y + BAND.h}H57.7Z" fill="${wool}"/>${edge(BAND.y + 3)}${edge(BAND.y + BAND.h - 3)}<path d="${d}" fill="${yarn}"/>`;
-}
-
-function sewnOn(s, c) {
-  const cloth = c.fur || c.top2 || shade(c.top, 0.8), ink = inkOn(cloth), edge = shade(cloth, 0.68);
-  const shape = (by, more) => (c.fur ? `<circle r="${PATCH.round - by}" ${more}/>`
+function sewnOn(s, c, round) {
+  let cloth = (round && c.fur) || c.top2 || shade(c.top, 0.8);
+  while (contrast(inkOn(cloth), cloth) < 4.5) cloth = shade(cloth, 0.9);      // a middling color takes neither ink well: a little darker, until it does (WCAG's 4.5)
+  const ink = inkOn(cloth), edge = shade(cloth, 0.68);
+  const shape = (by, more) => (round ? `<circle r="${PATCH.round - by}" ${more}/>`
     : `<rect x="${by - PATCH.w / 2}" y="${by - PATCH.h / 2}" width="${PATCH.w - 2 * by}" height="${PATCH.h - 2 * by}" rx="${4 - by / 2}" ${more}/>`);
   // About how wide each character is in a heavy face, as a part of its height: a digit .6, the thin ones .34.
   const ems = [...s].reduce((n, ch) => n + (/[°\-]/.test(ch) ? 0.34 : 0.6), 0);
@@ -72,12 +56,12 @@ function sewnOn(s, c) {
     + `<text y="${(size * 0.36).toFixed(1)}" text-anchor="middle" font-size="${size.toFixed(1)}" font-weight="800" style="font-family:var(--font,sans-serif)" fill="${ink}">${s}</text></g>`;
 }
 
-/** A number (digits, a minus and a degree sign) made part of an outfit's top. `outfit`: one of OUTFITS. SVG, for figureBody's `print`. PURE. */
+/** A number (digits, a minus and a degree sign) as a patch sewn on an outfit's top. `outfit`: one of OUTFITS. SVG, for figureBody's `print`. PURE. */
 export function printOn(text, outfit) {
-  const s = [...String(text ?? '').replace(/[–−]/g, '-')].filter((ch) => ch in CHART).join('');
+  const s = [...String(text ?? '').replace(/[–−]/g, '-')].filter((ch) => /[\d\-°]/.test(ch)).join('');
   if (!s || !outfit) return '';
-  const c = { ...outfit.c, top: outfit.c.top || '#b03a2e' }, knit = KNITTED.includes(outfit.top);
-  return `<g data-print="${s}" data-made="${knit ? 'knitted' : c.fur ? 'badge' : 'patch'}">${knit ? knitted(s, c) : sewnOn(s, c)}</g>`;
+  const c = { ...outfit.c, top: outfit.c.top || '#b03a2e' }, round = outfit.top === 'parka';
+  return `<g data-print="${s}" data-made="${round ? 'badge' : 'patch'}">${sewnOn(s, c, round)}</g>`;
 }
 
 /** What somebody wears for a day: { outfit, short, umbrella, step }. `icon` is the weather picture's name (weather.js describeCode). PURE. */
