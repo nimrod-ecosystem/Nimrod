@@ -252,6 +252,7 @@ export function shortSoundLevel(audio, opts = {}) {
 // How long a panel counts as "making sound" after a short one (a chime): long enough to see the small speaker, which a half-second chime
 // would otherwise only blink. Not a flash: it goes on once and off once.
 export const SHORT_SOUND_SHOWS_MS = 2000;
+export const SOURCE_PATH = 'source:';
 
 export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pause',
                                  master = 1, masterFloor = MASTER_FLOOR,
@@ -275,7 +276,10 @@ export function createAudioBus({ duckTo = DUCK_TO, tiers = TIERS, callMode = 'pa
   // must never undo a mute somebody chose, nor a mute un-hide a panel.
   const levels = new Map();           // 'tv>yt' -> 0..1
   const pathKey = (p) => (Array.isArray(p) ? p : [p]).filter((x) => x != null && x !== '').map(String).join('>');
-  const pathOf = (s) => [...(Array.isArray(s.within) ? s.within.slice().reverse() : []), ...(s.owner ? [s.owner] : [])];
+  // A sound that is nobody's panel's (the screen's own) is `source:<its id>`, so it can be turned down by itself too (sound_section.js). Nobody
+  // is called that, so the rules for panels reach it exactly as before.
+  const pathOf = (s) => (s.owner || (Array.isArray(s.within) && s.within.length)
+    ? [...(Array.isArray(s.within) ? s.within.slice().reverse() : []), ...(s.owner ? [s.owner] : [])] : [`${SOURCE_PATH}${s.id}`]);
   // Does rule `r` (an id list) sit inside path `p`, in order and side by side?
   const inPath = (r, p) => {
     if (!r.length || r.length > p.length) return false;

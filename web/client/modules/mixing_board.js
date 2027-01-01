@@ -15,7 +15,7 @@
 // YouTube, and the browser's own voice, say "Playing" and have no meter. It slides, and does not blink.
 
 import { registerModule } from '../module.js';
-import { soundRows, pressSound, ownSounds, VOLUME_STEPS, SOUND_NOTE } from '../sound_section.js';
+import { soundRows, pressSound, ownSounds, meterAt, METER_MS, VOLUME_STEPS, SOUND_NOTE } from '../sound_section.js';
 import { CHANNELS } from '../audio_bus.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { esc } from '../esc.js';
@@ -27,14 +27,8 @@ export const METER_FIELD = Object.freeze({ key: 'meters', label: 'Show how loud 
   help: 'A bar that moves with the sound. Turn it off for a still panel.' });
 export const SETTINGS = [METER_FIELD];
 export const KIND_STEP = 10;           // mixer.js MIXER_FIELDS's own step, so a level set here is one Settings can show
-const METER_MS = 100;                  // ten times a second: smooth with the slide below, and light on a small computer
-const METER_LOW_DB = -48;              // the bottom of the meter: quieter than this is lost under a room's own noise [a guess, to be heard]
+export { meterAt };                    // it was here first; the bar's rows have a meter too now
 
-/** Where a loudness (root mean square, 0 to 1) sits on the meter, 0 to 1. In decibels, as ears count. PURE. */
-export function meterAt(rms) {
-  if (!(rms > 0)) return 0;
-  return Math.max(0, Math.min(1, 1 - (20 * Math.log10(rms)) / METER_LOW_DB));
-}
 /** What a strip says: never by color alone. PURE. */
 export const stripWord = (r, alone = null) => (r.muted ? 'Muted' : alone && !r.solo ? 'Not heard' : r.sounding ? 'Playing' : 'Quiet');
 
@@ -134,14 +128,14 @@ registerModule(
       if (dead || !root) return;
       const on = shown && metersOn();
       if (!on) dropTaps();
-      const here = new Set();
+      const here = new Set(), ears = new Map(on ? rowsNow().map((r) => [r.rec.id, r.ear]) : []);
       for (const s of strips()) {
         const bar = s.querySelector('.mb-meter');
         if (!bar) continue;
         const id = s.dataset.strip.slice('panel-'.length); here.add(id);
         let loud = null;
         if (on) {
-          if (!taps.has(id)) { const t = board()?.listen?.(id); if (t) taps.set(id, t); }
+          if (!taps.has(id)) { const t = ears.get(id) ? board()?.listen?.(ears.get(id)) : null; if (t) taps.set(id, t); }
           loud = taps.get(id)?.level() ?? null;
         }
         if (bar.hidden !== (loud === null)) bar.hidden = loud === null;

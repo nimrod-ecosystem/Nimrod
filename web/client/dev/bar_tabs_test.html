@@ -102,8 +102,9 @@ try {
     }
     {
       await t.go('sound');
-      t.key('every').click(); await sleep(120);
-      check(`${which}Every panel opens a row for each, and another tab puts them away`, seen(t.bar().querySelector('[data-sound-mix]')) && (await t.go('ask'), !seen(t.bar().querySelector('[data-sound-mix]'))));
+      const rows = () => seen(t.bar().querySelector('[data-sound-mix]'));
+      check(`${which}*** Sound opens with a row for each panel, and Every panel folds them and brings them back ***`, rows() && (t.key('every').click(), await sleep(80), !rows()) && (t.key('every').click(), await sleep(80), rows()));
+      check(`${which}another tab puts them away`, (await t.go('ask'), !seen(t.bar().querySelector('[data-sound-mix]'))));
       await t.go('sound');
       t.key('lists').click(); await sleep(150);
       check(`${which}Playlists shows playlists and Moods shows moods`, t.key('lists').getAttribute('aria-expanded') === 'true' && (t.key('moods').click(), await sleep(150), t.key('moods').getAttribute('aria-expanded') === 'true' && t.key('lists').getAttribute('aria-expanded') === 'false'));
@@ -128,6 +129,19 @@ try {
       let hit = 0; const panel = t.box.querySelector('.k-stage, .v-stage') || t.box.querySelector('.kiosk'); panel.addEventListener('click', () => { hit++; });
       panel.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
       check(`${which}...a touch on a panel too, and then touches press again`, hit === 0 && !t.bar().hasAttribute('data-what') && !/Touch anything/.test(t.line()), `${hit} ${t.line()}`);
+    }
+    {
+      const top = () => t.box.getBoundingClientRect().top, panels = () => Math.round(t.box.querySelector('.k-cell').getBoundingClientRect().bottom - top()), low = panels();
+      t.key('pin').click(); await sleep(250);
+      const up = () => seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1';
+      check(`${which}*** pinned: the panels end above the bar, and the button says so ***`, panels() <= Math.ceil(t.bar().getBoundingClientRect().top - top()) + 1 && panels() < low && t.key('pin').textContent === 'Pinned' && t.key('pin').getAttribute('aria-pressed') === 'true', `${low} ${panels()} ${t.bar().getBoundingClientRect().top}`);
+      await sleep(3600);
+      check(`${which}*** ...and it is still up after the time it goes away by itself ***`, up());
+      const held = panels(); await t.go('sound'); await sleep(150);
+      check(`${which}a menu opened on a pinned bar lies over the panels, and moves none of them`, seen(t.bar().querySelector('[data-sound-mix]')) && Math.abs(panels() - held) <= 6, `${held} ${panels()}`);
+      t.act('hidebar').click(); await sleep(250);
+      check(`${which}Hide lets the pin go too, and the panels have their room back`, !up() && t.key('pin').textContent === 'Pin' && panels() === low, `${up()} ${t.key('pin').textContent} ${panels()} ${low}`);
+      t.bus.publish('system/bar-toggle', {}); await sleep(150);
     }
     {
       await t.go('control');
@@ -173,6 +187,14 @@ try {
     const u = await open(['clock', 'weather'], { width: 330 });
     check('a screen too narrow for five fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);
     u.close();
+  }
+  for (const placed of [false, true]) {
+    const t = await open(['clock', 'weather'], { width: 380, placed, row: { barPinned: true } });
+    await sleep(3600);
+    const b = t.bar().getBoundingClientRect(), c = [...t.box.querySelectorAll('.k-cell')].filter(seen).map((x) => x.getBoundingClientRect().bottom);
+    check(`*** a pinned bar is there after the page loads, on a phone, ${placed ? 'placed' : 'plain'}: up, and under the panels ***`, seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1'
+      && c.every((y) => y <= Math.ceil(b.top) + 1) && !laid(t) && !inside(t).length && !spill(t).length, `${c} / ${b.top} ${laid(t)} ${spill(t)}`);
+    t.close();
   }
   {
     const old = await open(['clock', 'weather'], { tabs: false });
