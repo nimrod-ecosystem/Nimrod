@@ -1,4 +1,4 @@
-// bar_tabs.js: TABS ON THE TRANSPORT BAR. Control, Modules, Dashboards, Sound, Ask, eight places for the open tab's buttons, and a line that
+// bar_tabs.js: TABS ON THE TRANSPORT BAR. Control, Modules, Dashboards, Sound, Ask, Themes, eight places for the open tab's buttons, and a line that
 // says what a button does. Row 2.894, 2027-01-01, beta.
 //
 // Mike, 2027-01-01: "Maybe have buttons up top that show like which, almost like tabs", and "something happened when I switched which module I
@@ -16,6 +16,11 @@
 //     keep the places. So the bar grows upward and no button anywhere on it moves. They lie over the
 //     bottom of the panels, as an open menu does (bar_menu.js), so no panel changes size. AGAINST a sixth tab for those buttons: picking a panel
 //     and then making it bigger would be three presses and not two. More is there only past what fits (listRows).
+//   THEMES (Mike, 2027-01-01: "quickly switch between themes and see them on the screen behind you"): each in its own colors, in rows like the panels'.
+//     A press wears it, and saves it where the settings' Theme row does, so there is one choice and not two. The first place goes back to the
+//     one before this visit. FOR saving at once, over trying and then a Save: nobody is left with a theme that is gone tomorrow. AGAINST: a press
+//     by mistake is kept, so the way back stays there after the tab is closed. No little pictures here: a wall of scenes is slow to draw on a
+//     small computer, and the screen behind is the picture. The settings' list has them, one press away.
 //   EIGHT is how many hardware buttons somebody may have (bar_numbers.js), and two rows of four on a phone.
 //   ALWAYS THERE: Mute, Settings, Pin (bar_toggle.js), Full screen, Hide, and Hang up during a call, whichever tab is open.
 //   BACK TO CONTROL when the bar goes away, so a switch starts from the same place. AGAINST: somebody arranging has to pick Modules again.
@@ -27,6 +32,9 @@
 // cannot hold has "What is this?": the next touch, anywhere on the screen, explains and does not press.
 import { newWords } from './browser_translate.js';
 import { placeMenus } from './bar_menu.js';
+import { barColors } from './bar_theme.js';
+import { paintedTheme, onColor, isDeviceTheme, THEME_PAINTED_EVENT } from './theme.js';
+import { THEME_SORTS, isMovingTheme } from './theme_gallery.js';
 import { explainAt } from './cat_help.js';
 import { FEEDBACK_HREF } from './beta.js';
 import { COMMENT_FLAG, COMMENT_OPEN } from './transport_bar.js';
@@ -47,7 +55,7 @@ export const barLineFrom = (row) => (BAR_LINE_FIELD.options.some((o) => o.value 
 
 export const TABS = Object.freeze([['control', 'Control', 'the buttons for the panel you picked'], ['modules', 'Modules', 'the panels here, and changing them'],
   ['dashboards', 'Dashboards', 'save this dashboard, or go to another'], ['sound', 'Sound', 'music, and how loud each panel is'],
-  ['ask', 'Ask', 'ask an AI, find out what something is, or leave a comment']].map(([id, label, say]) => Object.freeze({ id, label, say })));
+  ['ask', 'Ask', 'ask an AI, find out what something is, or leave a comment'], ['themes', 'Themes', 'press a theme to see it on this screen']].map(([id, label, say]) => Object.freeze({ id, label, say })));
 export const PLACES = 8;
 // How long a finger rests before it is asking and not pressing. 500 is a phone's own long press, so it is what a hand already knows.
 export const HOLD_MS = 500;
@@ -56,8 +64,14 @@ export const WHAT_MS = 15000;
 // Under this many pixels across, the eight places are two rows of four: the smallest button on the wide one (Full screen) would be under a
 // fingertip, 44 pixels.
 export const NARROW_PX = 860;
-// Under this, five tabs are each less than a fingertip (44 pixels) across, so the old row, which scrolls sideways, stays.
-export const LEAST_PX = 340;
+// Under this, the words of six tabs do not fit beside each other at a fingertip (44 pixels) each, so the old row, which scrolls sideways, stays.
+// The narrowest phones sold now are 360.
+export const LEAST_PX = 350;
+/** A theme's name as a button has it, and the rest for the line: "Medieval — a castle and its village" is "Medieval". PURE. */
+export function themeName(label) {
+  const [head, ...rest] = String(label || '').split(' — '), note = /^(.*\S) \((.*)\)$/.exec(head);
+  return { name: note ? note[1] : head, more: [note?.[2], ...rest].filter(Boolean).join(', ') };
+}
 
 /**
  * Eight places from `fixed` (places 1 to 7, null for an empty one) and `more` (what did not fit). Page 0 has the fixed ones, and the pages after
@@ -88,8 +102,11 @@ function ensureCss(doc) {
   const W = '[data-tabs]', N = '[data-tabs="narrow"]';
   const place = Array.from({ length: PLACES }, (_, i) => `${W} [data-place="${i + 1}"]{grid-column:${i * 6 + 1}/span 6;grid-row:5}`
     + `${N} [data-place="${i + 1}"]{grid-column:${(i % 4) * 5 + 1}/span 5;grid-row:${i < 4 ? 5 : 6}}`).join('');
-  const thin = [[1, 4], [5, 4], [9, 5], [14, 4], [18, 3]];          // a phone's: Dashboards is the long word, Ask the short one
-  const tab = TABS.map((_, i) => `${W} [data-tab-at="${i}"]{grid-column:${i * 5 + 1}/span 5;grid-row:4}${N} [data-tab-at="${i}"]{grid-column:${thin[i][0]}/span ${thin[i][1]};grid-row:8}`).join('');
+  // The tabs share their row by the length of their words: Dashboards is long and Ask is short.
+  const tab = `${W} .bt-tabs{display:flex;gap:0 4px;min-width:0;grid-column:1/span 25;grid-row:4}${W} .bt-tabs [data-tab]{flex:1 1 auto;min-width:44px!important}`
+    + `${N} .bt-tabs{grid-column:1/-1;grid-row:8;gap:0 2px}`
+    // Something on that tab is waiting to be saved. In the corner, so the words, and the tabs beside it, stay where they are.
+    + `${W} [data-tab]{position:relative}${W} [data-tab][data-waiting]::after{content:"•";position:absolute;right:3px;top:0;font-size:1.3em;line-height:1}`;
   // Wide: Hang up has the room between the tabs and Mute, kept for it, so a call that starts moves nothing.
   const always = [['hang', 26, 4], ['hush', 30, 4], ['settings', 34, 4], ['pin', 38, 4], ['fs', 42, 3], ['hidebar', 45, 4]]
     .map(([k, at, n]) => `${W} [data-always="${k}"]{grid-column:${at}/span ${n};grid-row:4}`).join('')
@@ -101,16 +118,19 @@ function ensureCss(doc) {
     + `.kiosk.k-embed>.k-controls${W}{margin-inline:auto}`
     + `.k-controls${N},.tb-bar${N}{grid-template-columns:repeat(20,minmax(0,1fr));gap:0 5px;padding:6px}`
     + `.v-dock-bottom>.v-chrome:has(>${W}){width:100%}`
-    + `${W} :is(.k-actions,.tb-actions:not(.tb-game),.k-mods,.tb-mods,.k-call,.tb-call,[data-picked-bar],.bt-tabs){display:contents!important}`
+    + `${W} :is(.k-actions,.tb-actions:not(.tb-game),.k-mods,.tb-mods,.k-call,.tb-call,[data-picked-bar]){display:contents!important}`
     // Every panel, on the Modules tab: small buttons, in rows of their own. 44 pixels tall, a fingertip.
-    + `${W}[data-tab-now="modules"] :is(.k-mods,.tb-mods):not([hidden]){display:grid!important;grid-column:1/-1;grid-row:3;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 6px;margin:0;padding:0;border:0}`
-    + `${N}[data-tab-now="modules"] :is(.k-mods,.tb-mods):not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}`
+    + `${W} .bt-looks{display:none}`
+    + `:is(${W}[data-tab-now="modules"] :is(.k-mods,.tb-mods),${W}[data-tab-now="themes"] .bt-looks):not([hidden]){display:grid!important;grid-column:1/-1;grid-row:3;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 6px;margin:0;padding:0;border:0}`
+    + `:is(${N}[data-tab-now="modules"] :is(.k-mods,.tb-mods),${N}[data-tab-now="themes"] .bt-looks):not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}`
     + `${W} [data-tab-off],${W} [data-picked-name],${W} [data-act="arrange"]{display:none!important}`
     + `${W} .tb-game{grid-column:1/-1;grid-row:1}${W} [data-bar-menu]{grid-column:1/-1;grid-row:2;margin-bottom:4px}`
     + `${W} :is([data-place],[data-list],[data-tab],[data-always]){min-width:0!important;max-width:none!important;margin:6px 0 0!important;padding:3px 5px;box-sizing:border-box;min-height:44px;font-size:.92rem;line-height:1.15;`
     + 'white-space:normal!important;overflow-wrap:break-word;text-transform:none;border-radius:9px;opacity:1}'
     + `${W} button[data-place]{font-weight:600;color:var(--bar-text,#f3f7f4);background:var(--bar-btn,#12241b);border:1px solid var(--bar-edge,#6d8277);min-height:48px;cursor:pointer}`
     + `${W} button[data-list]{font-size:.88rem;font-weight:600;color:var(--bar-text,#f3f7f4);background:none;border:1px solid var(--bar-edge,#6d8277);cursor:pointer;opacity:1}${W} button[data-list]:hover{background:var(--bar-hover,#1f382b)}`
+    // A theme's button wears that theme (its own --bar-… are on it), with a line of its accent.
+    + `${W} button[data-list][data-look]{background:var(--bar-solid,none);border-bottom:4px solid var(--bar-pick,var(--bar-edge,#6d8277))}${W} button[data-list][data-look]:hover{background:var(--bar-btn,#1f382b)}`
     + `${W} button[data-place]:disabled{font-weight:400;color:var(--bar-off,#a3b5ab);background:none;border:1px dashed var(--bar-line,#5b6f64);cursor:default}`
     + `${W} button[data-place]:hover:not(:disabled){background:var(--bar-hover,#1f382b)}`
     // Which one it is now: a tick and a thick edge, not a color alone.
@@ -126,6 +146,8 @@ function ensureCss(doc) {
     + `${W} .bt-line[hidden]{display:none}${W} .bt-line b{color:var(--bar-mark,#ffd36e)}`
     + `${N} .bt-line{grid-row:4;margin-top:0;padding:0 4px;border:0;font-size:.88rem;white-space:normal;height:2.7em}`
     + `${N} :is([data-place],[data-list],[data-always]){font-size:.84rem;padding:2px 3px}${N} [data-tab]{font-size:.78rem;padding:2px 1px;border-width:4px 1px 1px;border-radius:0 0 9px 9px}${N} [data-tab][aria-pressed="true"]{border-top-color:var(--bar-mark,#ffd36e)}`
+    // The longest word a button has is "notifications": smaller on a phone, so it is not broken in two.
+    + `${N} [data-act="notifyspace"]{font-size:.7rem;padding-inline:1px}`
     // There is a line to read here, and gray words: what is behind the bar showed through both.
     + `.k-controls${W},.tb-bar${W}{background:var(--bar-bg,rgba(10,22,16,.94))}`
     + `${W}[data-what]{outline:3px dashed var(--bar-mark,#ffd36e);outline-offset:2px}`
@@ -149,7 +171,7 @@ const LAST = ['+more', 'hush', 'settings', '+pin', 'fs', 'hidebar'];
  *   sections()            { sound, music }: sound_section.js and music_section.js, as made for this bar
  *   on(), line()          whether the tabs are on; 'shown' | 'aloud' | 'off'
  *   screen()              the element "What is this?" explains things in
- *   shell                 what only the shell can do: boards(), goBoard(kind, id), editDashboard(), editing(), askMore(), askWho(), help(), pin(), pinned(), say(words). Any may be missing.
+ *   shell                 what only the shell can do: boards(), goBoard(kind, id), editDashboard(), editing(), askMore(), askWho(), themes(), pickTheme(id), themeMenu(), barDark(on), help(), pin(), pinned(), say(words). Any may be missing.
  *   show()                bring this bar up, or keep it up
  * Returns { sync, open, tab, active, reset, destroy }.
  */
@@ -203,10 +225,60 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     comment: mk('comment', 'Leave a comment', 'tell the team something about what is showing', () => ask('comment')),
     change: mk('change', 'Request a change', 'opens the project’s page on GitHub in a new tab. It needs a GitHub account, and anybody can read what is written there', () => win.open(FEEDBACK_HREF, '_blank', 'noopener')),
   };
+  Object.assign(E, {
+    wasTheme: mk('wasTheme', 'The one before', '', () => wear(before1)),
+    auto: mk('auto', 'Pick for me', 'the theme that suits this device, picked for you', () => wear('device')),
+    pictures: mk('pictures', 'With pictures', 'every theme with a picture of it, and making your own, in the settings', () => shell.themeMenu()),
+    darkbar: mk('darkbar', 'Keep the bar dark', '', () => { shell.barDark(!shell.barDark()); sync(); tell(E.darkbar, 'press'); }),
+  });
   for (const k of ['lists', 'moods', 'every']) E[k].dataset.opens = 'menu';         // the switch's walk goes into the rows (transport_bar.js)
   E.change.dataset.pointerOnly = '';       // it leaves the site, and somebody using one switch could not come back
   const ask = (part) => win.dispatchEvent(new win.CustomEvent(COMMENT_OPEN, { detail: { part } }));
   let boardEls = [];
+
+  /* ---------- the themes ---------- */
+  const looks = doc.createElement('div');
+  looks.className = 'bt-looks'; looks.setAttribute('role', 'group'); looks.setAttribute('aria-label', 'themes');
+  let before1 = null, tried = false, lookSig = null, toNow = false;       // the theme from before this visit, whether one was picked in it, what is drawn, and "open on the page it is on"
+  const themesNow = () => (has('themes') ? safe(() => shell.themes()) : null);
+  function wear(id) {
+    const m = themesNow();
+    if (!id || !m || id === m.now) return;
+    if (!tried || id === before1) before1 = m.now || null;
+    tried = true;
+    shell.pickTheme(id);
+    sync(); safe(show);
+    told = null; tell(lookOf(id) || E.auto, 'press');
+  }
+  const lookOf = (id) => [...looks.children].find((b) => b.dataset.look === id) || null;
+  const themeVars = (id) => { const v = paintedTheme(id)?.vars || {}; return { ...v, '--on-accent': v['--accent'] ? onColor(v['--accent']) : '' }; };
+  function drawLooks() {
+    const m = themesNow(); if (!m) return;
+    const s = JSON.stringify(m.list);
+    if (s !== lookSig) {
+      lookSig = s;
+      const sorted = m.list.map((t) => ({ value: t.id, label: t.label })).sort(THEME_SORTS[0].compare), names = sorted.map((t) => themeName(t.label).name);
+      looks.replaceChildren(...sorted.map((t, i) => {
+        const n = themeName(t.label), twin = names.filter((x) => x === n.name).length > 1;
+        const say1 = [n.more, safe(() => isMovingTheme(t.value), false) ? 'its picture moves' : ''].filter(Boolean).join('. ');
+        const b = mk(`look-${t.value}`, twin ? t.label : n.name, say1 || 'colors only, no picture', () => wear(t.value));
+        b.dataset.look = t.value;
+        return b;
+      }));
+    }
+    for (const b of looks.children) {
+      const on1 = b.dataset.look === m.now, c = safe(() => barColors(themeVars(b.dataset.look)));
+      for (const [k, v] of Object.entries(c || {})) if (b.style.getPropertyValue(k) !== v) b.style.setProperty(k, v);
+      attr(b, 'aria-pressed', String(on1)); attr(b, 'data-now', on1);
+    }
+    const was = before1 && before1 !== m.now ? before1 : null, t = was && m.list.find((x) => x.id === was);
+    off(E.wasTheme, !was);
+    put(E.wasTheme, was ? `Back to ${t ? themeName(t.label).name : isDeviceTheme(was) ? 'the one picked for me' : 'the one before'}` : 'The one before');
+    E.wasTheme.title = was ? 'the theme you had before' : 'the way back to the theme you have now, when you have picked another';
+    attr(E.auto, 'aria-pressed', String(isDeviceTheme(m.now)));
+    const dark = has('barDark') && !!safe(() => shell.barDark());
+    attr(E.darkbar, 'aria-pressed', String(dark)); E.darkbar.title = dark ? 'the bar is dark green in every theme. Press for the theme’s colors' : 'the bar stays dark green, whatever the theme';
+  }
 
   /* ---------- which buttons, and where ---------- */
   const act = (name) => actions.querySelector(`:scope > [data-act="${name}"]`);
@@ -239,6 +311,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     },
     sound: () => [[sec().music?.only ? E.lists : null, sec().music?.only ? E.moods : null, E.down, E.up, E.mute, E.solo, E.every], []],
     ask: () => [[E.ai, E.what, has('askMore') ? E.askmore : null, doc.documentElement.dataset[COMMENT_FLAG] === 'on' ? E.comment : null, E.change, null, null], []],
+    themes: () => [[E.wasTheme, E.auto, has('themeMenu') ? E.pictures : null, has('barDark') ? E.darkbar : null, null, null, null], []],
   };
 
   /* ---------- drawing ---------- */
@@ -291,26 +364,29 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     paintOwn();
     const [fixed, rest] = LAYOUT[tab]();
     const p = pageOf(fixed, rest, page), page0 = page;
-    // Modules: every panel in its own rows, and More in its place when there are more than those rows hold.
-    const panels = tab === 'modules' ? [...mods.children].filter((b) => b.tagName === 'BUTTON') : [], per = wide === false ? 4 : 8;
+    // Modules and Themes: every one in its own rows, and More in its place when there are more than those rows hold.
+    if (tab === 'themes') drawLooks();
+    const box = tab === 'modules' ? mods : tab === 'themes' ? looks : null;
+    const panels = box ? [...box.children].filter((b) => b.tagName === 'BUTTON') : [], per = wide === false ? 4 : 8;
     const zoom = Number(win.getComputedStyle(root).zoom) || 1, fits = per * listRows(per, (around.clientHeight || 0) / zoom, wide === false);
-    const pages = tab === 'modules' ? Math.max(1, Math.ceil(panels.length / fits)) : p.pages;
-    page = tab === 'modules' ? page0 % pages : p.page;
+    const pages = box ? Math.max(1, Math.ceil(panels.length / fits)) : p.pages;
+    page = box ? (toNow ? Math.max(0, Math.floor(panels.findIndex((b) => b.hasAttribute('data-now')) / fits)) : page0) % pages : p.page;
+    toNow = false;
     const shown = panels.slice(page * fits, (page + 1) * fits);
     const places = [...p.places, pages > 1 ? more : null];
     put(more, pages > 1 && page > 0 ? `More (${page + 1} of ${pages})` : 'More');
-    more.title = page + 1 < pages ? (tab === 'modules' ? 'more of the panels on this dashboard' : 'more buttons for this tab') : tab === 'modules' ? 'back to the first panels' : 'back to the first buttons';
+    more.title = page + 1 < pages ? (tab === 'modules' ? 'more of the panels on this dashboard' : tab === 'themes' ? 'more themes' : 'more buttons for this tab') : tab === 'modules' ? 'back to the first panels' : tab === 'themes' ? 'back to the first themes' : 'back to the first buttons';
     order();
     const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...['hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k]), [has('pin') ? E.pin : null, 'pin']]);
     attr(root, 'data-hang', !!hang); attr(root, 'data-tab-now', tab);
-    const all = [...actions.children, ...mods.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
+    const all = [...actions.children, ...mods.children, ...looks.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
     for (const el of all) {
       if (el.matches('[data-call-controls],[data-picked-bar],.bt-slot') || el === info) continue;
       const i = places.indexOf(el), k = keep.get(el), l = shown.indexOf(el);
       attr(el, 'data-always', k || null); attr(el, 'data-place', i >= 0 ? i + 1 : null); attr(el, 'data-list', l >= 0 ? l + 1 : null); attr(el, 'data-tab-off', i < 0 && l < 0 && !k);
     }
-    const grown = shown.length ? `${shown.length}/${per} ${around.clientWidth}x${around.clientHeight}` : '';
-    attr(mods, 'data-bar-grown', !!grown);
+    const grown = shown.length ? `${tab} ${shown.length}/${per} ${around.clientWidth}x${around.clientHeight}` : '';
+    for (const m of [mods, looks]) attr(m, 'data-bar-grown', !!grown && m === box);
     if (grown !== grew) { grew = grown; placeMenus(root); }
     slots.forEach((s, i) => { attr(s, 'data-place', places[i] ? null : i + 1); attr(s, 'data-tab-off', !!places[i]); });
     // Home's own Save stands in the ordinary one's place, and is never off: it is lit while something is not saved (transport_bar.js drawHost).
@@ -318,7 +394,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     tabEls.forEach((b, i) => {
       attr(b, 'aria-pressed', String(TABS[i].id === tab));
       const dot = TABS[i].id === 'dashboards' && waiting;            // as Arrange had: something there is waiting
-      put(b, dot ? `${TABS[i].label} •` : TABS[i].label); attr(b, 'aria-label', dot ? `${TABS[i].label}, with changes that are not saved` : null);
+      attr(b, 'data-waiting', dot); attr(b, 'aria-label', dot ? `${TABS[i].label}, with changes that are not saved` : null);
     });
     const how = safe(line, 'shown');
     if (info.hidden !== (how === 'off' && !what)) info.hidden = how === 'off' && !what;
@@ -448,7 +524,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     active = true;
     ensureCss(doc);
     before = [...actions.children];
-    root.prepend(strip); root.append(info, ...slots);
+    root.prepend(strip); root.append(looks, info, ...slots);
     actions.append(...Object.values(E));
     for (const [t, fn] of Object.entries(LISTEN)) root.addEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
     eye = new win.MutationObserver((list) => {
@@ -459,14 +535,16 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
       if (lit) tell(lit, 'scan');
       if (redraw) soon();
     });
+    doc.addEventListener(THEME_PAINTED_EVENT, soon);       // picked in the settings, or on another screen
     eye.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'data-cursor', 'data-picked-nav'] });
     idle();
   }
   function stop() {
     active = false; endWhat(); letGo();
-    eye?.disconnect(); eye = null;
+    eye?.disconnect(); eye = null; doc.removeEventListener(THEME_PAINTED_EVENT, soon);
     for (const [t, fn] of Object.entries(LISTEN)) root.removeEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
-    for (const el of [strip, info, ...slots, ...Object.values(E), ...boardEls]) el.remove();
+    looks.replaceChildren(); looks.removeAttribute('data-bar-grown'); lookSig = null;
+    for (const el of [strip, looks, info, ...slots, ...Object.values(E), ...boardEls]) el.remove();
     boardEls = []; boards = null; tab = TABS[0].id; page = 0;
     mods.removeAttribute('data-bar-grown'); mods.style.maxHeight = mods.style.overflow = ''; if (grew) { grew = ''; placeMenus(root); }
     for (const a of ['data-tabs', 'data-tab-now', 'data-hang', 'data-what']) root.removeAttribute(a);
@@ -480,6 +558,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   function open(id) {
     if (dead || !TABS.some((t) => t.id === id)) return;
     if (id !== tab) { sec().sound?.fold?.(); sec().music?.fold?.(); sec().pdf?.fold?.(); sec().row?.fold?.(); }
+    if (id === 'themes' && id !== tab) { tried = false; toNow = true; }
     tab = id; page = 0; sync(); safe(show);
     if (!active) return;
     told = null;

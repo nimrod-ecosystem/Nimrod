@@ -41,7 +41,9 @@ import { createSoundSection } from './sound_section.js';
 import { createMusicSection } from './music_section.js';
 import { createPdfSection } from './pdf_section.js';
 import { createBarRow } from './bar_row.js';
-import { watchBarTheme, barLookFrom, BAR_LOOK_FIELD } from './bar_theme.js';   // the bar in the theme's colors
+import { rememberThemePick } from './theme_gallery.js';
+import { MENU_TAB_TOPIC } from './actions.js';
+import { watchBarTheme, barLookFrom, BAR_LOOK_FIELD, BAR_LOOK_KEY } from './bar_theme.js';   // the bar in the theme's colors
 import { createBarTabs, barTabsFrom, barLineFrom, BAR_TABS_FIELD, BAR_LINE_FIELD } from './bar_tabs.js';
 import { pdfChoices } from './save_pdf.js';
 import { createScreenSpeech } from './screen_speech.js';
@@ -5534,6 +5536,15 @@ export async function mountKiosk(root, {
     ...(makeState ? {} : { askMore: () => askMore() }),
     askWho: async () => { const m = await import('./ask_about.js'), found = await m.whoCanAnswer({ user }); return m.setUpHere(found) ? found[0].label : false; },
     help: () => explainHelp(),
+    // The Themes tab: the settings' own list, and written where its Theme row writes (`lookWrite`), which says so the same way too.
+    themes: () => ({ list: listThemes().map((t) => ({ id: t.id, label: t.label })), now: shownTheme() ?? pageTheme() }),
+    pickTheme: (id) => {
+      lookWrite('theme', id); rememberThemePick(id);
+      try { syncShownTheme(); menu?.refresh?.(); } catch (err) { console.error('kiosk: a theme from the bar', err); }
+      bus.publish('screen/theme-picked', { theme: id });
+    },
+    themeMenu: () => bus.publish(MENU_TAB_TOPIC, { tab: 'theme' }),
+    barDark: (on) => { if (typeof on === 'boolean') settings.set({ [BAR_LOOK_KEY]: on ? 'dark' : 'theme' }); return barLookFrom(settings.get()) === 'dark'; },
     pin: () => settings.set({ [BAR_PIN_KEY]: !barPinned() }),
     pinned: () => barPinned(),
     say: (text) => { try { output?.say?.(text, { source: 'buttons' }); } catch { /* no voice yet */ } },
