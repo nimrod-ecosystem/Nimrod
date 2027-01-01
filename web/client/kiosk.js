@@ -5512,6 +5512,7 @@ export async function mountKiosk(root, {
   let plainTabs = null;
   function barTabsNow() { const s = settings.get() || {}; return { on: barTabsFrom(s, barTabsDefault), line: barLineFrom(s) }; }
   const barTabShell = {
+    kept: { tab: null, page: 0 },         // the last tab picked on this screen, for its bars (bar_tabs.js)
     ...(embedded ? {} : {
       boards: async () => {
         const got = await listDashboards(), list = got || [], prev = screenStack[screenStack.length - 1], maker = got && offersOn(settings.get()) ? dashboardMaker() : null;
@@ -8657,7 +8658,8 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
-      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); barRow?.fold(); plainTabs?.reset();
+      plainTabs?.rest();
+      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); barRow?.fold();
       for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
@@ -11997,6 +11999,7 @@ export async function mountKiosk(root, {
     controlsEl.classList.remove('k-bar-hidden');
     try { barQuiet.show(); } catch { /* not declared yet: nothing to end */ }
     syncCarried();
+    try { plainTabs?.back(); } catch { /* not built yet */ }
     try { syncHelp(); } catch { /* declared above; never a reason for the bar not to come up */ }
     try { liftCorners(); } catch { /* a panel's corner above the bar; not load-bearing */ }
     armBarHide();

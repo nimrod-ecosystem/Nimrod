@@ -236,7 +236,7 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
-      if (tucked) { sound?.fold(); music?.fold(); pdf?.fold(); barRow?.fold(); tabs?.reset(); }
+      if (tucked) { tabs?.rest(); sound?.fold(); music?.fold(); pdf?.fold(); barRow?.fold(); } else tabs?.back();
       const fold = tucked && pickedS?.items?.find((it) => it.expanded);      // the picked panel's own (panel_buttons.js data-bar-fold)
       if (fold) say?.publish(SHELL_GAME_BAR_PRESS, { id: pickedS.id, key: fold.key, from: 'transport_bar' });
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
@@ -574,7 +574,6 @@ registerModule(
           if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('barTabs' in s) tabs?.sync();
-          if ('arrangeFold' in s) tabs?.reset();
           if (s.barTab) {
             if (gameOn() && !moreOpen) { moreOpen = true; draw(); }      // asked for over a game: its bar is folded, and the tab would open out of sight
             tabs?.open(s.barTab);
