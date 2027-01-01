@@ -17,6 +17,12 @@ ONE AT A TIME. A screen asks for the turn before it reloads, and gives it back b
 screen stops at the first one: at night nobody else goes until TURN_NIGHT_S is over. After a press somebody is standing there, and a
 screen that was switched off meanwhile should not hold the rest up, so that turn is short.
 
+SOMEBODY ELSE'S SCREENS (Mike, 2026-12-31, asking for "reload every device": one he looks after is signed in as its own person). A login may
+let another login's press reach its screens: CAP, on the connection between them, kept as "come here" is (links.py) but its own yes, because
+saying "you may ask me to come" is not saying this. OFF until the screens' own login turns it on, for one person at a time. What the other
+login gets: the press, and each screen's name and state. Not "Reload now", which would stop what somebody is listening to, and not the
+night choice: those stay with the screens' own login.
+
 PURE: no clock, no database. The row goes in, a new row comes out.
 """
 import re
@@ -26,6 +32,10 @@ AUTO = ("paired", "all", "off")
 # bed with no keyboard, and stays on an old version until somebody walks over to it. AGAINST, and it wins as the default: somebody may
 # depend on that screen, and nothing about it should change by itself without a person having said so. It is one choice, in plain sight.
 AUTO_DEFAULT = "off"
+CAP = "reload_screens"
+# Presses that reach another login, for each pair: enough for somebody trying it again and again, and a stuck button stops there.
+OTHERS_LIMIT = 10
+OTHERS_WINDOW_S = 600.0
 # Three in the morning: after the latest evening and before the earliest breakfast, in most houses. A setting.
 HOUR_DEFAULT = 3
 # Long enough for a page to load on a Pi 400 over slow Wi-Fi (about 40 s seen), twice over.

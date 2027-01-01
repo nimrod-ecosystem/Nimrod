@@ -1261,6 +1261,13 @@ class _Store:
                 "AND lp.capability IN (?,?,?)"), (link_id, *come_asks.CAPS))
             return [tuple(r) for r in cur.fetchall()]
 
+    def cap_pairs(self, link_id: str, cap: str) -> set[tuple[str, str]]:
+        """{(the login it is about, the login holding it)} for one capability on a connection."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT DISTINCT p.account_id, lp.subject_id FROM link_permissions lp JOIN people p ON p.id = lp.person_id "
+                                "WHERE lp.link_id=? AND lp.subject_kind='account' AND lp.capability=?"), (link_id, cap))
+            return {(r[0], r[1]) for r in cur.fetchall()}
+
     # -- 8908b2c's claims, carried over once ------------------------------------------------------------
 
     def _migrate_old_claims(self) -> int:
