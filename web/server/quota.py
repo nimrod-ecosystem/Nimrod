@@ -124,6 +124,8 @@ NOT_COUNTED = {
     # Row 2.145 step 5c (2026-10-31): web/server/site_defaults.py.
     "site_default_saves": "the site's own outbox, written only by its owners (NIMROD_SITE_OWNERS) and capped for the "
                           "whole site (site_defaults.WAITING_MAX); not anybody's own settings",
+    # Row 2.870 (2027-01-01): clear_saved_names.py.
+    "saved_names_back": "the way back from a clearing one of the site's owners made, kept a week; not something anybody saved",
 }
 
 # The words for each table when a person is told what uses their space (the same words as the "what we keep" list).

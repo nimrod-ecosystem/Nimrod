@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>clearing the old saved names — test</title>
+<style>body{font:15px/1.5 sans-serif;margin:24px}.fail{color:#a4243b;font-weight:700}#results{white-space:pre-wrap;font-family:monospace}</style></head>
+<body>
+<h1>the owner's card that clears the old saved names (row 2.870)</h1>
+<p>A made-up server. What the real one does: web/server/test_saved_names_button.py.</p>
+<div id="card"></div><div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import { mountOldNames, countLines, mayClear } from '../old_names.js';
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  document.getElementById('results').append(d);
+}
+const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 10)); return !!f(); };
+try {
+  const C = (o = {}) => ({ to_clear: 0, data_manager: 0, timeline: 0, versions: 0, check: 0, unread: 0, back: 0, until: null, ...o });
+  check('a check number that is not 0 stops the clearing', !mayClear(C({ to_clear: 5, check: 1 })) && mayClear(C({ to_clear: 5 })) && !mayClear(C()) && !mayClear(null));
+  check('...and says so', countLines(C({ to_clear: 5, check: 1 })).some((l) => /nothing can be cleared yet/.test(l)));
+
+  const full = C({ to_clear: 1205, data_manager: 1200, timeline: 2, versions: 3 });
+  const site = { now: full, sent: [], answer: null };
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  const fetchFn = async (url, o = {}) => {
+    site.sent.push([o.method || 'GET', url, o.body ? JSON.parse(o.body) : null]);
+    if (site.answer) { const a = site.answer; site.answer = null; return a(); }
+    if (url.endsWith('/clear')) { site.now = C({ back: 1205, until: '2027-01-09T12:00:00+00:00' }); return reply(200, { cleared: 1205 }); }
+    if (url.endsWith('/back')) { site.now = C({ to_clear: 1204, data_manager: 1204 }); return reply(200, { back: 1204, skipped: 1 }); }
+    return reply(200, site.now);
+  };
+  const el = document.getElementById('card');
+  mountOldNames(el, { fetchFn });
+  const b = (s) => el.querySelector(`[data-on-${s}]`), say = () => el.querySelector('[data-on-say]').textContent;
+  check('*** opening the page asks the server nothing, and only Count is there ***', !site.sent.length && !b('count').hidden && b('clear').hidden && b('back').hidden);
+  b('count').click();
+  await until(() => !b('clear').hidden);
+  check('Count shows the number, and then Clear with the number on it', /1,?205 places hold/.test(say()) && /Clear 1,?205/.test(b('clear').textContent), say());
+  b('clear').click(); await until(() => el.querySelector('[data-aip-no]'));
+  check('*** one press of Clear only asks, with the number in the question ***', /1,?205/.test(el.querySelector('.aip-text').textContent) && site.sent.every((s) => s[0] === 'GET'));
+  el.querySelector('[data-aip-no]').click(); await until(() => !el.querySelector('.aip')); await new Promise((r) => setTimeout(r, 20));
+  check('"Leave them" sends nothing', site.sent.length === 1);
+  b('clear').click(); await until(() => el.querySelector('[data-aip-yes]'));
+  el.querySelector('[data-aip-yes]').click(); await until(() => !b('back').hidden);
+  check('Yes sends the number that was shown', JSON.stringify(site.sent[1]) === JSON.stringify(['POST', '/api/site/saved-names/clear', { expect: 1205 }]), JSON.stringify(site.sent[1]));
+  check('...then it counts again, and says until when they can be put back', /Cleared 1,?205 places/.test(say()) && /No old names are left/.test(say()) && /put back until/.test(say()) && b('clear').hidden, say());
+  b('back').click(); await until(() => el.querySelector('[data-aip-yes]'));
+  el.querySelector('[data-aip-yes]').click(); await until(() => /Put back in/.test(say()));
+  check('Put them back says how many, and how many were left alone', /1,?204 places/.test(say()) && /1 was left alone/.test(say()) && b('back').hidden, say());
+  site.answer = () => reply(409, { detail: 'The count said 1; it is 2 now. Nothing was changed. Count again.' });
+  b('clear').click(); await until(() => el.querySelector('[data-aip-yes]')); el.querySelector('[data-aip-yes]').click();
+  await until(() => /it is 2 now/.test(say()));
+  check('the server\'s own no is shown, and it has to be counted again', /Nothing was changed/.test(say()) && b('clear').hidden, say());
+  b('count').click(); await until(() => !b('clear').hidden);
+  site.answer = () => { throw new TypeError('offline'); };
+  b('clear').click(); await until(() => el.querySelector('[data-aip-yes]')); el.querySelector('[data-aip-yes]').click();
+  await until(() => /No answer/.test(say()));
+  check('*** no answer is not said as done, or as not done ***', /Press Count/.test(say()) && b('clear').hidden, say());
+} catch (err) { check('the suite ran to the end without throwing', false, String(err && err.stack || err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

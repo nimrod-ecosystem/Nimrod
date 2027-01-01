@@ -1733,6 +1733,11 @@ class _Store:
                             "of them saved it and when, waiting to be put into the site's code. Nobody else can save "
                             "one, and nothing in it is shown to anybody until it is in the site's code.", False,
                             "when one of the site's owners saves something as the site's default"),
+        # Row 2.870 (2027-01-01): clear_saved_names.py `on_site_clear`; the week is its KEEP_DAYS.
+        "saved_names_back": ("Older versions saved the names of what you picked in a Data manager or a Timeline with that panel's settings. When the "
+                            "people who run this site clear those, a copy of what was cleared is kept for a week, in case it has to be put "
+                            "back. No page shows it. It is deleted the next time the site starts after that week, or when they look.", False,
+                            "when one of the site's owners clears the old saved names"),
         # The 30 days are device_pass.KEEP_DAYS; test_device_pass.py fails if the two differ.
         "pass_letters":    ("Only if you use the site on more than one device: game results on their way from one of your devices to another (which game, the points, right or "
                             "wrong, the words played, and when). Each is deleted as soon as that device has it, or after 30 days. "
@@ -2352,6 +2357,11 @@ class _Store:
                 cur.execute(self._q("UPDATE device_keys SET last_seen=? WHERE key=?"), (ts, form))
                 if cur.rowcount and cur.rowcount > 0:
                     break
+
+    def _drop_old_names_back(self) -> None:
+        """At each start: the copy kept a week after an owner cleared the old saved names (clear_saved_names.py)."""
+        import clear_saved_names
+        clear_saved_names.drop_old(self)
 
     def sweep_screen_pairings(self) -> int:
         """Unclaimed codes are worthless but they are rows, and /screen-pair/request is
@@ -3599,6 +3609,7 @@ class SQLiteStore(_Store):
         self._migrate_old_claims()
         self._hash_device_keys()
         self.sweep_screen_pairings()     # device key: see PostgresStore.__init__ for why at boot
+        self._drop_old_names_back()
 
     @contextlib.contextmanager
     def _tx(self):
@@ -3864,6 +3875,8 @@ class SQLiteStore(_Store):
                     saved_by TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting'
                 );
                 CREATE INDEX IF NOT EXISTS ix_site_default_saves ON site_default_saves(state, kind, path);
+                -- the way back from clearing old saved names (row 2.870, clear_saved_names.py): a week, then gone.
+                CREATE TABLE IF NOT EXISTS saved_names_back (id TEXT PRIMARY KEY, at TEXT NOT NULL, n INTEGER NOT NULL, body TEXT NOT NULL);
 
                 -- PROVENANCE COLUMNS (for_code.md 9f). Nullable, populated null, NEVER
                 -- mutated after write. They exist BEFORE the first real trial because an
@@ -4130,6 +4143,7 @@ class PostgresStore(_Store):
         # code, so on a quiet install the last screen's working key sat in screen_pairings indefinitely.
         # Sweeping at boot too bounds it by the next deploy or restart.
         self.sweep_screen_pairings()
+        self._drop_old_names_back()
 
     def _table_names(self) -> list[str]:
         with self._tx() as cur:
@@ -4306,6 +4320,8 @@ class PostgresStore(_Store):
             "CREATE TABLE IF NOT EXISTS site_default_saves (id TEXT PRIMARY KEY, kind TEXT NOT NULL, path TEXT NOT NULL, "
             "body TEXT NOT NULL, saved_by TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting')",
             "CREATE INDEX IF NOT EXISTS ix_site_default_saves ON site_default_saves(state, kind, path)",
+            # the way back from clearing old saved names (row 2.870, clear_saved_names.py) - see the SQLite block.
+            "CREATE TABLE IF NOT EXISTS saved_names_back (id TEXT PRIMARY KEY, at TEXT NOT NULL, n INTEGER NOT NULL, body TEXT NOT NULL)",
 
             "CREATE TABLE IF NOT EXISTS events (id BIGSERIAL PRIMARY KEY, user_id TEXT NOT NULL, "
             "profile_id TEXT NOT NULL, stream TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, "

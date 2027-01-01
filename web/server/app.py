@@ -92,6 +92,7 @@ import device_pass  # one person's game results between their own devices (row 2
 import score_pass  # game scores on their way between two connected people (row 2.727)
 import storage_line  # storage line (row 2.58): what the state and event routes refuse to keep
 import quota  # how much one login may keep (Mike, 2026-10-14: "some limit to keep the site free")
+import clear_saved_names  # the names old versions saved with a panel's settings (row 2.870): an owner's button
 import site_owner  # the one editor, step 5 (row 2.145): who may save the site's own defaults (NIMROD_SITE_OWNERS)
 import site_defaults  # step 5c: the outbox an owner's "Save as the site default" queues into, for Code to commit
 from client_files import ClientFiles
@@ -622,6 +623,39 @@ def site_accounts(request: Request, user: str = Depends(current_user)):
         {"mine": r["id"] == me, "tail": r["id"][-4:], "sign_in": r["sign_in"], "name": r["name"], "since": r["since"],
          "people": r["people"], "dashboards": r["dashboards"], "screens": r["screens"], "last_seen": r["last_seen"]}
         for r in rows]}
+
+
+# THE OLD SAVED NAMES (row 2.870, 2027-01-01, Mike: a button only the owner sees, no terminal and no database address). Every answer is numbers,
+# and what goes wrong is said by its kind: a database error's own words can quote a row.
+def _saved_names(request: Request, user: str, do):
+    _site_owner_only(request, user)
+    try:
+        return do()
+    except clear_saved_names.Stop as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:  # noqa: BLE001
+        log.error("saved names: stopped on %s", type(e).__name__)
+        raise HTTPException(status_code=500, detail="It stopped on a fault, and nothing was changed.") from None
+
+
+@app.get("/api/site/saved-names")
+def count_saved_names(request: Request, user: str = Depends(current_user)):
+    """How many settings still hold names old versions saved (clear_saved_names.py). Changes nothing."""
+    return _saved_names(request, user, lambda: clear_saved_names.on_site_count(store))
+
+
+@app.post("/api/site/saved-names/clear")
+def clear_old_saved_names(request: Request, payload: dict = Body(...), user: str = Depends(current_user)):
+    """{expect: the count that was shown}. Any other number now changes nothing (409)."""
+    expect = payload.get("expect")
+    if not isinstance(expect, int) or isinstance(expect, bool) or expect < 0:
+        raise HTTPException(status_code=400, detail="Count them first.")
+    return _saved_names(request, user, lambda: {"cleared": clear_saved_names.on_site_clear(store, expect)})
+
+
+@app.post("/api/site/saved-names/back")
+def put_back_saved_names(request: Request, user: str = Depends(current_user)):
+    return _saved_names(request, user, lambda: clear_saved_names.on_site_restore(store))
 
 
 @app.post("/api/site-defaults/{sid}/withdraw")

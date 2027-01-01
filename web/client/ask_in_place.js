@@ -33,7 +33,7 @@ function finish(anchor, box, focus = true) {
 }
 
 /** "Delete this?" with two buttons, in place. Resolves true for yes, false for no. */
-export function confirmInPlace(anchor, { lines = [], yes = 'Yes', no = 'Keep it', danger = true } = {}) {
+export function confirmInPlace(anchor, { lines = [], yes = 'Yes', no = 'Keep it', danger = true, cls = 'h-btn' } = {}) {   // `cls`: 'n-btn' on a page without home_tabs.css
   if (!anchor) return Promise.resolve(false);
   const was = OPEN.get(anchor);
   if (was) return was.promise;
@@ -49,9 +49,9 @@ export function confirmInPlace(anchor, { lines = [], yes = 'Yes', no = 'Keep it'
     box.append(p);
   }
   const yesB = doc.createElement('button');
-  yesB.type = 'button'; yesB.className = `h-btn${danger ? ' h-danger' : ''}`; yesB.dataset.aipYes = ''; yesB.textContent = yes;
+  yesB.type = 'button'; yesB.className = `${cls}${danger ? ' h-danger' : ''}`; yesB.dataset.aipYes = ''; yesB.textContent = yes;
   const noB = doc.createElement('button');
-  noB.type = 'button'; noB.className = 'h-btn'; noB.dataset.aipNo = ''; noB.textContent = no;
+  noB.type = 'button'; noB.className = cls; noB.dataset.aipNo = ''; noB.textContent = no;
   const btns = doc.createElement('div');
   btns.className = 'aip-row';
   btns.append(yesB, ' ', noB);

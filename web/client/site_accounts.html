@@ -21,6 +21,9 @@
   .sa-mine{font-size:.85rem;color:var(--text-muted);font-weight:400}
   .sa-foot{margin-top:16px;font-size:.9rem;color:var(--text-muted)}
   .sa-foot a{color:var(--link)}
+  .on-card{margin-top:28px;padding-top:12px;border-top:1px solid var(--border, color-mix(in srgb, var(--text) 20%, transparent))}
+  .on-card h2{font-size:1.15rem;margin:0 0 .3rem;color:var(--text-strong)}
+  .on-card p{max-width:60ch;margin:0 0 .7rem}
 </style>
 <script src="theme_boot.js" data-theme-page="profile"></script>
 </head>
@@ -35,6 +38,7 @@
   <h1>Accounts on this site</h1>
   <p class="sa-say" data-say>Looking…</p>
   <div data-list></div>
+  <section class="on-card" data-old-names hidden></section>
   <p class="sa-foot"><a href="/home.html">Your dashboards</a></p>
 </main>
 <script src="load_watch.js"></script>
@@ -42,6 +46,7 @@
   import { authHeaders } from './auth.js';
   import { applyTheme, DEFAULT_THEME } from './theme.js';
   import { dateLocale } from './date_words.js';
+  import { mountOldNames } from './old_names.js';   // row 2.870 (2027-01-01, beta): shown once the server said this is an owner
   applyTheme(document.documentElement, DEFAULT_THEME);
   const say = document.querySelector('[data-say]');
   const list = document.querySelector('[data-list]');
@@ -62,6 +67,9 @@
         + `<td>${esc(HOW[a.sign_in] || a.sign_in || 'Unknown')}</td><td>${esc(day(a.since))}</td><td class="n">${a.people}</td>`
         + `<td class="n">${a.dashboards}</td><td class="n">${a.screens}</td><td>${esc(day(a.last_seen))}</td><td>${esc(a.tail)}</td></tr>`).join('')
       + '</tbody></table>';
+    const card = document.querySelector('[data-old-names]');
+    mountOldNames(card, { headers: authHeaders });
+    card.hidden = false;
   })();
 </script>
 </body>
