@@ -60,7 +60,10 @@ export function openCharacters(ctx, personId, onChange = () => {}) {
     /** Kept as a new one, or in place of the one with this `id`. */
     keep(c, id = '') {
       if (!h || (!id && list().length >= CHARACTERS_MOST)) return '';
-      const at = list().find((x) => x.id === id)?.at || Date.now(), key = id || `c${at.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, clean = cleanCharacter(c);
+      const have = list(), at = have.find((x) => x.id === id)?.at || Date.now(), clean = cleanCharacter(c);
+      // Two kept in the same millisecond could draw the same end, and the second would take the first one's place: drawn again until it is free.
+      let key = id;
+      while (!key || (!id && have.some((x) => x.id === key))) key = `c${at.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
       write({ [key]: { ...clean, name: nameFor(clean), at } }); tell();
       return key;
     },
