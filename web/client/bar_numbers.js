@@ -8,6 +8,8 @@
 //   "CHANGE WHAT THE BAR SHOWS" goes on to the next few, and past the last to the rest of the bar (what More opens), then round to the
 //     start. A few is as many as somebody has buttons for: the highest one that is bound.
 //   THE NUMBERS ARE DRAWN on those buttons only while a number is bound: to everybody else they would be noise.
+//   A BAR WITH TABS (bar_tabs.js): the numbers are its eight places, and an empty place keeps its number too. "Change what the bar shows" goes on
+//     to the next few places, and past the last to the next tab.
 //   A BAR THAT IS AWAY: a game's button is pressed all the same, since the game is drawing the same list in the same order. Anything else
 //     only brings the bar up, and presses nothing: a button nobody could see is not pressed blind.
 // ARGUED against each game having its own eight actions: a person would set up every game. AGAINST: what button 1 does changes with
@@ -28,10 +30,13 @@ export function createBarNumbers({ barRoot, showing, reveal, bindings, game, pre
   let start = 0, watch = null, watched = null, whose = null;
   const few = () => barNumbersBound(bindings()) || BAR_BUTTON_ACTIONS.length;
   const more = () => barRoot()?.querySelector('[data-game="more"]') || null;
+  /** A bar with tabs, unless a game has it folded to its own buttons. */
+  const tabs = () => { const bar = barRoot(); return !!bar?.dataset.tabs && bar.dataset.game !== 'folded'; };
   /** What the numbers count now, in the order it is read: a game's own buttons, or with More open what More opened. The picked panel's come first. */
   function buttons() {
     const bar = barRoot();
     if (!bar) return [];
+    if (tabs()) return Array.from({ length: BAR_BUTTON_ACTIONS.length }, (_, i) => [...bar.querySelectorAll(`button[data-place="${i + 1}"]`)].find((b) => b.getClientRects().length && !b.closest('[data-pointer-only]')) || null);
     const rest = more()?.getAttribute('aria-expanded') === 'true';
     const all = [...bar.querySelectorAll('button')].filter((b) => b !== more() && !b.closest('[data-pointer-only]') && b.getClientRects().length && !(rest && b.closest('.tb-game')));
     const first = all.filter((b) => b.closest('[data-picked-bar]'));
@@ -57,11 +62,11 @@ export function createBarNumbers({ barRoot, showing, reveal, bindings, game, pre
       }
       watched = bar;
       watch = new (doc.defaultView.MutationObserver)(sync);
-      watch.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-game', 'data-tucked'] });
+      watch.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-game', 'data-tucked', 'data-place', 'data-tabs'] });
     }
     const list = buttons();
     if (start >= list.length) start = 0;
-    const now = new Map(n ? list.slice(start, start + n).map((b, i) => [b, String(i + 1)]) : []);
+    const now = new Map(n ? list.slice(start, start + n).map((b, i) => [b, String(i + 1)]).filter(([b]) => b) : []);
     for (const b of bar.querySelectorAll('[data-bar-no]')) if (!now.has(b)) delete b.dataset.barNo;
     for (const [b, no] of now) if (b.dataset.barNo !== no) b.dataset.barNo = no;
   }
@@ -79,7 +84,12 @@ export function createBarNumbers({ barRoot, showing, reveal, bindings, game, pre
       sync();
       if (!showing()) { reveal(); return; }
       start += few();
-      if (start >= buttons().length) { start = 0; more()?.click(); }
+      const list = buttons();
+      if (tabs() && !list.slice(start).some(Boolean)) {
+        const all = [...barRoot().querySelectorAll('[data-tab]')], at = all.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+        start = 0; all[(at + 1) % all.length]?.click();
+        if (at + 1 >= all.length) more()?.click();          // a game's bar: after the last tab, its own buttons again
+      } else if (start >= list.length) { start = 0; more()?.click(); }
       sync(); reveal();
     },
     probe: () => ({ start, count: buttons().length, numbers: barNumbersBound(bindings()) }),

@@ -231,7 +231,12 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
     room.show(true);               // last, so it is measured with everything in it
   }
   const unwatch = audio.watch?.(() => paint());
+  /** The row of the panel the bar says is picked, for a bar with its buttons in tabs (bar_tabs.js). */
+  const rowPicked = () => { let id = null; try { id = model()?.focusId; } catch { /* none yet */ } return rowsNow().find((r) => String(r.rec.id) === String(id)) || null; };
   const api = {
+    pickedRow() { const r = rowPicked(); return r && { volume: r.volume, muted: r.muted, solo: r.solo, low: r.volume <= VOLUME_STEPS[0], high: r.volume >= VOLUME_STEPS[VOLUME_STEPS.length - 1] }; },
+    pickedName() { const m = model(), all = [...(m?.slotRecs || []), ...(m?.placedRecs || []), m?.stageRec].filter(Boolean), r = all.find((x) => String(x.id) === String(m.focusId)); return r ? r.title || r.type : ''; },
+    pressPicked(op) { const r = rowPicked(); if (r) { pressSound(audio, r, op, own.send); paint(); } },
     toggle(on = !open) { if (dead || on === open) return; open = !!on; paint(); try { onOpen?.(open); } catch (err) { console.error('sound section', err); } },
     isOpen: () => open,
     fold() { if (open) { open = false; paint(); } },

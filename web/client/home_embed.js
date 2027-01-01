@@ -58,6 +58,7 @@ export async function mountEmbeddedScreen({ stage, user = null, profileId = null
   async function boot() {
     stage.innerHTML = '';
     const seams = {
+      barTabsDefault: true,      // a dashboard, as on a screen (bar_tabs.js)
       navigate: () => {},
       reloadPage: () => { rebuild().catch((err) => console.error('home_embed: rebuild', err)); },
       storage: memoryStorage(), session: memoryStorage(),
