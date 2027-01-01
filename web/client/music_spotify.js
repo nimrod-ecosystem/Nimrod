@@ -851,19 +851,19 @@ export function createSpotifyPlayer({
 
   async function queueNext(g) {
     if (!run || !run.ours || run.ahead.length || !picker) return;
-    const [nxt] = choose(run.pool, 1, run.current);
+    const [nxt] = choose(run.pool, 1, run.current, run.list);
     if (!nxt) return;
     const r = await spotify.queue(nxt);
     if (run && g === gen && r.ok) { run.ahead.push(nxt); run.given.add(nxt); }
   }
 
   /** The next `n` songs, each chosen by the picker knowing the ones before it. Not `last`, unless it is the only one. */
-  function choose(pool, n, last = null) {
+  function choose(pool, n, last = null, name = null) {
     let left = pool.filter((t) => t.id !== last);
     if (!left.length) left = pool;
     const out = [];
     while (out.length < n && left.length) {
-      const id = picker.next(left, { after: out });
+      const id = picker.next(left, { after: out, list: name });
       if (!id) break;
       out.push(id);
       left = left.filter((t) => t.id !== id);
@@ -884,7 +884,7 @@ export function createSpotifyPlayer({
 
   /** Spotify came to the end of our songs and went on by itself (or stopped): our next songs, on the same speaker. */
   async function takeBack(g) {
-    const list = choose(run.pool, HAND_SONGS, run.current);
+    const list = choose(run.pool, HAND_SONGS, run.current, run.list);
     run.tookBack = true;
     const r = list.length ? await spotify.playTracks({ uris: list, device: run.device || '' }) : { ok: false };
     if (!run || g !== gen || dead) return;
@@ -961,7 +961,7 @@ export function createSpotifyPlayer({
     connected: () => !!spotify?.connected?.(),
 
     /** Start a favourite: `{ ok, device, order: 'ours'|'spotify', note }` or `{ ok: false, reason }`. */
-    async play({ uri, device = '', force = false, ask = true, songs = null } = {}) {
+    async play({ uri, device = '', force = false, ask = true, songs = null, list: name = null } = {}) {
       quit(false);
       tell(null);
       note = '';
@@ -992,7 +992,7 @@ export function createSpotifyPlayer({
         const t = given || await spotify.tracks(u);
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t.ok && t.tracks.length) {
-          const list = choose(t.tracks, HAND_SONGS);
+          const list = choose(t.tracks, HAND_SONGS, null, name);
           const first = list[0];
           const r = await spotify.playTracks({ uris: list, device });
           if (g !== gen || dead) return { ok: false, reason: 'superseded' };
@@ -1000,7 +1000,7 @@ export function createSpotifyPlayer({
           picker.played(first);
           source = t;
           t.whole?.then(() => { if (t.short && g === gen && !dead) tell(info); });   // drawn again, with the words
-          run = { ours: true, pool: t.tracks, current: first, ahead: list.slice(1), given: new Set(list), fails: 0, idles: 0, back: [], device };
+          run = { ours: true, list: name, pool: t.tracks, current: first, ahead: list.slice(1), given: new Set(list), fails: 0, idles: 0, back: [], device };
           later(FIRST_LOOK_MS, g);
           return { ok: true, device: r.device, order: 'ours', note: '' };
         }

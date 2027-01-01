@@ -301,7 +301,7 @@ export function createEmbedPlayer({
     } else {
       if (!picker) return false;
       const pool = run.pool.filter((t) => t.id !== run.current);
-      nxt = picker.next(pool.length ? pool : run.pool);
+      nxt = picker.next(pool.length ? pool : run.pool, { list: run.list });
     }
     if (!nxt) return false;
     clearEnd();
@@ -391,7 +391,7 @@ export function createEmbedPlayer({
 
   const api = {
     /** Play a Spotify link here: `{ ok, order: 'ours'|'spotify', note }` or `{ ok: false, reason, device? }`. */
-    async play({ uri, force = false, songs = null } = {}) {
+    async play({ uri, force = false, songs = null, list = null } = {}) {   // `list`: the name its place in the shuffle is kept under
       const g = ++gen;
       clearWait();
       clearStart();
@@ -433,8 +433,8 @@ export function createEmbedPlayer({
         try { t = given || await tracksFor(u, { inOrder }); } catch { t = null; }
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t && t.ok && t.tracks?.length) {
-          const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks);
-          if (pick) { first = pick; ours = true; chosen = { ours: true, source: t, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
+          const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks, { list });
+          if (pick) { first = pick; ours = true; chosen = { ours: true, source: t, inOrder, list, pool: t.tracks, current: pick, endedFor: null }; }
         }
         // Spotify's frame cannot open Liked Songs at all; the rest it plays in its own order, and the reason is said.
         if (!chosen && liked) return { ok: false, reason: t?.reason === 'signed-out' || !t ? 'liked-needs-app' : t.reason || 'no-tracks' };

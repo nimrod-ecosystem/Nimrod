@@ -575,7 +575,7 @@ export function devicePlays() {
 // (row 2.805) PLAYS KEPT ONLY WHILE THE PAGE IS OPEN, for Spotify. Spotify's developer policy (III.13, read 2026-12-26)
 // says not to analyze its content "for any purpose", usage statistics among them, and its terms (IV.3.1) not to store it
 // indefinitely. So a shuffle still goes round the whole list before a song comes back, from this page's memory, and
-// nothing about it is saved. One handle for the page, so a panel shown again carries on where it was.
+// none of the plays are saved. (2027-01-01) Its place in the list does outlast a reload: music_pick.js `shufflePlaces`. One handle for the page, so a panel shown again carries on where it was.
 let pageOnly = null;
 export function pagePlays() { return (pageOnly ||= createPlays({ store: memoryPlayStore() })); }
 

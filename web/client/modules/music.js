@@ -95,7 +95,7 @@ import { createSearchKeyClient, KEY_LEVEL_WORDS } from '../search_key.js';
 import { chooseInPlace } from '../ask_in_place.js';
 import { pressStop } from '../control_walk.js';
 import { themeQrColours, hasBrowserWindow } from '../page_links.js';
-import { createMusicPicker } from '../music_pick.js';
+import { createMusicPicker, shufflePlaces } from '../music_pick.js';
 import { panelPlays, devicePlays, pagePlays } from '../plays.js';
 import { spotifyRef, thumbOk, PREVIEW_URL } from '../recommend.js';
 import { authHeaders } from '../auth.js';
@@ -207,7 +207,7 @@ export const SETTINGS = [
   { key: 'spotifyEveryFirst', label: 'A shuffled playlist', kind: 'toggle', default: true, level: 'standard',
     appliesWhen: (c) => spotifyIsOn(c) && c.spotifyShuffle !== false,
     onLabel: 'Plays every song once before any comes back', offLabel: 'Can bring a song back sooner (weights only)',
-    note: 'For Spotify this starts again when the page is reloaded: Spotify’s rules are why its plays are not saved.' },
+    note: 'After a reload it carries on from its place in the list, on this device. For Spotify only the place is kept, not which songs played or how often: that is because of Spotify’s rules.' },
   // Here and not a randomizer panel of its own: it is one choice, and this is where somebody shuffling music is already looking.
   { key: 'spotifyBand', label: 'A band you have heard a lot lately', kind: 'choice', default: 'some', level: 'advanced',
     appliesWhen: (c) => spotifyIsOn(c) && c.spotifyShuffle !== false,
@@ -399,7 +399,11 @@ registerModule(
     // open (plays.js `pagePlays` says why): not saved, not copied to a folder, not sent anywhere.
     const spPlays = ctx.pagePlays || pagePlays();
     const playLog = panelPlays(extendCtx(ctx, { events: null, history: null, plays: spPlays }), 'spotify');
-    const picker = createMusicPicker({ log: playLog, everyFirst: () => cfg.spotifyEveryFirst !== false, band: () => cfg.spotifyBand || 'some' });
+    // Its place in each favorite's shuffle is kept on this device (music_pick.js `shufflePlaces` says what that is).
+    let placeStore = null;
+    try { placeStore = ctx.placeStorage || localStorage; } catch { /* refused: this page only */ }
+    const places = shufflePlaces(placeStore);
+    const picker = createMusicPicker({ places, log: playLog, everyFirst: () => cfg.spotifyEveryFirst !== false, band: () => cfg.spotifyBand || 'some' });
     // (row 2.805) YouTube videos this panel plays itself, counted and picked the same way, under their own source.
     const ytLog = panelPlays(extendCtx(ctx, { events: null }), 'youtube');
     const ytPicker = createMusicPicker({ log: ytLog,
@@ -926,7 +930,7 @@ registerModule(
             ? (more.length || renew?.due ? btn('spotify-connect', 'Connect again') : '') + btn('spotify-devices', 'Find speakers') + btn('spotify-disconnect', 'Disconnect Spotify')
             : btn('spotify-connect', 'Connect Spotify')}${hasLiked() ? '' : btn('add-liked', 'Add my Liked Songs')}${btn('sp-change-id', 'Change the Client ID')}</div>
           <p class="mu-hint" data-sp-where>${where}</p>
-          ${connected ? '<p class="mu-hint">Spotify plays are remembered only while this page is open. Disconnecting also removes any saved on this device before.</p>' : ''}
+          ${connected ? '<p class="mu-hint">Spotify plays are remembered only while this page is open; the shuffle’s place in each list is kept on this device. Disconnecting removes both, and any plays saved here before.</p>' : ''}
           ${spNote ? `<p class="mu-hint" data-sp-note role="status">${esc(spNote)}</p>` : ''}
           ${spotifyNote ? `<p class="mu-hint" role="status">${esc(spotifyNote)}</p>` : ''}
           ${devices}
@@ -1060,6 +1064,7 @@ registerModule(
         sp.disconnect(); spotifyDevices = null; spotifyNote = 'Spotify is disconnected on this device.'; render();
         const gone = await (ctx.plays || devicePlays()).forget('spotify', { who: ctx.personId || null });
         await spPlays.forget('spotify', { who: ctx.personId || null });
+        places.clear();
         if (dead) return;
         spotifyNote = gone ? 'Spotify is disconnected on this device, and the Spotify plays saved here before are removed.'
           : 'Spotify is disconnected on this device. The Spotify plays saved here before could not all be removed: try again later.';
