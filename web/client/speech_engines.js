@@ -153,6 +153,33 @@ export const SEGMENT_DEFAULTS = Object.freeze({
   maxUtteranceMs: 20000,
 });
 
+// *** A QUIET VOICE, THROUGH A PHONE HELD CLOSE (row 2.500, 2027-01-01). *** A phone joined as a microphone sends its
+// sound as it is, with no automatic volume, so a near-whisper can sit under `minLevelDb` and never be sent to be written
+// down. With the person's `speechQuietVoice` on, a PHONE's sound (never the room's microphone, which would bring in the
+// TV and the next room) is listened for at a lower level, and each utterance is made louder before the speech program
+// gets it. Off by default: the lower level also lets in more rustling.
+//   Recordings (voice_recording.js) and the wake detector still get the sound as it came.
+export const QUIET_SEGMENT = Object.freeze({
+  // 8 dB over the room, not 10. MEASURED 2027-01-01 (computer voices at the levels below, faster-whisper small.en on the
+  // desktop, 12 sentences each; not a real phone or a real person). Words wrong: usual / 8 dB alone / 8 dB and louder:
+  //   voice -62 in a room at -66: 100% / 29% / 4%       whisper -58 in a room at -72: 45% / 9% / 0%
+  //   voice -66 in a room at -66: 100% / 98% / 70%      whisper -64 in a room at -72: 100% / 55% / 0%
+  // AND THE COST: five minutes of made-up rustles, breaths, taps and hums wrote 1 / 2 / 15 lines nobody said, nearly all
+  // "Ahh", "Hmm" or "Thank you" and all under 0.5 sure. At 6 dB, a steady room alone set it off about three times as often.
+  startDb: 8,
+  // -70 rather than -55: the whisper at -64 above is never sent at -55.
+  minLevelDb: -70,
+});
+export const QUIET_BOOST = Object.freeze({
+  // Where a voiced frame is lifted to: -20 dB, about where a voice at an ordinary distance lands, so the speech program's
+  // own voice detector sees an ordinary voice [training knowledge for the level; the effect is measured, above].
+  targetDb: -20,
+  // The most it may add. 30 dB brings -50 up to the target. More would mostly lift the phone's own hiss.
+  maxDb: 30,
+  // A frame's tallest sample stays under this share of full scale (about 1 dB below it), so it does not clip.
+  peak: 0.89,
+});
+
 /** Normalise words the way the phrase table does, so "Pause." and "pause" agree. */
 export function sameWords(a, b) {
   const n = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -234,6 +261,10 @@ export const SPEECH_PASS_FIELDS = [
       { value: 'both', label: 'This screen’s, and a phone when one is joined' },
       { value: 'phone', label: 'Only a phone joined as a microphone' },
     ] },
+  { key: 'speechQuietVoice', label: 'Quiet voice: make a joined phone’s sound louder before it is written down', kind: 'toggle',
+    default: false, level: 'standard',
+    note: 'For a very quiet voice, with the phone held close. It helps subtitles and spoken commands. It does not change how loud '
+        + 'the room hears it (that is Amplify), and breathing or rustling may be written as a small word like “hmm”.' },
   // (chat note HP, Mike's ruling 2026-12-03: "Why isn't it defaulting to the microphone I selected for Nimrod to use?")
   // The microphone chosen on the Devices page is the one speech, calls and Amplify use; this row and the name box are
   // an option for somebody who wants speech on a different one, so they sit at the advanced level.
@@ -448,6 +479,7 @@ export function enginePlanFrom(values = {}, { pageProtocol: protocol = pageProto
     waitMs: num(v.speechWaitMs, 0, 60000, ENGINE_DEFAULTS.waitMs),
     endSilenceMs: num(v.speechEndMs, 200, 10000, ENGINE_DEFAULTS.endSilenceMs),
     ears: EAR_CHOICES.includes(v.speechEars) ? v.speechEars : ENGINE_DEFAULTS.ears,
+    quietVoice: v.speechQuietVoice === true,
     // This screen's own microphone(s) for speech. A choice that names no microphone is the usual one.
     mic: (() => {
       const name = typeof v.speechMicName === 'string' ? v.speechMicName.trim() : '';
@@ -540,6 +572,34 @@ export function levelDb(frame) {
   for (let i = 0; i < n; i += 1) s += frame[i] * frame[i];
   const rms = n ? Math.sqrt(s / n) / 32768 : 0;
   return 20 * Math.log10(Math.max(rms, 1e-9));
+}
+
+/**
+ * THE QUIET VOICE'S LOUDNESS, for one utterance: frames in, louder frames out (the ones given are left alone).
+ * It starts at the most it may add and only ever comes DOWN, as soon as a louder frame arrives, so the volume does not
+ * swell in every pause and bring the room's hiss up with it. Within a frame it slides, so there is no click.
+ */
+export function createQuietBoost(options = {}) {
+  const o = { ...QUIET_BOOST, ...options };
+  const target = 10 ** (o.targetDb / 20);
+  let gain = 10 ** (Math.max(0, o.maxDb) / 20);
+  return function boost(frame) {
+    const n = frame?.length || 0;
+    const out = new Int16Array(n);
+    if (!n) return out;
+    let top = 0;
+    for (let i = 0; i < n; i += 1) top = Math.max(top, Math.abs(frame[i]));
+    if (!top) return out;
+    const fits = (o.peak * 32768) / top;
+    const was = Math.min(gain, Math.max(1, fits));
+    // Never under 1: a voice that is loud enough already goes through as it is.
+    gain = Math.max(1, Math.min(gain, target / 10 ** (levelDb(frame) / 20), fits));
+    for (let i = 0; i < n; i += 1) {
+      const g = was + (gain - was) * ((i + 1) / n);
+      out[i] = Math.max(-32768, Math.min(32767, Math.round(frame[i] * g)));
+    }
+    return out;
+  };
 }
 
 const clarityOf = (c) => (c && c.overN ? Math.round((c.overSum / c.overN) * 10) / 10 : null);
@@ -1286,7 +1346,10 @@ export function rankedRecognizer({
   function earState(ear) {
     let e = ears.get(ear);
     if (!e) {
-      e = { seg: createSegmenter({ endSilenceMs: plan.endSilenceMs, ...segment, idPrefix: `${ear}-` }), open: null };
+      // A quiet voice through a phone (QUIET_SEGMENT): listened for lower, and made louder for the speech program.
+      const quiet = plan.quietVoice === true && ear.startsWith('phone');
+      e = { seg: createSegmenter({ endSilenceMs: plan.endSilenceMs, ...(quiet ? QUIET_SEGMENT : {}), ...segment, idPrefix: `${ear}-` }),
+            open: null, quiet, boost: null };
       ears.set(ear, e);
     }
     return e;
@@ -1310,10 +1373,14 @@ export function rankedRecognizer({
         // connecting is not waited for - it will be there for the next utterance.
         const asked = asks().map((p) => conns.get(`${p.slot}|${ear}`)).filter((c) => c && c.ready());
         e.open = { uid, asked };
+        e.boost = e.quiet ? createQuietBoost() : null;
         ranker.begin(ear, uid, ev.t, asked.map((x) => x.slot), ev.onset);
         for (const en of asked) en.begin(uid);
       } else if (ev.type === 'audio') {
-        if (e.open?.uid === uid) for (const en of e.open.asked) en.audio(uid, ev.pcm);
+        if (e.open?.uid === uid) {
+          const pcm = e.boost ? e.boost(ev.pcm) : ev.pcm;
+          for (const en of e.open.asked) en.audio(uid, pcm);
+        }
       } else if (ev.type === 'end') {
         if (e.open?.uid === uid) for (const en of e.open.asked) en.end(uid);
         e.open = null;

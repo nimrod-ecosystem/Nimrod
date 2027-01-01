@@ -7150,6 +7150,7 @@ export async function mountKiosk(root, {
     speechWaitMs: (r) => !usesBrowser(r),
     speechEndMs: (r) => !usesBrowser(r),
     speechEars: (r) => !usesBrowser(r),
+    speechQuietVoice: (r) => !usesBrowser(r) && r.speechEars !== 'room',
     // Which of this screen's own microphones hears speech: none of it applies with only a phone listening.
     speechMic: (r) => !usesBrowser(r) && r.speechEars !== 'phone',
     speechMicName: (r) => !usesBrowser(r) && r.speechEars !== 'phone' && ['chosen', 'both'].includes(r.speechMic),
