@@ -53,6 +53,14 @@ export function olderVersion(have, latest) {
   return false;
 }
 
+// The newest version of the program a device says it runs (`name`, over the cable). Each program has its own version; the
+// list's one is for those that say none. Where several programs share a name (the button ones), the oldest of theirs:
+// better to miss an update than to offer one that is not there. Pure.
+export function newestFor(manifest, name) {
+  const vs = (manifest?.targets || []).filter((t) => t.says && t.says === name).map((t) => t.version || manifest.version);
+  return vs.reduce((low, v) => (olderVersion(v, low) ? v : low), vs[0]) || manifest?.version || '0';
+}
+
 const loadEsptool = () => import('./vendor/esptool-js/esptool.js');
 
 export function mountAddDevice(root, {
@@ -114,7 +122,8 @@ export function mountAddDevice(root, {
       body = `<div class="pc-wait" role="status">${esc(message)}</div>`;
     } else if (step === 'wifi') {
       const opts = networks.map((n) => `<option value="${esc(n.ssid)}"${n.ssid === chosen ? ' selected' : ''}>${esc(n.ssid)}${n.secured ? '' : ' (open)'}</option>`).join('');
-      const older = manifest && info && olderVersion(info.version, manifest.version);
+      const newest = newestFor(manifest, info?.name);
+      const older = manifest && info && olderVersion(info.version, newest);
       body = `<p class="pc-body">Which Wi-Fi should it use? The password goes down the cable to the device only: it is
         not sent to Nimrod.</p>
         <label class="pc-label" for="ad-net">Network</label>
@@ -126,7 +135,7 @@ export function mountAddDevice(root, {
         <label class="pc-label pc-label-name" for="ad-pass">Password</label>
         <input id="ad-pass" class="pc-name" data-pass type="password" autocomplete="off">
         <button class="pc-go" data-join>Connect it</button>
-        ${older ? `<p class="pc-body pc-small">Its firmware is ${esc(info.version)}; the newest is ${esc(manifest.version)}. ${installButton('Update it first')}</p>` : ''}`;
+        ${older ? `<p class="pc-body pc-small">Its firmware is ${esc(info.version)}; the newest is ${esc(newest)}. ${installButton('Update it first')}</p>` : ''}`;
     } else if (step === 'joining') {
       body = '<div class="pc-wait" role="status">The device is joining the network and asking the site for a code. This can take up to a minute.</div>';
     } else if (step === 'done') {
@@ -142,7 +151,7 @@ export function mountAddDevice(root, {
         ${canInstall ? `<p class="pc-body pc-small">If it has no Nimrod firmware yet: ${installButton('Install Nimrod on it')}</p>` : ''}`;
     } else if (step === 'pick') {
       body = `<p class="pc-body">${esc(message)}</p>` + fits.map((t, i) =>
-        `<button class="pc-go pc-second" data-target="${i}">${esc(t.label)}</button>`).join('');
+        `<button class="pc-go pc-second" data-target="${i}">${esc(t.label)}</button>${t.about ? `<p class="pc-body pc-small">${esc(t.about)}</p>` : ''}`).join('');
     } else if (step === 'installed') {
       body = `<p class="pc-body">Nimrod is on the ${esc(installed || 'device')}, and it has started again. If it has no
         Wi-Fi saved yet, its own screen says Set up Wi-Fi, and it is not connected until this next step.</p>

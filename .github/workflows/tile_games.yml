@@ -1,0 +1,79 @@
+# The games for the light tiles (firmware/nimrod_tilegames): played by a program on every push that touches them, compiled for
+# the page that draws the tiles, and compiled for the Dial. Nothing here is installed on a device.
+name: tile games
+
+on:
+  push:
+    paths: ['firmware/nimrod_tilegames/**', 'firmware/nimrod_sign/**', 'firmware/nimrod_units/**', '.github/workflows/tile_games.yml']
+  pull_request:
+    paths: ['firmware/nimrod_tilegames/**', 'firmware/nimrod_sign/**', 'firmware/nimrod_units/**', '.github/workflows/tile_games.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: played by a program
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: {run: {working-directory: firmware/nimrod_tilegames}}
+    steps:
+      - uses: actions/checkout@v4
+      # What went wrong is said as a notice too: those can be read without signing in, a step's log cannot.
+      - name: Play every game
+        run: |
+          set +e
+          { c++ -std=c++17 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+              src/NimrodTileGames.cpp test/test_tilegames.cpp -o /tmp/t && /tmp/t; } > /tmp/said.txt 2>&1
+          code=$?
+          sort -u /tmp/said.txt > /tmp/short.txt
+          cat /tmp/said.txt | head -200
+          echo "::notice title=played::$(head -c 3000 /tmp/short.txt | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')"
+          exit $code
+
+  page:
+    name: compiled for the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: {run: {working-directory: firmware/nimrod_tilegames}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v wasm-ld || (sudo apt-get update && sudo apt-get install -y clang lld)
+      - name: Compile
+        run: |
+          set +e
+          { clang --target=wasm32 -std=c++17 -O2 -Wall -Wextra -Werror -nostdlib -fno-exceptions -fno-rtti -fno-builtin-memset -fno-builtin-memcpy \
+              -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=16384 src/NimrodTileGames.cpp sim/exports.cpp -o /tmp/games.wasm \
+            && node test/wasm_check.mjs /tmp/games.wasm; } > /tmp/said.txt 2>&1
+          code=$?
+          cat /tmp/said.txt
+          [ $code = 0 ] || echo "::error title=page::$(head -c 3000 /tmp/said.txt | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')"
+          exit $code
+      - name: Say the compiled file (sim/build.py)
+        run: python3 sim/build.py --say /tmp/games.wasm
+
+  dial:
+    name: compiled for the Dial
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_dial:FlashSize=8M,PartitionScheme=default_8MB
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/nimrod_tilegames/examples/on_the_tiles
+          libraries: |
+            - name: M5Dial
+            - name: M5Unified
+            - name: M5GFX
+            - name: FastLED
+              version: 3.10.3
+            - source-path: ./firmware/nimrod_units
+            - source-path: ./firmware/nimrod_sign
+            - source-path: ./firmware/nimrod_tilegames
+          enable-deltas-report: false

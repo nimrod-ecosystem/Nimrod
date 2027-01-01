@@ -7,7 +7,7 @@
 //   Joystick 2  0x63: 0x10 X and 0x11 Y one byte each (about 128 at rest), 0x20 its button (0 = pressed).
 //   CardKB2     0x5F: read one byte, no register: the ASCII of a key just pressed, 0 for none; Enter 0x0A or 0x0D,
 //               Backspace 0x08, Tab 0x09, Esc (Fn+1) 0x1B. It must be in I2C mode (its factory setting).
-//   Byte Button 0x47: 0x00 the 8 switches one bit each (the level at start is taken as "up"); 0x10+n brightness of
+//   Byte Button 0x47: 0x00 the 8 switches one bit each (which level is "up": ButtonRest.h); 0x10+n brightness of
 //               light n; 0x19 the lights' mode (0 = set by us); 0x20+4n light n's colour as B, G, R, 0.
 // A register is read as firmware/dual_buttons does: the register written, a STOP, then the read (some of these units do
 // not answer a repeated start), falling back to M5Unified's readRegister.
@@ -48,6 +48,16 @@ extern uint32_t bbSetups;   // counts each time a Byte Button is (re)found, so a
 void begin(bool allowed);   // after M5.Ex_I2C.begin(); allowed = false leaves the port alone
 void poll();                // read everything; call once a frame
 void look();                // look for the units not found yet (poll does this every LOOK_MS)
+
+// (2026-12-27) THE STICK READ BY ANOTHER TASK: the Dial's USB mouse (firmware/dial_wifi/usb_mouse.h) reads the joystick
+// itself, every 10 ms, so it goes on moving while the sketch's loop waits on the Wi-Fi. stickElsewhere(true), before
+// begin(), makes poll() and look() leave the joystick alone (now.joy stays false), so only one task ever reads it and
+// a click cannot also be sent the other way. That task calls stick(), which finds it (at most every LOOK_MS) and reads it.
+// Every read, write and scan takes one lock (a recursive mutex made in begin()), so the two tasks never share the bus
+// mid-transfer; look() holds it for its whole scan, the Byte Button's setup included.
+struct Stick { bool here = false; float jx = 0, jy = 0; bool down = false; };
+void stickElsewhere(bool on);
+Stick stick();
 
 inline bool joyPressed() { return now.joyDown && !before.joyDown; }
 inline bool joyReleased() { return !now.joyDown && before.joyDown; }

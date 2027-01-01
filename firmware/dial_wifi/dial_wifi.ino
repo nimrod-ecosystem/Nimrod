@@ -5,7 +5,7 @@
 // M5Dial 1.0.3). First compiled 2026-12-04. The
 // default 4 MB layout is too small for HTTPS, and the Dial's StampS3 has 8 MB (from memory of M5Stack's spec), so the
 // 8 MB layout. From the public repo's root:
-//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units --library firmware/nimrod_sign firmware/dial_wifi
+//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units --library firmware/nimrod_sign --library firmware/nimrod_tilegames firmware/dial_wifi
 //   arduino-cli upload  -p COMn -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB firmware/dial_wifi
 // (Over the keyboard firmware's own port the first upload may need UploadMode=cdc, as dial_keyboard's notes say.)
 //
@@ -18,7 +18,8 @@
 //      brain (web/client/dial_host.js) does the rest: Scenes, the module rings, Back and Home. The round screen says
 //      what was sent and whether a screen heard it.
 //   Hold the knob in for FORGET_MS: it forgets the key and whose screens (pairs again). Hold it in while it starts up:
-//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the sign's settings (below).
+//   it forgets the Wi-Fi too. Hold it SIGN_HOLD_MS and let go: the Dial's main menu (the games, the sign and the joystick,
+//   below). The same hold in any menu goes up one level (firmware/nimrod_units/src/MenuHold.h).
 //
 //   5. THE MULTI-CONTROLLER (2026-12-21; Mike: "the dial can keep it's original functions and act as a multicontroller.
 //      Switch whatever it's connected to in Nimrod and you have a keyboard, joystick, and byte button." and "I'd prefer the
@@ -37,6 +38,13 @@
 //      of four Puzzle units on Port B scrolls a message and shows the time, while everything above goes on: sign_view.h,
 //      drawn with firmware/nimrod_sign (the Puzzle board's own sign, moved there so the two cannot drift apart).
 //
+//   7. THE JOYSTICK AS A USB MOUSE (2026-12-27, usb_mouse.h). In the main menu, Joystick: Screen's cursor (the default, 5
+//      above) or USB mouse, a real mouse on the computer the Dial is plugged into, which goes on working with no Wi-Fi.
+//      Never both. As a USB mouse the Dial has no serial port, so to install or use the "Add a device" page, set it back
+//      first, or hold the knob in while it starts (that start sets the stick back and forgets nothing: the Wi-Fi and
+//      pairing are kept however long the hold; forgetting them takes a second start with the knob held). Built exactly
+//      as before: nothing changes for a Dial that never picks it.
+//
 // NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
 // a call and an emergency on the sign (the site keeps them on the screen; Do not disturb is there since 2026-12-27);
 // the Puzzle board's games as modes of this firmware.
@@ -45,28 +53,38 @@
 //   HOLD_MS 600     a press that long is Back, as dial_keyboard's HOLD_MS (its argument stands).
 //   FORGET_MS 8000  long enough that nobody does it by leaning on the knob, short enough that somebody told to does not
 //                   give up first.
-//   JOY_GAP_MS 120  the least time between two joystick sends: about 8 a second, inside the site's 20 a second for one
-//                   person's screens (drive.py PressRate) with room left for the knob and the keys. Each send is one
-//                   HTTPS request, so a faster stick would only queue.
+//   JOY_GAP_MS 120  the least time between two joystick moves handed over: about 8 a second, inside the site's 20 a
+//                   second for one person's screens (drive.py PressRate) with room left for the knob and the keys. A
+//                   move not yet sent is replaced by the newer one (sender.h), so a slow answer is never a queue.
 //   JOY_AGAIN_MS 400  a held push is sent again this often, because the screen stops the cursor when it hears nothing
 //                   for a second (cursor_drive.js GLIDE_STALE_MS): a lost request, or the Wi-Fi gone, must not leave
 //                   the cursor sailing on by itself.
 //   JOY_LEVELS 4    speeds each way: few enough that a small wobble does not send, enough for a slow aim and a fast sweep.
+//   WIFI_SLEEP false (2026-12-27) the radio's power saving, off: with it on (the board package's default on the S3) the
+//                   radio sleeps between the router's beacons, and each answer can wait a beacon or more. The Dial is on
+//                   USB power; on its battery, power saving would make it last longer, and costs only the lag.
 
 #include <M5Dial.h>
+#include <WiFi.h>        // WiFi.setSleep (2026-12-27)
 #include <NimrodDevice.h>
 #include <NimrodUnits.h>
-#include "sign_view.h"   // the Puzzle sign on Port B (firmware/nimrod_sign)
+#include "button_pad.h"   // the Byte Button in the menus and games (firmware/nimrod_tilegames)
+#include "games_view.h"   // the tile games on the same lights (firmware/nimrod_tilegames)
+#include "sign_view.h"    // the Puzzle sign on Port B (firmware/nimrod_sign)
+#include "sender.h"      // the words, sent from a task of their own (2026-12-27: the stick lagged)
+#include "usb_mouse.h"   // the stick as a USB mouse, when somebody picks it (2026-12-27)
 
 const uint32_t HOLD_MS = 600;
 const uint32_t FORGET_MS = 8000;
 const int32_t STEPS_PER_CLICK = 4;     // 16 clicks, 64 pulses a turn (M5Stack's M5Dial table), as dial_keyboard
 const int8_t TURN = 1;                 // -1 if clockwise sends prev
+const bool WIFI_SLEEP = false;
 
 int32_t lastCount = 0;
 uint32_t downAt = 0;
 bool held = false;
-bool signHint = false;   // the face has said "let go now" for the sign's settings
+bool signHint = false;   // the face has said "let go now" for the main menu
+bool pressSeen = false;  // the loop has seen the knob go in at least once (a hold from the start is not timed)
 
 // Whose screens: turn to a name, press.
 int chooseByKnob(const String *names, int n) {
@@ -89,6 +107,10 @@ const int JOY_LEVELS = 4;
 
 bool unitsHere = false;
 bool lastJoy = false, lastKb = false, lastBb = false;   // what the face last said was plugged in
+bool lastUsb = false;                                   // (2026-12-27) and whether a computer had the USB mouse
+
+// The stick is the loop's (units::now) or, as a USB mouse, the mouse task's.
+bool stickNow() { return units::now.joy || usbmouse::here; }
 
 String pluggedIn() {
   String s;
@@ -99,19 +121,21 @@ String pluggedIn() {
   return s.length() ? s : String("");
 }
 
+// (2026-12-27) Worded for the round screen, each line measured against the room at its height. Mike found "Hold 3 s:
+// settings. 8 s: pair" unclear (and it ran past the edge): the face says only how to open the menu, and the pairing
+// hint comes once somebody has held it that long (the end of loop()). As a USB mouse, the top line says whether a computer
+// has taken it, in place of "Turn or press": "keys Mouse: no computer buttons" did not fit on one line.
 void ready() {
-  nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", pluggedIn(),
-               "Hold 3 s: the sign. 8 s: pair");
-  lastJoy = units::now.joy; lastKb = units::now.kb; lastBb = units::now.bb;
+  nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"),
+               usbmouse::chosen ? usbmouse::state() : String("Turn or press"), pluggedIn(), "Hold in: menu");
+  lastJoy = stickNow(); lastKb = units::now.kb; lastBb = units::now.bb; lastUsb = usbmouse::usbUp;
 }
 
-void send(const char *word) { nimrod::showSent(String(word), nimrod::press("dial", word)); }
+// The knob's own words: what the site answered is always said on the face.
+void send(const char *word) { sender::post("dial", word, String(word), true, 8000); }
 
 // A unit's press: said on the face only when it did not arrive (a joystick would otherwise redraw it eight times a second).
-void sendUnit(const char *device, const char *word, const String &said) {
-  nimrod::Sent s = nimrod::press(device, word, 3000);
-  if (s.http != 200 || s.screens == 0) nimrod::showSent(said, s);
-}
+void sendUnit(const char *device, const char *word, const String &said) { sender::post(device, word, said, false, 3000); }
 
 // ---- the keyboard ----
 void keyboard() {
@@ -145,7 +169,7 @@ void joystick() {
     char w[16];
     snprintf(w, sizeof w, "move_%d_%d", x, y);
     sentX = x; sentY = y; joySentAt = t;
-    sendUnit("joystick", w, "Stick");
+    sender::setMove(w);   // the newest replaces one not yet sent
   }
 }
 
@@ -168,34 +192,61 @@ void byteButton() {
   }
 }
 
+// (2026-12-27) A new program is being installed: the sign goes dark and stops asking. Writing flash holds up the interrupt
+// that feeds its LEDs, which is what made it flash random colors before. sign_view.h's own Off, put back if it did not work.
+void whileInstalling(bool now) {
+  static uint8_t was = 1;
+  if (now) { was = signview::on; signview::on = 0; delay(300); }   // longer than drawTask's own wait, so it has gone dark
+  else signview::on = was;
+}
+
 void setup() {
   auto cfg = M5.config();
   M5Dial.begin(cfg, true, false);
+  WiFi.setSleep(WIFI_SLEEP);   // kept by the board package and applied each time the radio starts
   M5Dial.update();
+  const bool heldAtStart = M5Dial.BtnA.isPressed();
+  // (2026-12-27) The USB mouse's way out, read before anything is started: held in at start while it is a USB mouse, the
+  // stick goes back to this screen's cursor (usb_mouse.h), and that start forgets nothing.
+  const bool backToCursor = usbmouse::wayOut(heldAtStart);
   signview::begin();   // first, so the sign is lit through the Wi-Fi and pairing steps too
-  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() };
+  if (backToCursor) {
+    // This start forgets nothing (the coordinator, 2026-12-27): the hold that leaves the mouse is not also the countdown
+    // to forget the Wi-Fi and pairing. Forgetting them from here takes a second start with the knob held.
+    nimrod::face("Joystick", "Screen's cursor again", "Wi-Fi and pairing kept", "");
+    delay(1500);
+  }
+  usbmouse::giveBack();   // as the screen's cursor: the USB back to the serial port, if a USB mouse had it
+                          // (before nimrod::begin's Serial.begin; usb_mouse.h, ORDER AT START)
+  nimrod::Config dev{ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", heldAtStart && !backToCursor };
   dev.stillHeld = []() { M5Dial.update(); return M5Dial.BtnA.isPressed(); };   // the start-up hold counts down first
-  nimrod::begin(dev);
-  nimrod::ensureReady(chooseByKnob);
-  signview::startClock();
-  // Port A (M5Unified's "external" I2C). Left alone if this board has none.
+  nimrod::begin(dev);   // its Serial.begin() comes before the USB mouse's USB.begin() (usb_mouse.h, ORDER AT START)
+  // Port A (M5Unified's "external" I2C). Left alone if this board has none. (2026-12-27: before the Wi-Fi now, so the
+  // USB mouse works while the Dial joins, and with no Wi-Fi at all.)
   const int sda = M5.getPin(m5::pin_name_t::ex_i2c_sda), scl = M5.getPin(m5::pin_name_t::ex_i2c_scl);
   unitsHere = sda >= 0 && scl >= 0 && M5.Ex_I2C.begin();
+  units::stickElsewhere(usbmouse::chosen);   // a USB mouse: only its task reads the stick
   units::begin(unitsHere);
+  usbmouse::begin();   // nothing unless it is set to USB mouse
+  nimrod::ensureReady(chooseByKnob);
+  signview::startClock();
+  sender::begin();
   lastCount = M5Dial.Encoder.read();
   ready();
 }
 
 void loop() {
   M5Dial.update();
+  sender::showHeard();   // what the site answered the words sent so far
   // The site's "Add a device" page, over the USB cable: another network, or pairing again (2026-12-21; before this
   // only the phone setup network could set it up).
   if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
+  if (!M5Dial.BtnA.isPressed() && nimrod::serveUpdate(whileInstalling)) { lastCount = M5Dial.Encoder.read(); ready(); return; }
   units::poll();
-  if (units::now.joy != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
+  if (stickNow() != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb || usbmouse::usbUp != lastUsb) ready();   // plugged in or out
   keyboard();
-  joystick();
+  if (!usbmouse::chosen) joystick();   // one place at a time: a USB mouse never sends the site a move or a click
   byteButton();
   int32_t clicks = (M5Dial.Encoder.read() - lastCount) / STEPS_PER_CLICK;
   if (clicks != 0) {
@@ -203,18 +254,28 @@ void loop() {
     int32_t dir = clicks * TURN;
     for (int32_t k = 0; k < abs(dir); k++) send(dir > 0 ? "next" : "prev");
   }
-  if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; signHint = false; }
+  if (M5Dial.BtnA.wasPressed()) { downAt = millis(); held = false; signHint = false; pressSeen = true; }
+  // (2026-12-27) Only a press this loop saw start: a hold carried over from the start (the mouse's way out, which no
+  // longer waits for the knob to be let go) would otherwise time from 0 and forget the pairing, or open the menu.
+  if (!pressSeen) { delay(5); return; }   // (the loop's own pause, below, kept)
   if (M5Dial.BtnA.isPressed() && !held) {
     const uint32_t d = millis() - downAt;
     if (d >= FORGET_MS) { held = true; nimrod::forgetPairing(); }
     else if (d >= signview::SIGN_HOLD_MS && !signHint) {
       signHint = true;
-      nimrod::face("Let go now", "for the sign's settings", "", "Keep holding: pair again");
+      nimrod::face("Let go now", "to the main menu", "", "Keep holding: pair again");
     }
   }
   if (M5Dial.BtnA.wasReleased() && !held) {
     const uint32_t d = millis() - downAt;
-    if (d >= signview::SIGN_HOLD_MS) { signview::settings(lastCount, STEPS_PER_CLICK); ready(); }
+    if (d >= signview::SIGN_HOLD_MS) {
+      // The games are opened from the menu, and their list goes back up to it, until one of the two says the first screen.
+      buttonpad::open();
+      while (signview::settings(lastCount, STEPS_PER_CLICK) && gamesview::play(lastCount, STEPS_PER_CLICK)) {}
+      buttonpad::firstScreen();
+      held = true;   // a knob still down from a menu is not timed here: that would pair again (wasPressed clears it)
+      ready();
+    }
     else send(d >= HOLD_MS ? "back" : "select");
   }
   delay(5);

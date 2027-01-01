@@ -20,7 +20,7 @@ Serial to the device (firmware/nimrod_device section 4), then claims the device'
 <script type="module">
 import { packet, rpc, parsePackets, decodeResult, wifiPayload, codeFromLink, networksFrom, createImprovClient,
   usbSetupSupported, TYPE, CMD, STATE, ERROR, IMPROV_HEADER } from '../usb_setup.js';
-import { mountAddDevice, targetsFor, olderVersion, sha256Hex, MANIFEST_URL, FLASH_BAUD, TOUCH_BAUD } from '../add_device.js';
+import { mountAddDevice, targetsFor, olderVersion, newestFor, sha256Hex, MANIFEST_URL, FLASH_BAUD, TOUCH_BAUD } from '../add_device.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -176,6 +176,10 @@ try {
   {
     check('firmware fits by chip; versions compare by number', J(targetsFor({ targets: [{ id: 'a', chip: 'ESP32' }, { id: 'b', chip: 'ESP32-S3' }] }, 'esp32-s3').map((t) => t.id)) === J(['b'])
       && olderVersion('0.2.0', '0.10.0') && !olderVersion('0.2.0', '0.2.0') && !olderVersion('1.0', '0.9.9'));
+    const mixed = { version: '0.3.7', targets: [{ id: 'd', says: 'Nimrod Dial', version: '0.3.17' }, { id: 'b1', says: 'Nimrod buttons', version: '0.4.0' },
+      { id: 'b2', says: 'Nimrod buttons' }, { id: 'k' }] };
+    check('*** a device is compared with its own program\'s version, not with another\'s ***', newestFor(mixed, 'Nimrod Dial') === '0.3.17'
+      && newestFor(mixed, 'Nimrod buttons') === '0.3.7' && newestFor(mixed, 'Something else') === '0.3.7' && newestFor(null, 'x') === '0');
     const app = Uint8Array.from([1, 2, 3, 4]), boot = Uint8Array.from([9, 9]);
     const goodManifest = async (bad = false) => ({ version: '0.2.0', targets: [
       { id: 'core2_buttons', label: 'Dual Button on a Core2', chip: 'ESP32', parts: [
@@ -256,10 +260,12 @@ try {
     // A USB keyboard (wifi: false): no Improv on it, so the page must not ask it for Wi-Fi (2026-12-04).
     const kb = { id: 'dial_keyboard', label: 'Dial as a USB keyboard (no Wi-Fi)', chip: 'ESP32-S3', wifi: false,
       after: 'Installed. Unplug the Dial and plug it in again.',
+      about: 'A few words <about> it.',
       parts: [{ path: 'core2_buttons/bootloader.bin', offset: 0x0, sha256: await sha256Hex(boot) },
         { path: 'core2_buttons/app.bin', offset: 0x10000, sha256: await sha256Hex(app) }] };
     const r5 = await run({ chip: 'ESP32-S3', extra: [kb] });
     check('two firmwares for the chip: the page asks which', r5.page.step === 'pick' && r5.stage.querySelectorAll('[data-target]').length === 2, r5.page.step);
+    check('a firmware with a few words of its own has them once, as plain text', r5.stage.textContent.split('A few words <about> it.').length === 2);
     [...r5.stage.querySelectorAll('[data-target]')].find((b) => /keyboard/.test(b.textContent))?.click();
     for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed'].includes(r5.page.step); i++) await tick(5);
     check('*** a keyboard installed: its own sentence, no Wi-Fi asked, the device not talked to ***',

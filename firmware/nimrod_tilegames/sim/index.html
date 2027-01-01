@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light tile games</title>
+<meta name="claude:search" content="Five small games drawn on a tall strip of 8 by 32 colored lights, or a 16 by 16 square: a space shooter, a brick breaker, a game of protecting houses from falling rocks, an endless runner, and an eight-button rhythm game. Play with the arrow keys and Space, a gamepad, or the on-screen stick and button. A dark strip of round lights stands on a teal page with yellow controls.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<!-- Built by build.py, which puts the games' own code (src/, as WebAssembly) where WASM_BASE64 stands. The rules, speeds and
+     pictures are all in there; this page only draws lights and passes on what is pressed. -->
+<style>
+:root{color-scheme:dark;--bg:#0c4a4d;--deep:#083538;--ink:#fff6df;--soft:#c4dcd3;--pop:#ffd23f;--on:#1c1a10}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:940px;min-height:100%;margin:auto;padding:20px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px clamp(20px,6vw,72px);align-content:center;align-items:center}
+#tiles{background:#0b0b0d;border-radius:14px;padding:9px;box-shadow:0 0 0 3px #26282b,0 14px 0 var(--deep);touch-action:none}
+canvas{display:block;height:min(82vh,760px);aspect-ratio:1/4}
+.side main{grid-template-columns:minmax(0,1fr);justify-items:center}.side canvas{width:min(calc(100vw - 50px),860px);height:auto;aspect-ratio:4/1}.side #side{width:100%;max-width:860px}
+.square canvas{width:min(44vw,480px);height:auto;aspect-ratio:1}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 14px}
+button{font:500 16px Rubik,system-ui,sans-serif;color:var(--ink);background:var(--deep);border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--pop);color:var(--on)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#shapes,#sets{margin-top:8px}#shapes button,#sets button{font-size:14px}
+#say{margin:14px 0;max-width:46ch;color:var(--soft)}
+dl{display:flex;gap:28px;margin:0 0 18px}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#turn{width:112px;height:112px;border-radius:50%;background:var(--deep);border:8px solid var(--ink);position:relative;cursor:grab;flex:none}#turn i{position:absolute;left:50%;top:6px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:var(--pop);transform-origin:50% 42px}
+#pads{flex-wrap:wrap;display:flex;gap:28px;align-items:center;margin:0 0 18px;touch-action:none;user-select:none;-webkit-user-select:none}
+#stick{width:132px;height:132px;border-radius:50%;background:var(--deep);position:relative;cursor:grab;flex:none}
+#knob{position:absolute;inset:36px;border-radius:50%;background:var(--ink)}
+#fire{width:92px;height:92px;border-radius:50%;background:var(--pop);color:var(--on);font-weight:700;flex:none}
+[hidden]{display:none!important}
+#eight{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;width:100%;max-width:520px}#eight button{padding:0;height:64px;min-width:0;background:var(--deep);color:var(--ink);font-weight:700;border-radius:10px;touch-action:none}#eight button.down{transform:translateY(3px)}
+#fire.down{transform:translateY(3px)}
+label{display:flex;align-items:center;gap:10px}input{accent-color:var(--pop);height:44px;width:min(180px,40vw)}
+#keys{font-size:14px;color:var(--soft);margin:14px 0 0}
+/* A phone: the tiles, the numbers, and the controls fit on the screen together, and the rest is under them. */
+@media(max-width:600px){main{gap:14px 16px;align-items:center}canvas{height:min(58vh,500px)}
+ #side,#top{display:contents}h1,#games,#shapes,#sets,#say,#pads,#more{grid-column:1/-1;margin:0}
+ dl{order:1;margin:0;flex-direction:column;gap:12px}#pads{order:2;justify-content:space-between}h1,#games,#shapes,#sets,#say{order:3}#more{order:4}
+ .side canvas{height:auto}.square main{grid-template-columns:minmax(0,1fr)}.square #tiles{justify-self:center}.square canvas{width:min(calc(100vw - 50px),420px)}
+ .side dl,.square dl{flex-direction:row;gap:20px}}
+</style></head><body>
+<main>
+<div id="tiles"><canvas id="lights" role="img" aria-label="The four tiles, held upright"></canvas></div>
+<div id="side">
+ <div id="top"><h1>Light tile games</h1>
+  <div class="row" id="games"></div>
+  <div class="row" id="shapes"><button id="tall" aria-pressed="true">Tall, 1x4</button><button id="square" aria-pressed="false">Square, 2x2</button></div>
+  <div class="row" id="sets"><button id="withStick" aria-pressed="true">Joystick</button><button id="withKnob" aria-pressed="false">Knob and buttons</button></div>
+  <p id="say"></p>
+  <dl><div><dt>Score</dt><dd id="score">0</dd></div><div><dt id="livesName">Lives</dt><dd id="lives">3</dd></div><div><dt>Level</dt><dd id="level">1</dd></div><div><dt>Best here</dt><dd id="best">0</dd></div></dl></div>
+ <div id="pads"><div id="stick" aria-hidden="true"><div id="knob"></div></div><button id="fire">Press</button><div id="turn" hidden aria-hidden="true"><i></i></div><div id="eight" hidden></div></div>
+ <div id="more"><div class="row"><button id="again">Start over</button><button id="pause" aria-pressed="false">Pause</button><button id="sound" aria-pressed="false">Sound</button></div>
+  <label for="speed">Speed <input id="speed" type="range" min="50" max="150" step="10" value="100"><output id="speedSays">100%</output></label>
+  <p id="keys">Arrow keys or WASD move, and Space is the stick's button. A gamepad works too.</p></div>
+</div>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const HOW = ['Move left and right, and hold the button to keep firing. The ones that swoop at you are worth two.',
+  'Keep the ball up with the bat. Where it lands on the bat decides which way it goes. Press to let it go.',
+  'Move the mark, and press when it turns white to catch a rock. A caught rock bursts too, and a rock caught by that one is worth two.',
+  'Press to jump, and hold for a higher jump. Clear the red crates and the gaps, and pick up the yellow lights. In the row shape, this one is played with the tiles on their side.',
+  'Press each button as its note crosses the line. The keys are 1 to 8, or A S D F J K L and ;. Hold the long ones to their end. Space plays the nearest note, for one point. Turn on Sound to hear the tune you play.'];
+const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('tilegames.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tilegames.' + k, JSON.stringify(v)); } catch {} } };
+let COLS = 8, ROWS = 32;
+let wasm, knobSet = false, clicks = 0, shape = 0, game = 0, paused = false, sound = false, audio = null, last = 0, owed = 0, best = 0;
+const keys = new Set(), stick = { x: 0, y: 0 };
+let fire = false, tapped = false;   // tapped: a press and its release can both land between two steps, and it still counts
+
+const LANE_KEYS = {}, padDown = new Map(); let tapLanes = 0;
+[...'12345678'].forEach((k, n) => { LANE_KEYS[k] = n; }); [...'asdfjkl;'].forEach((k, n) => { LANE_KEYS[k] = n; });
+const canvas = $('lights'), g = canvas.getContext('2d');
+// A light this small looks brighter to the eye than its number says, so the screen's colors are lifted.
+const up = (v) => Math.round(255 * Math.pow(v / 255, .6));
+function draw() {
+  const cell = canvas.width / COLS, at = wasm.picture(), px = new Uint8Array(wasm.memory.buffer, at, COLS * ROWS * 3);
+  g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, canvas.width, canvas.height);
+  for (let u = 0; u < 4; u++) { g.fillStyle = '#17181b'; g.beginPath(); g.roundRect((u * 8 % COLS + .12) * cell, (Math.floor(u * 8 / COLS) * 8 + .12) * cell, cell * 7.76, cell * 7.76, cell * .5); g.fill(); }
+  for (let t = 0; t < ROWS; t++) for (let a = 0; a < COLS; a++) {
+    const i = (t * COLS + a) * 3, [r, gr, b] = [px[i], px[i + 1], px[i + 2]], x = (a + .5) * cell, y = (t + .5) * cell, on = r || gr || b;
+    if (on) { g.fillStyle = `rgba(${up(r)},${up(gr)},${up(b)},.22)`; g.beginPath(); g.arc(x, y, cell * .62, 0, 7); g.fill(); }
+    g.fillStyle = on ? `rgb(${up(r)},${up(gr)},${up(b)})` : '#24262a'; g.beginPath(); g.arc(x, y, cell * (on ? .36 : .24), 0, 7); g.fill();
+  }
+}
+function beep(hz, ms) {
+  if (!sound || !hz || !audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), now = audio.currentTime, end = now + ms / 1000;
+  o.type = 'square'; o.frequency.value = hz; v.gain.setValueAtTime(.04, now); v.gain.linearRampToValueAtTime(0, end);
+  o.connect(v).connect(audio.destination); o.start(now); o.stop(end);
+}
+function input() {
+  let x = stick.x, y = stick.y, down = fire || tapped || keys.has(' ') || keys.has('enter');
+  if (keys.has('arrowleft') || keys.has('a')) x = -1;
+  if (keys.has('arrowright') || keys.has('d')) x = 1;
+  if (keys.has('arrowup') || keys.has('w')) y = -1;
+  if (keys.has('arrowdown') || keys.has('s')) y = 1;
+  tapped = false;
+  let pads = []; try { pads = navigator.getGamepads(); } catch {}
+  for (const p of pads) if (p) {
+    if (Math.abs(p.axes[0]) > .15) x = p.axes[0];
+    if (Math.abs(p.axes[1]) > .15) y = p.axes[1];
+    if (p.buttons.some((b) => b.pressed)) down = true;
+  }
+  let lanes = tapLanes; tapLanes = 0;
+  for (const n of padDown.values()) lanes |= 1 << n;
+  for (const k of keys) if (k in LANE_KEYS && (game === 4 || k <= '8')) lanes |= 1 << LANE_KEYS[k];
+  return { x, y, down, lanes: game === 4 || knobSet ? lanes : 0 };
+}
+const set = (id, v) => { if ($(id).textContent !== String(v)) $(id).textContent = v; };
+function numbers() {
+  const s = wasm.score();
+  if (s > best) { best = s; keep.set(bestKey(), best); }
+  set('score', s); set('lives', wasm.lives()); set('level', wasm.level()); set('best', best);
+}
+const STEP = 25;   // milliseconds: the Dial draws this often, so the page moves in the same steps
+function frame(now) {
+  requestAnimationFrame(frame);
+  const gone = Math.min(100, now - last); last = now;
+  if (paused || document.hidden) return;
+  owed += gone;
+  while (owed >= STEP) {
+    owed -= STEP;
+    const i = input(), turned = clicks; clicks = 0;
+    wasm.tick(STEP / 1000 * $('speed').value / 100, i.x, i.y, i.down ? 1 : 0, turned, i.lanes);
+    beep(wasm.hz(), wasm.ms());
+  }
+  draw(); numbers();
+  if (game === 4 || knobSet) [...$('eight').children].forEach((b, n) => { const c = wasm.light(n); b.style.boxShadow = `inset 0 0 0 5px rgb(${up(c >> 16)},${up(c >> 8 & 255)},${up(c & 255)})`; });
+}
+const bestKey = () => 'best' + game + (shape ? 's' : '');   // each shape has its own best
+function pickShape(s) {
+  shape = s; wasm.shape(s); keep.set('shape', s);
+  $('tall').setAttribute('aria-pressed', s === 0); $('square').setAttribute('aria-pressed', s === 1);
+  play(game);
+}
+function play(n) {
+  game = n; best = keep.get(bestKey(), 0); keep.set('game', n);
+  wasm.begin(n, (Math.random() * 4294967295) >>> 0);
+  COLS = wasm.width(); ROWS = wasm.height();
+  document.body.classList.toggle('square', COLS === 16); document.body.classList.toggle('side', COLS === 32);
+  size();
+  [...$('games').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+  $('say').textContent = HOW[n]; $('livesName').textContent = n === 2 ? 'Houses' : 'Lives';
+  $('eight').hidden = n !== 4 && !knobSet; $('stick').hidden = n === 4 || knobSet; $('fire').hidden = n === 4;
+  $('turn').hidden = n === 4 || !knobSet;
+  if (knobSet && n !== 4) $('say').textContent += (n === 2 ? ' The knob goes across. 3 goes up, 4 down, 5 left, and 6 right, and 7 and 8 burst.' : n === 3 ? ' 3, 7, and 8 jump too.' : n === 0 ? ' The knob moves you, or 5 and 6. Hold Press to fire, or press 7 or 8 once to keep firing, and again to stop.' : ' The knob moves you, or 5 and 6. Press, 7, and 8 act.') + ' On the Dial, 1 goes back, and 2 turns music on or off.';
+  clicks = 0;
+  setPause(false);
+}
+function setPause(on) { paused = on; $('pause').setAttribute('aria-pressed', on); }
+const words = (at) => { const m = new Uint8Array(wasm.memory.buffer); let s = ''; while (m[at]) s += String.fromCharCode(m[at++]); return s; };
+
+function hold(el, on, off) {
+  el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); on(e); e.preventDefault(); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, off);
+}
+const push = (e) => {
+  if (e.type === 'pointermove' && !e.buttons) return;
+  const r = $('stick').getBoundingClientRect(), R = r.width / 2;
+  let x = (e.clientX - r.left - R) / (R * .7), y = (e.clientY - r.top - R) / (R * .7); const n = Math.hypot(x, y);
+  if (n > 1) { x /= n; y /= n; }
+  stick.x = Math.abs(x) < .12 ? 0 : x; stick.y = Math.abs(y) < .12 ? 0 : y;
+  $('knob').style.transform = `translate(${x * 34}px,${y * 34}px)`;
+};
+hold($('stick'), push, () => { stick.x = stick.y = 0; $('knob').style.transform = ''; });
+$('stick').addEventListener('pointermove', push);
+hold($('fire'), () => { fire = tapped = true; $('fire').classList.add('down'); }, () => { fire = false; $('fire').classList.remove('down'); });
+for (let n = 0; n < 8; n++) {
+  const b = document.createElement('button'); b.textContent = n + 1; b.setAttribute('aria-label', 'Button ' + (n + 1));
+  hold(b, (e) => { padDown.set(e.pointerId, n); tapLanes |= 1 << n; b.classList.add('down'); }, (e) => { padDown.delete(e.pointerId); b.classList.remove('down'); });
+  $('eight').append(b);
+}
+// The Dial's knob: 16 clicks a turn. Drag around it, or roll the mouse wheel over it.
+let angle = 0, was = null;
+const clicked = (n) => { clicks += n; angle += n * 22.5; $('turn').firstElementChild.style.transform = `rotate(${angle}deg)`; };
+const around = (e) => { const r = $('turn').getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+hold($('turn'), (e) => { was = around(e); }, () => { was = null; });
+$('turn').addEventListener('pointermove', (e) => {
+  if (was === null) return;
+  const d = ((around(e) - was) % 360 + 540) % 360 - 180, n = Math.trunc(d / 22.5);
+  if (n) { clicked(n); was += n * 22.5; }
+});
+$('turn').addEventListener('wheel', (e) => { e.preventDefault(); clicked(Math.sign(e.deltaY)); }, { passive: false });
+function pickSet(knob) {
+  knobSet = knob; keep.set('knob', knob); keys.clear();
+  $('withStick').setAttribute('aria-pressed', !knob); $('withKnob').setAttribute('aria-pressed', knob);
+}
+for (const [id, k] of [['withStick', false], ['withKnob', true]]) $(id).addEventListener('click', () => { pickSet(k); play(game); $(id).blur(); });
+const MOVES = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', 'w', 's', ' ', 'enter'];
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if ((game === 4 || (knobSet && k >= '1' && k <= '8')) && k in LANE_KEYS && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) tapLanes |= 1 << LANE_KEYS[k]; keys.add(k); e.preventDefault(); return; }
+  if (!MOVES.includes(k) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const on = document.activeElement;
+  if (on?.id === 'speed' && k.startsWith('arrow')) return;                                        // the slider keeps its arrows
+  if ((k === ' ' || k === 'enter') && on?.tagName === 'BUTTON' && on.id !== 'fire') return;    // a chosen button keeps its press
+  if ((k === ' ' || k === 'enter') && !e.repeat) tapped = true;
+  keys.add(k); e.preventDefault();
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => { keys.clear(); fire = false; });
+$('again').addEventListener('click', () => { play(game); $('again').blur(); });
+$('pause').addEventListener('click', () => { setPause(!paused); $('pause').blur(); });
+$('sound').addEventListener('click', () => {
+  sound = !sound; $('sound').setAttribute('aria-pressed', sound); $('sound').blur();
+  try { audio ||= new AudioContext(); audio.resume(); } catch { sound = false; }
+});
+$('speed').addEventListener('input', () => { $('speedSays').textContent = $('speed').value + '%'; keep.set('speed', +$('speed').value); });
+
+for (const [id, s] of [['tall', 0], ['square', 1]]) $(id).addEventListener('click', () => { pickShape(s); $(id).blur(); });
+const size = () => { const w = Math.max(8, Math.round(canvas.clientWidth * devicePixelRatio)); if (canvas.width !== w || canvas.height !== w * ROWS / COLS) { canvas.width = w; canvas.height = w * ROWS / COLS; if (wasm) draw(); } };
+(async () => {
+  const bytes = Uint8Array.from(atob('WASM_BASE64'), (c) => c.charCodeAt(0));
+  wasm = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+  for (let i = 0; i < wasm.games(); i++) {
+    const b = document.createElement('button');
+    b.id = 'game' + i; b.textContent = words(wasm.name(i)); b.addEventListener('click', () => { play(i); b.blur(); });
+    $('games').append(b);
+  }
+  $('speed').value = keep.get('speed', 100); $('speedSays').textContent = $('speed').value + '%';
+  new ResizeObserver(size).observe(canvas); size();
+  const n = keep.get('game', 0);
+  game = n >= 0 && n < wasm.games() ? n : 0;
+  pickSet(keep.get('knob', false) === true);
+  pickShape(keep.get('shape', 0) === 1 ? 1 : 0);
+  last = performance.now(); requestAnimationFrame(frame);
+})().catch((e) => { $('say').textContent = 'The games did not start in this browser: ' + e.message; });
+}
+</script>
+</body></html>

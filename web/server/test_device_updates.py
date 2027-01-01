@@ -26,6 +26,7 @@ from itsdangerous import TimestampSigner  # noqa: E402
 import app as appmod  # noqa: E402
 import device_updates as du  # noqa: E402
 import release_firmware as rf  # noqa: E402
+import desk_try as dt  # noqa: E402
 import sign_firmware as sf  # noqa: E402
 
 passed = failed = 0
@@ -78,6 +79,23 @@ check("the board is read from the build's own name", {t["id"]: rf.board_of(t) fo
       and {t["id"]: rf.board_of(t) for t in rf.TARGETS}["core2_buttons"] == "core2")
 check("*** a program with no Wi-Fi in it is not marked as updating over Wi-Fi ***",
       not any(t.get("updates") for t in rf.TARGETS if t.get("wifi") is False))
+check("a program that updates is told what it is, and any other is not",
+      rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "dial_wifi"), "0.4.0")
+      == " -DNIMROD_BOARD=dial -DNIMROD_TARGET=dial_wifi -DNIMROD_VERSION=0.4.0"
+      and rf.own_name_flags(next(t for t in rf.TARGETS if t["id"] == "coreink"), "0.4.0") == "")
+_real = {"chips": {t["chip"] for t in rf.TARGETS}, "boards": {rf.board_of(t) for t in rf.TARGETS}}
+check("*** the test programs carry no real chip's name (the install page) or board's (every other controller) ***",
+      all(t["chip"] not in _real["chips"] and t["board"] not in _real["boards"] for t in dt.TRIES + [dt.START]))
+_T = {"id": "try_good", "label": "x", "chip": "try", "board": "core2try", "parts": [{"path": "try_good/app.bin", "bytes": 9, "sha256": "ab" * 32}]}
+_T["update"] = sf.sign_target(KEY, _T, "0.0.2")
+_F = dt.broken(_T)
+check("*** the forged test program does not check out, and the good one still does ***",
+      not sf.verify_update(PUB, _F["update"]) and sf.verify_update(PUB, _T["update"]))
+_ON = {"board": "core2try", "target": "try_start", "version": "0.0.1", "slot": 6553600, "failed": ""}
+check("*** the test programs cannot be made inside a repository ***", dt.inside_repo(os.path.dirname(os.path.abspath(__file__)))
+      and not dt.inside_repo(tempfile.gettempdir()))
+check("only the desk Core2 is offered them", len(du.options({"targets": [_T, _F]}, _ON)) == 2
+      and du.options({"targets": [_T, _F]}, {**_ON, "board": "core2"}) == [])
 
 section("a program's name (pure)")
 _L = {"targets": [{"id": "coreink", "label": "Core Ink"}, {"id": "bare"}]}
@@ -176,10 +194,47 @@ finally:
     else:
         os.environ["NIMROD_ENV"] = saved_env
 
+section("*** one program released by itself: the others stay as they are ***")
+was = {"format": "f", "version": "0.3.7", "targets": [{"id": "core2_buttons", "parts": [1]}, {"id": "dial_wifi", "parts": [2]}]}
+now_is = rf.with_new(was, [{"id": "dial_wifi", "version": "0.3.17", "parts": [3]}])
+check("the new one replaced, in its place; the other, and the list's own version, unchanged",
+      now_is == {"format": "f", "version": "0.3.7", "targets": [{"id": "core2_buttons", "parts": [1]},
+                                                             {"id": "dial_wifi", "version": "0.3.17", "parts": [3]}]})
+check("--only names programs that exist, and nothing named is all of them",
+      [t["id"] for t in rf.chosen("dial_wifi")] == ["dial_wifi"] and rf.chosen("") == rf.TARGETS)
+try:
+    rf.chosen("dial_wfi"); refused = False
+except SystemExit:
+    refused = True
+check("a name that is not there is refused before anything is built", refused)
+new = {"id": "dial_wifi", "version": "0.3.17", "parts": [{"path": "trying/dial_wifi/app.bin", "sha256": "n"}],
+       "update": {"path": "trying/dial_wifi/app.bin", "version": "0.3.17", "sha256": "n"}}
+tried = rf.waiting(was, [new])
+dial = next(t for t in tried["targets"] if t["id"] == "dial_wifi")
+check("*** --try-first: offered over Wi-Fi, and the page still installs the old one ***",
+      dial["parts"] == [2] and "version" not in dial and dial["update"] == new["update"] and tried["targets"][0] == was["targets"][0])
+after = next(t for t in rf.promoted(tried, ["dial_wifi"])["targets"] if t["id"] == "dial_wifi")
+check("--promote: the page installs it too, from its own place",
+      after == {"id": "dial_wifi", "version": "0.3.17", "parts": [{"path": "dial_wifi/app.bin", "sha256": "n"}],
+                "update": {"path": "dial_wifi/app.bin", "version": "0.3.17", "sha256": "n"}}, str(after))
+try:
+    rf.promoted(was, ["dial_wifi"]); refused = False
+except SystemExit:
+    refused = True
+check("...and nothing being tried is refused", refused)
+import re  # noqa: E402
+said = {}
+for t in rf.TARGETS:
+    if t.get("wifi", True):
+        with open(os.path.join(rf.ROOT, "firmware", t["sketch"], t["sketch"] + ".ino"), encoding="utf-8") as f:
+            said[t["id"]] = re.search(r'\{ "(Nimrod [^"]+)", "Nimrod [^"]+ setup"', f.read()).group(1)
+check("each program's `says` is the name it really gives (the page compares versions by it)",
+      said == {t["id"]: t.get("says") for t in rf.TARGETS if t.get("wifi", True)}, str(said))
+
 section("*** the list on the site today ***")
 real = json.load(open(os.path.join(HERE, "..", "client", "firmware", "manifest.json"), encoding="utf-8"))
 check("whatever it says can update over Wi-Fi is whole, and is that program's own app",
-      all(all(k in t["update"] for k in du.UPDATE_FIELDS) and t["update"]["sha256"] == sf.app_part(t)["sha256"]
+      all(all(k in t["update"] for k in du.UPDATE_FIELDS) and t["update"]["sha256"] == sf.app_part(t.get("trying", t))["sha256"]
           for t in real["targets"] if "update" in t))
 
 print(f"\n{passed} passed, {failed} failed")
