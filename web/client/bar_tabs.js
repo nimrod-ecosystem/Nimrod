@@ -451,7 +451,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   /** Show a tab. */
   function open(id) {
     if (dead || !TABS.some((t) => t.id === id)) return;
-    if (id !== tab) { sec().sound?.fold?.(); sec().music?.fold?.(); sec().pdf?.fold?.(); }
+    if (id !== tab) { sec().sound?.fold?.(); sec().music?.fold?.(); sec().pdf?.fold?.(); sec().row?.fold?.(); }
     tab = id; page = 0; sync(); safe(show);
     if (!active) return;
     told = null;

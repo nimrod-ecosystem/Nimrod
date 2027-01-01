@@ -40,6 +40,7 @@ import { createAudioBus, shortSoundLevel, MUTE_ALARMS_FIELD, MUTE_ALARMS_KEY } f
 import { createSoundSection } from './sound_section.js';
 import { createMusicSection } from './music_section.js';
 import { createPdfSection } from './pdf_section.js';
+import { createBarRow } from './bar_row.js';
 import { createBarTabs, barTabsFrom, barLineFrom, BAR_TABS_FIELD, BAR_LINE_FIELD } from './bar_tabs.js';
 import { pdfChoices } from './save_pdf.js';
 import { createScreenSpeech } from './screen_speech.js';
@@ -5536,12 +5537,12 @@ export async function mountKiosk(root, {
     barScan.enterPlaces();
   }
   // "Sound ▸": a row for each panel (sound_section.js). `arr` is read at the press; the first paint can come before it.
-  let soundSection = null, musicSection = null, pdfSection = null;
+  let soundSection = null, musicSection = null, pdfSection = null, barRow = null;
   soundSection = createSoundSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, audio,
     listen: (id) => fxReal?.listen(id) || null,
-    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) { musicSection?.fold(); pdfSection?.fold(); } } });
+    model: () => { try { return barModel(arr, runtime, { audio }); } catch { return null; } }, onOpen: (on) => { if (on) { musicSection?.fold(); pdfSection?.fold(); barRow?.fold(); } } });
   // "Music ▸": the person's playlists, or a mood (music_section.js).
-  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) { soundSection?.fold(); pdfSection?.fold(); } },
+  musicSection = createMusicSection({ bus, root: controlsEl, actions: controlsEl.querySelector('.k-actions'), playlists: () => playlistsNow(), onOpen: (on) => { if (on) { soundSection?.fold(); pdfSection?.fold(); barRow?.fold(); } },
     hold: (on) => { if (on || !barScan?.held?.()) holdBar(on); } });      // a switch on the bar is holding it up as well
   // "Save as PDF ▸" (row 2.936). Not on a screen let in by its own key: the browser's print window would be left open there (save_pdf.js).
   function pdfNow() {
@@ -5552,8 +5553,11 @@ export async function mountKiosk(root, {
     const el = rec?.el?.closest?.('.k-cell, .k-pcell, .k-voiceview') || rec?.el;
     return pdfChoices({ screen: kioskEl, dashboard: name, panel: el ? { el, name: panelName(rec) } : null });
   }
-  if (!screenKey) pdfSection = createPdfSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), choices: pdfNow, onOpen: (on) => { if (on) { soundSection?.fold(); musicSection?.fold(); } } });
-  plainTabs = createBarTabs({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, sections: () => ({ sound: soundSection, music: musicSection, pdf: pdfSection }),
+  if (!screenKey) pdfSection = createPdfSection({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), choices: pdfNow, onOpen: (on) => { if (on) { soundSection?.fold(); musicSection?.fold(); barRow?.fold(); } } });
+  // A row the picked panel draws in (bar_row.js).
+  const drawBarRow = (id, key, el) => barPanelImpl(id)?.barRow?.(key, el);
+  barRow = createBarRow({ root: controlsEl, draw: drawBarRow, onOpen: () => { soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); } });
+  plainTabs = createBarTabs({ root: controlsEl, actions: controlsEl.querySelector('.k-actions'), mods: modsEl, sections: () => ({ sound: soundSection, music: musicSection, pdf: pdfSection, row: barRow }),
     on: () => barTabsNow().on, line: () => barTabsNow().line, screen: () => kioskEl, shell: barTabShell, show: () => poke() });
   // Pause / Play (2026-10-02; `playPauseSelected` argues it): the selected panel's.
   controlsEl.querySelector('[data-act="playpause"]')?.addEventListener('click', () => { playPauseSelected(); });
@@ -8492,6 +8496,7 @@ export async function mountKiosk(root, {
     if (torn) return;
     const s = pickedBarState();
     paintPickedBar(controlsEl.querySelector('.k-actions'), s, (id, key) => bus.publish(SHELL_GAME_BAR_PRESS, { id, key, from: 'kiosk' }));
+    barRow?.sync(s);
     if (useDashboard) bus.publish(SHELL_STATE, { pickedBar: s });
     const on = barCanCarry();
     pickedCarried = on;
@@ -8623,7 +8628,7 @@ export async function mountKiosk(root, {
   // hiding is not: it says nothing about a placed bar somebody may be using.
   function foldArrange(both = false) {
     try {
-      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); plainTabs?.reset();
+      soundSection?.fold(); musicSection?.fold(); pdfSection?.fold(); barRow?.fold(); plainTabs?.reset();
       for (const r of new Set([...menuPanelRecs(), voiceOpen.rec()])) { const impl = r?.instance?.impl; if (impl?.barWith === 'picked') impl.barFold?.(); }
       if (arrangeOpen) { arrangeOpen = false; paintGroups(); }
       if (both && useDashboard) bus.publish(SHELL_STATE, { arrangeFold: true });
@@ -12062,7 +12067,7 @@ export async function mountKiosk(root, {
     }
     // This file's own bar, unless a placed bar carries the bar -- then the plain bar is left alone, so it still comes
     // up by itself if that bar fails (the plain bar's own rule, `syncPlainBar`). Read AFTER a summoned one is let go.
-    if (!placedBarEl()) controlsEl.classList.add('hidden', 'k-bar-hidden');
+    if (!placedBarEl()) { controlsEl.classList.add('hidden', 'k-bar-hidden'); foldArrange(); }     // as when it goes away by itself
     syncCarried();
     try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
   }
@@ -12752,7 +12757,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MUTE_ON, (p) => { claimed(p); setMute(true); }));
   offsScreen.push(bus.subscribe(SHELL_MUTE_OFF, (p) => { claimed(p); setMute(false); }));
   offsScreen.push(bus.subscribe(SHELL_SOUND, (p) => { claimed(p); if (theBar()?.dataset.tabs) { showBarTab('sound'); return; } revealBar(); theBar().querySelector('[data-act="sound"]')?.click(); }));
-  offsScreen.push(() => { pinWatch?.disconnect(); plainTabs?.destroy(); soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); });
+  offsScreen.push(() => { pinWatch?.disconnect(); plainTabs?.destroy(); soundSection?.destroy(); musicSection?.destroy(); pdfSection?.destroy(); barRow?.destroy(); });
   const barScan = createBarScan({
     bus,
     barRoot: theBar,
@@ -12822,6 +12827,14 @@ export async function mountKiosk(root, {
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
     if (p?.key === BAR_FULL_KEY) { toggleFs(); return; }
+    // One that opens the bar's row: on the bar it was pressed on, or the one that is up. Not from another screen, which could not see it.
+    const own = p?.id ? pickedBarState() : null, opens = own?.id === p?.id ? own?.items.find((it) => it.key === p.key && it.row) : null;
+    if (opens && barPanelImpl(p.id)?.barRow) {
+      if (p.far) return;
+      if (p.from === 'kiosk' || (p.from !== 'transport_bar' && !placedBarEl())) barRow?.toggle(p.id, opens);
+      else bus.publish(SHELL_STATE, { barRow: { id: p.id, item: opens } });
+      return;
+    }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
@@ -13386,6 +13399,7 @@ export async function mountKiosk(root, {
           barTabs: () => barTabsNow(), tabs: barTabShell,      // the bar's buttons in tabs (then SHELL_STATE `barTabs`, and `barTab` to open one)
           arrangeAlways: () => { try { return arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault); } catch { return false; } },   // row 2.191
           // row 2.109: what its Save and ⇄ Swap show at mount (then SHELL_STATE `save` / `swap`).
+          drawBarRow,                // bar_row.js: the picked panel draws in the bar's row
           pdf: () => pdfNow(),       // row 2.936: what can be saved as a PDF now, or null where that is not offered
           save: () => saveState(), swap: () => swapState(), notifySpace: () => notifySpaceState(),
           fullscreenElement: () => {

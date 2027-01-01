@@ -804,7 +804,7 @@ export function paintPickedBar(actionsEl, s, send) {
   // 480: where kiosk.css says a phone begins. The screen's own width, not the window's, for a screen can be shown small in a page.
   if (items.length) actionsEl.toggleAttribute('data-picked-narrow', (actionsEl.closest('.kiosk') || doc.documentElement).clientWidth <= 480);
   if (!items.length) { el.innerHTML = ''; delete el.dataset.for; return; }
-  const sig = JSON.stringify([s.id, items.map((it) => it.key)]);
+  const sig = JSON.stringify([s.id, items.map((it) => it.key), items.filter((it) => it.row).map((it) => it.key)]);
   if (el.dataset.for !== sig) {
     // The keyboard stays on the button that is still there: a fold's own (panel_buttons.js data-bar-fold) changes all those after it.
     const had = el.contains(doc.activeElement) ? doc.activeElement.dataset.picked : null;
@@ -817,6 +817,7 @@ export function paintPickedBar(actionsEl, s, send) {
       const b = doc.createElement('button');
       b.type = 'button';
       b.dataset.picked = it.key;
+      if (it.row) b.dataset.row = '';               // opens the bar's row (bar_row.js)
       if (it.does) b.dataset.does = it.does;        // 'prev' or 'next': where a bar with tabs puts it (bar_tabs.js)
       b.addEventListener('click', () => { if (!b.disabled) { try { send(s.id, it.key); } catch (err) { console.error('transport bar: picked panel', err); } } });
       el.append(b);
