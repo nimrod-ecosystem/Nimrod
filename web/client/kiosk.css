@@ -483,9 +483,9 @@
   .tb-bar[data-game="folded"] > :not(.tb-game){display:none}
   .tb-bar[data-game="folded"],.tb-bar[data-game="open"]{padding:6px 8px}
   /* 44px, a fingertip: these are the game's own buttons, pressed every turn, not a bar somebody visits now and then. */
-  .tb-actions.tb-game button{min-height:44px;font-size:.95rem;font-weight:700;border-color:rgba(255,255,255,.5);color:#f3f7f4}
+  .tb-actions.tb-game button{min-height:44px;font-size:.95rem;font-weight:700;border-color:var(--bar-edge,rgba(255,255,255,.5));color:var(--bar-text,#f3f7f4)}
   .tb-actions.tb-game button:disabled{opacity:.6;font-weight:400;border-style:dashed;cursor:default}
-  .tb-actions.tb-game button[data-lit="1"]{outline:4px solid #f3f7f4;outline-offset:2px}
+  .tb-actions.tb-game button[data-lit="1"]{outline:4px solid var(--bar-text,#f3f7f4);outline-offset:2px}
   .tb-actions.tb-game button[data-lit="1"]::before{content:"\25B8\00a0"}
   /* The one chosen now (a page, a mode): a tick as well as the thicker edge. */
   .tb-actions.tb-game button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px currentColor}
@@ -498,19 +498,20 @@
   .v-chrome,.sm-dock{position:relative;height:100%}
   /* The placed transport bar: the plain bar's own look, as a flat row in its dock. */
   .tb-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;align-items:center;
-    background:rgba(7,18,13,.82);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 12px}
+    background:var(--bar-bg,rgba(7,18,13,.82));border:1px solid var(--bar-line,rgba(255,255,255,.14));border-radius:14px;padding:8px 12px}
   .tb-mods{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-width:0}
   .tb-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-  .tb-mods:not(:empty) + .tb-actions{border-left:1px solid rgba(255,255,255,.15);padding-left:12px}
-  .tb-actions button{font-size:.82rem;color:#cfe0d6;background:transparent;
-    border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 12px;cursor:pointer;min-height:36px}
-  .tb-actions button:hover{background:rgba(255,255,255,.10)}
-  .tb-actions button[data-on="1"]{background:var(--highlight);border-color:var(--highlight);color:#1a1408;font-weight:700}
+  .tb-mods:not(:empty) + .tb-actions{border-left:1px solid var(--bar-line,rgba(255,255,255,.15));padding-left:12px}
+  .tb-actions button{font-size:.82rem;color:var(--bar-soft,#cfe0d6);background:transparent;
+    border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:6px 12px;cursor:pointer;min-height:36px}
+  .tb-actions button:hover{background:var(--bar-hover,rgba(255,255,255,.10))}
+  .tb-actions button[data-on="1"]{background:var(--highlight);border-color:var(--bar-on-edge,var(--highlight));color:#1a1408;font-weight:700}
   /* THE PLAIN BAR -- the shell's own bar on the dashboard path. SOLID and flat on purpose, whatever the
      theme or the panel backgrounds say (Design: "solid, flat, and it can't be restyled or removed"):
      it is the way back when a dashboard has gone wrong, so nothing a dashboard sets may make it hard
-     to see. Hidden (`k-plain-off`) only while a placed bar carries the bar and nobody summoned it. */
-  .kiosk > .k-controls.k-plain{background:#07120d;border:2px solid #cfe0d6;opacity:1;backdrop-filter:none}
+     to see. Since 2027-01-01 it wears the theme's colors too, still solid, and only ones measured to be
+     easy to read on it (bar_theme.js); otherwise, the dark look here. Hidden (`k-plain-off`) only while a placed bar carries the bar and nobody summoned it. */
+  .kiosk > .k-controls.k-plain{background:var(--bar-solid,#07120d);border:2px solid var(--bar-soft,#cfe0d6);opacity:1;backdrop-filter:none}
   .kiosk > .k-controls.k-plain-off{display:none}
   /* THE RING while a switch is held for the plain bar: words and a fill, never colour alone. */
   .k-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:var(--z-transport);
@@ -547,8 +548,8 @@
   .k-controls{position:absolute;left:50%;bottom:2.2vmin;transform:translateX(-50%);
     display:flex;flex-wrap:wrap;justify-content:center;gap:14px;align-items:center;
     max-width:calc(100% - 4.4vmin);max-height:40vh;overflow:auto;
-    background:rgba(7,18,13,.82);
-    border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 12px;z-index:var(--z-transport);
+    background:var(--bar-bg,rgba(7,18,13,.82));
+    border:1px solid var(--bar-line,rgba(255,255,255,.14));border-radius:14px;padding:8px 12px;z-index:var(--z-transport);
     transition:opacity .3s ease}
   .k-controls.hidden{opacity:0;pointer-events:none}
   /* A phone or a small tablet (row 2.768): `left:50%` alone leaves the bar half the screen to wrap in, so on a folded phone it was one
@@ -569,21 +570,21 @@
   .k-screens{position:absolute;left:50%;bottom:calc(2.2vmin + 58px);transform:translateX(-50%);
     display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:var(--z-transport);
     max-width:calc(100% - 4.4vmin);max-height:34vh;overflow:auto;
-    background:rgba(7,18,13,.9);border:1px solid rgba(255,255,255,.14);
+    background:var(--bar-bg,rgba(7,18,13,.9));border:1px solid var(--bar-line,rgba(255,255,255,.14));
     border-radius:14px;padding:8px 12px}
-  .k-scr{font-size:.82rem;color:#cfe0d6;background:transparent;
-    border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:8px 14px;cursor:pointer;
+  .k-scr{font-size:.82rem;color:var(--bar-soft,#cfe0d6);background:transparent;
+    border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:8px 14px;cursor:pointer;
     min-height:44px}
-  .k-scr:hover:not(:disabled){background:rgba(255,255,255,.10)}
+  .k-scr:hover:not(:disabled){background:var(--bar-hover,rgba(255,255,255,.10))}
   /* The one you are on, marked and not pressable — pressing it would do nothing, and a control
      that does nothing costs a switch user a press to find out. */
   .k-scr.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;
     cursor:default}
   .k-scr-out{border-style:dashed;opacity:.85}
-  .k-scr-note{color:#cfe0d6;font-size:.82rem;opacity:.8;align-self:center;padding:0 4px}
+  .k-scr-note{color:var(--bar-soft,#cfe0d6);font-size:.82rem;opacity:.8;align-self:center;padding:0 4px}
   .k-mods{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-width:0}
-  .k-dot{font-size:.82rem;text-transform:capitalize;color:#cfe0d6;background:transparent;
-    border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 12px;cursor:pointer}
+  .k-dot{font-size:.82rem;text-transform:capitalize;color:var(--bar-soft,#cfe0d6);background:transparent;
+    border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:6px 12px;cursor:pointer}
   .k-dot.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
   /* A PANEL THIS SCREEN IS NOT SHOWING. Quieter than a panel that is, and dashed rather than
      solid, so "on this screen but not in the arrangement" is legible without reading the
@@ -601,15 +602,15 @@
   /* `border-left` only when the actions are on the SAME ROW as the panel buttons. Once the bar
      wraps, a left border on a row that starts at the left edge is a stray vertical line. */
   .k-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-  .k-mods:not(:empty) + .k-actions{border-left:1px solid rgba(255,255,255,.15);padding-left:12px}
-  .k-actions button{font-size:.82rem;color:#cfe0d6;background:transparent;
-    border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 12px;cursor:pointer}
-  .k-actions button:hover,.k-dot:hover{background:rgba(255,255,255,.10)}
+  .k-mods:not(:empty) + .k-actions{border-left:1px solid var(--bar-line,rgba(255,255,255,.15));padding-left:12px}
+  .k-actions button{font-size:.82rem;color:var(--bar-soft,#cfe0d6);background:transparent;
+    border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:6px 12px;cursor:pointer}
+  .k-actions button:hover,.k-dot:hover{background:var(--bar-hover,rgba(255,255,255,.10))}
   /* The person button: a long name is cut short here and whole in its title (transport_bar.js). */
   .k-actions [data-act="who"],.tb-actions [data-act="who"]{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* Hush, while it is on. LIT, not subtle: silence with no visible cause reads as a broken
      screen, and whoever finds it that way has to be able to see why and undo it. */
-  .k-actions button[data-on="1"]{background:var(--highlight);border-color:var(--highlight);
+  .k-actions button[data-on="1"]{background:var(--highlight);border-color:var(--bar-on-edge,var(--highlight));
     color:#1a1408;font-weight:700}
   /* sign-in screen (shown when not authenticated) */
   #login{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;

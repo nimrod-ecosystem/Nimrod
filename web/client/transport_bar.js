@@ -780,7 +780,7 @@ export function paintPickedBar(actionsEl, s, send) {
     const st = doc.createElement('style');
     st.id = PICKED_CSS_ID;
     st.textContent = '[data-picked-bar]{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:0 8px;border-inline:1px solid rgba(255,255,255,.3)}'
-      + '[data-picked-bar][hidden]{display:none}[data-picked-name]{font-size:.82rem;font-weight:700;color:#f3f7f4}'
+      + '[data-picked-bar][hidden]{display:none}[data-picked-name]{font-size:.82rem;font-weight:700;color:var(--bar-text,#f3f7f4)}'
       + '[data-picked-bar] button:disabled{opacity:.5;cursor:default}'
       // On a phone a long name took the room of a button and a half. It is whole in the group's own label and its title.
       + '[data-picked-narrow] [data-picked-name]{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
@@ -982,11 +982,11 @@ export function stopKey(el) {
 }
 /**
  * A BAR WITH TABS (bar_tabs.js) has three, whatever is on the screen: the open tab's buttons by their places (and the rows of a menu that is open,
- * after them), the tabs, and the ones always there. A game's own come first. By place and not by the order in the page, which is the old bar's.
+ * after them; on Modules the panels come before them), the tabs, and the ones always there. A game's own come first. By place and not by the order in the page, which is the old bar's.
  */
 function tabGroups(root) {
   const key = (el) => (el.closest('.tb-game') ? 'game' : el.dataset.tab ? 'tabs' : el.dataset.always ? 'always' : 'places');
-  const at = (el) => Number(el.dataset.place || el.dataset.tabAt) || (el.closest('[data-bar-menu]') ? 99 : 0);
+  const at = (el) => Number(el.dataset.place || el.dataset.tabAt) || (el.dataset.list ? Number(el.dataset.list) - 1000 : 0) || (el.closest('[data-bar-menu]') ? 99 : 0);
   const all = [...root.querySelectorAll('button')].filter(isStop);
   return ['game', 'places', 'tabs', 'always'].map((k) => ({ key: k, name: BAR_GROUP_NAMES[k], stops: all.map((el, i) => ({ el, i })).filter((x) => key(x.el) === k)
     .sort((a, b) => at(a.el) - at(b.el) || a.i - b.i).map((x) => x.el) })).filter((g) => g.stops.length);

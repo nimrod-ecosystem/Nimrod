@@ -19,9 +19,9 @@ function ensureCss(doc) {
   const st = doc.createElement('style');
   st.id = CSS_ID;
   // 32vh, 36, and 44 as the other menus have them (pdf_section.js).
-  st.textContent = '.bar-row{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;color:#cfe0d6;font:.82rem system-ui,sans-serif}.bar-row[hidden]{display:none!important}'
-    + '.bar-row button{font:inherit;color:#cfe0d6;background:transparent;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 10px;min-height:36px;min-width:44px;max-width:100%;cursor:pointer;overflow-wrap:anywhere}'
-    + '.bar-row button:hover{background:rgba(255,255,255,.10)}.bar-row button:disabled{opacity:.5;cursor:default}';
+  st.textContent = '.bar-row{order:-1;flex:1 1 100%;min-width:0;max-height:32vh;overflow:auto;color:var(--bar-soft,#cfe0d6);font:.82rem system-ui,sans-serif}.bar-row[hidden]{display:none!important}'
+    + '.bar-row button{font:inherit;color:var(--bar-soft,#cfe0d6);background:transparent;border:1px solid var(--bar-edge,rgba(255,255,255,.22));border-radius:9px;padding:6px 10px;min-height:36px;min-width:44px;max-width:100%;cursor:pointer;overflow-wrap:anywhere}'
+    + '.bar-row button:hover{background:var(--bar-hover,rgba(255,255,255,.10))}.bar-row button:disabled{opacity:.5;cursor:default}';
   (doc.head || doc.documentElement).append(st);
 }
 
