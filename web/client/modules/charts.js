@@ -156,7 +156,7 @@ const SETTINGS = [
   { key: 'dataLook', label: 'How that one chart looks', kind: 'choice', default: 'plain', level: 'standard',
     note: 'Only for one chart on one time line. The numbers are the same either way.',
     options: [{ value: 'plain', label: 'Plain, by the numbers' }, { value: 'theme', label: 'Made of something from the theme' }] },
-  { key: 'dataOver', label: 'Lay the lines over the medicines', kind: 'toggle', default: false, level: 'standard', on: 'Over them', off: 'Above them',
+  { key: 'dataOver', label: 'Lay the lines over the medicines', kind: 'toggle', default: false, level: 'standard',
     note: 'Off: the lines are above the medicines in the same picture.' },
   { key: 'dataMany', label: 'How many charts at once', kind: 'choice', default: 6, level: 'standard',
     note: 'Only for chosen data. Next shows the next ones.',
@@ -486,6 +486,14 @@ registerModule(
       }).catch((e) => console.error('charts: the theme look', e));
       return null;
     }
+    // How high the panel's window is, not how high what is in it has grown: measured from the content, a tall chart made room for a taller one.
+    function roomHigh() {
+      const win = mount.ownerDocument?.defaultView || globalThis;
+      for (let n = mount; n && n !== mount.ownerDocument?.body; n = n.parentElement) {
+        if (/auto|scroll|hidden/.test(win.getComputedStyle(n).overflowY) && n.clientHeight) return Math.min(n.clientHeight, win.innerHeight || Infinity);
+      }
+      return win.innerHeight || 600;
+    }
     function oneChart(d) {
       const key = keyOf(d), ids = [...key.lines.map((l) => l.id), ...d.lanes.map((l) => l.id)];
       if (picked && !ids.includes(picked)) picked = '';
@@ -495,14 +503,13 @@ registerModule(
       try { const cs = getComputedStyle(rootEl); vars = { s: cs.getPropertyValue('--surface').trim(), t: cs.getPropertyValue('--text').trim() }; } catch { /* the light ones */ }
       const hues = huesFor(vars.s, vars.t);
       hues.forEach((c, i) => rootEl.style.setProperty(`--hc-${i + 1}`, c));
-      drawn = { ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, (rootEl.clientHeight || 0) - 210), picked, day: atDay, over, color: colorOf, paint: paintNow(hues) }), d, ids };
+      drawn = { key: key.html, ...chartSvg({ lanes: d.lanes, lines: key.lines, days: d.days, w: drawWidth(rootEl.clientWidth), h: Math.max(260, roomHigh() - 250), picked, day: atDay, over, color: colorOf, paint: paintNow(hues) }), d, ids };
       const scales = new Set(key.lines.map((l) => l.scale)).size;
       return `<figure class="pc-fig pc-one" data-one><div data-plot>${drawn.svg}</div><figcaption class="pc-note">${[
         scales > 1 ? 'Lines in different units are on different scales, so where two cross or look alike means nothing by itself.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.level != null)) ? 'A taller bar is a higher dose of that one medicine.' : '',
         d.lanes.some((l) => l.spans.some((s) => s.differs.length)) ? 'A question mark: your tables disagree there, and a hollow part is in only some of them.' : '',
-        d.lanes.some((l) => l.spans.some((s) => s.open)) ? 'Dashes: no end date is written.' : ''].filter(Boolean).join(' ')}</figcaption></figure>
-        <div class="pc-key" data-key aria-live="polite">${key.html}</div>`;
+        d.lanes.some((l) => l.spans.some((s) => s.open)) ? 'Faint with dashes: no end date is written.' : ''].filter(Boolean).join(' ')}</figcaption></figure>`;
     }
     function stepThing(by) {
       if (!drawn?.ids.length) return;
@@ -579,9 +586,9 @@ registerModule(
       const paging = dataShow === 'latest' || asList || d.pages < 2 ? ''
         : `${btn('dprev', 'Earlier ones', dataPage > 0 ? '' : ' disabled')}${btn('dnext', `Next ${dataMany}`, dataPage < d.pages - 1 ? '' : ' disabled')}<span class="pc-note" data-page>${dataPage + 1} of ${d.pages}</span>`;
       const wordsOnly = d.words.length ? `<p class="pc-note" data-words-only>${d.words.length} chosen thing${d.words.length === 1 ? ' is' : 's are'} in words, not numbers (the Timeline and Data info show ${d.words.length === 1 ? 'it' : 'them'}).</p>` : '';
-      const steps = one && !asList && drawn?.ids.length ? `<div class="pc-btns">${btn('tprev', 'Previous thing')}${btn('tnext', 'Next thing')}${btn('dayprev', 'Earlier')}${btn('daynext', 'Later')}${d.shown.length && d.lanes.length ? btn('over', over ? 'Lines above the bars' : 'Lines over the bars', ` aria-pressed="${over}"`) : ''}${btn('look', look === 'theme' ? 'Plain look' : 'Theme look', ` aria-pressed="${look === 'theme'}"`)}</div>` : '';
+      const steps = one && !asList && drawn?.ids.length ? `<div class="pc-foot" data-foot><div class="pc-btns">${btn('tprev', 'Previous thing')}${btn('tnext', 'Next thing')}${btn('dayprev', 'Earlier')}${btn('daynext', 'Later')}${d.shown.length && d.lanes.length ? btn('over', over ? 'Lines above the bars' : 'Lines over the bars', ` aria-pressed="${over}"`) : ''}${btn('look', look === 'theme' ? 'Plain look' : 'Theme look', ` aria-pressed="${look === 'theme'}"`)}</div><div class="pc-key" data-key aria-live="polite">${drawn.key}</div></div>` : '';
       const unchecked = uncheckedWords(d.v);   // (JY 3) a table the import rebuilt and no check has passed since
-      rootEl.innerHTML = `<div class="pc" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
+      rootEl.innerHTML = `<div class="pc${one && !asList ? ' pc-is-one' : ''}" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
           <p class="pc-title" data-title>Chosen data: ${[d.numeric.length || !d.lanes.length ? `${d.numeric.length} with numbers` : '', d.lanes.length ? `${d.lanes.length} on the time line` : ''].filter(Boolean).join(', ')}</p>
           ${unchecked ? `<p class="pc-note" data-unchecked>${esc(unchecked)}</p>` : ''}
           ${d.v.more ? `<p class="pc-note" role="status" data-more-coming>${esc(d.v.more)} More may appear here.</p>` : ''}

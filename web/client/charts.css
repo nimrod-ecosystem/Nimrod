@@ -70,6 +70,12 @@
 .pc-flag{font-size:.85em;font-weight:700;padding:0 6px;border:1px solid currentColor;border-radius:6px}
 .pc[data-kind="data"]{overflow:auto}
 /* (2027-01-01) ONE CHART ON ONE TIME LINE (health_chart.js): the bars and the lines in one picture, and under it the key for the thing picked. */
+.pc.pc-is-one{position:relative;overflow:clip;gap:6px;padding:8px}
+.pc-is-one .pc-title{font-size:clamp(14px, 2.6cqw, 20px)}
+.pc-is-one .pc-btn{min-height:44px;padding-block:4px}
+/* The key stays in sight while a long chart scrolls, so pressing a bar at the top shows its words. */
+.pc-foot{position:sticky;bottom:0;z-index:1;display:grid;gap:4px;padding:4px 0;background:var(--surface);border-top:1px solid var(--border)}
+.pc-foot .pc-key{max-height:7.5em;overflow:auto}
 .pc-one{padding:4px;flex:none}
 .hc-svg{display:block;height:auto;touch-action:pan-y}
 .hc-svg text{font-family:var(--font)}

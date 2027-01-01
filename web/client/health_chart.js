@@ -24,11 +24,11 @@ import { groupsOf } from './data_groups.js';
 import { tableWords } from './data_hub.js';
 import { numWords, rangeWord } from './data_table.js';
 import { dateTicks } from './health_results.js';
+import { esc } from './esc.js';
 
 const DAY = 864e5;
 const dayMs = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
 const msDay = (t) => new Date(t).toISOString().slice(0, 10);
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const uniq = (a) => [...new Set(a)];
 const min = (a) => a.reduce((m, x) => (x < m ? x : m), a[0]);
 const max = (a) => a.reduce((m, x) => (x > m ? x : m), a[0]);
@@ -95,6 +95,11 @@ export function spansOf(rows, { lasts = true, doses = lasts } = {}) {
     if (a === b || a.when !== b.when || a.dose.value == null || b.dose.value == null || a.dose.basis !== b.dose.basis) continue;
     if (a.parts.some((p) => b.parts.some((q) => q.table === p.table))) continue;
     a.differs.push(`They disagree on the dose: ${doseWords(a.dose)} in ${list(a.from)}, ${doseWords(b.dose)} in ${list(b.from)}.`);
+  }
+  // Two tables that both have it running at once, from starts too far apart to be one: both are kept, and each says what the other has.
+  if (lasts) for (const a of out) for (const b of out) {
+    if (a === b || a.when === b.when || a.parts.some((p) => b.parts.some((q) => q.table === p.table))) continue;
+    if (a.when < (b.until || '9999') && b.when < (a.until || '9999')) a.differs.push(`${list(b.from)} ${b.from.length > 1 ? 'have' : 'has'} it from ${b.when}${b.until ? ` to ${b.until}` : ', no end date'}${b.dose.value == null ? '' : `, ${doseWords(b.dose)}`}.`);
   }
   // How high each stands: its dose against the highest of the same unit and the same kind of saying, here. No dose, or another unit: null.
   const basis = out.some((g) => g.dose.basis === 'dose') ? 'dose' : 'name';
@@ -191,8 +196,9 @@ export function dayFacts(lanes, lines, day) {
 }
 
 // ---- the drawing ---------------------------------------------------------------------------------------------------------------------
-// A row is at least this high, so its name can be read beside it, and at most this, so three medicines do not fill a wall. [Plumbing.]
-export const ROW_MIN = 17, ROW_MAX = 40;
+// A row is at least this high, so its name (11px then) can be read beside it, and at most this, so three medicines do not fill a wall. At 12, 45
+// medicines and two lines are about 670 high: one computer screen with its key and no scrolling, which is what was asked for. [Plumbing.]
+export const ROW_MIN = 12, ROW_MAX = 40;
 const DASHES = ['', '7 4', '2 4', '9 3 2 3', '4 3', '12 4', '1 3', '6 2 1 2'];
 const clip = (s, px) => { const n = Math.max(4, Math.floor(px / 6.6)); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
 
@@ -203,7 +209,7 @@ const clip = (s, px) => { const n = Math.max(4, Math.floor(px / 6.6)); return s.
 export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', day = '', over = false, color = () => 1, paint = null }) {
   const gut = Math.round(Math.max(84, Math.min(170, w * 0.27))), right = 40, foot = 24;
   const x0 = gut, x1 = w - right;
-  const plotH = !lines.length ? 0 : Math.max(lanes.length ? 120 : 190, lines.length * 17 + 12, lanes.length ? Math.min(h * 0.4, 260) : Math.min(h - foot, 420));
+  const plotH = !lines.length ? 0 : Math.max(lanes.length ? (lanes.length > 25 ? 96 : 120) : 190, lines.length * 17 + 12, lanes.length ? Math.min(h * 0.4, 260, h - foot - 8 - lanes.length * ROW_MIN) : Math.min(h - foot, 420));
   const rowH = lanes.length ? Math.max(ROW_MIN, Math.min(ROW_MAX, (h - plotH - foot - 8) / lanes.length)) : 0;
   const top = plotH + (lines.length && lanes.length ? 8 : 0), bottom = top + rowH * lanes.length, H = Math.round(bottom + foot);
   const X = (d) => x0 + ((Math.min(dayMs(days.to), Math.max(dayMs(days.from), dayMs(d))) - dayMs(days.from)) / (dayMs(days.to) - dayMs(days.from))) * (x1 - x0);
@@ -230,17 +236,21 @@ export function chartSvg({ lanes, lines, days, w = 640, h = 420, picked = '', da
       const sa = X(s.sureFrom), sb = s.sureTo ? X(s.sureTo) : b;
       const body = !s.differs.length || (sa === a && sb >= b) ? box(a, b, true) : `${box(a, b, false)}${sb > sa ? box(sa, sb, true) : ''}`;
       const stitch = paint?.edge && b - a > 14 ? `<line x1="${n(a + 4)}" x2="${n(b - 4)}" y1="${n(yy + 2.5)}" y2="${n(yy + 2.5)}" stroke="${paint.edge}" stroke-width="1" stroke-dasharray="4 3"/>` : '';
-      const dash = s.open ? `<line x1="${n(b)}" x2="${n(x1)}" y1="${n(base - 2)}" y2="${n(base - 2)}" stroke="${c}" stroke-width="2" stroke-dasharray="3 5"/>` : '';
+      // No end is written: the bar goes on, faint, to the edge. A short stub with nothing after it looked like a medicine that had ended.
+      const faint = s.open && x1 - b > 3 ? `<rect data-going x="${n(b)}" y="${n(yy)}" width="${n(x1 - b)}" height="${n(hi)}" fill="${c}" fill-opacity="0.22"/>` : '';
+      const dash = s.open ? `${faint}<line x1="${n(b)}" x2="${n(x1)}" y1="${n(base - 2)}" y2="${n(base - 2)}" stroke="${c}" stroke-width="2" stroke-dasharray="3 5"/>` : '';
       const arrow = s.when < days.from ? `<path d="M${n(x0 + 6)} ${n(yy + hi / 2 - 4)}l-5 4l5 4" fill="none" stroke="var(--text)" stroke-width="1.5"/>` : '';
       const said = `${s.change === 'up' ? '▲ ' : s.change === 'down' ? '▼ ' : ''}${s.dose.value == null ? '' : `${numWords(s.dose.value)} ${s.dose.unit}`.trim()}${s.differs.length ? ' ?' : ''}`;
       const wide = said.length * 6.4 + 14;
       // Words on a tag of the page's own color: no bar's color has to be one that words read on.
-      const tag = said && b - a >= wide && rowH >= 17 ? `<rect x="${n(a + 4)}" y="${n(base - 13)}" width="${n(wide - 6)}" height="12" rx="3" fill="var(--surface)"/>${txt(a + 7, base - 3.5, said, 'style="font-size:10.5px"')}`
-        : s.differs.length || s.change ? `<rect x="${n(a)}" y="${n(base - 13)}" width="11" height="12" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 3.5, s.differs.length ? '?' : s.change === 'up' ? '▲' : '▼', 'style="font-size:10px;font-weight:700"')}` : '';
+      const long = s.open ? x1 : b;
+      const tag = said && long - a >= wide && rowH >= 16 ? `<rect x="${n(a + 4)}" y="${n(base - 13)}" width="${n(wide - 6)}" height="12" rx="3" fill="var(--surface)"/>${txt(a + 7, base - 3.5, said, 'style="font-size:10.5px"')}`
+        : (s.differs.length || s.change) && rowH >= 16 ? `<rect x="${n(a)}" y="${n(base - 13)}" width="11" height="12" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 3.5, s.differs.length ? '?' : s.change === 'up' ? '▲' : '▼', 'style="font-size:10px;font-weight:700"')}`
+        : s.differs.length ? `<rect x="${n(a)}" y="${n(yy)}" width="8" height="${n(hi)}" rx="2" fill="var(--surface)"/>${txt(a + 1, base - 1, '?', 'style="font-size:10px;font-weight:700"')}` : '';
       return `<g ${at}${s.differs.length ? ' data-differs' : ''}${s.level == null ? '' : ` data-level="${s.level.toFixed(2)}"`}>${title}${body}${stitch}${dash}${arrow}${tag}</g>`;
     }).join('');
     return `<g data-lane="${esc(l.id)}" data-pick="${esc(l.id)}"><rect x="0" y="${n(y)}" width="${w}" height="${n(rowH)}" fill="${on ? 'var(--surface-alt)' : 'transparent'}"/>`
-      + `<rect x="2" y="${n(y + rowH / 2 - 5)}" width="6" height="10" rx="2" fill="${c}"/>${txt(13, y + rowH / 2 + 4, clip(l.label, gut - 20), on ? 'font-weight="700"' : '')}${marks}</g>`;
+      + `<rect x="2" y="${n(y + rowH / 2 - 5)}" width="6" height="10" rx="2" fill="${c}"/>${txt(13, y + rowH / 2 + 4, clip(l.label, gut - 20), `${on ? 'font-weight="700"' : ''}${rowH < 16 ? ' style="font-size:11px"' : ''}`)}${marks}</g>`;
   }).join('');
 
   const fieldTop = 10, fieldBottom = over && lanes.length ? bottom - 4 : plotH - 6;

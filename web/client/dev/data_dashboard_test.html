@@ -425,6 +425,8 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
         && K.spansOf([row('a.csv', '2026-01-01', '', 'Examplol 10 mg tablet'), row('a.csv', '2026-01-01', '', 'Examplol 20 mg tablet')]).spans.every((x) => !x.differs.length), J(dd));
       const apart = K.spansOf([row('a.csv', '2026-01-01', '2026-01-10', 'Examplol'), row('b.csv', '2026-03-01', '2026-03-10', 'Examplol')]).spans;
       check('...two courses months apart stay two bars, with no dose written and none made up', apart.length === 2 && apart.every((x) => x.level === null && x.dose.value === null));
+      const lap = K.spansOf([row('a.csv', '2026-01-01', '', 'Examplol 10 mg tablet'), row('b.csv', '2026-02-01', '2026-03-01', 'Examplol 10 mg tablet')]).spans;
+      check('*** two tables overlap from starts a month apart: both bars, and each says what the other has ***', lap.length === 2 && /^b\.csv has it from 2026-02-01 to 2026-03-01, 10 mg/.test(lap[0].differs[0]) && /^a\.csv has it from 2026-01-01, no end date/.test(lap[1].differs[0]), J(lap));
       const up = K.spansOf([row('a.csv', '2026-01-01', '2026-01-31', 'Examplol', { dose: 5, doseUnit: 'mg' }), row('a.csv', '2026-02-01', '', 'Examplol', { dose: 20, doseUnit: 'mg' }), row('a.csv', '2026-03-01', '', 'Examplol', { kind: 'medicine stop' })]).spans;
       check('*** the height is the dose against its own highest; a rise is marked; a "stop" line ends what was open ***', J(up.map((x) => x.level)) === '[0.25,1]' && up[1].change === 'up' && up[1].until === '2026-03-01', J(up));
       check('...how strong a liquid is, is not a dose', K.doseOf({ what: 'Examplol 10 mg/5 mL liquid' }).value === null && K.doseOf({ what: 'Examplol 1,000 units' }).value === 1000);
