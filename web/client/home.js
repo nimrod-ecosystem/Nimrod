@@ -527,14 +527,18 @@ export async function mountHomeTab(id, host, {
     // SCREENS ON THIS ACCOUNT (2026-10-09, account_screens.js argues why here and not its own sidebar entry):
     // under the Devices heading, above the bindings. On an account only (a sign-in, or a screen's own key) -
     // signed out, this page runs on this browser's own storage and there is no account to have screens on.
-    let screens = null;
+    let screens = null, updates = null;
     if (isSignedIn) {
       const scrHost = document.createElement('div');
       scrHost.dataset.accountScreensHost = '';
       const intro = host.querySelector('.h-intro');
       if (intro) intro.after(scrHost); else host.prepend(scrHost);
       try {
-        const { mountAccountScreens } = await import('./account_screens.js');
+        const [{ mountAccountScreens }, { mountScreenUpdates }] = await Promise.all([import('./account_screens.js'), import('./screen_updates.js')]);
+        const upHost = document.createElement('div');
+        scrHost.before(upHost);
+        updates = mountScreenUpdates(upHost, { user });
+        updates.refresh();
         screens = mountAccountScreens(scrHost, { user });
         screens.refresh().catch((err) => console.error('home: account screens', err));   // not awaited: the bindings need not wait
       } catch (err) {
@@ -585,8 +589,15 @@ export async function mountHomeTab(id, host, {
       const tHost = document.createElement('div');
       host.append(tHost);
       try {
-        const [{ mountDeviceTargets, DEVICE_TARGETS_KEY }, { authHeaders }] = await Promise.all([import('./device_targets.js'), import('./auth.js')]);
-        targets = mountDeviceTargets(tHost, {
+        const [{ mountDeviceTargets, DEVICE_TARGETS_KEY }, { authHeaders }, { deviceKinds, kindsToShow, DEVICE_PAGES }] =
+          await Promise.all([import('./device_targets.js'), import('./auth.js'), import('./device_page.js')]);
+        // (row 2.913, 2026-12-31) Only the devices this account has; all of them when the list cannot be read.
+        const kinds = await fetch('/api/screens', { headers: authHeaders(user), credentials: 'same-origin' })
+          .then((r) => (r.ok ? r.json() : null)).then((d) => deviceKinds(d?.screens)).catch(() => null);
+        const devices = kindsToShow(kinds).flatMap((k) => DEVICE_PAGES[k].drives);
+        if (!devices.length) tHost.remove();
+        else targets = mountDeviceTargets(tHost, {
+          devices,
           state: makeUserState(DEVICE_TARGETS_KEY),
           listScreens: async () => {
             const r = await fetch(`/api/drive/screens/${encodeURIComponent(personId)}`, { headers: authHeaders(user), credentials: 'same-origin' });
@@ -636,6 +647,7 @@ export async function mountHomeTab(id, host, {
         try { targets?.destroy?.(); } catch (e) { console.error(e); }
         try { marker?.destroy?.(); } catch (e) { console.error(e); }
         try { mics?.destroy?.(); } catch (e) { console.error(e); }
+        try { updates?.destroy?.(); } catch (e) { console.error(e); }
         try { screens?.destroy?.(); } catch (e) { console.error(e); }
         try { storage?.destroy?.(); } catch (e) { console.error(e); }
         try { i.destroy?.(); } catch (e) { console.error(e); }
@@ -840,7 +852,7 @@ export async function mountScreens(root, { user = null,
     return `
       <section class="h-card">
         <div class="h-card-head">
-          <h2 data-title>${esc(p.name)}</h2>
+          <h2 data-title translate="no">${esc(p.name)}</h2>
           ${p.person_id && p.person_id !== personId && nameOf(p.person_id) ? `<span class="h-hint" data-for="${esc(p.person_id)}">made for ${esc(nameOf(p.person_id))}</span>` : ''}
           ${p.before ? '<span class="h-hint" data-before>yours, from before they shared theirs</span>' : ''}
           ${p.id === homeId ? '<span class="h-hint" data-is-home>your Home</span>' : ''}

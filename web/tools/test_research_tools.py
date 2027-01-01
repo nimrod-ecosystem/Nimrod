@@ -46,6 +46,17 @@ class Check(unittest.TestCase):
         bad = {k: v['errors'][:3] for k, v in C.check_packs(files).items() if v['errors']}
         self.assertEqual(bad, {})
 
+    def test_a_trivia_only_entry_has_its_question(self):
+        """An entry marked `panels: ["trivia"]` shows on no card, so with no question about it nobody would ever see it; and a
+        question's `about` names an entry that is there."""
+        items = {it['id']: it for p in C.PACKS.glob('*.json') if p.name not in C.NOT_PACKS
+                 for it in json.loads(p.read_text(encoding='utf-8'))['items']}
+        asked = {q['about'] for p in (C.PACKS.parent / 'packs').glob('*.json')
+                 for q in json.loads(p.read_text(encoding='utf-8')).get('items', []) if q.get('about')}
+        self.assertTrue(asked)
+        self.assertEqual(sorted(asked - set(items)), [])
+        self.assertEqual([i for i, it in items.items() if it.get('panels') == ['trivia'] and i not in asked], [])
+
     def test_a_good_pack_passes(self):
         with tempfile.TemporaryDirectory() as d:
             r = C.check_packs([write_pack(d, 'a.json', GOOD)])['a.json']

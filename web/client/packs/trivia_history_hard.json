@@ -1235,6 +1235,7 @@
   },
   {
    "question": "From which Somme estuary port did William of Normandy's fleet cross to England in late September 1066?",
+   "afterReading": true,
    "answers": [
     "Saint-Valery-sur-Somme",
     "Honfleur",
@@ -1253,6 +1254,7 @@
   },
   {
    "question": "Which Norman harbor town did William use as the first assembly point for his 1066 invasion fleet?",
+   "afterReading": true,
    "answers": [
     "Dives-sur-Mer",
     "Cherbourg",
@@ -1326,6 +1328,7 @@
   },
   {
    "question": "On 9 Thermidor (27 July 1794), which deputy first attacked Saint-Just in the National Convention and then denounced Robespierre's tyranny?",
+   "afterReading": true,
    "answers": [
     "Jean-Lambert Tallien",
     "Paul Barras",
@@ -1345,6 +1348,7 @@
   },
   {
    "question": "Which Jacobin, mayor of Paris, was guillotined with Robespierre on 10 Thermidor?",
+   "afterReading": true,
    "answers": [
     "Jean-Baptiste Fleuriot-Lescot",
     "Jean Sylvain Bailly",
@@ -1364,6 +1368,7 @@
   },
   {
    "question": "Which Convention member took up Tallien's attack on Robespierre on 9 Thermidor, before Robespierre's appeal to the right failed?",
+   "afterReading": true,
    "answers": [
     "Jacques Nicolas Billaud-Varenne",
     "Lazare Carnot",
@@ -1383,6 +1388,7 @@
   },
   {
    "question": "The Thermidorian Reaction ended in 1795 with which constitution, which set up the Directory?",
+   "afterReading": true,
    "answers": [
     "Constitution of the Year III",
     "Constitution of the Year I",
@@ -1401,6 +1407,7 @@
   },
   {
    "question": "Roughly how many Paris Commune members were executed on 29 July 1794 for staying loyal to Robespierre?",
+   "afterReading": true,
    "answers": [
     "About 70",
     "About 20",
@@ -1656,6 +1663,7 @@
   },
   {
    "question": "Which Confederate general was George Pickett's cousin?",
+   "afterReading": true,
    "answers": [
     "Henry Heth",
     "Lewis Armistead",
@@ -1675,6 +1683,7 @@
   },
   {
    "question": "Pickett's division missed Chancellorsville because it was taking part in which 1863 campaign?",
+   "afterReading": true,
    "answers": [
     "Suffolk Campaign",
     "Knoxville Campaign",
@@ -1896,6 +1905,7 @@
   },
   {
    "question": "Between 1839 and 1843, Welsh protesters called \"Rebecca's Daughters\" rioted, many of them men dressed as women. What was their main target?",
+   "about": "facts__history__133",
    "answers": [
     "Tollgates",
     "Steam looms",
@@ -2040,6 +2050,7 @@
   },
   {
    "question": "The Korean admiral Yi Sun-sin was fatally shot during his last sea battle against the Japanese in 1598. What did he ask as he was dying?",
+   "about": "facts__history__134",
    "answers": [
     "That his death be kept secret",
     "That the prisoners be set free",
@@ -2051,7 +2062,7 @@
    "category": "History",
    "explain": "He did not want his men to lose heart before the battle was over. A year earlier he had beaten a fleet of more than 300 Japanese ships with only 13.",
    "source": {
-    "url": "https://www.newworldencyclopedia.org/entry/Yi_Sun-sin",
+    "url": "https://en.wikipedia.org/wiki/Yi_Sun-sin",
     "title": "Yi Sun-sin"
    },
    "ai_written": true
@@ -2274,6 +2285,7 @@
   },
   {
    "question": "Button's Coffeehouse in 1700s London, where the writer Joseph Addison edited a newspaper, had a marble lion's head with an open mouth. What was it for?",
+   "about": "facts__history__132",
    "answers": [
     "Collecting letters and stories",
     "Pouring out fresh hot coffee",
@@ -2721,6 +2733,46 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Diponegoro",
     "title": "Diponegoro, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ruth Belville of London made her living, until 1940, by selling what?",
+   "about": "facts__history__101",
+   "afterReading": true,
+   "answers": [
+    "Secondhand umbrellas",
+    "Weather forecasts",
+    "The correct time",
+    "Lamplighters' poles"
+   ],
+   "correct": "The correct time",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "She set her watch at the Greenwich Observatory, and customers paid to look at it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ruth_Belville",
+    "title": "Ruth Belville"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1250s, which animal could Londoners watch fishing in the River Thames?",
+   "about": "facts__history__119",
+   "afterReading": true,
+   "answers": [
+    "A Siberian tiger",
+    "A white bear",
+    "A gray seal",
+    "A pelican"
+   ],
+   "correct": "A white bear",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "It was a present to King Henry III from the king of Norway.",
+   "source": {
+    "url": "https://www.historic-uk.com/CultureUK/Henry-III-Polar-Bear/",
+    "title": "King Henry III's Polar Bear"
    },
    "ai_written": true
   }

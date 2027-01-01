@@ -102,6 +102,7 @@
   },
   {
    "question": "According to UNESCO, roughly what share of the world's unfrozen freshwater reserve is held by Lake Baikal?",
+   "about": "facts__geography__010",
    "answers": [
     "About 5%",
     "About 20%",
@@ -192,6 +193,7 @@
   },
   {
    "question": "The Danube's headwaters begin where which two streams join in southwestern Germany?",
+   "afterReading": true,
    "answers": [
     "The Iller and the Lech",
     "The Brigach and the Breg",
@@ -392,6 +394,7 @@
   },
   {
    "question": "Which country has the highest lowest point of any nation, at about 1,400 m above sea level?",
+   "about": "facts__geography__110",
    "answers": [
     "Bhutan",
     "Lesotho",
@@ -608,6 +611,7 @@
   },
   {
    "question": "Which Antarctic glacier hides a canyon whose bedrock lies about 3,500 m below sea level, the lowest known natural point on land?",
+   "afterReading": true,
    "answers": [
     "Lambert Glacier",
     "Beardmore Glacier",
@@ -1418,6 +1422,7 @@
   },
   {
    "question": "Besides Lake Tanganyika, which lake feeds the Lualaba River, the upper Congo?",
+   "afterReading": true,
    "answers": [
     "Lake Bangweulu",
     "Lake Kivu",
@@ -1436,6 +1441,7 @@
   },
   {
    "question": "What is the Congo River called upstream of Boyoma Falls?",
+   "afterReading": true,
    "answers": [
     "Lualaba",
     "Ubangi",
@@ -1454,6 +1460,7 @@
   },
   {
    "question": "Which river in Zambia is generally taken as the source of the Congo, following the practice of using the longest tributary?",
+   "afterReading": true,
    "answers": [
     "Luangwa",
     "Kafue",
@@ -2122,6 +2129,7 @@
   },
   {
    "question": "The Q'eswachaka bridge hangs over a gorge of the Apurimac River in Peru. What do the nearby Quechua communities do every year?",
+   "about": "facts__history__109",
    "answers": [
     "Take it down before the rains",
     "Drive their llamas across it",

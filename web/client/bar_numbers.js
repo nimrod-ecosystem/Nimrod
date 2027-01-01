@@ -33,7 +33,7 @@ export function createBarNumbers({ barRoot, showing, reveal, bindings, game, pre
     const bar = barRoot();
     if (!bar) return [];
     const rest = more()?.getAttribute('aria-expanded') === 'true';
-    const all = [...bar.querySelectorAll('button')].filter((b) => b !== more() && b.getClientRects().length && !(rest && b.closest('.tb-game')));
+    const all = [...bar.querySelectorAll('button')].filter((b) => b !== more() && !b.closest('[data-pointer-only]') && b.getClientRects().length && !(rest && b.closest('.tb-game')));
     const first = all.filter((b) => b.closest('[data-picked-bar]'));
     return [...first, ...all.filter((b) => !first.includes(b))];
   }

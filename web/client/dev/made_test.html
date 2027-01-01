@@ -36,6 +36,7 @@ import { mountModule } from '../module.js';
 import { mayOpen } from '../maker_opened.js';
 import { addThing } from '../world_place.js';
 import { forgetFlashSeenForTest } from '../flash_warning.js';
+import { createDialHost, KNOB_SETTLE_MS } from '../dial_host.js';
 
 const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
 let passed = 0, failed = 0;
@@ -167,7 +168,19 @@ try {
 
     // Somebody else's dashboard.
     let asked = 0; const s = await open('made', kept(), { state: kept({ what: built.id }), more: { sharedHere: () => true, makeMadeRow: () => { asked += 1; return login(); } } });
-    check('*** on a dashboard shared with you, it says it can’t be shown, and nothing of yours is offered ***', /can’t be shown on a shared dashboard yet/.test(s.el.textContent) && !s.acts().length && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
+    check('*** on a dashboard shared with you and with no way to ask for theirs, it says so, and nothing of yours is offered ***', /can’t be reached/.test(s.el.textContent) && s.acts().join() === 'again' && asked === 0 && J((s.inst.settingsChoices || s.m.settingsChoices)()) === J({ what: [] }), s.el.textContent.slice(0, 120)); s.end();
+    {
+      localStorage.removeItem('nimrod.othersBuilt.ok'); let gives = { id: built.id, module: makeMade(built), by: 'Pat <b>' }, refuses = 0, set = []; const fail = (status) => Object.assign(new Error('no'), { status });
+      const others = { shown: async () => { if (refuses) throw fail(refuses); return gives; }, show: async (on) => { set.push(on); if (on === null) throw fail(403); refuses = on ? 0 : 403; } }, visit = () => open('made', kept(), { state: kept(), more: { sharedHere: () => true, othersBuilt: others } });
+      const a = await visit(); await wait(40); check('*** it says that it is custom, and whose, before anything of it shows ***', /Pat <b> built this/.test(a.el.textContent) && /did not come with Nimrod/.test(a.el.textContent) && !a.el.querySelector('p b') && !a.playing() && a.acts().join() === 'okay,others:off', a.el.textContent.slice(0, 160));
+      a.press('okay'); await wait(40); check('*** a yes shows it, and it plays ***', a.playing()); a.end(); const b = await visit(); await wait(40); check('it does not ask twice for the same one', b.playing()); b.end();
+      gives = { ...gives, id: 'other1' }; const c = await visit(); await wait(40); check('it does for another one', !c.playing() && c.acts()[0] === 'okay'); c.press('others:off'); await wait(40); check('*** the lock: none of them show, from anybody ***', J(set) === '[false]' && /turned off/.test(c.el.textContent) && !c.playing(), c.el.textContent.slice(0, 120)); c.end();
+      const d = await visit(); await wait(40); check('... on the next visit too, and it can be opened again', /turned off/.test(d.el.textContent) && d.acts().join() === 'others:on'); others.show = async () => { throw fail(403); }; d.press('others:on'); await wait(40); check('*** a screen in a room can not open it, and says why ***', /your own phone or computer/.test(d.el.textContent) && !d.playing()); d.end();
+      others.may = async () => ({ show: false, kid: true, ask: ['Pat <b>'] }); const k = await visit(); await wait(40); check('*** on a kid’s login there is no button to open it, and it says who to ask ***', /Ask Pat <b> to turn them on/.test(k.el.textContent) && !k.el.querySelector('p b') && k.acts().join() === 'again', k.el.textContent.slice(0, 160)); k.end();
+      others.may = async () => ({ show: false, kid: true, ask: [] }); const k2 = await visit(); await wait(40); check('... and with nobody connected, a grown-up', /Ask a grown-up/.test(k2.el.textContent) && k2.acts().join() === 'again'); k2.end(); delete others.may;
+      refuses = 409; const n = await visit(); await wait(40); check('*** not shared by whoever built it: it says so, and how they would ***', /isn’t shared with you/.test(n.el.textContent) && !n.playing() && n.acts().join() === 'again', n.el.textContent.slice(0, 140)); n.end();
+      refuses = 0; gives = { id: 'x', module: { format: 'nimrod.made.v9' }, by: '' }; const e = await visit(); await wait(40); check('one that can’t be read is not offered', /newer Nimrod/.test(e.el.textContent) && !e.acts().includes('okay')); e.end(); localStorage.removeItem('nimrod.othersBuilt.ok');
+    }
     check('nothing left open', hs.size === 0, hs.size);
   }
   section('which one is the panel\'s own');
@@ -236,6 +249,30 @@ try {
     it().click(); check('*** a finger on it still does it, and then it is put away ***', hits.length > h + 1 && !seen(), hits.length - h);
     go('next'); check('stepping again, it is back', seen()); m.m.onHide(); check('out of sight it is gone', !it()); check('nothing left behind', m.end());
     const b = await open('made', kept({ [`${MADE}${onBar.id}`]: makeMade(onBar) }), { state: kept({ what: onBar.id, buttonsAt: 'panel' }) }); b.bus.publish('made/next', {}); check('*** one of its own buttons calls it: there are not two ***', !b.acts().includes('verb:rewind') && [...b.el.querySelectorAll('.mk-own button')].length === 1); b.end();
+  }
+  section('a safe in it, and the real Dial');
+  {
+    const safe = addThing(base.place, 'a', 'chest'), key = at(base, safe.id), locked = readProject({ ...base, name: 'My safe', place: safe.place, does: { [key]: { kind: 'dial', code: '12', say: 'It is open' } } });
+    check('a safe is kept with what was built', locked?.does?.[key]?.kind === 'dial' && locked.does[key].code === '12', J(locked?.does));
+    const row = kept({ [`${MADE}${locked.id}`]: makeMade(locked) }), bus = createBus(), mine = () => kept({ what: locked.id }), a = await open('made', row, { state: mine(), bus }), b = await open('made', row, { state: mine(), bus });
+    let t = 9e5; const host = createDialHost({ bus, now: () => new Date(t), setTimer: () => 0, clearTimer: () => {} }), dial = (w) => bus.publish(`dial/${w}`), menu = () => host.state.index;
+    const said = (x) => x.el.querySelector('[data-said]').textContent, dials = (x) => x.el.querySelectorAll('[data-act^="dial:"]').length, up = (x) => { const c = [...x.el.querySelectorAll('.mk-spot')].find((q) => q.dataset.name === safe.id); if (!c) throw new Error('no safe to press'); c.click(); };
+    /** The menu has the knob: a turn, once the last clicks have settled, moves it by one. */
+    const menuHasIt = () => { t += KNOB_SETTLE_MS; const was = menu(); dial('next'); return menu() !== was; };
+    check('nobody is at the safe: the knob is the menu\'s', a.playing() && b.playing() && menuHasIt() && !dials(a) && !dials(b));
+    up(a); const place = menu(); dial('next');
+    check('*** at the safe, the knob turns it, and the menu keeps its place ***', dials(a) === 3 && /at 1\./.test(said(a)) && menu() === place, said(a));
+    check('... and not the same safe in the panel beside it', !dials(b));
+    dial('prev'); dial('next'); dial('select'); check('it turns back too, and a press sets a number', /1 of 2/.test(said(a)) && menu() === place && host.state.at === 'menu', said(a));
+    dial('back'); check('*** a hold leaves the safe ***', !dials(a) && a.playing()); dial('next'); check('... a click that comes late does not walk the menu', menu() === place);
+    check('*** and then the menu has the knob again ***', menuHasIt());
+    up(a); a.press('leave'); check('*** left with its own button, the same ***', !dials(a) && menuHasIt());
+    up(a); a.m.onHide(); check('*** out of sight, it does not keep the knob ***', menuHasIt()); a.m.onShow(); await wait();
+    up(a); a.el.style.display = 'none'; check('... nor when its panel is not drawn', menuHasIt()); a.el.style.display = '';
+    a.press('leave'); up(a); const before = menu(); for (const w of ['next', 'select', 'next', 'select']) dial(w);
+    check('*** opened with the knob alone, and it says what is in it ***', !dials(a) && /It is open/.test(said(a)) && menu() === before, said(a)); check('... and the menu has the knob', menuHasIt());
+    up(b); check('the panel can go while its safe has the knob', dials(b) === 3 && b.end() && menuHasIt());
+    host.destroy(); check('nothing left behind', a.end());
   }
   section('its own buttons and names');
   {

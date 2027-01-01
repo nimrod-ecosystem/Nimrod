@@ -12,6 +12,7 @@
  "items": [
   {
    "question": "The standard marathon distance of 42.195 km traces back to the Olympic Games held in which city?",
+   "about": "facts__sports__002",
    "answers": [
     "Stockholm",
     "London",
@@ -30,6 +31,7 @@
   },
   {
    "question": "In which year did women first compete in an Olympic marathon?",
+   "about": "facts__sports__014",
    "answers": [
     "1972",
     "1976",
@@ -380,6 +382,7 @@
   },
   {
    "question": "What was Wilt Chamberlain's scoring average for the 1961–62 season, the year of his 100-point game?",
+   "afterReading": true,
    "answers": [
     "38.4 points",
     "44.8 points",
@@ -398,6 +401,7 @@
   },
   {
    "question": "Before his 100-point night, what was the overall NBA single-game scoring record, set by Chamberlain himself earlier in 1961–62?",
+   "afterReading": true,
    "answers": [
     "62 points",
     "71 points",
@@ -953,6 +957,7 @@
   },
   {
    "question": "What prize do the oil wrestlers at Turkey's Kırkpınar festival compete for?",
+   "about": "facts__sports__126",
    "answers": [
     "A silver saddle",
     "A bronze shield",
@@ -989,6 +994,7 @@
   },
   {
    "question": "Which sport was first known by the name Mintonette?",
+   "about": "facts__sports__105",
    "answers": [
     "Volleyball",
     "Badminton",
@@ -1007,6 +1013,7 @@
   },
   {
    "question": "Why did William G. Morgan invent volleyball in the 1890s?",
+   "about": "facts__sports__105",
    "answers": [
     "To keep sailors fit on long voyages",
     "To give older men a gentler game than basketball",
@@ -1277,6 +1284,7 @@
   },
   {
    "question": "What is unusual about the winner of the Palio, the famous horse race in the Italian city of Siena?",
+   "about": "facts__sports__139",
    "answers": [
     "The horse can win without its rider",
     "The slowest horse takes the prize",
@@ -1313,6 +1321,7 @@
   },
   {
    "question": "Which of these was an Olympic event at every Summer Games from 1900 to 1920?",
+   "about": "facts__sports__006",
    "answers": [
     "Arm wrestling",
     "Tug of war",
@@ -1475,6 +1484,7 @@
   },
   {
    "question": "In 1926, Gertrude Ederle became the first woman to swim the English Channel. What was remarkable about her time?",
+   "about": "facts__sports__143",
    "answers": [
     "It was faster than any man's before her",
     "It was exactly equal to the men's best",
@@ -1907,6 +1917,7 @@
   },
   {
    "question": "In 1971, astronaut Alan Shepard hit golf balls on the Moon. What did he use as the handle of his club?",
+   "about": "facts__sports__001",
    "answers": [
     "A tool for collecting samples",
     "The pole of the American flag",
@@ -1961,6 +1972,7 @@
   },
   {
    "question": "In Colombia's traditional sport of tejo, players throw a metal disc at a target. What makes a good hit so dramatic?",
+   "about": "facts__sports__117",
    "answers": [
     "A bell rings above the target",
     "Colored flour bursts out",
@@ -2015,6 +2027,7 @@
   },
   {
    "question": "Which sport, developed in England in the 1950s, is also known as Octopush?",
+   "about": "facts__sports__138",
    "answers": [
     "Synchronized swimming",
     "Surf lifesaving",
@@ -2069,6 +2082,7 @@
   },
   {
    "question": "The football huddle is credited to an 1890s team at Gallaudet, a university in Washington, D.C. Why did the players gather in a circle?",
+   "about": "facts__sports__110",
    "answers": [
     "To keep warm between plays",
     "To pray before each play",
@@ -2087,6 +2101,7 @@
   },
   {
    "question": "Melbourne hosted the 1956 Summer Olympics, but the horse riding events were held in Stockholm, Sweden. Why?",
+   "about": "facts__sports__114",
    "answers": [
     "Melbourne's stadium was not finished",
     "Australia had strict animal quarantine rules",
@@ -2177,6 +2192,7 @@
   },
   {
    "question": "The first known softball game was played in Chicago in 1887 with a broom handle for a bat. What was used as the ball?",
+   "about": "facts__sports__116",
    "answers": [
     "A rolled-up sock",
     "A bag of beans",

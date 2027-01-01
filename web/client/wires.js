@@ -105,12 +105,12 @@ const WHY = {
   'needs-converter': 'One is a different kind of thing from the other, like words and a picture.',
 };
 
-/** Everything one screen has to wire: each panel, what it sends, and what it can take. `fieldsOf(id)` gives the settings a wire may change. */
-export function endsOf(panels, { manifestOf, nameOf = (p) => p.name || p.type, fieldsOf = () => [] }) {
+/** Everything one screen has to wire: each panel, what it sends, and what it can take. `fieldsOf(id)` gives the settings a wire may change. `named`: ports.js namedEnds. */
+export function endsOf(panels, { manifestOf, nameOf = (p) => p.name || p.type, fieldsOf = () => [], named = (id, ports) => ports }) {
   return (panels || []).filter((p) => p && p.id && p.type).map((p) => {
     let manifest = null;
     try { manifest = manifestOf(p.type); } catch { manifest = null; }
-    const ports = allPortsOf(p.type, manifest);
+    const ports = named(p.id, allPortsOf(p.type, manifest));
     const fields = (fieldsOf(p.id) || []).filter((f) => f && f.key);
     return { id: p.id, type: p.type, name: nameOf(p),
       sends: ports.filter((x) => x.direction === 'out'),

@@ -256,6 +256,7 @@ function createLocalState(pid, key, { merge = null } = {}) {
   let writing = Promise.resolve();
   let base = {};
   let early = null;            // set before the row was read (row 2.767): laid over it when it is, never written in its place
+  const reads = new Set();    // reads that are out: each gathers what is set meanwhile
   const subs = new Set();
 
   const notify = () => {
@@ -264,11 +265,25 @@ function createLocalState(pid, key, { merge = null } = {}) {
   };
 
   async function load() {
-    const row = await getRow(STATE, k);
+    // READ AGAIN WHILE SOMETHING IS BEING WRITTEN (2026-12-31): what this handle set is written first, and what is set while the read
+    // is out is laid over it, as state.js does. Without that the read replaced it here, the write then sent the row without it, and an
+    // answer in a game was gone (found when GitHub's rating test failed once: a game reads the row again as it opens).
+    let w; do { w = writing; await w; } while (w !== writing);
+    const from = base, was = data, seen = {};
+    reads.add(seen);
+    let row;
+    try { row = await getRow(STATE, k); } finally { reads.delete(seen); }
+    const mine = data;
     data = (row && row.v && row.v.data) || {};
     version = (row && row.v && row.v.version) || 0;
     base = data;
     if (early) data = rebaseRow(data, early);
+    else if (mine !== was && Object.keys(seen).length) {
+      let r = null;
+      if (typeof merge === 'function') { try { r = merge(from, mine, data); } catch (e) { console.error(e); } }
+      data = r && r.data ? r.data : rebaseRow(data, seen);
+    }
+    early = null;               // laid over once; kept, a later read would put it back over something newer
     loaded = true;
     notify();
     return { ...data };
@@ -320,6 +335,7 @@ function createLocalState(pid, key, { merge = null } = {}) {
   function set(patch) {
     data = { ...data, ...patch };
     if (!loaded) early = { ...early, ...patch };
+    for (const seen of reads) Object.assign(seen, patch);
     notify();
     persist();
   }

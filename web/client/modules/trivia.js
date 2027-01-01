@@ -70,6 +70,7 @@
 import { datesInText } from '../date_words.js';
 import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
+import { wellAfter } from '../point_rates.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
 import { triviaPool } from '../bank.js';
@@ -81,6 +82,9 @@ import { RATING_DEFAULTS, levelOf } from '../rating.js';
 import { stepOf, wordOf, nameOf, subjectOf, gameOf, isHandSet, subjectMark, subjectStart, spanOf, clampStep,
   questionWindow, pickSubject, LEVEL_WORDS } from '../trivia_levels.js';   // a level for each subject (row 2.752)
 import { ensureQuizStyle } from '../quiz_view.js';
+import { questionsFromRead, readIds } from '../fact_questions.js';   // questions from what was read (2026-12-30)
+import { sharedResearch } from '../research_load.js';
+import { find } from '../research_index.js';
 import { answerSourceField, answerSourceHtml, answerSourceMode, answerSourceText, ANSWER_SOURCE_DEFAULT,
          answerExplainField, answerExplainHtml, answerExplainOn, answerExplainText, ANSWER_EXPLAIN_DEFAULT } from '../answer_source.js';
 import { packsFor, packById } from '../pack_library.js';
@@ -185,6 +189,7 @@ export const DEFAULTS = {
   // always show the source when the answer is given that's on by default."). *** A question's own source, in
   // one quiet line under "Correct.", once the answer is given. 'on' | 'all' (also says "common knowledge") |
   // 'off'. Every choice is argued in ../answer_source.js.
+  readEvery: 5,
   showSource: ANSWER_SOURCE_DEFAULT,
   // *** "SAY WHY AFTER THE ANSWER", ON BY DEFAULT (2026-10-04). *** The item's own `explain` sentence, under
   // "Correct." and above the source line, once the answer is given. Argued in ../answer_source.js. Read aloud
@@ -249,8 +254,9 @@ export function parseBank(text) {
 // `sources` (2026-10-04): the item's own source (packs.js PER-ITEM SOURCES), normalised, for "Show where the
 // answer comes from". Only when it names one — an item from a pack written before per-item sources carries
 // nothing, and shows nothing. NOT `source`: that field is a lesson question's transcript line (below).
-export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
-  return (pack.items || []).map((it) => {
+// A question marked `afterReading` (packs.js) is left out unless it is asked for: `{ afterReading: true }` gives those and no others.
+export function packToTriviaBank(pack, { base = '/packs/', afterReading = false } = {}) {
+  return (pack.items || []).filter((it) => (it.afterReading === true) === afterReading).map((it) => {
     const row = {
       question: it.question,
       answer: it.correct,
@@ -266,6 +272,8 @@ export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
     // difficultyLevel: very easy 1, easy 2, medium 3, hard 4). Only when it has one; see QUESTIONS AT EVERY LEVEL below.
     const level = difficultyLevel(it.difficulty);
     if (level) row.level = level;
+    if (afterReading) row.afterReading = true;
+    if (it.about) row.about = it.about;            // the fact or quote it asks about (../fact_questions.js)
     if (it.category) row.category = it.category;   // its subject, which has its own level (trivia_levels.js)
     // `spell` (2026-10-07, ../spell_aloud.js): its answers are spellings, read aloud letter by letter.
     if (it.spell === true) row.spell = true;
@@ -585,6 +593,13 @@ function loadPackCached(id) {
   return p;
 }
 
+/** Questions for somebody who has read the card they are about (`afterReading`, ../packs.js), from the packs this page already asked for:
+ *  fetching every pack for a few of these would cost a panel set to one pack about a megabyte. A pack that does not load gives none. */
+async function afterReadingRows() {
+  const all = await Promise.all([...packCache.values()].map((p) => p.then((pack) => packToTriviaBank(pack, { afterReading: true })).catch(() => [])));
+  return all.flat();
+}
+
 /**
  * EVERY PACK'S QUESTIONS, as rows (Trivia's "Every question pack"; also Quiz mix's trivia rounds). Each row carries
  * `pool`, the pack it came from. Built-in packs always; a review pack (../pack_reviews.js, `reviews` is the
@@ -648,6 +663,12 @@ const SETTINGS = [
     level: 'standard',
     options: [{ value: 5, label: '5' }, { value: 10, label: '10' },
               { value: 15, label: '15' }, { value: 20, label: '20' }] },
+  // FROM WHAT WAS READ (Mike, 2026-12-30; ../fact_questions.js): a place kept in the round for one, when there is one not asked yet. One in five
+  // by default, argued: FOR more, it is what somebody just learned; AGAINST, the packs hold thousands of questions on everything else, and a
+  // round of ten with two of these is still that round. Only in a round dealt by level, as every pack's is.
+  { key: 'readEvery', label: 'Questions from facts you have read', kind: 'choice', default: 5, level: 'standard',
+    options: [{ value: 0, label: 'None' }, { value: 10, label: '1 in 10' }, { value: 5, label: '1 in 5' }, { value: 3, label: '1 in 3' }],
+    note: 'From the facts, words, and quotes somebody here opened with a press and left up to read. Ones that came by themselves are not asked.' },
   // *** NO QUESTION AGAIN UNTIL THE POOL IS USED UP (row 2.173, ../asked_memory.js). *** How many each player's memory
   // keeps. Default 1,000, argued: FOR more (every question, ever): no repeat even after the new packs (about 2,000
   // questions) are all asked. AGAINST, and it decides it: the row is rewritten after every answer (8 bytes a question),
@@ -893,6 +914,7 @@ registerModule(
     let ladderStore = null;
     let levelled = false;
     let roundPool = [];
+    let readRows = [];           // questions from what was read (fact_questions.js), the newest read first
     let ladderBank = [];
     let idOf = new Map();
     // A LEVEL FOR EACH SUBJECT (row 2.752, ../trivia_levels.js): each subject in this bank, `game` -> { label, span }, and the
@@ -1558,6 +1580,28 @@ registerModule(
       const pick = pickNear(g.list, { lo: g.win.lo, hi: g.win.hi, avoid, never, rand, poolOf: (c) => c.item?.pool || '' });
       return pick ? pick.item : null;
     }
+    /** The place in the round kept for one from what was read, and one this player has not been asked; or null, and the round goes on as ever. */
+    function readNext() {
+      const every = Math.floor(Number(cfg.readEvery ?? DEFAULTS.readEvery) || 0);
+      if (!(every > 0) || !readRows.length || at % every !== every - 1) return null;
+      const p = ladder.currentPlayer(), sitting = seenBy[p.id];
+      const never = new Set(deck.filter(Boolean).map((b) => idFor(b)));
+      return candidates(readRows).find((c) => !never.has(c.id) && !sitting?.has(c.id) && !asked?.has(p.id, c.id))?.item || null;
+    }
+    /** What was read, looked up again as a round starts, so a fact read a minute ago can be in the next one. The facts themselves are fetched
+     *  only when something was read. A look that fails leaves the round as it was. */
+    async function lookAtRead() {
+      if (dead || !ledger || !(Number(cfg.readEvery ?? DEFAULTS.readEvery) > 0)) return;
+      try {
+        await ledger.load();
+        if (dead || !ledger) return;       // closed while it loaded: destroy() has let the ledger go
+        const events = ledger.events();
+        if (!readIds(events).length) return;
+        const [index, kept] = await Promise.all([(ctx.getResearch || sharedResearch)(), afterReadingRows()]);
+        // A word, a fact, or a quote marked with who it is for is left out: this screen's own setting for that is the panel's it was read on.
+        if (!dead) readRows = questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content), { asked: [...bank, ...kept] });
+      } catch (err) { console.error('trivia: what was read', err); }
+    }
     // Tells the ladder which question is up and for whom (its `deal`, handed the id: "deal THIS question").
     function dealToLadder(row) {
       const id = idFor(row);
@@ -1586,7 +1630,7 @@ registerModule(
       if (count) askedCount += 1;
       at = Math.max(0, Math.min(deck.length - 1, i));
       if (levelled && ladder) {
-        if (!deck[at]) deck[at] = pickNext();
+        if (!deck[at]) deck[at] = readNext() || pickNext();
         if (deck[at]) dealToLadder(deck[at]);
       }
       q = makeQuestion(deck[at], bank, { choices: cfg.choices, rand });
@@ -1746,7 +1790,7 @@ registerModule(
       // With players on the ladder, "Right answers earn points for" decides whose answers pay (asked before
       // the record below, while the question is still the ladder's dealt one).
       if (!levelled || !ladder || ladder.allowAward()) {
-        Promise.resolve(ledger?.award?.({ amount: worth(misses.length), source: GAME,
+        Promise.resolve(ledger?.award?.({ amount: worth(misses.length), of: worth(0), well: wellAfter(misses.length), type: 'School', source: GAME,
                                           note: q.question }))
           .catch((err) => console.error('trivia: points', err));
       }
@@ -1862,7 +1906,7 @@ registerModule(
       const out = contests ? contests.held() : null;
       passIfPlayedThrough();
       // Left unanswered (Skip): the ladder hears it as missed.
-      if (q && answered === null) recordToLadder({ skipped: true });
+      if (q && answered === null) { ledger?.missed?.(); recordToLadder({ skipped: true }); }
       let i = at + 1;
       // ...nor is one flagged wrong while reviewing (here, or on another device of the account).
       while (i < deck.length && ((out && out.size && isHeldItem(deck[i], out)) || isFlaggedItem(deck[i]))) i++;
@@ -1895,6 +1939,7 @@ registerModule(
     }
 
     function newRound() {
+      lookAtRead();
       // Only what's unlocked goes in the deck. Same threshold Word Forge uses (`>= 4`) before
       // falling back to the whole bank -- a round built from fewer than four open questions
       // reads as broken rather than as a level gate, so an under-populated open set plays the
@@ -1988,7 +2033,8 @@ registerModule(
         try {
           ladder = createAdaptiveSession({
             cfg: () => ({ ...cfg, review: 'off', aiWrite: 'off' }),
-            bankFor: (game) => (game && game !== GAME ? ladderBank.filter((b) => b.game === game) : ladderBank),
+            bankFor: (game) => { const all = readRows.length ? [...ladderBank, ...readRows.filter((b) => b.readId || b.afterReading).map((b) => ({ id: idFor(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }))] : ladderBank;
+              return game && game !== GAME ? all.filter((b) => b.game === game) : all; },
             spanFor: (game) => subjects.get(game)?.span || spanAll(),
             levelName: (n, game) => nameOf(clampStep(n, subjects.get(game)?.span || spanAll())),
             store, rand, now,
@@ -2047,7 +2093,7 @@ registerModule(
         } catch (err) { contests = null; console.error('trivia: no contests log', err); }
         // Both streams, exactly as `wordforge` opens them — same constructors, same arguments,
         // so the points board and the progress dashboard pick this game up with no wiring at all.
-        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); }
+        try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); }
         catch (err) { ledger = null; console.error('trivia: no points ledger', err); }
         // REVIEW POINTS (../review_points.js, Mike 2026-10-06): a ✓ / ✗ here, and opening a question's source, pay
         // THIS screen's points the way a right answer does — once per question. The reviews handle owns it, and its

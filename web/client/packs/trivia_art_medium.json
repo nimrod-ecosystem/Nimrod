@@ -415,6 +415,7 @@
   },
   {
    "question": "Rodin's The Thinker began as a figure for The Gates of Hell, which was inspired by an epic poem by which poet?",
+   "about": "facts__art__103",
    "answers": [
     "Virgil",
     "Homer",
@@ -798,6 +799,7 @@
   },
   {
    "question": "Rembrandt's The Night Watch actually shows a daytime scene. Why does 'night' appear in its title?",
+   "about": "facts__art__135",
    "answers": [
     "The militia was assigned to guard the city after dark",
     "Rembrandt painted it only by lamplight at night",
@@ -853,6 +855,7 @@
   },
   {
    "question": "In which year was Frida Kahlo's Casa Azul inaugurated as a museum?",
+   "afterReading": true,
    "answers": [
     "1954",
     "1958",
@@ -1235,6 +1238,7 @@
   },
   {
    "question": "Tipu's Tiger, a nearly life-sized wooden tiger made for an Indian ruler, has what hidden inside its body?",
+   "about": "facts__art__126",
    "answers": [
     "A water clock",
     "A throne seat",
@@ -1905,6 +1909,7 @@
   },
   {
    "question": "One of the most famous British paintings of the 1700s is a life-size portrait by George Stubbs called Whistlejacket. Who or what was Whistlejacket?",
+   "about": "facts__art__128",
    "answers": [
     "A horse",
     "A hunting dog",

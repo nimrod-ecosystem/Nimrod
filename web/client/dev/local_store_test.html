@@ -115,6 +115,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check('set() MERGES rather than replacing, like the server client',
         Object.keys(s2.get()).sort().join() === 'kiosk,theme', Object.keys(s2.get()).join());
       check('version advances so getVersion() still answers', s2.getVersion() > 0);
+
+      // READ AGAIN WHILE SOMETHING IS CHANGED (2026-12-31): a game reads its row as it opens, and an answer can come first.
+      const both = (base, mine, theirs) => ({ data: { ...theirs, ...Object.fromEntries(Object.entries(mine).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base?.[key]))) } });
+      for (const [how, opts] of [['plain', {}], ['with a merge', { merge: both }]]) {
+        const key = `again ${how}`, one = createLocalBackend().makeState(key, opts, 'scr-again');
+        await one.load();
+        one.set({ a: 1 });
+        const reading = one.load();
+        one.set({ b: 2 });
+        await Promise.resolve(); one.set({ c: 3 });
+        await reading; await one.flush();
+        const now = createLocalBackend().makeState(key, {}, 'scr-again');
+        await now.load();
+        const all = (d) => d.a === 1 && d.b === 2 && d.c === 3;
+        check(`*** read again while three things are set (${how}): all three are here, and kept ***`, all(one.get()) && all(now.get()), JSON.stringify([one.get(), now.get()]));
+        // Set before the first read, then changed by somebody else: a later read does not bring the first one back.
+        const k2 = `early ${how}`, early = createLocalBackend().makeState(k2, opts, 'scr-again');
+        early.set({ v: 'old' });
+        await early.load(); await early.flush();
+        const other = createLocalBackend().makeState(k2, opts, 'scr-again');
+        await other.load(); other.set({ v: 'new' }); await other.flush();
+        await early.load();
+        check(`*** something newer is not replaced by what was set before the first read (${how}) ***`, early.get().v === 'new', JSON.stringify(early.get()));
+      }
       s1.destroy(); s2.destroy();
     }
 

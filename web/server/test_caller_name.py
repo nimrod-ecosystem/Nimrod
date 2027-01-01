@@ -98,6 +98,7 @@ sam_card = next((p["id"] for p in own_people if p["name"] == "Sam"), None)
 check("(setup) Sam's card is on Pat's list", bool(sam_card), json.dumps(own_people))
 for who, role in ((FRIEND, None), (CALLONLY, "caller")):
     body = {"subject_id": who, **({"role": role, "days": 0} if role else {})}
+    appmod.store.create_link(OWN, who, OWN)        # a grant is for somebody connected (row 2.914)
     check(f"(setup) a grant for {who}", c.post(f"/api/people/{robin}/drive-grants", json=body, headers=H(OWN)).status_code == 200)
 
 

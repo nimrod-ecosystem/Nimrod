@@ -49,6 +49,7 @@ export const SUITES = [
   'bar_light',       // 2026-12-30: the lit button is not under the bar (bar_room.js createLightRoom)
   'bar_menu',        // 2026-12-29: an open menu on the bar lies over the panels (bar_menu.js)
   'music_section',   // row 2.894 (2026-12-29): the person's playlists, or a mood, on the bar (music_section.js)
+  'save_pdf',        // row 2.936 (2026-12-31): a panel, a graph, or the dashboard as a PDF (save_pdf.js, pdf_section.js)
   'audio_bus', 'automation', 'call', 'call_transport', 'camera_owner', 'view', 'game_music', 'live_song', 'band', 'music', 'pressgame', 'records', 'rules',
   // board into call (2026-10-08): an AAC board word chosen during a live call reaches the caller, as text.
   'call_words',
@@ -79,6 +80,7 @@ export const SUITES = [
   'imports',
   // Does every module fit the box it is given, and re-fit when the box changes? (G6)
   'fit', 'fit_box',
+  'browser_translate',   // row 2.927: the site under the browser's own translation, with a made-up translator
   // Is every panel on a screen reachable from the transport bar? (G9) Mounts real kiosks.
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.
@@ -194,7 +196,7 @@ export const SUITES = [
   'ai_settings_list',
   // Row 2.736 (message_keep): messages saved in the Nimrod folder, and the day each leaves the site. The folder is a pretend one.
   'message_keep',
-  'solitaire', 'word_hands', 'two_houses', 'team_room', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
+  'solitaire', 'word_hands', 'two_houses', 'team_room', 'team_connections', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
   // 2026-10-02 late: games wait for Start (autostart a setting), the computer's demo and its players, card sort.
   'game_start', 'card_sort',
   // 2026-10-10: Design's playing cards for every theme (playing_cards.js, card_deck.js), and Design's theme checklist:
@@ -319,12 +321,22 @@ export const SUITES = [
   'songs_panel',
   // Row 2.878 (2026-12-30): Video maker - a film as data, the files it is made of, playing it, the finished file, and the page.
   'film', 'video_maker',
+  // Row 2.878 (2026-12-31): Drawing - a line as points, a drawing as data, opening an .svg, and the page.
+  'drawing_data', 'drawing',
+  // Row 2.878 (2026-12-31): one of somebody's drawings hung on a wall or stood up in the Module Maker, and in a file for a friend.
+  'maker_drawings',
+  // Row 2.878 (2026-12-31): a color, a pattern, a shader, or a drawing behind one panel.
+  'panel_behind',
   // Row 2.878 (2026-12-29): a song in a scene of the Module Maker - held by the project, played by the line of time or a wire.
   'maker_music', 'share_project',
   // Row 2.876 (2026-12-29): Song parts - a song taken apart, to mix while it plays.
   'stems',
   // Row 2.876 (2026-12-29): Studio gear - a real mixer or controller moving the music here, usable without seeing the screen.
   'studio',
+  // Row 2.920 (2026-12-31): News - headlines on the topics and bands somebody picks, without the ones they do not.
+  'news',
+  // Row 2.918 (2026-12-31): a Pico board on a USB cable, as a box with wires.
+  'pico',
   // Row 2.876 (2026-12-29): Bedtime song - a lullaby, and a house whose windows go dark one by one.
   'bedtime',
   // Row 2.876 (2026-12-29): the notes sent out on MIDI, and the music as values for wires and lights.
@@ -464,6 +476,9 @@ export const SUITES = [
   'adventure_written',
   // row 2.899 (2026-12-29): one set of rules for talk with choices, its Yarn files, the town's talks, and replies that fit.
   'talk_choices', 'reply_words',
+  // row 2.890 (2026-12-31): the class somebody is, kept on them, for any game or module to ask.
+  'person_class',
+  'character_pick', 'player_stats',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.
   'teams', 'turns', 'game_line',
   // row 2.246 (2026-11-07): a person's music favourites on the Media page, the same list every Music panel plays from.
@@ -583,6 +598,7 @@ export const SUITES = [
   'bring_setup',   // (row 2.844) a setup made before signing in, into the account
   'show_on_device',
   'screen_sent',
+  'screen_person',   // (row 2.923) who a screen is for: picked, set from elsewhere, or kept
   // 2026-12-10 (note IB 1, row 2.481): Do not disturb and notifications on Home, the Modules page and the library.
   'page_notices',
   // 2026-12-10 (note IB 2, rows 2.482 / 2.487): asking for the intercom, screen to screen.

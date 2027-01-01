@@ -24,13 +24,15 @@ import re
 import threading
 import time
 
-ROW = "aiOffice"                   # the account's own row: {"people": [person id], "names": true or false}
+ROW = "aiOffice"                   # the account's own row: {"people": [person id], "names": true or false, "labels": {thread id: words}}
 PEOPLE_MAX = 50                    # a bound, not a limit anybody meets
 STATIONS = ("research", "drawing", "music", "checking")                 # web/team/office.py
 STATES = ("working", "waiting", "finished", "resting")                  # web/team/threads.py
 KINDS = ("lights", "devices", "games", "music", "drawing", "testing", "research", "writing", "site", "other")
 THREADS_MAX = 60                   # threads.py MOST
 NAME_MAX = 80                      # threads.py NAME_MAX
+ON_MAX = 40                        # threads.py ON_MAX
+LABELS_MAX = 60                    # as many as one computer's threads; the longest kept goes first
 COMPUTERS_MAX = 12                 # of one account at once; the longest silent goes first
 COUNT_MAX = 1_000_000
 # A computer says it is still there once a minute (report.py EVERY_S). Two and a half of those: one lost on the way does not empty the
@@ -38,6 +40,8 @@ COUNT_MAX = 1_000_000
 OLD_S = 150
 _ID = re.compile(r"[0-9a-f]{1,16}")
 _AI_NAME = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]{0,23}")      # threads.py AI_NAME
+_OUTFIT = re.compile(r"[A-Za-z0-9]{1,30}")                   # an id in client/character_kit.js OUTFITS; a page that has no such one draws a plain worker
+HAIR = ("short", "long", "curly", "bun", "ponytail", "bald")  # character_kit.js HAIR_STYLES
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
 
@@ -45,11 +49,52 @@ def _count(v) -> int | None:
     return v if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= COUNT_MAX else None
 
 
+def _words(v, most: int) -> str:
+    return " ".join(_CONTROL.sub(" ", v).split())[:most].strip() if isinstance(v, str) else ""
+
+
+def labels_of(row) -> dict[str, str]:
+    """What the owner typed for what a thread is on: it wins over what its AI said, and over its title."""
+    got = row.get("labels") if isinstance(row, dict) else None
+    return {k: w for k, v in got.items() if _ID.fullmatch(str(k)) and (w := _words(v, ON_MAX))} if isinstance(got, dict) else {}
+
+
+def with_label(row, thread: str, words: str) -> dict[str, str]:
+    """`labels` with this thread's words, or without it when there are none. Raises ValueError on what is no thread's id."""
+    if not _ID.fullmatch(thread):
+        raise ValueError("That is not one of the AIs.")
+    out = {k: v for k, v in labels_of(row).items() if k != thread}
+    if w := _words(words, ON_MAX):
+        out[thread] = w
+    return dict(list(out.items())[-LABELS_MAX:])
+
+
+def labeled(view: dict | None, labels: dict) -> dict | None:
+    """The view with the owner's labels on it, as `label`; what is held is not changed."""
+    if not view or not view.get("threads") or not labels:
+        return view
+    return {**view, "threads": [{**t, "label": labels[t["id"]]} if t["id"] in labels else t for t in view["threads"]]}
+
+
+def _look(v) -> dict | None:
+    """How an AI said it looks: places in the drawing kit's own lists, and nothing else."""
+    if not isinstance(v, dict) or v.get("hair") not in HAIR or not isinstance(v.get("outfit"), str) or not _OUTFIT.fullmatch(v["outfit"]):
+        return None
+    tone, color = _count(v.get("tone")), _count(v.get("color"))
+    if tone is None or color is None or tone > 30 or color > 30:
+        return None
+    return {"tone": tone, "hair": v["hair"], "color": color, "glasses": v.get("glasses") is True, "outfit": v["outfit"]}
+
+
 def _title(t: dict) -> dict:
     ai = {"ai": t["ai"]} if isinstance(t.get("ai"), str) and _AI_NAME.fullmatch(t["ai"]) else {}
+    if look := _look(t.get("look")):
+        ai["look"] = look
+    if on := _words(t.get("on"), ON_MAX):
+        ai["on"] = on
     if t.get("private") is True:
         return {**ai, "private": True}
-    name = " ".join(_CONTROL.sub(" ", t["name"]).split())[:NAME_MAX] if isinstance(t.get("name"), str) else ""
+    name = _words(t.get("name"), NAME_MAX)
     return {**ai, "name": name} if name else ai
 
 
@@ -68,7 +113,7 @@ def clean(raw, names: bool = False) -> dict:
            "waiting": [s for s in STATIONS if s in waiting], "threads": None}
     if isinstance(raw.get("threads"), list):
         out["threads"] = [{"id": t["id"], "state": t["state"], "work": t["work"] if t.get("work") in KINDS else "other",
-                           **(_title(t) if names else {})}
+                           **{k: True for k in ("local", "room") if t.get(k) is True}, **(_title(t) if names else {})}
                           for t in raw["threads"][:THREADS_MAX]
                           if isinstance(t, dict) and isinstance(t.get("id"), str) and _ID.fullmatch(t["id"]) and t.get("state") in STATES]
     return out
@@ -146,6 +191,8 @@ class Board:
                     t.pop("name", None)
                     t.pop("private", None)
                     t.pop("ai", None)
+                    t.pop("look", None)
+                    t.pop("on", None)
 
     def view(self, account: str) -> dict | None:
         """The office, or None when no computer has reported lately."""

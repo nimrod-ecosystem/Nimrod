@@ -26,6 +26,7 @@ import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, vie
 import { FACTS } from '../hello_facts.js';
 import { createWorldMap, ZOOMS, MAP_STYLES, CREDIT as MAP_CREDIT } from '../world_map.js';
 import { esc } from '../quiz_flow.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'hello_window';
 export const TITLE = 'Hello from somewhere';
@@ -201,7 +202,7 @@ registerModule(
       else { render(false); plan(); }
     }
 
-    const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    const put = (node, text) => { if (newWords(node, text)) node.textContent = text; };
     function render(fresh) {
       if (dead || !root) return;
       const p = place(), v = view();

@@ -396,6 +396,49 @@ async def threaded_feed_tests():
 
 
 # ------------------------------------------------------------------ subtitle learning: hints ----
+def short_window_tests():
+    print('\n-- a short sentence: a short window, and an end --')
+    import types
+    from contextlib import nullcontext
+    try:
+        import numpy as np
+    except ImportError:         # GitHub has no speech model and no numpy: the rest of this file runs there without them
+        print('  skipped: numpy is not here')
+        return
+    from speech_service import backends
+    seen = []
+
+    class Model:
+        def __init__(self, *a, **k):
+            pass
+
+        def encode(self, features):
+            seen.append(features.shape[-1])
+
+        def transcribe(self, audio, **k):
+            seen.append(k)
+            self.encode(np.zeros((80, 3000), np.float32))
+            return iter([]), None
+
+    was, sys.modules['faster_whisper'] = sys.modules.get('faster_whisper'), types.SimpleNamespace(WhisperModel=Model)
+    keep, backends.without_torch = backends.without_torch, nullcontext
+    try:
+        b = backends.WhisperBackend(short_window=12)
+        b.transcribe(b'\0\0' * 16000 * 3)
+        check('*** three seconds of sound: the model listens to 12 s, not 30 ***', seen[1] == 1200, seen)
+        check('...and cannot write for a minute', seen[0].get('max_new_tokens') == 50, seen)
+        b.transcribe(b'\0\0' * 16000 * 11)
+        check('eleven seconds: the whole window, and no end set', seen[3] == 3000 and 'max_new_tokens' not in seen[2], seen)
+        backends.WhisperBackend(short_window=0).transcribe(b'\0\0' * 16000)
+        check('short_window=0: as before', seen[5] == 3000 and 'max_new_tokens' not in seen[4], seen)
+    finally:
+        backends.without_torch = keep
+        if was is None:
+            sys.modules.pop('faster_whisper', None)
+        else:
+            sys.modules['faster_whisper'] = was
+
+
 async def hints_tests():
     print('\n-- subtitle learning: the learned words reach the engine --')
     from speech_service.backends import hint_text
@@ -1262,6 +1305,7 @@ if __name__ == '__main__':
     thread_tests()
     asyncio.run(queue_tests())
     asyncio.run(threaded_feed_tests())
+    short_window_tests()
     asyncio.run(hints_tests())
     asyncio.run(wake_tests())
     wake_model_tests()

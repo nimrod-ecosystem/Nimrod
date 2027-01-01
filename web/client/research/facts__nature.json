@@ -1719,6 +1719,41 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A tiny fungus called Pilobolus grows on animal dung and shoots its spores as far as 10 feet. It aims by pointing itself straight at the light.",
+   "topic": "nature",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pilobolus",
+     "title": "Pilobolus",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fungi",
+    "light"
+   ],
+   "difficulty": "medium",
+   "id": "facts__nature__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Pilobolus",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

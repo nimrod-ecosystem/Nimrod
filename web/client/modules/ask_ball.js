@@ -20,6 +20,7 @@
 import { reducedMotionOf } from '../game_kit.js';
 import { ensurePageMotion } from '../page_motion.js';      // modules.css fades the answer with it
 import { registerModule } from '../module.js';
+import { watchClass } from '../person_class.js';
 import { crystalBallBack } from '../ask_ball_art.js';
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, WEIGHT_DEFAULT, weightOf, optionsAt, pickAnswer,
   savedFrom, SOURCE_OPTIONS } from '../response_tree.js';
@@ -30,6 +31,13 @@ export const BALL_TYPE = 'ask_ball';
 export const REVEAL_CHOICES = Object.freeze([0, 600, 1200, 2000]);
 export const REVEAL_DEFAULT = 1200;
 export const REVEALS = Object.freeze(['turn', 'fade', 'none']);
+
+// A BUTTON FOR A WIZARD OR A BARD (row 2.890; Mike, 2026-12-30: "some random module here or there has like, okay, well, the wizard has this button").
+// The ball answers just as it would have, with some fuss before it, so nobody without a class is missing an answer. A switch reaches it with `launch`.
+export const CLASS_ASKS = Object.freeze({
+  wizard: { label: 'Cast a spell on it', before: ['By the power of my very tall hat', 'Abracadabra, more or less', 'The stars have been moved about, and they say'] },
+  bard: { label: 'Ask it in song', before: ['The ball hums along, and sings', 'In a surprisingly deep voice', 'La, la, and also la'] },
+});
 
 const weightKey = (id) => `often_${id}`;
 const savedKey = (id) => `mine_${id}`;
@@ -139,7 +147,7 @@ const dieSvg = (branch) => { const d = BALL_DICE[branch]; return d ? `<svg class
  * The panel, apart from the module runtime (the suite drives this). `state` is { get, set }; `say(text)` speaks;
  * `reduced()` is the screen's reduced-motion setting.
  */
-export function mountAskBall(mount, { state, say = () => {}, rand = Math.random, reduced = () => false,
+export function mountAskBall(mount, { state, say = () => {}, rand = Math.random, classAsk = () => null, reduced = () => false,
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let timer = null;
   let torn = false;
@@ -149,7 +157,7 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
   const cfg = () => ballConfig(state?.get?.() || {});
   function render() {
     if (torn || !mount) return;
-    const c = cfg();
+    const c = cfg(), mine = classAsk();
     const how = reduced() && c.reveal === 'turn' ? 'fade' : c.reveal;
     const face = thinking ? '<span class="ab-dots" aria-hidden="true">…</span>'
       : last && c.die && BALL_DICE[last.branch] ? `<span class="ab-die" data-ab-die="${last.branch}">${dieSvg(last.branch)}<span class="ab-answer" data-ab-answer>${esc(last.text)}</span></span>`
@@ -160,21 +168,24 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
       <div class="ab-ball${thinking ? ' ab-thinking' : ''}" data-ab-ball data-look="${c.look}" aria-live="polite">
         ${back}<div class="ab-window">${face}</div></div>
       ${last && !thinking && c.showKind ? `<p class="ab-kind" data-ab-kind>${esc(labelOf(last.branch))}</p>` : ''}
+      ${last && last.before && !thinking ? `<p class="ab-q" data-ab-before>${esc(last.before)} ${esc(last.text)}</p>` : ''}
       ${last && last.question && !thinking ? `<p class="ab-q" data-ab-q>You asked: ${esc(last.question)}</p>` : ''}
       <form class="ab-ask" data-ab-form>
         <input type="text" data-ab-input maxlength="200" placeholder="Type a question, or just press Ask" aria-label="Your question">
         <button type="submit" data-ab-go${thinking ? ' disabled' : ''}>Ask</button>
-      </form></div>`;
+      </form>
+      ${mine ? `<div class="ab-ask" style="justify-content:center"><button type="button" data-ab-class${thinking ? ' disabled' : ''}>${esc(mine.label)}</button></div>` : ''}</div>`;
   }
-  function ask(question = '') {
+  function ask(question = '', before = null) {
     if (torn || thinking) return null;
     const c = cfg();
     const a = answerFor(c, { rand });
     if (!a) { last = { question: String(question || '').trim(), branch: null, text: 'I have no answers to give. Check my settings.' }; render(); return last; }
+    if (before?.length) a.before = `${before[Math.floor(rand() * before.length)]}:`;      // under the ball and not in it, where there is little room for words
     const q = String(question || '').trim().slice(0, 200);
     const done = () => {
       timer = null; thinking = false; last = { question: q, ...a }; render();
-      if (c.sayIt) { try { say(a.text); } catch (err) { console.error('ask_ball: say', err); } }
+      if (c.sayIt) { try { say(a.before ? `${a.before} ${a.text}` : a.text); } catch (err) { console.error('ask_ball: say', err); } }
     };
     if (c.revealMs > 0) { thinking = true; render(); timer = setTimer(done, c.revealMs); } else done();
     return a;
@@ -185,11 +196,15 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
     const v = mount.querySelector('[data-ab-input]')?.value || '';
     ask(v);
   };
+  /** The class's own way of asking, or a plain one for somebody with none. */
+  const flourish = () => ask(mount.querySelector('[data-ab-input]')?.value || '', classAsk()?.before);
+  const onClick = (e) => { if (e.target?.closest?.('[data-ab-class]')) flourish(); };
   mount?.addEventListener?.('submit', onSubmit);
+  mount?.addEventListener?.('click', onClick);
   render();
   return {
-    ask, refresh: render, get last() { return last ? { ...last } : null; }, get thinking() { return thinking; },
-    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('submit', onSubmit); },
+    flourish, ask, refresh: render, get last() { return last ? { ...last } : null; }, get thinking() { return thinking; },
+    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('submit', onSubmit); mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -199,13 +214,15 @@ registerModule(
     settings: BALL_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
-    let panel = null;
+    let panel = null, mine = null;
     const reduced = reducedMotionOf(ctx);
     return {
       init() {
-        panel = mountAskBall(mount, { state, reduced, rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
+        mine = watchClass(ctx, () => panel?.refresh());
+        panel = mountAskBall(mount, { state, reduced, classAsk: () => mine.pick(CLASS_ASKS), rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: BALL_TYPE }); } });
         bus.subscribe(`${BALL_TYPE}/select`, () => panel?.ask(''));
+        bus.subscribe(`${BALL_TYPE}/flourish`, () => panel?.flourish());
         bus.subscribe(`${BALL_TYPE}/ask`, (p) => panel?.ask(typeof p === 'string' ? p : p?.text || ''));
         // (2026-11-28) the AAC board as a way to ask (see FROM_BOARD).
         bus.subscribe(BOARD_SELECTED_TOPIC, (p) => {
@@ -216,7 +233,7 @@ registerModule(
       },
       onResize() {},
       onHide() { state.flush?.(); },
-      destroy() { try { panel?.destroy(); } catch { /* gone */ } panel = null; },
+      destroy() { try { panel?.destroy(); mine?.destroy(); } catch { /* gone */ } panel = null; },
       __probe: () => ({ thinking: !!panel?.thinking, last: panel?.last?.text || null }),
     };
   },

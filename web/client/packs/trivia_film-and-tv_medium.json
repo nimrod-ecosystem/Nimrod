@@ -455,6 +455,7 @@
   },
   {
    "question": "Walt Disney received an Honorary Academy Award for Snow White made up of one full-size statuette and how many miniature ones?",
+   "about": "facts__film-and-tv__120",
    "answers": [
     "Three",
     "Five",
@@ -1009,6 +1010,7 @@
   },
   {
    "question": "Metal was scarce during the Second World War, so for three years the Academy Award statuettes were made of what?",
+   "about": "facts__film-and-tv__101",
    "answers": [
     "Carved wood",
     "Painted plaster",
@@ -1100,6 +1102,7 @@
   },
   {
    "question": "Which playwright, already a winner of the Nobel Prize in Literature, won an Academy Award for the 1938 film of his own play Pygmalion?",
+   "about": "facts__film-and-tv__112",
    "answers": [
     "Eugene O'Neill",
     "George Bernard Shaw",
@@ -1371,6 +1374,7 @@
   },
   {
    "question": "The Academy Award statuette stands on a reel of film with five spokes. What do the five spokes stand for?",
+   "about": "facts__film-and-tv__121",
    "answers": [
     "The first five winning films",
     "The Academy's original branches",
@@ -1389,6 +1393,7 @@
   },
   {
    "question": "UNESCO recognizes a 1906 drama about an outlaw gang, running more than an hour, as the first full-length feature film made anywhere. In which country was it made?",
+   "about": "facts__film-and-tv__127",
    "answers": [
     "Australia",
     "Italy",
@@ -1768,6 +1773,7 @@
   },
   {
    "question": "The Adventures of Prince Achmed, made in Germany in 1926, is thought to be the oldest surviving animated feature. What did Lotte Reiniger use for its characters?",
+   "about": "facts__film-and-tv__111",
    "answers": [
     "Painted clay models",
     "Carved wooden dolls",
@@ -1804,6 +1810,7 @@
   },
   {
    "question": "During the Second World War, the film star Hedy Lamarr helped invent a radio system that kept hopping between channels. What was it meant to do?",
+   "about": "facts__film-and-tv__011",
    "answers": [
     "Guide torpedoes",
     "Detect submarines",
@@ -2059,6 +2066,7 @@
   },
   {
    "question": "What was odd about Iceland's national television service from its start in 1966 until 1987?",
+   "about": "facts__film-and-tv__114",
    "answers": [
     "It did not broadcast on Thursdays",
     "It showed only foreign programs",
@@ -2131,6 +2139,7 @@
   },
   {
    "question": "In Doctor Who, the wheezing sound of the TARDIS began with a house key being scraped along what?",
+   "about": "facts__film-and-tv__135",
    "answers": [
     "Piano strings",
     "A bicycle wheel",

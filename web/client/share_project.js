@@ -28,6 +28,7 @@ import { endOfTalks } from './maker_talking.js';
 import { endOfSongs } from './maker_music.js';
 import { codeWords } from './maker_puzzles.js';
 import { wireSentence } from './wires.js';
+import { renumbered, typedIn, withDrawings } from './maker_drawings.js';
 
 export const PROJECT_MOST = 1000000;     // letters, as save_as.js FILE_MOST: a version of a project may be no longer than that either
 export const PARTS_MOST = 100;           // of each: models, sounds, and kits. More than anybody would put in one project. A guess
@@ -61,7 +62,7 @@ export function rebrought(project, to) {
  * files that go along, [{ id, name, scale }], in the order their files are in the zip. In the file each has a number for a name: its own id says whose device it was on. Pure.
  */
 export function packProject(all, { bricks = {}, sounds = {}, brought = [] } = {}) {
-  const goes = new Map(brought.map((m, i) => [m.id, `m-${i + 1}`])), stays = broughtIn(all).filter((id) => !goes.has(id)), project = rebrought(all, new Map([...goes, ...stays.map((id, i) => [id, `m-out${i + 1}`])]));
+  const goes = new Map(brought.map((m, i) => [m.id, `m-${i + 1}`])), stays = broughtIn(all).filter((id) => !goes.has(id)), project = renumbered(rebrought(all, new Map([...goes, ...stays.map((id, i) => [id, `m-out${i + 1}`])])));
   const left = [], models = found(ofIn(project), BRICK).map((id) => modelById(id, bricks)).filter((m) => m?.own).map((m) => m.build);
   const files = stays.length; if (files) left.push(count(files, 'model you brought in from a file', 'models you brought in from files'));
   const names = soundsIn(project), kits = found(names, KIT).map((id) => savedKits(sounds).find((k) => k.id === id)).filter(Boolean);
@@ -134,12 +135,14 @@ export function wordsIn(thing) {
   for (const g of Object.values(p.groups || {})) put('A group', g.name);
   for (const w of p.place.routes || []) put('A route', w.name);
   for (const s of Object.values(p.songs || {})) { put('A song', s.name); put('A row in a song', ...s.rows.map((r) => r.name)); put('A clip', ...Object.values(s.clips).map((c) => c.name)); }
+  for (const d of Object.values(p.drawings || {})) put('In a drawing', ...typedIn(d));
   put('A model from a file', ...thing.brought.map((m) => m.name)); put('A model you built', ...thing.models.map((m) => m.name)); put('A sound you made', ...thing.sounds.map((s) => s.name)); put('A drum kit you made', ...thing.kits.map((k) => k.name));
   for (const k of thing.kits) put('A drum pad', ...k.pads.map((q) => q?.name));
   // And whatever else reads like words, wherever it is: a game or a story that was taken apart, a group in a module that was looked into, who speaks in a talk. FOR naming each of those here too:
   // a better label. AGAINST, and it won: the next thing a project can hold would be left off this list until somebody remembered it, and this list is what a person goes by.
-  const seen = new Set(out.map(([, w]) => w)), { map: _, ...place } = p.place;
-  eachWord({ ...thing, project: { ...p, place } }, (w) => { if (/\s|\p{Lu}\p{Ll}/u.test(w.trim()) && !seen.has(w)) { seen.add(w); put('Also in it', w); } return w; });
+  // A drawing's lines are numbers with letters among them, and all that is typed in one is listed above.
+  const seen = new Set(out.map(([, w]) => w)), { map: _, ...place } = p.place, { drawings: __, ...rest } = p;
+  eachWord({ ...thing, project: { ...rest, place } }, (w) => { if (/\s|\p{Lu}\p{Ll}/u.test(w.trim()) && !seen.has(w)) { seen.add(w); put('Also in it', w); } return w; });
   return out;
 }
 /** What is in it, for whoever is about to give it away: sentences. `left`: from packProject. Pure. */
@@ -151,7 +154,7 @@ export function insideOf(thing, left = []) {
   out.push(`Everything you typed: ${count(typed, 'name or sentence', 'names and sentences')}. You can read them all below. If a real name is in there, it goes in the file.`);
   if (codes.length) out.push(`${count(codes.length, 'lock code')}. Somebody who opens the file as text can read ${codes.length === 1 ? 'it' : 'them'}.`);
   const named = (o, one, many) => { if (o.length) out.push(`${count(o.length, one, many)}: ${listed(o)}.`); };
-  named(Object.values(p.songs || {}).map((s) => s.name), 'song'); named(Object.values(p.talks || {}).map((t) => t.title), 'talk');
+  named(Object.values(p.songs || {}).map((s) => s.name), 'song'); named(Object.values(p.talks || {}).map((t) => t.title), 'talk'); named(Object.values(p.drawings || {}).map((d) => d.name), 'drawing');
   named(thing.models.map((m) => m.name), 'model you built', 'models you built'); named(thing.sounds.map((s) => s.name), 'sound you made', 'sounds you made'); named(thing.kits.map((k) => k.name), 'drum kit you made', 'drum kits you made');
   if (thing.brought.length) out.push(`${count(thing.brought.length, 'model you brought in from a file', 'models you brought in from files')}: ${listed(thing.brought.map((m) => m.name))}. The files go along as they are, with anything their maker wrote in them. If somebody else made them, check that you may pass them on.`);
   if (left.length) out.push(`Not in it: ${left.join(', ')}. Whoever opens it won’t have ${left.length === 1 && /^1 |^one /.test(left[0]) ? 'that' : 'those'}.`);
@@ -161,7 +164,7 @@ export function insideOf(thing, left = []) {
 
 /** What is in it, line by line, for a person or an AI who reads the file: what is there, what each wire does, and what can be changed. Made from a clean copy. Pure. */
 export function aboutProject(thing) {
-  const p = thing.project, does = p.does || {}, out = [], row = rowOf(thing), places = p.module ? [] : endsOfPlace(p.place, row, does);
+  const p = thing.project, does = p.does || {}, out = [], row = withDrawings(rowOf(thing), p), places = p.module ? [] : endsOfPlace(p.place, row, does);
   const ends = [{ id: DAY, name: 'The time of day', kind: DAY, sends: DAY_PORTS, takes: [] }, endOfNames(p.names), endOfBar(p.bar), endOfTalks(p.talks), endOfSongs(p.songs), ...places].filter(Boolean);
   out.push(`“${p.name}”.${p.story ? ` When Play starts it says: “${p.story}”` : ''}`);
   if (p.module) out.push(`It opens the module "${p.module.type}"${p.module.list ? ', with a changed copy of what that plays under project.module.list' : ''}.`);

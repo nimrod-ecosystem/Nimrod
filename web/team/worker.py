@@ -10,9 +10,12 @@ Run, from web/:
         --kiwix http://127.0.0.1:8095
 The key file is the coordinator's own team_key.txt, copied onto this device by a person.
 
-WHAT IT SAYS ABOUT ITSELF: free memory and disk where the standard library can tell (it does not guess), and `idle`.
-Idle detection is not built: `--busy-when` is a later step. Until then a worker is "idle" while it runs, so only run one
-on a machine that may work (the run rules are still the coordinator's: hours, heat, charging, private data).
+WHAT IT SAYS ABOUT ITSELF: free disk, and `idle` with `since`: nobody has used this computer for a few minutes (local_ai.py). Where that
+cannot be told (a Pi) it is "idle" while it runs, so only run one on a machine that may work (the run rules are still the
+coordinator's: hours, heat, charging, private data).
+
+A LOCAL AI AS THE WORKER: --model qwen2.5:3b --model-kind <kind> does that kind's stages with it, and nothing else. It takes a job only
+when local_ai.py says there is room, and says it is busy until then.
 """
 from __future__ import annotations
 
@@ -26,14 +29,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from team import kiwix_dates
+from team import kiwix_dates, local_ai
 
 # How often a held job's lease is renewed. A minute: well inside the coordinator's ten-minute lease.
 HEARTBEAT_S = 60
 
 
 def facts_here(path: str = '.') -> dict:
-    f = {'idle': True, 'host': socket.gethostname()}
+    f = {**local_ai.idle_sign(local_ai.settings()['away_min'] * 60), 'host': socket.gethostname()}
     try:
         f['disk_free_gb'] = round(shutil.disk_usage(path).free / 1e9, 1)
     except OSError:
@@ -65,10 +68,14 @@ def handlers(kiwix: kiwix_dates.Kiwix):
     }
 
 
-def work_once(c: Client, hs: dict, wait_s: float = 25, heartbeat_s: float = HEARTBEAT_S) -> str | None:
+def work_once(c: Client, hs: dict, wait_s: float = 25, heartbeat_s: float = HEARTBEAT_S, gate=None) -> str | None:
     """Wait for one ping (or take an open job), do it, hand it in. Returns the job id done, or None."""
-    c.call('POST', '/report', {'facts': facts_here()})
+    room = gate is None or gate.ready()
+    c.call('POST', '/report', {'facts': {**facts_here(), **({} if gate is None else {'idle': room})}})
     pinged = c.call('GET', f'/wait?timeout={wait_s}', timeout=wait_s + 15).get('job')
+    if gate is not None and not (room and gate.ready()):      # asked again: the wait was up to `wait_s` long
+        gate.ais.say(gate.model, 'room' if pinged else None)
+        return None
     job = c.call('POST', '/claim', {'job': pinged} if pinged else {})
     if not job or not job.get('id'):
         return None
@@ -88,11 +95,15 @@ def work_once(c: Client, hs: dict, wait_s: float = 25, heartbeat_s: float = HEAR
                 pass   # the coordinator is away for a moment; the next beat tries again
     t = threading.Thread(target=beat, daemon=True)
     t.start()
+    if gate is not None:
+        gate.ais.say(gate.model, 'working')
     try:
         out = h(job.get('payload') or {})
     finally:
         done.set()
         t.join(2)
+        if gate is not None:
+            gate.ais.say(gate.model, None)
     sources = out.get('sources', []) if isinstance(out, dict) else []
     c.call('POST', '/finish', {'job': job['id'], 'result': out, 'sources': sources})
     return job['id']
@@ -108,6 +119,8 @@ def main(argv=None):
     ap.add_argument('--book', default='wikipedia_en-simple_all_maxi_2026-09')
     ap.add_argument('--tone-clips', default=None, help='do tone-clips jobs, writing the clips into this folder (needs Chatterbox)')
     ap.add_argument('--reference', default='', help='with --tone-clips: the voice to speak in (none: the model’s own)')
+    ap.add_argument('--model', default='', help='a local AI (Ollama) does the work, when there is room for it (local_ai.py)')
+    ap.add_argument('--model-kind', action='append', default=[], help='with --model: a kind of task it does (repeatable)')
     a = ap.parse_args(argv)
     key = Path(a.key_file).expanduser().read_text(encoding='utf-8').strip()
     c = Client(a.coordinator, key, a.device)
@@ -116,10 +129,16 @@ def main(argv=None):
     if a.tone_clips:
         from team.tone_clips import ToneClips, KIND
         hs[KIND] = ToneClips(a.tone_clips, a.reference)
+    gate = None
+    if a.model:
+        from team import model_worker
+        gate, hs = local_ai.Gate(a.model, local_ai.LocalAIs()), {}
+        for k in a.model_kind:
+            hs.update(model_worker.handlers(k, a.model))
     print(f'worker {a.device}: waiting for jobs ({", ".join(hs)})')
     while True:
         try:
-            jid = work_once(c, hs)
+            jid = work_once(c, hs, gate=gate)
             if jid:
                 print(f'worker {a.device}: did {jid}')
         except (urllib.error.URLError, OSError) as err:

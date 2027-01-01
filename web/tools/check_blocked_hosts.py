@@ -62,6 +62,8 @@ LINKS = {
     'your-desktop.your-tailnet.ts.net', 'youtu.be',
     # (2026-11-29) the Tailscale app's store pages, linked from the private-network setup (private_network.js), and
     # where a symbol pack came from, named in a comment (symbol_pack.js).
+    # (2026-12-31) where the way a Pico board talks was read, named in a comment (microblocks.js). The page opens neither.
+    'bitbucket.org', 'microblocks.fun',
     # (2026-12-31) Home Assistant's own usual address on somebody's home network, offered in its setup steps (home_setup.js).
     'homeassistant.local',
     'apps.apple.com', 'play.google.com', 'mulberrysymbols.org',

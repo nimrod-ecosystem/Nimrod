@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawing: a line as points, a drawing as data, and any .svg opened</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Drawing, without its page (row 2.878)</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as D from '../drawing.js';
+import { readLine, writeLine, moveLine, evenShape, movePoint, pullPoint, bendPoint, cornerPoint, dropPoint, splitLine, nearestOn, shutLine, pointsOf } from '../draw_path.js';
+import { openSvg, openArt, leftWords } from '../drawing_open.js';
+import { createDrawings, drawingsIn } from '../drawing_kept.js';
+import { artList, artUrl } from '../artwork.js';
+import { memoryState } from '../memory_state.js';
+
+const out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d); }
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const NS = 'xmlns="http://www.w3.org/2000/svg"', near = (a, b, by = 0.01) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= by);
+/** A picture's dots, w by h. */
+async function dots(src, w = 120, h = 120) { const im = new Image(); im.width = w; im.height = h; im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d'); p.fillStyle = '#fff'; p.fillRect(0, 0, w, h); p.drawImage(im, 0, 0, w, h); return p.getImageData(0, 0, w, h).data; }
+const asUrl = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+/** The part of the dots that is clearly another color, 0 to 1. */
+const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 120) n += 1; return n / (a.length / 4); };
+const measure = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('d', d); return s; };
+
+(async () => {
+  try {
+    section('a line as points');
+    {
+      check('straight ones, near and far, come out the same', writeLine(readLine('M0 0h10v10H0z')) === 'M0 0L10 0L10 10L0 10Z', writeLine(readLine('M0 0h10v10H0z')));
+      check('more numbers after a letter are more of the same, and after a move they are lines', writeLine(readLine('m1 1 2 0 0 2')) === 'M1 1L3 1L3 3');
+      check('numbers with nothing between them', writeLine(readLine('M.5.5-1-1')) === 'M0.5 0.5L-1 -1');
+      const all = ['M10 80C40 10 65 10 95 80S150 150 180 80', 'M10 80Q52 10 95 80T180 80', 'M10 50A40 20 30 1 0 90 60', 'M10 50a40 40 0 01 60 10a5 5 0 1010 10z', 'M0 0L10 0A10 10 0 0 1 20 10Z'];
+      for (const d of all) { const a = measure(d), b = measure(writeLine(readLine(d))), la = a.getTotalLength(), lb = b.getTotalLength(); let far = 0; for (let i = 0; i <= 20; i += 1) { const p = a.getPointAtLength((la * i) / 20), q = b.getPointAtLength((lb * i) / 20); far = Math.max(far, Math.hypot(p.x - q.x, p.y - q.y)); } check(`*** the same line, in points: ${d} ***`, la > 10 && far < 0.15, String(far)); }
+      const shut = readLine('M0 0L10 0L10 10L0 0Z')[0]; check('one that comes back to its start has one point there', shut.closed && shut.pts.length === 3);
+      check('what isn’t a line is none, and a bad end is left off', readLine('hello').length === 0 && writeLine(readLine('M0 0L5 5L oops')) === 'M0 0L5 5');
+      check('every point can be moved', writeLine(moveLine(readLine('M0 0L5 5'), ([x, y]) => [x + 1, y * 2])) === 'M1 0L6 10');
+      check('even shapes', readLine(evenShape(3, 0, 0, 10))[0].pts.length === 3 && readLine(evenShape(5, 0, 0, 10, 0.4))[0].pts.length === 10);
+    }
+    section('the pen');
+    {
+      const l = readLine('M0 0L10 0L10 10Z'), c = readLine('M0 0C0 10 20 10 20 0');
+      check('a point is moved, with what pulls on it', writeLine(movePoint(c, [0, 0], [1, 1])) === 'M1 1C1 11 20 10 20 0'); const b = bendPoint(l, [0, 1]); check('*** a corner made a curve is smooth ***', (() => { const p = b[0].pts[1], x = (p.at[0] - p.in[0]) * (p.out[1] - p.at[1]) - (p.at[1] - p.in[1]) * (p.out[0] - p.at[0]); return p.in && p.out && Math.abs(x) < 1e-9; })()); check('and a corner again', writeLine(cornerPoint(b, [0, 1])) === writeLine(l));
+      const q = pullPoint(b, [0, 1], 'out', [20, 0]); check('*** one side pulled, the other goes on in line with it ***', near(q[0].pts[1].in, [10 - Math.hypot(...[0, 1].map((k) => b[0].pts[1].in[k] - [10, 0][k])), 0])); check('or stays, when asked', J(pullPoint(b, [0, 1], 'out', [20, 0], false)[0].pts[1].in) === J(b[0].pts[1].in));
+      const s = splitLine(c, [0, 0], 0.3), x = measure(writeLine(c)), y = measure(writeLine(s.line)); let far = 0; for (let i = 0; i <= 20; i += 1) { const u = x.getPointAtLength((x.getTotalLength() * i) / 20), v = y.getPointAtLength((y.getTotalLength() * i) / 20); far = Math.max(far, Math.hypot(u.x - v.x, u.y - v.y)); } check('*** a new point on a curve changes nothing that is seen ***', s.line[0].pts.length === 3 && far < 0.05, String(far));
+      check('one between the last and the first of a closed line', J(splitLine(l, [0, 2]).line[0].pts[3].at) === '[5,5]' && splitLine(c, [0, 1]) === null); check('the nearest place on it', (() => { const n = nearestOn(l, [5, -1]); return J(n.spot) === '[0,0]' && Math.abs(n.t - 0.5) < 0.05; })());
+      check('a point out, and a line of one point is none', dropPoint(l, [0, 0])[0].pts.length === 2 && !dropPoint(c, [0, 0]).length); check('opened', writeLine(shutLine(l, 0, false)) === 'M0 0L10 0L10 10'); check('all of its points', pointsOf(readLine('M0 0L1 1M5 5L6 6')).length === 4);
+      for (const it of [{ kind: 'rect', x: 5, y: 5, wide: 40, high: 20 }, { kind: 'rect', x: 5, y: 5, wide: 40, high: 20, round: 6 }, { kind: 'ellipse', x: 30, y: 30, rx: 20, ry: 10 }]) { const one = { ...D.newDrawing('d2', 'x'), box: [0, 0, 60, 60], items: [{ id: 'n1', fill: '#ff0000', line: 'none', thick: 1, ...it }] }, two = { ...one, items: [D.asPath(one.items[0])] }; check(`a ${it.kind}${it.round ? ' with round corners' : ''} as points looks the same`, two.items[0].kind === 'path' && apart(await dots(asUrl(D.drawingSvg(one))), await dots(asUrl(D.drawingSvg(two)))) < 0.003); }
+      check('words have none', D.asPath({ kind: 'text', words: 'a' }) === null);
+    }
+    section('a drawing as data');
+    const rect = (x, more = {}) => ({ kind: 'rect', x, y: 0, wide: 10, high: 20, fill: '#ff0000', line: 'none', thick: 1, ...more });
+    let d = D.addItems(D.newDrawing('d1', 'One'), null, [rect(0), rect(20), rect(40)]), ids = d.ids; d = d.drawing;
+    {
+      check('three things, each with a number of its own', J(ids) === '["n1","n2","n3"]' && d.last === 3); const flat = (v) => J(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)); check('read back the same', flat(D.readDrawing(JSON.parse(J(d)))) === flat(d), J(D.readDrawing(d)));
+      const bad = D.readDrawing({ ...d, items: [rect('5'), { kind: 'script' }, rect(1, { fill: 'url(javascript:x)' }), { kind: 'path', d: 'M0 0"/><script>' }, { kind: 'text', x: 0, y: 0, words: '<b>hi</b>', fill: '#000000', line: 'none' }, rect(2, { id: 'n1' }), rect(3, { id: 'n1' })], paper: 'red' });
+      check('*** what isn’t a number, a color, or a known kind is not kept ***', bad.items.length === 5 && bad.items[0].x === 0 && bad.items[1].fill === '#000000' && bad.paper === 'none', J(bad.items)); check('two never have one number', new Set(bad.items.map((x) => x.id)).size === 5);
+      const svg = D.drawingSvg(bad); check('*** nothing in the words is a tag ***', svg.includes('&lt;b&gt;hi') && !/<b>|<script/.test(svg)); let deep = rect(0); for (let i = 0; i < 60; i += 1) deep = { kind: 'group', items: [deep] }; check('groups without end stop somewhere', D.readDrawing({ ...d, items: [deep] }));
+      check('one from a newer page is not opened, and that is said', D.readDrawing({ ...d, needs: ['x'] }) === null && /newer/.test(D.fromFile({ ...d, format: 'nimrod.drawing.v9' }).why));
+      const g = D.groupItems(d, null, ['n1', 'n3']), gid = g.ids[0]; check('two in one group, where the front one was', J(g.drawing.items.map((x) => x.id)) === J(['n2', gid]) && g.drawing.items[1].items.length === 2);
+      const m = D.placeItems(g.drawing, [gid], D.moved(100, 0)), u = D.ungroupItem(m, null, gid); check('*** taken apart, each stays where it was seen ***', near(D.put(u.drawing.items[1].m, [0, 0]), [100, 0]) && u.ids.length === 2);
+      check('one that is cut to a shape is not taken apart', D.ungroupItem(D.changeItems(g.drawing, [gid], (x) => ({ ...x, cut: { how: 'clip', items: [rect(0)] } })), null, gid) === null);
+      check('the order', J(D.orderItems(d, null, ['n1'], 'nearer').items.map((x) => x.id)) === '["n2","n1","n3"]' && J(D.orderItems(d, null, ['n1', 'n2'], 'front').items.map((x) => x.id)) === '["n3","n1","n2"]' && D.orderItems(d, null, ['n3'], 'front') === null && J(D.orderItems(d, null, ['n2', 'n3'], 'farther').items.map((x) => x.id)) === '["n2","n3","n1"]');
+      const c = D.copyItems(g.drawing, null, [gid]), was = c.drawing.items.at(-1); check('a copy of a group shares no number with it', was.items.every((x) => !['n1', 'n3', gid].includes(x.id)));
+      check('*** stretched, a shape’s line stays as thick, and its other side stays put ***', (() => { const s = D.stretchItem(rect(10, { line: '#000000', thick: 2 }), 2, 1, [10, 0]); return s.x === 10 && s.wide === 20 && s.thick === 2 && !s.m; })()); check('a path too', D.stretchItem({ kind: 'path', d: 'M0 0L10 10', fill: 'none', line: '#000000', thick: 1 }, 2, 3, [0, 0]).d === 'M0 0L20 30');
+      check('a color goes on everything in a group', D.shapesOf(D.dress(g.drawing, [gid], { fill: '#00ff00' }).items[1]).every((x) => x.fill === '#00ff00')); check('a place undone is no place', near(D.times(D.turned(30, [5, 5]), D.back(D.turned(30, [5, 5]))), D.SAME));
+      const stuff = { ...d, items: [{ ...d.items[0], fill: { kind: 'stuff', of: 'oak', color: '#aa7744', big: 2 } }, { ...d.items[1], fill: { kind: 'shader', of: 'drift' }, line: { kind: 'shader', of: 'drift' } }, { ...d.items[2], fill: { kind: 'stuff', of: 'x"y' } }] }, kept1 = D.readDrawing(stuff); check('*** what a shape is made of, and a shader in it, are kept; a bad name is not ***', kept1.items[0].fill.big === 2 && kept1.items[1].fill.of === 'drift' && kept1.items[1].line === 'none' && kept1.items[2].fill === '#000000', J(kept1.items));
+      const made = D.drawingSvg(kept1, { still: () => 'data:image/png;base64,AA' }); check('a pattern, bigger, and a still picture', /patternTransform="scale\(2\)"/.test(made) && /<image href="data:image\/png/.test(made) && !/foreignObject/.test(made)); check('*** where it runs, the shape is a window onto it ***', /<foreignObject[^>]*clip-path/.test(D.drawingSvg(kept1, { mark: true, live: new Set(['n2']) })));
+      { const flat = await dots(asUrl(D.drawingSvg({ ...d, box: [0, 0, 60, 60], items: [rect(0, { id: 'n1', wide: 60, high: 60, fill: '#aa7744' })] }))), wood = await dots(asUrl(D.drawingSvg({ ...d, box: [0, 0, 60, 60], items: [rect(0, { id: 'n1', wide: 60, high: 60, fill: { kind: 'stuff', of: 'oak', color: '#aa7744' } })] }))); check('wood isn’t a plain color', flat.some((v, i) => Math.abs(v - wood[i]) > 20)); }
+      const s = memoryState({}), k = createDrawings({ state: s }); await k.ready; k.change(D.addItems(k.get(), null, [rect(0)]).drawing); k.start('Two'); check('kept, with the other one beside it', drawingsIn(s.get()).length === 2 && k.list().length === 1); k.destroy();
+    }
+    section('any .svg');
+    {
+      const open = (inner, more = 'viewBox="0 0 100 100"') => openSvg(`<svg ${NS} ${more}>${inner}</svg>`), first = (x) => x.drawing.items[0];
+      let o = open('<style>.a{fill:#00f}</style><g fill="red" transform="translate(5 5)"><rect class="a" width="10" height="10"/><circle r="4"/></g>'); check('*** a color said by a class, and one said by the group round it ***', first(o).kind === 'group' && first(o).items[0].fill === '#0000ff' && first(o).items[1].fill === '#ff0000' && !o.left.length, J([o.drawing?.items, o.left])); check('and where it is', near(first(o).m, [1, 0, 0, 1, 5, 5]));
+      o = open('<rect width="9" height="9" fill="rgba(0,0,255,.5)" transform="rotate(90)"/>'); check('see-through, and turned', first(o).fillSee === 0.5 && near(first(o).m, [0, 1, -1, 0, 0, 0]), J(first(o)));
+      o = open('<defs><linearGradient id="b"><stop offset="0" stop-color="red"/><stop offset="100%" stop-color="blue" stop-opacity=".5"/></linearGradient><linearGradient id="a:1" href="#b" x2="0" y2="1"/></defs><rect width="9" height="9" fill="url(\'#a:1\')"/>'); check('*** colors that go over into each other, from another one’s stops, under a name with a colon ***', J(first(o).fill) === J({ kind: 'linear', at: [0, 0, 0, 1], own: true, stops: [[0, '#ff0000', 1], [1, '#0000ff', 0.5]] }), J(first(o)));
+      o = open('<defs><g id="s"><rect width="5" height="5"/></g></defs><use href="#s" x="20"/><use href="#s" x="40" fill="#0f0"/>'); check('*** one shape shown twice is two shapes ***', o.drawing.items.length === 2 && o.drawing.items[0].m[4] === 20 && o.drawing.items[1].fill === '#00ff00', J(o.drawing.items));
+      o = open('<text x="10" y="20" font-size="12" font-weight="bold" text-anchor="middle" fill="#111">Hi <tspan x="10" dy="1.5em">there &lt;you&gt;</tspan></text>'); const t = first(o).items || o.drawing.items; check('*** words come along, each line of them ***', t.length === 2 && t[0].words === 'Hi' && t[0].size === 12 && t[0].bold && t[0].from === 'middle' && t[1].words === 'there <you>' && t[1].y === 38 && t[0].fill === '#111111', J(t));
+      o = open('<svg x="10" y="10" width="50" height="50" viewBox="0 0 10 10"><rect width="10" height="10"/></svg><a href="https://x.test"><circle r="3"/></a>'); check('a drawing inside it, and what was a link', o.drawing.items.length === 2 && near(o.drawing.items[0].m, [5, 0, 0, 5, 10, 10]), J(o.drawing.items));
+      o = open('<filter id="f"><feGaussianBlur stdDeviation="2"/></filter><pattern id="p"/><rect width="9" height="9" filter="url(#f)" fill="url(#p)"/><image href="https://x.test/a.png"/><circle r="2"><animate attributeName="r" to="5"/></circle><script>window.__ran=1<\/script>');
+      check('*** what is left out is said ***', ['soft shadows and blurs', 'pictures inside it', 'patterns (a plain gray is there now)', 'movement', 'code'].every((w) => o.left.includes(w)) && o.left.length === 5, J(o.left)); check('and a pattern is not black', first(o).fill === '#9a9a9a'); check('nothing in it ran', window.__ran === undefined); check('one sentence', /^Left out, .*, and .*\.$/.test(leftWords(o.left)) && leftWords([]) === '', leftWords(o.left));
+      o = open('<clipPath id="c"><circle cx="5" cy="5" r="5"/></clipPath><g clip-path="url(#c)"><rect width="10" height="10"/><rect width="4" height="4"/></g>'); check('*** a cut is kept ***', first(o).cut?.how === 'clip' && first(o).cut.items[0].kind === 'ellipse' && /<clipPath/.test(D.drawingSvg(o.drawing)), J(first(o)));
+      check('a size in millimeters', near(open('<rect width="1" height="1"/>', 'width="25.4mm" height="25.4mm"').drawing.box, [0, 0, 96, 96])); check('with the line old programs put first', !!openSvg(`<?xml version="1.0"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg ${NS} viewBox="0 0 9 9"><rect width="1" height="1"/></svg>`).drawing);
+      check('what can’t be opened says why', /isn’t safe/.test(openSvg('<!DOCTYPE svg [<!ENTITY a "b">]><svg/>').why) && /not an \.svg/.test(openSvg('hello').why) && /nothing in that file/.test(openSvg(' ').why) && /nothing to see/.test(open('').why)); check('nothing is left on the page', !document.querySelector('body > div[aria-hidden]'));
+    }
+    section('*** every one of our drawings opens, and looks as it did ***');
+    {
+      const wrong = [], odd = [], why = []; let worst = 0;
+      for (const { id } of artList()) {
+        const got = await openArt(id); if (!got.drawing) { why.push(`${id}: ${got.why}`); continue; }
+        const b = got.drawing.box, w = 120, h = Math.max(20, Math.min(300, Math.round((120 * b[3]) / b[2]))), part = apart(await dots(artUrl(id), w, h), await dots(asUrl(D.drawingSvg(got.drawing)), w, h)); worst = Math.max(worst, part);
+        if (part > 0.02) (got.left.length ? odd : wrong).push(`${id} ${Math.round(part * 100)}% ${got.left.join(', ')}`);
+      }
+      check('they all open', !why.length, why.join(' | ')); check('no picture is another one afterwards, unless it said so', !wrong.length, wrong.join(' | ')); check(`(${artList().length} drawings. What was left out shows in ${odd.length}: ${odd.join(' | ') || 'none'})`, true);
+    }
+  } catch (err) { check(`it ran to the end: ${err.stack || err}`, false); }
+  document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+})();
+</script>
+</body>
+</html>

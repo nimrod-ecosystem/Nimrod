@@ -69,6 +69,12 @@ import { createUnlockGate, lockWords } from '../unlocks.js';
 import { DEFAULT_CHARACTERS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, piecesInWords } from '../wardrobe.js';
 import { followPerson } from '../person_known.js';
+import { newWords } from '../browser_translate.js';
+import { levelWords, openLevel, pointsAt } from '../player_level.js';
+import { PLAYS_AS, classIn, classOf, aClass } from '../player_classes.js';
+import { STATS_KEY, bestWords, cleanStats, movePoint, sameStats, spreadFor, statsHtml } from '../player_stats.js';
+import { classOptions } from '../person_class.js';
+import { mountChoicePicker } from '../choice_picker.js';
 
 // *** THE MAKE-YOUR-OWN PROMPTS — chat's draft (room-as-home notes §7.4), unchanged in substance. ***
 export const PROMPT_PHOTO = [
@@ -152,7 +158,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     const now = ctx.now || (() => Date.now());
     let cfg = { ...DEFAULTS };
-    let view = 'show';            // 'show' | 'make' | 'picture' | 'own'
+    let view = 'show';            // 'show' | 'make' | 'picture' | 'own' | 'class'
     let makeKind = 'face';        // what 'make' is making: 'face' (the drawn face) | 'figure' (a full-body character)
                                   // | 'cast' (another character's clothes)
     let shownPart = null;         // the dressing room's open tab (kept when no part is being walked)
@@ -165,7 +171,7 @@ registerModule(
     let msg = '';
     let dead = false;
     let rootEl = null;
-    let picker = null;            // the shared picture picker, while the picture view is open
+    let picker = null;            // the shared picture picker, while the picture view is open; or the choice picker, for a class
 
     const reducedMotion = reducedMotionOf(ctx);
     // THE SAME DECISION EVERY OTHER FACE MAKES (avatar_display.js `avatarMotion`), as a large face: the
@@ -287,6 +293,8 @@ registerModule(
       if (typeof row.animate !== 'boolean') row.animate = null;
       // Other characters' clothes are kept through every save that is not about them.
       if (!row.dressed && cur.dressed) row.dressed = cur.dressed;
+      if (row[STATS_KEY] === undefined && cur[STATS_KEY]) row[STATS_KEY] = cur[STATS_KEY];
+      if (row[PLAYS_AS] === undefined && classIn(cur)) row[PLAYS_AS] = classIn(cur);      // and their class (player_classes.js)
       if (personStore) {
         personStore.set(row); try { personStore.flush?.(); } catch { /* retried by the handle */ }
         // Tell any face on this page showing this person (`avatar_display.js`), with the row itself,
@@ -332,9 +340,12 @@ registerModule(
       lit = lit >= 0 ? 0 : -1;
       render();
     }
-    function toShow() { view = 'show'; openPart = null; draft = null; msg = ''; if (lit >= 0) lit = 0; render(); }
+    // OPENED BY A GAME TO MAKE A CHARACTER (character_pick.js): the dressing room and nothing else, and what was made goes to the game instead of on anybody.
+    const maker = ctx.makeFigure || null;
+    function toShow() { if (maker) { maker.done(null); return; } view = 'show'; openPart = null; draft = null; msg = ''; if (lit >= 0) lit = 0; render(); }
     function save() {
       if (!draft) return;
+      if (maker) { maker.done(normalizeFigure(draft)); return; }
       writeRow(K().saveRow(draft));
       toShow();
     }
@@ -376,6 +387,30 @@ registerModule(
       draft = K().set(draft, openPart, p.options[next].id);
       lit = next;
       render();
+    }
+    const statsNow = () => cleanStats(savedRow()[STATS_KEY]);
+    // What they are good at, in games (player_stats.js). Kept as it is changed, as the movement choice is.
+    let level = null, levelFor = null;
+    function levelNow() {
+      const id = personIdNow();
+      if (levelFor !== id) { level?.destroy(); level = id ? openLevel(ctx, id, () => { if (!dead && view === 'stats') render(); }) : null; levelFor = id; }
+      return level?.now() || null;
+    }
+    const pointsNow = () => pointsAt(levelNow()?.level || 1);
+    function statsPage() {
+      const st = statsNow(), cls = classIn(savedRow());
+      return `<div class="av-own"><h3>Your stats, in games that know about them</h3><p>Nobody needs them. You can change them in a game without changing them here.${levelNow() ? ` ${levelWords(levelNow())} A level is one more point.` : ''}</p>`
+        + `${st ? statsHtml((a, label, { arg, name }) => btn(a, label, ` data-stat="${arg}" aria-label="${esc(name)}"`), st, { points: pointsNow() }) : ''}`
+        + `<div class="av-btns">${st ? '' : btn('stat-usual', 'Use stats')}${st && !sameStats(st, spreadFor(cls)) ? btn('stat-usual', cls ? `As ${aClass(cls)} usually is` : 'Start again') : ''}${st ? btn('stat-none', 'No stats') : ''}${btn('back', st ? 'Done' : 'Back')}</div></div>`;
+    }
+    function toClass() { view = 'class'; msg = ''; render(); }
+    function openClassPicker(host) {
+      closePicker();
+      picker = mountChoicePicker(host, { title: 'Your class, in games that know about classes', key: PLAYS_AS, columns: 2, value: classIn(savedRow()) || 'none', options: classOptions(),
+        cancelLabel: 'Back', onPick: (v) => {      // stats nobody has moved go with the class
+          const was = classIn(savedRow()), st = statsNow();
+          writeRow({ [PLAYS_AS]: classOf(v)?.id || null, ...(st && sameStats(st, spreadFor(was)) ? { [STATS_KEY]: spreadFor(v) } : {}) }); toShow();
+        }, onCancel: () => toShow() });
     }
     function toPicture() {
       view = 'picture'; openPart = null; msg = '';
@@ -435,6 +470,11 @@ registerModule(
         case 'no-avatar': noAvatar(); return;
         case 'use-drawn': useDrawn(); return;
         case 'motion': stepMotion(); return;
+        case 'class': toClass(); return;
+        case 'stats': view = 'stats'; msg = ''; if (lit >= 0) lit = 0; render(); return;
+        case 'stat-usual': writeRow({ [STATS_KEY]: spreadFor(classIn(savedRow())) }); render(); return;
+        case 'stat-none': writeRow({ [STATS_KEY]: null }); toShow(); return;
+        case 'stat-less': case 'stat-more': writeRow({ [STATS_KEY]: movePoint(statsNow() || spreadFor(''), el.dataset.stat, a === 'stat-more' ? 1 : -1, pointsNow()) }); render(); return;
         case 'part': if (openPart === el.dataset.part) closePart(true); else { if (openPart) closePart(true); openPartRow(el.dataset.part); } return;
         case 'opt': {
           const key = el.dataset.part;
@@ -486,6 +526,8 @@ registerModule(
         s.use !== 'figure' && s.figure ? btn('use-figure', 'Use the full-body character again') : '',
         s.use !== 'none' ? btn('motion', `Movement: ${esc(MOTION_CHOICES.find((c) => c.value === personChoice()).label)}`,
           ` data-motion-choice="${personChoice() === null ? 'usual' : personChoice() ? 'moves' : 'still'}"`) : '',
+        btn('class', `Class: ${classOf(classIn(savedRow()))?.name || 'none'}`),
+        btn('stats', `Stats: ${statsNow() ? bestWords(statsNow()) || 'like anybody' : 'none'}`),
         s.use !== 'none' ? btn('no-avatar', 'No avatar') : '',
       ].join('') : '';
       return `<div class="av-show">${face}<div class="av-btns">${btns}</div></div>`;
@@ -575,7 +617,7 @@ registerModule(
       room.dataset.open = openPart || '';
       room.querySelector('[data-avatar-preview]').innerHTML = k.draw(draft);
       const desc = k.describe(draft), d = room.querySelector('[data-avatar-desc]');
-      if (d.textContent !== desc) d.textContent = desc;
+      if (newWords(d, desc)) d.textContent = desc;
       for (const t of room.querySelectorAll('.av-tab')) {
         const on = t.dataset.part === p.key;
         t.setAttribute('aria-pressed', String(on));
@@ -598,10 +640,10 @@ registerModule(
         t.setAttribute('aria-disabled', String(!!l));
         const name = p.options.find((x) => x.id === t.dataset.value)?.name || '';
         const words = l ? `${name} (locked)` : name, span = t.lastElementChild;
-        if (span.textContent !== words) span.textContent = words;
+        if (newWords(span, words)) span.textContent = words;
       }
       const earn = room.querySelector('[data-earn]'), how = locked.map(([x, s]) => `${x.name}. ${lockWords(s, x.name).how}`).join(' ');
-      if (earn.textContent !== how) earn.textContent = how;
+      if (newWords(earn, how)) earn.textContent = how;
       earn.hidden = !how;
       const free = box.querySelector('[data-free]');
       if (free) {
@@ -650,6 +692,13 @@ registerModule(
         openPicker(rootEl.querySelector('[data-avatar-picker]'));
         return;
       }
+      if (view === 'class') {
+        if (picker && rootEl.querySelector('[data-avatar-class]')) return;
+        images.releaseAll();
+        rootEl.innerHTML = '<div class="av" data-avatar-maker data-view="class"><div class="av-picture" data-avatar-class></div></div>';
+        openClassPicker(rootEl.querySelector('[data-avatar-class]'));
+        return;
+      }
       closePicker();
       images.releaseAll();
       if (view === 'make' && draft && K().room) {
@@ -661,7 +710,7 @@ registerModule(
         paintLit();
         return;
       }
-      const html = view === 'make' && draft ? makeHtml() : view === 'own' ? ownHtml() : showHtml();
+      const html = view === 'make' && draft ? makeHtml() : view === 'own' ? ownHtml() : view === 'stats' ? statsPage() : showHtml();
       rootEl.innerHTML = `<div class="av" data-avatar-maker data-view="${view}">${html}</div>`;
       loadPictures();
       paintLit();
@@ -685,7 +734,7 @@ registerModule(
       if (lit >= 0) { try { list[lit]?.scrollIntoView?.({ block: 'nearest' }); } catch { /* no layout */ } }
     }
     function moveLit(d) {
-      if (view === 'picture' && picker) { if (d > 0) picker.next(); else picker.prev(); return; }
+      if (picker) { if (d > 0) picker.next(); else picker.prev(); return; }
       if (view === 'make' && openPart) { if (lit < 0) lit = 0; stepOpen(d); return; }
       const n = walk().length;
       if (!n) return;
@@ -693,7 +742,7 @@ registerModule(
       paintLit();
     }
     function selectLit() {
-      if (view === 'picture' && picker) { picker.select(); return; }
+      if (picker) { picker.select(); return; }
       if (view === 'make' && openPart) {
         if (lit < 0) { lit = Math.max(0, K().partOf(openPart).options.findIndex((o) => o.id === K().chosen(draft, openPart))); paintLit(); return; }
         closePart(true); return;
@@ -705,7 +754,7 @@ registerModule(
     }
     function back() {
       // In the picker, `back` is the picker's: out of a row of pictures, then (from its rows) Cancel.
-      if (view === 'picture' && picker) { picker.back(); return; }
+      if (picker) { picker.back(); return; }
       if (view === 'make' && openPart) { closePart(false); return; }
       if (view === 'make') { toShow(); return; }
       // From the picture or the prompts, back to the avatar being made, if one is.
@@ -763,7 +812,7 @@ registerModule(
         bus.subscribe('avatar/prev', () => moveLit(-1));
         bus.subscribe('avatar/select', () => selectLit());
         bus.subscribe('avatar/back', () => back());
-        render();
+        if (maker) startMake('figure'); else render();
       },
       onResize() {},
       onHide() { try { state?.flush?.(); personStore?.flush?.(); } catch { /* nothing to do */ } },
@@ -776,6 +825,7 @@ registerModule(
         images.releaseAll();
         try { offWho?.(); } catch { /* gone */ }
         closeStore();
+        level?.destroy(); level = null;
         try { gate?.destroy(); } catch { /* gone */ }
         gate = null;
         // The drawing goes with the panel, so its CSS movement stops with it.

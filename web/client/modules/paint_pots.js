@@ -39,6 +39,7 @@ import { createGameKit, readSettings } from '../game_kit.js';
 import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { DEFAULT_PALETTE } from '../color_picker.js';
 import { drawCharacters, poolSvg } from '../character_pool.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'paint_pots';
 export const TITLE = "Smudge's Studio";
@@ -310,7 +311,7 @@ registerModule(
       if (potsEl) {
         const L = lightOn() ? at : -1;
         const html = pots().map((c, i) => `<span class="pp-pot" role="button" aria-label="${c.name}" data-pot="${i}" style="background:${c.hex}" data-lit="${i === L}" title="${c.name}"></span>`).join('');
-        if (potsEl.innerHTML !== html) potsEl.innerHTML = html;
+        if (newWords(potsEl, html, potsEl.innerHTML)) potsEl.innerHTML = html;
         potsEl.setAttribute('aria-label', L >= 0 ? `Lit: ${pots()[L].name}` : 'Paint pots');
       }
       if (visitorEl) { const show = now < 0 && visitor; visitorEl.hidden = !show; if (show && visitorEl.dataset.who !== visitor.id) { visitorEl.dataset.who = visitor.id; visitorEl.innerHTML = poolSvg(visitor.id, { pose: 'wave', face: 'happy', animated: motionOn() }); } }

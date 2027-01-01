@@ -53,6 +53,7 @@ import {
 } from '../shell_verbs.js';
 import { createSoundSection } from '../sound_section.js';
 import { createMusicSection } from '../music_section.js';
+import { createPdfSection } from '../pdf_section.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
@@ -130,6 +131,7 @@ registerModule(
     let root = null, modsEl = null;
     let hushed = !!ctx.audio?.isMuted?.();        // the bar's Mute (the shell's word is still `hushed`)
     let sound = null;                             // "Sound ▸" (sound_section.js)
+    let pdf = null;                               // "Save as PDF ▸" (pdf_section.js), where a shell can
     let music = null;                             // "Music ▸" (music_section.js), where a shell has the person's playlists
     // Whether the Nimrod button is offered: the shell's reading of the person's "Cat help" when there
     // is a shell (it re-reads and says so on SHELL_STATE), else this device's own.
@@ -205,7 +207,7 @@ registerModule(
     // HIDDEN, not dimmed, ARGUED against D16's "dimmed, never hidden": that rule is about a control that can act on
     // this screen and cannot right now; these never act on this page, and a row of grey panel words is exactly the
     // building vocabulary the page is meant to keep out of the way. Edit (the host's first button) brings all of it back.
-    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange', 'music', 'sound']);
+    const PLAIN_HIDES = Object.freeze(['back', 'playpause', 'next', 'panel', 'switch', 'save', 'swap', 'notifyspace', 'bigger', 'smaller', 'editpanel', 'arrange', 'music', 'sound', 'pdf']);
     const plainHost = () => { try { return typeof host?.plainBar === 'function' && !!host.plainBar(); } catch { return false; } };
 
     // THE HOST PAGE FLOATS THIS BAR OVER THE PANELS (Home's dashboard filling the window, 2026-10-02 late:
@@ -229,7 +231,7 @@ registerModule(
       root.style.visibility = tucked ? 'hidden' : '';
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
-      if (tucked) { sound?.fold(); music?.fold(); }
+      if (tucked) { sound?.fold(); music?.fold(); pdf?.fold(); }
       const fold = tucked && pickedS?.items?.find((it) => it.expanded);      // the picked panel's own (panel_buttons.js data-bar-fold)
       if (fold) say?.publish(SHELL_GAME_BAR_PRESS, { id: pickedS.id, key: fold.key, from: 'transport_bar' });
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
@@ -523,9 +525,10 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
-        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) music?.fold(); reveal(); },
+        sound = createSoundSection({ bus: ctx.rootBus || ctx.bus, root, actions, mods: modsEl, audio: ctx.audio || null, onOpen: (on) => { if (on) { music?.fold(); pdf?.fold(); } reveal(); },
           model: () => barModel(arrangement(), null, { audio: ctx.audio || null }) });
-        if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) sound?.fold(); reveal(); } });
+        if (typeof ctx.shell?.playlists === 'function') music = createMusicSection({ bus: ctx.rootBus || ctx.bus, root, actions, playlists: () => ctx.shell.playlists(), onOpen: (on) => { if (on) { sound?.fold(); pdf?.fold(); } reveal(); } });
+        if (typeof ctx.shell?.pdf === 'function' && ctx.shell.pdf()) pdf = createPdfSection({ root, actions, choices: () => ctx.shell.pdf(), onOpen: (on) => { if (on) { sound?.fold(); music?.fold(); } reveal(); } });
         // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
         gameEl = document.createElement('div');
         gameEl.className = 'tb-actions tb-game';

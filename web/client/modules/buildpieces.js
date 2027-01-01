@@ -26,6 +26,7 @@ import { mountModelWindow } from '../brick_model_window.js';
 import { SHARED_KEY, BUILD_PREFIX, modelSvg } from '../brick_models.js';
 import { LEVELS, FAR_KEY, levelById, nextLevel, farOf, farAt, farBuilt, builtIt, targetOf, kitOf, limitPieces, placesFor, lessonOf, progressWords, pieceKey } from '../build_levels.js';
 import { esc } from '../quiz_flow.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'buildpieces';
 export const TITLE = 'Build from pieces';
@@ -227,7 +228,7 @@ registerModule(
 
     // ---- what the page says ----------------------------------------------------------------------------------------
     const sideActs = () => [...mount.querySelectorAll('[data-bp-act]')].filter((el) => !el.closest('[hidden]') && !el.disabled);
-    const put = (q, text) => { const el = $(q); if (el.textContent !== text) el.textContent = text; };
+    const put = (q, text) => { const el = $(q); if (newWords(el, text)) el.textContent = text; };
     const show = (act, on, off = false) => { const el = $(`[data-bp-act="${act}"]`); el.hidden = !on; el.disabled = off; };
     function sync() {
       if (dead || !view) return;

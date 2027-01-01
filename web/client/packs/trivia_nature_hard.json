@@ -228,6 +228,7 @@
   },
   {
    "question": "Octopus blood is blue because its oxygen-carrying protein, haemocyanin, contains which metal?",
+   "about": "facts__animals__001",
    "answers": [
     "Zinc",
     "Copper",
@@ -246,6 +247,7 @@
   },
   {
    "question": "What are the roles of an octopus's three hearts?",
+   "about": "facts__animals__002",
    "answers": [
     "Two supply the arms; one pumps blood past the gills",
     "Two supply the brain; one circulates blood to the arms",
@@ -282,6 +284,7 @@
   },
   {
    "question": "What happens to octopus blood when it becomes deoxygenated, for example when the animal dies?",
+   "about": "facts__animals__003",
    "answers": [
     "It loses its blue color and turns clear",
     "It turns bright red like ours",
@@ -336,6 +339,7 @@
   },
   {
    "question": "In which year were Forces 13 to 17 added to the Beaufort scale?",
+   "afterReading": true,
    "answers": [
     "1853",
     "1916",
@@ -354,6 +358,7 @@
   },
   {
    "question": "In which year did the US National Weather Service fully implement the Enhanced Fujita scale to replace the original Fujita scale?",
+   "afterReading": true,
    "answers": [
     "1987",
     "1997",
@@ -372,6 +377,7 @@
   },
   {
    "question": "What wind-speed estimate range does the Enhanced Fujita scale assign to an EF3 tornado?",
+   "afterReading": true,
    "answers": [
     "86–110 mph",
     "111–135 mph",
@@ -390,6 +396,7 @@
   },
   {
    "question": "Ratings on the Enhanced Fujita scale are based solely on the effects of which wind measure on a given damage indicator?",
+   "afterReading": true,
    "answers": [
     "3-second gusts",
     "1-minute sustained winds",
@@ -462,6 +469,7 @@
   },
   {
    "question": "A 2010 PNAS tracking study found Arctic terns from Greenland and Iceland traveled roughly how far in a year of migration?",
+   "afterReading": true,
    "answers": [
     "About 20,000 km",
     "About 40,000 km",
@@ -786,6 +794,7 @@
   },
   {
    "question": "Greenland shark vertebrae lack growth bands, so scientists estimate the shark's age by radiocarbon dating which tissue?",
+   "about": "facts__nature__109",
    "answers": [
     "The liver",
     "The eye lens",
@@ -822,6 +831,7 @@
   },
   {
    "question": "The bombardier beetle Stenaptinus insignis ejects its defensive spray in pulses at about what rate?",
+   "afterReading": true,
    "answers": [
     "5 per second",
     "50 per second",
@@ -840,6 +850,7 @@
   },
   {
    "question": "What is the main component of the bombardier beetle's hot defensive spray?",
+   "afterReading": true,
    "answers": [
     "Formic acid",
     "Hydrogen cyanide",
@@ -858,6 +869,7 @@
   },
   {
    "question": "Roughly how many times can a bombardier beetle fire its spray before its stored chemicals run out?",
+   "afterReading": true,
    "answers": [
     "About 2",
     "About 20",
@@ -948,6 +960,7 @@
   },
   {
    "question": "In the tun state, a tardigrade's metabolic activity is reported to fall below roughly what fraction of normal?",
+   "afterReading": true,
    "answers": [
     "0.01%",
     "1%",
@@ -1128,6 +1141,7 @@
   },
   {
    "question": "According to USGS Earthshots, why do the short needles of oyamel fir suit overwintering monarchs?",
+   "afterReading": true,
    "answers": [
     "They let butterflies cluster together better",
     "They hold more dew for drinking",
@@ -1146,6 +1160,7 @@
   },
   {
    "question": "At roughly what elevation do the oyamel fir forests hosting overwintering monarchs grow in central Mexico?",
+   "afterReading": true,
    "answers": [
     "About 800 m",
     "About 1,500 m",
@@ -1200,6 +1215,7 @@
   },
   {
    "question": "Up to what share of the organic material made by zooxanthellae can be transferred to their coral host?",
+   "afterReading": true,
    "answers": [
     "About 10 percent",
     "About 40 percent",
@@ -1543,6 +1559,7 @@
   },
   {
    "question": "In a 2019 study of deep-sea video surveys, roughly what share of the seafloor animals seen could make their own light?",
+   "afterReading": true,
    "answers": [
     "Under 5%",
     "30–41%",
@@ -1741,6 +1758,7 @@
   },
   {
    "question": "Which deep-sea fish has a transparent head, and looks up through its own forehead?",
+   "about": "facts__the-ocean__107",
    "answers": [
     "Fangtooth",
     "Viperfish",
@@ -1831,6 +1849,7 @@
   },
   {
    "question": "A type of reef long thought to be extinct was found alive off British Columbia in 1987. Which animals had built it?",
+   "about": "facts__nature__113",
    "answers": [
     "Giant oysters",
     "Glass sponges",
@@ -1939,6 +1958,7 @@
   },
   {
    "question": "What does a young hoatzin, a bird of South American swamps, do when a hawk finds its hiding place?",
+   "about": "facts__nature__133",
    "answers": [
     "It drops into the water and swims",
     "It plays dead among the leaves",
@@ -2029,6 +2049,7 @@
   },
   {
    "question": "A \"brinicle\" is a tube of ice that grows down from floating sea ice toward the seabed. What makes it form?",
+   "about": "facts__the-ocean__138",
    "answers": [
     "Fresh meltwater dripping through cracks",
     "Very cold, salty water sinking",
@@ -2245,6 +2266,7 @@
   },
   {
    "question": "Pilobolus is a tiny fungus that grows on the dung of grazing animals and can shoot its spores as far as 10 feet. How does it take aim?",
+   "about": "facts__nature__135",
    "answers": [
     "It leans away from the wind",
     "It bends toward the light",
@@ -2371,6 +2393,7 @@
   },
   {
    "question": "The binturong, a tree-climbing mammal related to civets, is known for its distinctive smell. What does it smell like?",
+   "about": "facts__animals__114",
    "answers": [
     "Buttered popcorn",
     "Burnt sugar",
@@ -2443,6 +2466,7 @@
   },
   {
    "question": "Weddell seals spend the winter beneath Antarctic sea ice and need holes to breathe through. How do they keep the holes open?",
+   "about": "facts__animals__142",
    "answers": [
     "They scrape with their teeth",
     "They dig with their claws",
@@ -2461,6 +2485,7 @@
   },
   {
    "question": "The babirusa is a wild pig from Sulawesi and nearby islands in Indonesia. What is odd about the male's upper tusks?",
+   "about": "facts__animals__143",
    "answers": [
     "They fall out every year",
     "They are hollow like straws",
@@ -2582,6 +2607,25 @@
    "source": {
     "url": "https://www.nps.gov/katm/learn/nature/volcanoes.htm",
     "title": "Volcanoes of Katmai (US National Park Service)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dung beetles can roll in a straight line at night. What did scientists find was enough to guide them?",
+   "about": "facts__animals__117",
+   "answers": [
+    "The Earth's hum",
+    "The smell of water",
+    "The sound of crickets",
+    "The Milky Way"
+   ],
+   "correct": "The Milky Way",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The beetles were tested inside a planetarium.",
+   "source": {
+    "url": "https://www.bbc.com/news/science-environment-21150721",
+    "title": "Dung beetles guided by Milky Way"
    },
    "ai_written": true
   }

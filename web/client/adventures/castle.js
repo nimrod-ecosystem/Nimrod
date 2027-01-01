@@ -193,7 +193,7 @@ D...xxx...
           say: 'A cold draft is whirling on the stairs, with half the autumn in it. “Shut the door!” it howls. “No, open it! Which one is the door?”',
           choices: [
             { id: 'pinwheel', label: 'Give it the pinwheel', when: 'has:pinwheel', take: ['pinwheel'], sleep: true, say: 'It blows, and the pinwheel goes round. It blows harder, and the pinwheel goes round faster. It has never felt so useful. It takes the pinwheel off to a corner and tires itself out.' },
-            { id: 'ask', label: 'Ask where it is going', try: true, sleep: true, say: 'It stops to think. It was going nowhere, very fast. “I could just not,” it says, amazed, and lies down in a corner.', miss: '“OUT!” it howls. “Or IN! I was in the middle of deciding!” Your hair now faces the other way.' },
+            { id: 'ask', label: 'Ask where it is going', try: true, kind: 'talk look', sleep: true, say: 'It stops to think. It was going nowhere, very fast. “I could just not,” it says, amazed, and lies down in a corner.', miss: '“OUT!” it howls. “Or IN! I was in the middle of deciding!” Your hair now faces the other way.' },
           ] },
         exit('upstairs', 'The gallery door', [2, 0], 'door', 'A narrow door at the top of the stairs. It is open a crack, as if it were listening.', 'Go up to the gallery', 'gallery'),
         exit('tokitchen', 'The kitchen door', [0, 5], 'door', 'Something behind it is bubbling, all by itself.', 'Go down to the kitchen', 'kitchen'),
@@ -297,7 +297,7 @@ T.........
           say: 'A pumpkin the size of a barrel is sitting on the steps. “I know all about soup,” it says. “Nobody with a spoon gets past me.”',
           choices: [
             { id: 'ribbon', label: 'Pin the ribbon on it', when: 'has:ribbon', take: ['ribbon'], sleep: true, say: '“First prize?” It goes a deeper orange. “I did not know there was a contest.” There was not. It rolls off to sit where the beans can see it.' },
-            { id: 'promise', label: 'Promise not to cook it', try: true, sleep: true, say: '“Not pie, either?” Not pie, either. It rolls aside, and holds out a leaf for you to shake.', miss: '“That is just what a person with a spoon would say.” You turn out your pockets. There is a spoon.' },
+            { id: 'promise', label: 'Promise not to cook it', try: true, kind: 'care', sleep: true, say: '“Not pie, either?” Not pie, either. It rolls aside, and holds out a leaf for you to shake.', miss: '“That is just what a person with a spoon would say.” You turn out your pockets. There is a spoon.' },
           ] },
         { id: 'tree', label: 'The lemon tree', art: 'lemontree', on: [1, 1], solid: true,
           say: [['lemon', 'The tree is standing up straighter. It has already started on another lemon.'], ['', 'A lemon tree in a pot, up where the sun lands first. It has one more lemon than it can comfortably hold.']],
@@ -462,7 +462,7 @@ T.........
           say: 'A big armchair is blocking the way, with its arms folded. Nobody has sat in it for years, and it wants you to know that it does not mind at all.',
           choices: [
             { id: 'cushion', label: 'Give it the cushion', when: 'has:cushion', take: ['cushion'], sleep: true, say: 'It tries the cushion on the left. It tries it on the right. Its arms come slowly down. Then it shuffles over to the corner to be comfortable, which it had forgotten was the whole idea.' },
-            { id: 'sit', label: 'Just sit down in it', try: true, sleep: true, say: 'You sit. It lets out a long, long sigh, and so do you. After a while its arms come down, and it carries you gently to one side.', miss: 'It was not expecting that, and jumps. You are now sitting on the floor. It looks sorry, for a chair.' },
+            { id: 'sit', label: 'Just sit down in it', try: true, kind: 'brave', sleep: true, say: 'You sit. It lets out a long, long sigh, and so do you. After a while its arms come down, and it carries you gently to one side.', miss: 'It was not expecting that, and jumps. You are now sitting on the floor. It looks sorry, for a chair.' },
           ] },
         { id: 'box', label: 'The box of letters', art: 'letters', on: [8, 1], when: '!letters', say: 'A box of brass letters. Every plate in the castle must have started here. There are a great many spare Zs.',
           choices: [{ id: 'take', label: 'Take the letters', set: ['letters'], give: ['letters'], say: 'You tuck the box under your arm. It rattles like a small idea.' }] },

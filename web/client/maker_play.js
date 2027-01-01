@@ -16,6 +16,8 @@ import { scanningOn } from './walk_light.js';
 import { escapeHtml as esc } from './card_face.js';
 import { FACES, wheelOf, faceOf, wants } from './maker_puzzles.js';
 import { startDial, dialButtons, pressDial, dialPicture } from './safe_dial.js';
+import { borrowKnob } from './knob_lend.js';
+import { newWords } from './browser_translate.js';
 
 const STYLE_ID = 'module-maker-style';
 const CSS = `
@@ -156,7 +158,7 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
   const askWords = () => (ask.wrong ? 'That is not it. Try another.' : ask.told ? ask.told : ask.hint ? project.hintsOf(ask.key)[ask.hint - 1] : `${ask.label}: ${ask.d.shut ? `${ask.d.shut} ${wants(ask.d).replace('It is locked. ', '')}` : wants(ask.d)}`), wheelName = (i) => `${i + 1} of ${ask.at.length}: ${faceOf(ask.d, ask.at[i])}. Press for the next one`;
   /** The same buttons with other letters on them: made again, the light of somebody stepping through would go back to the start at every press. */
   function paintAsk() {
-    if (ask.dial) { el.querySelector('.mk-dial').innerHTML = dialPicture(ask.dial, ask.answer); for (const [by, text, name] of dialButtons(ask.dial)) { const b = el.querySelector(`[data-act="dial:${by}"]`); b.textContent = text; b.setAttribute('aria-label', name); } } else ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && p.textContent !== askWords()) p.textContent = askWords(); }
+    if (ask.dial) { el.querySelector('.mk-dial').innerHTML = dialPicture(ask.dial, ask.answer); for (const [by, text, name] of dialButtons(ask.dial)) { const b = el.querySelector(`[data-act="dial:${by}"]`); b.textContent = text; b.setAttribute('aria-label', name); } } else ask.at.forEach((c, i) => { const b = el.querySelector(`[data-act="wheel:${i}"]`); if (b) { b.textContent = faceOf(ask.d, c); b.setAttribute('aria-label', wheelName(i)); } }); const p = el.querySelector('[data-said]'); if (p && newWords(p, askWords())) p.textContent = askWords(); }
   const askBar = () => `<p role="status" data-said>${esc(askWords())}</p>${ask.dial ? `<div class="mk-dial">${dialPicture(ask.dial, ask.answer)}</div>` : ''}<div class="mk-row mk-wheels">${ask.dial ? dialButtons(ask.dial).map(([by, text, name]) => btn(`dial:${by}`, text, ` aria-label="${name}"`)).join('') : ask.at.map((c, i) => btn(`wheel:${i}`, faceOf(ask.d, c), ` aria-label="${wheelName(i)}"`)).join('')}${ask.dial ? '' : btn('tryit', 'Try it', ' is-go')}${btn('hint', 'Hint')}${btn('leave', 'Leave it')}</div>`;
   // ---- a talk (maker_talking.js): its words, what can be said back, and the way out, where a lock's buttons go ----
   const talkBar = (t) => `<p role="status" data-said>${t.by ? `<b>${esc(t.by)}:</b> ` : ''}${esc(t.say).replace(/\n/g, '<br>')}</p><div class="mk-row" role="group" aria-label="What to say">${
@@ -247,6 +249,9 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
     named.hidden = !light()?.awake?.();
     const into = el.querySelector('.mk-own'); if (into && into.lastElementChild !== named) into.append(named);
   }
+  // A safe's dial being turned here: the real Dial's knob turns it too, and a hold leaves it (row 2.885). Not for a panel nobody can see.
+  const offKnob = borrowKnob(ctx.bus, () => (ask?.dial && !ended && project.playing() && !project.talk() && el.getClientRects().length
+    ? { next: () => acts.dial(1), prev: () => acts.dial(-1), select: () => acts.dial(0), back: () => acts.leave() } : null));
   return {
     play, say, acts, moves, ownVerbs, pressVerb, names,
     /** Its own buttons, in the panel's `.mk-own`, there for as long as it plays. The panel marks them for the bar (panel_buttons.js createMarkedButtons). */
@@ -257,7 +262,7 @@ export function createPlaying({ ctx, project, root, el, view, light = () => null
       own ||= mountBar(el.querySelector('.mk-own'), { rootBus: root, bar, instance: project.placed(BAR), near: nearOf(project.get()) });
       names();
     },
-    end() { offWords(); room.destroy(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
+    end() { offKnob(); offWords(); room.destroy(); hush(); calm(); own?.destroy(); own = null; ended = true; tellVerbs(); names(); },
     ask: openAsk, key, calm,
     settle() { if (!project.playing() || project.won()) ask = null; const talks = hushed(); clear(talks || !!ask || !!(project.playing() && project.won())); return project.playing() && project.won() ? wonBar() : talks ? talkBar(project.talk()) : ask ? askBar() : ''; },
     drop() { ask = null; },

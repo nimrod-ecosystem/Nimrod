@@ -264,6 +264,7 @@
   },
   {
    "question": "Under PDO rules, what is the minimum maturation period for Parmigiano Reggiano?",
+   "afterReading": true,
    "answers": [
     "6 months",
     "12 months",
@@ -445,6 +446,7 @@
   },
   {
    "question": "In what year did 11 Marseille restaurateurs draw up the Bouillabaisse Charter?",
+   "afterReading": true,
    "answers": [
     "1950",
     "1965",
@@ -573,6 +575,7 @@
   },
   {
    "question": "At roughly what temperature does the Form V cocoa butter crystal melt?",
+   "afterReading": true,
    "answers": [
     "About 24°C",
     "About 29°C",
@@ -627,6 +630,7 @@
   },
   {
    "question": "In what year was the Pekin duck breed introduced to the United States from China?",
+   "afterReading": true,
    "answers": [
     "1823",
     "1873",
@@ -755,6 +759,7 @@
   },
   {
    "question": "On which Indian Ocean island did a 12-year-old enslaved boy, Edmond Albius, devise a practical method of hand-pollinating vanilla in 1841?",
+   "about": "facts__food__101",
    "answers": [
     "Madagascar",
     "Réunion",
@@ -809,6 +814,7 @@
   },
   {
    "question": "Under EU law, Roquefort may only be aged in the natural caves of which mountain at Roquefort-sur-Soulzon?",
+   "afterReading": true,
    "answers": [
     "Mont Aigoual",
     "Mont Combalou",
@@ -917,6 +923,7 @@
   },
   {
    "question": "The caves used to ripen Roquefort lie at Roquefort-sur-Soulzon, in which French department?",
+   "afterReading": true,
    "answers": [
     "Lozère",
     "Aveyron",
@@ -1151,6 +1158,7 @@
   },
   {
    "question": "Which mold is sometimes used instead of Aspergillus oryzae to make koji for soy sauce and miso?",
+   "afterReading": true,
    "answers": [
     "Aspergillus niger",
     "Aspergillus sojae",
@@ -1169,6 +1177,7 @@
   },
   {
    "question": "What Japanese term, meaning 'national fungus', was applied to the kōji mold by a Tohoku University scientist?",
+   "afterReading": true,
    "answers": [
     "Kōjikin",
     "Kabi",
@@ -1187,6 +1196,7 @@
   },
   {
    "question": "Which class of salt-tolerant enzymes from A. oryzae helps it stay stable in the high-salt conditions of miso and soy sauce?",
+   "afterReading": true,
    "answers": [
     "Alkaline proteases",
     "Pectinases",
@@ -2087,6 +2097,7 @@
   },
   {
    "question": "In the Andes, potatoes left out in the freezing night air are turned into long-lasting chuño. How is the water traditionally squeezed out of them?",
+   "about": "facts__food__132",
    "answers": [
     "By hanging them in nets",
     "By stomping on them",
@@ -2322,6 +2333,7 @@
   },
   {
    "question": "The Turkish city of Manisa holds a yearly festival for mesir macunu, a spiced paste said to have cured the mother of Suleiman the Magnificent. How do the crowds get their share?",
+   "about": "facts__food__137",
    "answers": [
     "It is ladled out from a giant copper pot",
     "It is thrown from a minaret and mosque domes",

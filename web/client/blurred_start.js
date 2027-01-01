@@ -48,9 +48,10 @@ export function blurTrack(track, { doc = globalThis.document, setTimer = (fn, ms
         a.drawImage(v, 0, 0, few.width, few.height);
         b.drawImage(few, 0, 0, out.width, out.height);
       }
+      // Along the top: a page that calls puts the caller's own picture in a corner at the bottom (call.html .cp-self).
       b.font = '600 18px system-ui, sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle';
-      b.fillStyle = 'rgba(0,0,0,.6)'; b.fillRect(0, out.height - 34, out.width, 34);
-      b.fillStyle = '#fff'; b.fillText(BLUR_WORDS, out.width / 2, out.height - 17, out.width - 12);
+      b.fillStyle = 'rgba(0,0,0,.6)'; b.fillRect(0, 0, out.width, 34);
+      b.fillStyle = '#fff'; b.fillText(BLUR_WORDS, out.width / 2, 17, out.width - 12);
       timer = setTimer(draw, BLUR_EVERY_MS);
     };
     draw();

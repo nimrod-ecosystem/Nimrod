@@ -12,16 +12,19 @@
 //   TAP_MS 250, TAP_PX 10   a tap is short and nearly still; a thumb rolls a few pixels as it lands, and a slow press is a rest.
 //   the speed      1 at a crawl, up to 3 for a flick: a small target needs a slow cursor and the far corner a fast one, as a
 //                  mouse's own acceleration has it. How fast it is overall is the screen's setting (cursor_drive.js padSpeed).
+//   SHOWS_MS 2000  how long the TV has to say what is on it, for a note (phone_note.js): longer is a TV on an older version.
 //   DRIVE_HOLD_MS  how long the screen goes on saying somebody is helping after the last press: the Remote page's minute.
 
 import { authHeaders, isAuthError, httpError } from './auth.js';
 import { connectDrive } from './drive.js';
 import { esc } from './esc.js';
+import { newWords } from './browser_translate.js';
 
 export const SEND_MS = 33;
 export const TAP_MS = 250;
 export const TAP_PX = 10;
 export const DRIVE_HOLD_MS = 60 * 1000;
+export const SHOWS_MS = 2000;
 export const speedFor = (pxPerMs) => Math.min(3, 1 + Math.max(0, pxPerMs - 0.2) * 1.5);
 const KEEP = 'nimrod.phoneBar';
 const HEADS = { game: 'This game', picked: 'The panel you picked', panels: 'Panels', play: 'Play', arrange: 'Arrange', sound: 'Sound', screen: 'Screen' };
@@ -77,6 +80,7 @@ export async function mountPhoneBar(root, {
   user = null, base = '', connect = connectDrive,
   store = (() => { try { return win?.localStorage || null; } catch { return null; } })(),
   later = (fn, ms) => setTimeout(fn, ms), cancel = (h) => clearTimeout(h),
+  noteOpts = {},                         // for a test: its own recogniser
 } = {}) {
   if (!root) throw new Error('mountPhoneBar: a root element is required');
   let kept = {};
@@ -85,6 +89,7 @@ export async function mountPhoneBar(root, {
   const say = (html) => { root.innerHTML = `<main class="pb"><h1>Phone remote</h1>${html}</main>`; };
   let link = null, state = 'offline', presence = { screens: 0 }, bars = new Map(), at = '', hold = null, wake = null, gone = false;
   let people = [], person = '', offPad = null, drawn = '', holding = false;
+  let note = null, waiting = [], upNow = '';      // the note recorded here, for the site's owner (phone_note.js)
 
   say('<p>Loading…</p>');
   try {
@@ -106,6 +111,7 @@ export async function mountPhoneBar(root, {
     <div class="pb-bar" data-bar></div>
     <div class="pb-pad" data-pad><div class="pb-touch" data-touch aria-label="Trackpad"><span>Move with one finger. Tap to click.<br>Two fingers scroll, and a two-finger tap is a right click.</span></div>
       <div class="pb-clicks"><button type="button" class="n-btn is-page" data-left>Left click</button><button type="button" class="n-btn is-page" data-right>Right click</button></div></div>
+    <div data-note hidden></div>
     <div class="pb-views" role="group" aria-label="What to show">${VIEWS.map(([v, w]) => `<button type="button" class="n-btn is-page" data-view="${v}">${w}</button>`).join('')}</div></main>`;
   const $ = (s) => root.querySelector(s);
   const options = (sel, rows, on) => {
@@ -122,7 +128,7 @@ export async function mountPhoneBar(root, {
   function draw() {
     if (gone) return;
     const said = line();
-    if ($('[data-line]').textContent !== said) $('[data-line]').textContent = said;
+    if (newWords($('[data-line]'), said)) $('[data-line]').textContent = said;
     $('[data-l="person"]').hidden = people.length < 2;
     options($('[data-person]'), people, person);
     if (!bars.has(at)) at = ([...bars].find(([, b]) => b.name && b.name === kept.screen) || [...bars][0] || [''])[0];
@@ -131,6 +137,8 @@ export async function mountPhoneBar(root, {
     options($('[data-screen]'), [...bars].map(([id, b], i) => ({ id, name: [b.name || `Screen ${i + 1}`, b.title].filter(Boolean).join(': ') })), at);
     $('[data-l="board"]').hidden = !bar?.boards.length;
     options($('[data-board]'), bar?.boards || [], bar?.boards.find((b) => b.on)?.id || '');
+    const up = bar ? onTv(bar) : '';
+    if (up && up !== upNow) { upNow = up; note?.changed(); }
     const view = VIEWS.some(([v]) => v === kept.view) ? kept.view : 'both';
     for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
     $('[data-bar]').hidden = view === 'pad';
@@ -152,8 +160,19 @@ export async function mountPhoneBar(root, {
   }
   /** Something was pressed: the screen says somebody is helping, until a while after the last one. */
   function used() { cancel(hold); hold = later(() => { try { link?.setDriving(false); } catch { /* gone */ } }, DRIVE_HOLD_MS); }
-  const press = (id) => { if (at && link?.pressBar(at, id)) used(); };
-  const pad = (op, x, y) => { if (at && link?.pad(at, op, x, y)) used(); };
+  const press = (id) => { if (at && link?.pressBar(at, id)) { used(); note?.changed(); } };
+  const pad = (op, x, y) => { if (at && link?.pad(at, op, x, y)) { used(); if (op !== 'move' && op !== 'scroll') note?.changed(); } };
+  /** Which dashboard is up, and which panels are lit, by the names the bar gives them. */
+  const onTv = (bar) => [bar.title && `Dashboard “${bar.title}”`, bar.items.filter((it) => it.group === 'panels' && it.on).map((it) => `“${it.label}”`).join(', ')].filter(Boolean).join(', panel ');
+  /** For a note: that, and what a comment made on the TV itself would carry. A TV that does not answer leaves the first. */
+  async function askTv() {
+    const here = at;
+    const more = here && link?.askShows?.(here) ? await new Promise((done) => {
+      const w = { screen: here, done: (v) => { waiting = waiting.filter((x) => x !== w); cancel(t); done(v); } }, t = later(() => w.done(''), SHOWS_MS);
+      waiting.push(w);
+    }) : '';
+    return [bars.has(here) ? onTv(bars.get(here)) : '', more].filter(Boolean).join('. ');
+  }
   const letGo = () => { if (holding) { holding = false; pad('up'); } };
 
   function open(id) {
@@ -169,6 +188,7 @@ export async function mountPhoneBar(root, {
       if (m.type === 'bar-gone') bars.delete(m.screen); else bars.set(m.screen, m);
       draw();
     });
+    mine.onShows?.((m) => { for (const w of waiting.filter((x) => x.screen === m.screen)) w.done(m.words); });
     mine.watchBar(true);
     draw();
   }
@@ -201,7 +221,7 @@ export async function mountPhoneBar(root, {
   win?.document?.addEventListener?.('visibilitychange', onSeen);
   const destroy = () => {
     if (gone) return;
-    letGo(); gone = true; cancel(hold); offPad?.();
+    letGo(); gone = true; cancel(hold); offPad?.(); note?.destroy();
     win?.document?.removeEventListener?.('visibilitychange', onSeen);
     try { wake?.release?.(); } catch { /* gone */ }
     try { link?.close(); } catch { /* gone */ }
@@ -212,5 +232,14 @@ export async function mountPhoneBar(root, {
   const asked = new URLSearchParams(search || '').get('person');
   open((people.find((p) => p.id === asked) || people.find((p) => p.id === kept.person) || people[0]).id);
   awake();
-  return { press, pad, at: () => at, bars: () => bars, draw, destroy };
+  // The note needs the team room, so only the site's owner loads it. The remote does not wait for it.
+  const noted = (async () => {
+    const r = await fetchImpl(`${base}/api/me`, { headers: authHeaders(user), credentials: 'same-origin' });
+    if (!r.ok || (await r.json()).site_owner !== true) return;
+    const m = await import('./phone_note.js');
+    if (gone) return;
+    note = m.mountPhoneNote($('[data-note]'), { ask: askTv, user, fetchImpl, later, cancel, ...noteOpts });
+    $('[data-note]').hidden = false;
+  })().catch((err) => console.error('phone bar: the note', err));
+  return { noted, press, pad, at: () => at, bars: () => bars, draw, destroy };
 }

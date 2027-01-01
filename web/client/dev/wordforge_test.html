@@ -60,6 +60,8 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// What the game itself scored. What of it lands in the pool depends on the minutes played (point_rates.js; points_test has that), and here none pass.
+const scored = (l) => l.events().reduce((n, e) => n + (e.data.own ?? e.data.amount), 0);
 const J = (v) => JSON.stringify(v);
 // A SEEDED pseudo-random: reproducible run to run, but with real variety. A constant
 // rand (e.g. always 0) is deterministic yet degenerate — it pins the correct option to
@@ -382,7 +384,7 @@ a || b || c`);
     // --- answer WRONG on purpose ---
     const ledger = createPointsLedger({ makeEvents });
     await ledger.load();
-    const before = ledger.total();
+    const before = scored(ledger);
 
     // click an option that is not the answer (find it after answering is impossible, so
     // read the module's own marking after each click, and move on if it happened to be right).
@@ -404,7 +406,7 @@ a || b || c`);
       await sleep(300);
     }
     await ledger.load();
-    const beforeAck = ledger.total();                // right answers above are already banked
+    const beforeAck = scored(ledger);                // right answers above are already banked
     check('a wrong answer can be produced', wrongPicked || !!host.querySelector('.wf-opt.is-wrong'),
       `${seen.length} answers, all right`);
     check('the right answer is revealed', rightIdx() >= 0, String(rightIdx()));
@@ -427,13 +429,13 @@ a || b || c`);
     await sleep(400);
     await ledger.load();
     check('the try points are NOT paid before the explanation is acknowledged',
-      ledger.total() === beforeAck, `${beforeAck} -> ${ledger.total()}`);
+      scored(ledger) === beforeAck, `${beforeAck} -> ${scored(ledger)}`);
 
     host.querySelector('[data-next]').click();     // "Got it"
     await sleep(600);
     await ledger.load();
     check('acknowledging the explanation banks the try points',
-      ledger.total() === beforeAck + DEFAULTS.tryPoints, `${beforeAck} -> ${ledger.total()}`);
+      scored(ledger) === beforeAck + DEFAULTS.tryPoints, `${beforeAck} -> ${scored(ledger)}`);
 
     // --- play out the rest of the round, always picking the first option ---
     // The deck is deterministic under fixedRand but the ANSWER position varies, so this
@@ -463,9 +465,9 @@ a || b || c`);
       expected += scoreFor({ correct: s2.correct, streak }).total;
     }
     // The last answers may still be on their way to the server: asked again until they are in, for up to 10 s (a busy test machine).
-    for (let i = 0; i < 20; i++) { await sleep(500); await ledger.load(); if (ledger.total() === expected) break; }
+    for (let i = 0; i < 20; i++) { await sleep(500); await ledger.load(); if (scored(ledger) === expected) break; }
     check('the ledger total matches the scoring rules exactly',
-      ledger.total() === expected, `${ledger.total()} vs ${expected}`);
+      scored(ledger) === expected, `${scored(ledger)} vs ${expected}`);
     check('every point came from the game',
       (sumBySource(ledger.events()).wordforge || 0) === ledger.total(),
       JSON.stringify(sumBySource(ledger.events())));
@@ -602,7 +604,7 @@ a || b || c`);
 
       const gLedger = createPointsLedger({ makeEvents: gMakeEvents });
       await gLedger.load();
-      const gBefore = gLedger.total();
+      const gBefore = scored(gLedger);
       const gOpts = () => [...ghost.querySelectorAll('[data-opt]')];
       const probe = () => ginst.impl.__probe();
 
@@ -646,7 +648,7 @@ a || b || c`);
       await sleep(300);
       await gLedger.load();
       check('*** a correct answer after ONE miss pays the discounted 0.75, not the full point ***',
-        gLedger.total() === gBefore + 0.75, `${gBefore} -> ${gLedger.total()}`);
+        scored(gLedger) === gBefore + 0.75, `${gBefore} -> ${scored(gLedger)}`);
 
       // "I don't know" still reveals immediately, even in 'multi' mode — giving up honestly is
       // not a guess to iterate on, so it is never routed through the ladder (DEFAULTS' own
@@ -959,7 +961,7 @@ lexeme | a unit of vocabulary | A lexeme covers all forms of one word. | 10 | ro
       const cLedger = createPointsLedger({ makeEvents: cMakeEvents });
       const cTel = createTelemetry({ makeEvents: cMakeEvents });
       await cLedger.load(); await cTel.load();
-      const paidBefore = cLedger.total(); const trialsBefore = cTel.trials().length;
+      const paidBefore = scored(cLedger); const trialsBefore = cTel.trials().length;
       const at0 = c.probe().at; const answered0 = JSON.stringify(c.probe().answered);
       check('(the answer was paid and logged, so "unchanged" below means something)', paidBefore > 0 && trialsBefore === 1,
         `${paidBefore} / ${trialsBefore}`);
@@ -982,9 +984,9 @@ lexeme | a unit of vocabulary | A lexeme covers all forms of one word. | 10 | ro
         JSON.stringify(cRows.map((e) => e.data)));
       await cLedger.load(); await cTel.load();
       check('*** it costs nothing: points and trials unchanged, the recorded answer untouched ***',
-        cLedger.total() === paidBefore && cTel.trials().length === trialsBefore
+        scored(cLedger) === paidBefore && cTel.trials().length === trialsBefore
           && JSON.stringify(c.probe().answered) === answered0 && c.probe().at === at0,
-        `${paidBefore} -> ${cLedger.total()}, ${trialsBefore} -> ${cTel.trials().length}`);
+        `${paidBefore} -> ${scored(cLedger)}, ${trialsBefore} -> ${cTel.trials().length}`);
       check('*** a short, non-judgmental thank-you ***',
         /Thanks\W+it.s held back until someone looks at it/i.test(chost.textContent), chost.textContent.slice(0, 300));
       check('the contest stop is gone, Next is lit', !cbtn() && chost.querySelector('[data-next]')?.dataset.on === '1');
@@ -997,14 +999,14 @@ lexeme | a unit of vocabulary | A lexeme covers all forms of one word. | 10 | ro
       c.b.publish('wordforge/answer', 'idk');
       await sleep(300);
       await cLedger.load();
-      const beforeGotIt = cLedger.total();
+      const beforeGotIt = scored(cLedger);
       cbtn().click();
       await sleep(600);
       chost.querySelector('[data-next]').click();          // "Got it"
       await sleep(700);
       await cLedger.load();
       check('*** after a contest, "Got it" still banks the same try points ***',
-        cLedger.total() === beforeGotIt + DEFAULTS.tryPoints, `${beforeGotIt} -> ${cLedger.total()}`);
+        scored(cLedger) === beforeGotIt + DEFAULTS.tryPoints, `${beforeGotIt} -> ${scored(cLedger)}`);
       c.i.destroy(); chost.innerHTML = '';
 
       c = await mountC();

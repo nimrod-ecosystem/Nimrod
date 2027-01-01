@@ -234,8 +234,11 @@ try {
       const e = await phone(hx, 'ph1', bad, GUEST); await until(() => x.host.querySelector('[data-pads-ask]')); const asked = !x.host.querySelector('[data-pads-ask] img');
       tap(x, 'letin'); await until(() => x.host.querySelector('[data-act="phoneout"]')); const joined = !x.host.querySelector('img');
       tap(x, 'phonesdone'); await until(() => x.host.querySelector('[data-act="pick"]')); await until(() => e.buttons().length); await sleep(80);
-      x.host.querySelector('[data-act="look"][data-arg^="phone:"]').click(); const face = x.host.querySelector('[data-act="be"]:not([data-arg="own"]):not([data-arg="initial"])'); face.click(); x.setCfg({ sounds: false }); await sleep(40);
-      check('*** a character picked for a phone\'s player holds, and is not saved here ***', !JSON.stringify(x.stored().looks || {}).includes('phone:') && !!x.host.querySelector('[data-act="look"][data-arg^="phone:"] .pb-face'), JSON.stringify(x.stored().looks));
+      const cp = (a, more = '') => x.host.querySelector(`[data-act="cp-${a}"]${more}`), phoneRow = () => x.host.querySelector('.cp-who:has([data-act="cp-change"][data-arg^="phone:"])');
+      cp('change', '[data-arg^="phone:"]').click(); const named = !x.host.querySelector('img'), keeps = cp('keep') || cp('always');
+      cp('look').click(); const look = cp('be', ':not([data-arg="own"]):not([data-arg="initial"])'), lookName = look.textContent.trim(); look.click(); cp('done').click(); x.setCfg({ sounds: false }); await sleep(40);
+      check('*** a character picked for a phone\'s player holds, and nothing of it is saved here ***', !!phoneRow()?.querySelector('.cp-face svg') && phoneRow().textContent.includes(lookName) && !JSON.stringify(x.stored()).includes('phone:'), JSON.stringify([phoneRow()?.textContent, x.stored()]));
+      check('... their name is only words on that page too, and keeping a character is not offered for them', named && !keeps);
       e.press('You get'); await until(() => /Mini/.test(e.buttons()[0])); await sleep(120); check('*** a guest chooses what they get, and it holds ***', /Mini/.test(e.buttons()[0]) && /: Mini/.test(x.host.textContent), String(e.buttons())); const setup = !x.host.querySelector('img');
       tap(x, 'start'); await until(() => x.probe().g); const board = !x.host.querySelector('img'); await sleep(50);
       check('*** a guest\'s name is only words on the TV: asking, joined, choosing and playing ***', asked && joined && setup && board && !window.__pwned && /onerror/.test(x.host.textContent), JSON.stringify([asked, joined, setup, board, window.__pwned]));

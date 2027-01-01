@@ -19,7 +19,15 @@ import { mountDial, musicHere } from './modules/dial.js';
 import { DIAL_ASK_TOPIC, DIAL_FACE_TOPIC, DIAL_CONFIG_TOPIC, DIAL_WORDS } from './dial_menu.js';
 import { cleanScenes, itemName, itemAction, itemMissing } from './scenes.js';
 import { VOICE_OPEN_ID_PREFIX } from './voice_open.js';
+import { offerKnob } from './knob_lend.js';
 import { DND_STATE_TOPIC, DND_ASK_TOPIC } from './dnd.js';
+
+/**
+ * After something on the screen had the knob (knob_lend.js) and let it go, turns and presses are dropped for this long. Each click is a request of its
+ * own, about 0.2 seconds (measured for row 2.858), so the last few of a quick turn come after the safe is open, and would walk a menu nobody is
+ * looking at, or press something in it. A second is five of those. Back is never dropped.
+ */
+export const KNOB_SETTLE_MS = 1000;
 
 export const DIAL_TOPICS = Object.freeze(Object.fromEntries(DIAL_WORDS.map((w) => [w, `dial/${w}`])));
 
@@ -101,8 +109,13 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
   // (row 2.427) Whether a Dial has been used on this screen since it started: the Yes / No / Other buttons then walk the
   // Dial's menus (buttons_host.js). A screen nobody has turned a Dial on keeps the buttons on its own panels.
   let used = false;
+  let lentAt = -Infinity;
   function word(w) {
     if (torn || !DIAL_WORDS.includes(w)) return [];
+    // (row 2.885) What is open on the screen may want the knob: a safe being cracked. The menu keeps its place meanwhile.
+    const at = now().getTime();
+    if (offerKnob(bus, w)) { lentAt = at; return []; }
+    if (w !== 'back' && at - lentAt < KNOB_SETTLE_MS) return [];
     used = true;
     const wasAt = brain.state.at;
     const actions = brain.word(w);

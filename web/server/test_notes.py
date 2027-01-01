@@ -176,6 +176,7 @@ str_screen = c.post("/api/profiles", json={"name": "Theirs", "person_id": str_pe
 
 base = f"/api/people/{person}/notes"
 url = f"{base}/{screen}/note"
+appmod.store.create_link(OWN, VIS, OWN)        # a grant is for somebody connected (row 2.914)
 grant = c.post(f"/api/people/{person}/drive-grants", json={"subject_id": VIS}, headers=H(OWN)).json()
 check("setup: a drive grant for the visitor", grant.get("subject_id") == VIS, str(grant))
 

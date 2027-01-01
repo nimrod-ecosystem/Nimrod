@@ -52,12 +52,12 @@ function camera() {
   return { track, close() { clearInterval(t); track.stop(); } };
 }
 function screen(stream) { const v = document.createElement('video'); v.muted = true; v.srcObject = stream; v.play().catch(() => {}); return v; }
-// How different neighbors are along a line across the middle: about 255 for the camera's lines, near 0 with no detail.
-function detail(v) {
+// How different neighbors are along a line across the middle (or `at`, a share of the way down): about 255 for the camera's lines, near 0 with no detail.
+function detail(v, at = 0.5) {
   if (!v.videoWidth) return null;
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
   const g = c.getContext('2d'); g.drawImage(v, 0, 0);
-  const d = g.getImageData(0, Math.round(c.height / 2), c.width, 1).data;
+  const d = g.getImageData(0, Math.round(c.height * at), c.width, 1).data;
   const step = Math.max(1, Math.round(c.width / 80));
   let most = 0;
   for (let x = step; x < c.width; x += 1) most = Math.max(most, Math.abs(d[x * 4] - d[(x - step) * 4]));
@@ -75,6 +75,8 @@ function detail(v) {
     const d = detail(seen);
     check('*** blurred: something is there, and none of the lines ***', d && d.mean > 80 && d.most < 40, J(d));
     check('...in a small picture of the camera\'s own shape', seen.videoWidth === 320 && seen.videoHeight === 240, `${seen.videoWidth}x${seen.videoHeight}`);
+    const top = detail(seen, 17 / 240), low = detail(seen, 1 - 17 / 240);
+    check('*** it says why along the top, where the caller\'s own small picture does not cover it ***', top.most > 100 && low.most < 40, J([top, low]));
     b.stop();
     check('stopped: the drawing ends, the camera does not', b.track.readyState === 'ended' && cam.track.readyState === 'live');
     cam.close();

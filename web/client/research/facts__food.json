@@ -618,6 +618,11 @@
      "url": "https://www.cbc.ca/news/hawaiian-pizza-sam-panopoulos-1.4155044",
      "title": "Sam Panopoulos, Canadian inventor of Hawaiian pizza, dies at 82",
      "publisher": "CBC News"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Hawaiian_pizza",
+     "title": "Hawaiian pizza",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -1894,6 +1899,156 @@
     "lon": 7.0131,
     "known": "record",
     "source": "https://en.wikipedia.org/wiki/Max_Keith"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The man who helped get France eating potatoes first ate them in prison. The Prussians captured Antoine-Augustin Parmentier in the Seven Years' War, when the French thought of potatoes as food for pigs.",
+   "topic": "food",
+   "note": "In 1773 he won a prize for suggesting potatoes as food for the sick.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Antoine-Augustin_Parmentier",
+     "title": "Antoine-Augustin Parmentier",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "potatoes",
+    "France"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__135",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Antoine-Augustin_Parmentier",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "When Arthur Guinness rented an unused brewery in Dublin in 1759, the lease was for 9,000 years. The rent was 45 pounds a year.",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://www.guinness-storehouse.com/en/discover/story-of-guinness",
+     "title": "The story of Guinness",
+     "publisher": "Guinness Storehouse"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Ireland",
+    "Dublin",
+    "beer"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__136",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://www.guinness-storehouse.com/en/discover/story-of-guinness",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1759-12-31",
+    "precision": "day"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "At a yearly festival in Manisa, Turkey, spiced candy paste is thrown from the top of a minaret and the domes of a mosque. Thousands of people come to try to catch a piece.",
+   "topic": "food",
+   "note": "The paste is mesir macunu, made from 41 spices and herbs and wrapped in small pieces of paper. Many people believe a piece can make a wish come true.",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/mesir-macunu-festival-00642",
+     "title": "Mesir Macunu festival",
+     "publisher": "UNESCO"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Turkey",
+    "festivals",
+    "candy"
+   ],
+   "difficulty": "medium",
+   "id": "facts__food__137",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://ich.unesco.org/en/RL/mesir-macunu-festival-00642",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The first places in Paris to call themselves restaurants, in the 1760s, sold meat broth that was said to bring back your strength. That is where the word comes from: to \"restore\".",
+   "topic": "food",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Restaurant",
+     "title": "Restaurant",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Paris",
+    "soup",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__food__138",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Restaurant",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1760",
+    "precision": "decade",
+    "source": "https://en.wikipedia.org/wiki/Restaurant"
    }
   }
  ]

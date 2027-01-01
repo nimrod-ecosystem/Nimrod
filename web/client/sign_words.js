@@ -8,6 +8,9 @@
 //            says by itself; set to nothing, a sign says DEFAULT_WORDS.
 //   colors   how the colors go (SIGN_COLORS). Mike: "instead of the colors moving with the letters ... at this pixel, it's green ...
 //            maybe that's something that moves in the background at a different speed ... even in the opposite direction."
+//   lights   (2026-12-31; Mike: "it would be nice if you could have it like set for both") what the light tiles beside the screen say
+//            and how their colors go, { words, colors }, while they differ from the stage; absent, `words` and `colors` are both
+//            signs'. A Dial is told these when they are there, and what is typed on it then is theirs alone (sign_status.py).
 //
 // THE NUMBERS (Rule 1, argued):
 //   SIGN_SAYS_MAX 120   FOR more: whatever somebody wants to say. AGAINST: a sign goes by at 10 dots a second and a letter is 6, so
@@ -32,10 +35,61 @@ export const hueASecond = (colors) => (SIGN_COLORS.find((c) => c.value === color
 
 /** What was typed, on one line and no longer than a sign takes. */
 export const cleanWords = (v) => (typeof v === 'string' ? [...v.replace(/\s+/g, ' ').trim()].slice(0, SIGN_SAYS_MAX).join('').trim() : '');
-/** A saved row as { words, colors }; `words` is null when nothing was ever chosen. */
+const said = (r) => ({ words: typeof r.words === 'string' ? cleanWords(r.words) : null, colors: SIGN_COLORS.some((c) => c.value === r.colors) ? r.colors : '' });
+/** A saved row as { words, colors, lights }; `words` is null when nothing was ever chosen, `lights` when the tiles say what the stage does. */
 export function readSign(row) {
   const r = row && typeof row === 'object' ? row : {};
-  return { words: typeof r.words === 'string' ? cleanWords(r.words) : null, colors: SIGN_COLORS.some((c) => c.value === r.colors) ? r.colors : '' };
+  return { ...said(r), lights: r.lights && typeof r.lights === 'object' && !Array.isArray(r.lights) ? said(r.lights) : null };
+}
+
+export const SIGN_WHICH = Object.freeze([
+  Object.freeze({ value: '', label: 'Both signs' }),
+  Object.freeze({ value: 'stage', label: 'Only the concert stage' }),
+  Object.freeze({ value: 'lights', label: 'Only the light tiles' }),
+]);
+/** Do the stage and the tiles say different words? PURE. */
+const signsDiffer = (own) => { const o = readSign(own); return !!o.lights && o.lights.words !== o.words; };
+/** What `which` says now. Both, while they differ: nothing, as there is no one answer. PURE. */
+export function signSaysNow(own, which) {
+  const o = readSign(own), one = which === 'lights' ? o.lights || o : o;
+  if (!which && signsDiffer(o)) return { said: '', colors: o.colors };
+  return { said: one.words || '', colors: one.colors };
+}
+/** What to save for a change made to `which`. New words for both make them one again; colors for both leave words that differ. PURE. */
+export function signChange(own, which, { said: words, colors } = {}) {
+  const o = readSign(own), next = { ...(words !== undefined ? { words: cleanWords(words) } : {}), ...(colors !== undefined ? { colors } : {}) };
+  if (which === 'lights') return { lights: { ...(o.lights || { words: o.words, colors: o.colors }), ...next } };
+  if (which === 'stage') return { ...next, lights: o.lights || { words: o.words, colors: o.colors } };
+  if (words !== undefined) return { ...next, colors: colors !== undefined ? colors : o.colors, lights: null };
+  return { ...next, ...(o.lights ? { lights: { ...o.lights, ...next } } : {}) };
+}
+/**
+ * THE ROWS THAT CHANGE IT, the same ones wherever they are (the place's signs, the background's card, the menu's Theme tab).
+ * `sign`: { get() -> readSign, set(patch) -> saved? }. Which sign is being changed is this set of rows' own, not saved.
+ */
+export function signRows(sign) {
+  let which = '';
+  return {
+    fields: () => [
+      { key: 'which', label: 'Change the words on', kind: 'choice', level: 'standard', default: '', options: SIGN_WHICH.map((o) => ({ ...o })) },
+      { key: 'said', label: 'What the signs say', kind: 'text', level: 'essential', default: '', maxLength: SIGN_SAYS_MAX, placeholder: signsDiffer(sign.get()) && !which ? 'different words on each' : DEFAULT_WORDS,
+        note: readSign(sign.get()).lights ? 'the stage and the light tiles differ now; words typed for both signs go on both' : 'the concert stage and the light tiles' },
+      { key: 'colors', label: 'The signs\u2019 colors', kind: 'choice', level: 'essential', default: '', options: SIGN_COLORS.map(({ value, label }) => ({ value, label })) },
+    ],
+    values: () => ({ which, ...signSaysNow(sign.get(), which) }),
+    /** Whether it is done: false when what was typed could not be saved. */
+    async set({ which: to, said: words, colors } = {}) {
+      if (to !== undefined) which = SIGN_WHICH.some((o) => o.value === to) ? to : '';
+      if (words === undefined && colors === undefined) return true;
+      return (await sign.set(signChange(sign.get(), which, { ...(words !== undefined ? { said: words } : {}), ...(colors !== undefined ? { colors } : {}) }))) !== false;
+    },
+  };
+}
+/** The person's words on `el`, for a stage drawn inside it (concert_stage.js reads them there); none, and the stage keeps its own. */
+export function wearSign(el, own) {
+  const o = readSign(own), d = el.dataset;
+  if (o.words) { d.signShows = 'words'; d.signWords = o.words; } else { delete d.signShows; delete d.signWords; }
+  if (o.colors) d.signColors = o.colors; else delete d.signColors;
 }
 
 const PLAIN = { '\u2018': "'", '\u2019': "'", '\u201c': '"', '\u201d': '"', '\u2013': '-', '\u2014': '-', '\u2026': '...' };

@@ -30,6 +30,7 @@
 import { DND_KEY, dndNow, dndApply, dndPatch, noesOf, clockLeft, askedOf, questionOf } from './dnd.js';
 import { noticeStack } from './live_notices.js';
 import { fitQuestion, fitKey } from './ask_fit.js';
+import { newWords } from './browser_translate.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -241,7 +242,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       }
     }
     const w = r.el.querySelector('.ml-word');
-    if (w && w.textContent !== words) w.textContent = words;
+    if (w && newWords(w, words)) w.textContent = words;
     if (big) {
       for (const b of host.querySelectorAll('.k-controls, .tb-bar')) sized?.observe(b);
       const key = fitKey({ host, into }, ask);
@@ -253,7 +254,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const whoEl = r.el.querySelector('.dnd-who');
     if (whoEl) {
       const name = ph.phase === 'on' && !mine ? (r.name || 'Somebody') : '';
-      if (whoEl.textContent !== name) whoEl.textContent = name;
+      if (newWords(whoEl, name)) whoEl.textContent = name;
       whoEl.hidden = !name;
     }
     // Said once when a warning begins: the question on an asked person's screen ("Mike's do not disturb starts in 2

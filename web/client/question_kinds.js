@@ -34,6 +34,7 @@
 //   rand, now   injected;  getApi()  quiz_view.js's api;  changed()  redraw
 //   chooser(pid, game)    the draw (question_pick.js `ladderChooser`) with this player's history in this game
 //   noteDeal(pid, game, id), stats(pid, game)   that history (asked when, how often), kept for the panel's life
+//   wasAsked(game, id)    whether any player in this game has had it, in this sitting or an earlier one
 //   contests    the "I think this question is wrong" log (contests.js), or null: a held question is not dealt
 
 import { datesInText } from './date_words.js';
@@ -47,6 +48,10 @@ import { pickQuestion, chanceOf } from './question_pick.js';
 import { packById } from './pack_library.js';
 import { topicName } from './pack_reviews.js';
 import { contestKey } from './contests.js';
+import { createPointsLedger } from './points.js';
+import { sharedResearch } from './research_load.js';
+import { find } from './research_index.js';
+import { READ_SUBJECT, readIds, questionsFromRead } from './fact_questions.js';
 import { TRIVIA_LESSON_QUESTIONS, DEFAULT_TOPICS, createLessons, createQuestMode, gate, ALL_UNLOCKED, watchedEvents,
   WATCHED_KIND } from './lessons.js';
 import { spelledOptions, spellPace } from './spell_aloud.js';
@@ -362,16 +367,42 @@ export function triviaSource(host) {
       pool: `lesson:${it.topic || 'lessons'}`, lessonTopic: it.topic || null,
       ...(it.topicLabel ? { lessonLabel: String(it.topicLabel) } : {}) }));
   }
+  // *** WHAT SOMEBODY HAS READ IS A KIND OF ROUND OF ITS OWN (2026-12-31; Mike the day before: "it could take it and put it into your
+  // questions for trivia"). *** Trivia keeps one place in five for these (fact_questions.js). A place in five has no meaning here, where a
+  // round is a kind. As one more trivia topic it would be one of dozens and hardly come up, so its category names a `group` of its own and
+  // is drawn as often as Math or Spelling is. It is on Trivia's ladder, under the subject Trivia gives it, so a level is kept once.
+  // One that was asked is not asked again, as in Trivia: a few facts are soon used up, and then there is no such round until more are read.
+  const READ_POOL = 'read';
+  let readRows = [], readKey = '', ledger = null;
+  const readOn = () => host.cfg().useRead !== false;
+  try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus: ctx.bus || null }) : null; } catch { ledger = null; }
+  /** What was read, looked up as each round starts. The facts themselves are fetched only when something was read; a look that fails changes nothing. */
+  async function lookAtRead() {
+    if (dead || !ledger || !readOn()) return;
+    try {
+      await ledger.load();
+      if (dead) return;
+      const events = ledger.events(), key = readIds(events).join(' ');
+      if (key === readKey) return;
+      const index = key ? await (ctx.getResearch || sharedResearch)() : null;
+      if (dead) return;
+      // One marked with who it is for is left out, as in Trivia: this panel does not know that setting.
+      readRows = !index ? [] : questionsFromRead(events, find(index, { kind: ['fact', 'word', 'quote'], panel: 'trivia' }).filter((x) => !x.content)).map((r) => ({ ...r, pool: READ_POOL }));
+      readKey = key;
+      rebuild();
+      host.changed();
+    } catch (err) { console.error('quiz mix: what was read', err); }
+  }
   // The round's name: the lesson's title the Lessons module sends with each question (modules/lesson_player.js), else
   // the name it was finished under, else the topic's id made readable.
-  const labelOf = (r) => (r.lessonTopic !== undefined
+  const labelOf = (r) => (r.pool === READ_POOL ? READ_SUBJECT : r.lessonTopic !== undefined
     ? (r.lessonLabel || (r.lessonTopic ? topicLabel(r.lessonTopic) : 'Lessons')) : topicOf(r.pool, reviews));
 
   function rebuild() {
     const from = host.cfg().triviaFrom || 'all';
     const keep = from === 'all' ? packRows : packRows.filter((r) => r.pool === from);
     const seen = new Set();
-    rows = [...keep, ...lessonRows()].map((r) => ({ ...r, __id: Trivia.triviaId(r) }))
+    rows = [...keep, ...lessonRows(), ...(readOn() ? readRows : [])].map((r) => ({ ...r, __id: Trivia.triviaId(r) }))
       .filter((r) => (seen.has(r.__id) ? false : (seen.add(r.__id), true)));
     byId.clear();
     inCat.clear();
@@ -382,7 +413,7 @@ export function triviaSource(host) {
       if (!inCat.has(id)) inCat.set(id, { label, rows: [] });
       inCat.get(id).rows.push(r);
     }
-    cats = [...inCat.entries()].map(([id, v]) => ({ id, label: v.label }));
+    cats = [...inCat.entries()].map(([id, v]) => ({ id, label: v.label, ...(v.rows[0].pool === READ_POOL ? { group: READ_POOL } : {}) }));
     ladderBank = rows.map((r) => ({ id: r.__id, level: Trivia.itemLevel(r) || Trivia.UNLEVELLED, game: gameOf(r) }));
     spans = new Map([...new Set(ladderBank.map((b) => b.game))].map((g) => [g, spanOf(ladderBank.filter((b) => b.game === g).map((b) => b.level))]));
   }
@@ -402,16 +433,18 @@ export function triviaSource(host) {
       .finally(() => { if (!dead) { loading = false; host.changed(); } });
   }
   let loaded = load();
-  let lastFrom = host.cfg().triviaFrom || 'all';
+  lookAtRead();
+  let lastFrom = host.cfg().triviaFrom || 'all', lastRead = readOn();
 
   const held = (r) => {
     try { const h = host.contests?.held?.(); return !!(h && h.size && h.has(contestKey(r.question, r.answer))); } catch { return false; }
   };
-  const playable = (cat) => (inCat.get(cat)?.rows || []).filter((r) => !held(r));
+  const playable = (cat) => (inCat.get(cat)?.rows || []).filter((r) => !held(r) && !(r.pool === READ_POOL && host.wasAsked?.(Trivia.GAME, r.__id)));
 
   return {
     id: 'trivia', label: 'Trivia', session,
     ready: () => loaded,
+    onRound: lookAtRead,
     categories: () => cats.slice(),
     loading: () => loading,
     has: (cat) => playable(cat).length > 0,
@@ -450,12 +483,14 @@ export function triviaSource(host) {
       try { store.load?.(); } catch { /* next time */ }
       const from = c?.triviaFrom || 'all';
       if (from !== lastFrom) { lastFrom = from; loaded = load(); }
+      if (readOn() !== lastRead) { lastRead = readOn(); rebuild(); lookAtRead(); }
     },
     destroy() {
       dead = true;
       session.destroy();
       try { store.destroy?.(); } catch { /* gone */ }
       try { reviews?.destroy?.(); } catch { /* gone */ }
+      try { ledger?.destroy?.(); } catch { /* gone */ }
       for (const h of [lessonQ, unlocks, mode]) { try { h?.destroy?.(); } catch { /* gone */ } }
     },
   };
@@ -488,20 +523,19 @@ export const wordsAdapter = Object.freeze({
 });
 export const wordsView = Object.freeze({
   ...mcqView,
-  // *** A WRONG GUESS SHOWS WHAT THAT ONE ANSWER MEANS, ON ITS TILE, AND THE QUESTION STAYS OPEN (row 2.59, Mike
+  // *** A WRONG GUESS SHOWS WHAT THAT ONE ANSWER MEANS, UNDER THE ANSWERS, AND THE QUESTION STAYS OPEN (row 2.59, Mike
   // 2026-10-07: "a wrong answer would only show you for that answer. You still keep guessing until you get it
   // right."). Only the guess just made: the shared engine keeps the last wrong answer heard, not every one, so a
-  // second miss (which offers the answer) or "Try again" starts the tiles bare again. The full list comes with the
+  // second miss (which offers the answer) or "Try again" starts over with none. The full list comes with the
   // answer (moreHtml below).
-  left: (s) => {
-    const it = s.item;
-    const heard = s.phase === 'asking' && s.feedback?.kind === 'wrong' ? optionIn(it, s.feedback.heard) : null;
-    const kind = it.wfKind || 'blank';
-    return `<div class="qz-picks qm-opts" data-choices>${it.options.map((o, i) => {
-      const m = o === heard ? (it.meanings || [])[i] : null;
-      const line = m ? `<span class="qm-mean" data-mean="${i}">${esc(Forge.meaningLine(kind, m))}</span>` : '';
-      return `<button type="button" class="qz-pick qm-opt" data-pick="${esc(o)}" data-small>${esc(o)}${line}</button>`;
-    }).join('')}</div>`;
+  // It was on the tile until 2026-12-31. The tile grew to hold it and pushed the others along, away from a finger or an eye on its way to one.
+  wrongHtml: (s) => {
+    const it = s.item || {};
+    const i = (it.options || []).indexOf(optionIn(it, s.feedback?.heard));
+    const m = i < 0 ? null : (it.meanings || [])[i];
+    if (!m || !m.word || !m.meaning) return '';
+    // Asked what a word means, the answers are meanings: the one picked is whole on its tile, so only whose it is is said.
+    return `<p class="qm-mean" data-mean="${i}">${it.wfKind === 'define' ? `That is what “${esc(m.word)}” means.` : `“${esc(m.word)}” means ${esc(m.meaning)}.`}</p>`;
   },
   // The explanation, then (its own part of the after-answer screen, row 2.66) every answer's meaning.
   explainHtml: (s) => esc(s.item?.explain || ''),

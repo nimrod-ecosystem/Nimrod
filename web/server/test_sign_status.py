@@ -80,6 +80,7 @@ def H_(u):
 
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H_("pat")).json()["id"]
+appmod.store.create_link("pat", "mike", "pat")        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "mike"}, headers=H_("pat"))
 r0 = c.get(f"/api/device/sign/{robin}", headers=H_("pat"))
 check("*** nothing on: an empty status ***", r0.status_code == 200 and r0.json() == {"status": ""}, r0.text)
@@ -120,7 +121,7 @@ section("*** what the person's own sign says (row 2.858) ***")
 js = open(os.path.join(here, "..", "client", "sign_words.js"), encoding="utf-8").read()
 check("the key, the length, and the colors are sign_words.js's",
       f"SIGN_KEY = '{ss.SIGN_KEY}'" in js and f"SIGN_SAYS_MAX = {ss.SIGN_SAYS_MAX};" in js
-      and tuple(re.findall(r"\{ value: '(\w*)', label", js)) == ss.SIGN_COLORS)
+      and tuple(re.findall(r"\{ value: '(\w*)', label: '[^']*', hue", js)) == ss.SIGN_COLORS)
 check("a sign's letters: a straight quote, no accent, and a space for what it cannot draw",
       ss.sign_letters("Jos\u00e9\u2019s caf\u00e9\u2026 \u2600 ok") == "Jose's cafe...   ok", ss.sign_letters("Jos\u00e9\u2019s caf\u00e9\u2026 \u2600 ok"))
 U = f"/api/device/sign/{robin}"
@@ -140,6 +141,16 @@ w4 = c.post(U, json={"colors": "still"}, headers=H_("pat")).json()
 check("*** its colors, chosen on a Dial, leave the words ***", w4 == {"words": "", "colors": "still"}, str(w4))
 check("nothing sent, or a color there is not, changes nothing", [c.post(U, json=j, headers=H_("pat")).status_code for j in ({}, {"colors": "loud"})] == [400, 400])
 check("longer than a sign takes is cut", len(c.post(U, json={"words": "x" * 900}, headers=H_("pat")).json()["words"]) == ss.SIGN_SAYS_MAX)
+row = c.get(f"/api/people/{robin}/state/sign", headers=H_("pat")).json()
+c.put(f"/api/people/{robin}/state/sign", json={"data": {"words": "Stage", "colors": "still", "lights": {"words": "Tiles", "colors": ""}}, "base_version": row["version"]}, headers=H_("pat"))
+w5 = c.get(U + "?words=1", headers=H_("pat")).json()
+check("*** the light tiles set apart from the stage: a Dial is told theirs ***", w5 == {"status": "", "words": "Tiles", "colors": ""}, str(w5))
+w6 = c.post(U, json={"words": "Typed"}, headers=H_("pat")).json()
+row = c.get(f"/api/people/{robin}/state/sign", headers=H_("pat")).json()
+check("*** and what is typed on it leaves the stage as it is ***", w6 == {"words": "Typed", "colors": ""}
+      and row["data"] == {"words": "Stage", "colors": "still", "lights": {"words": "Typed", "colors": ""}}, f"{w6} {row}")
+c.put(f"/api/people/{robin}/state/sign", json={"data": {**row["data"], "lights": None}, "base_version": row["version"]}, headers=H_("pat"))
+check("*** together again, the stage's words ***", c.get(U + "?words=1", headers=H_("pat")).json() == {"status": "", "words": "Stage", "colors": "still"})
 no = [c.post(f"/api/device/sign/{p}", json={"words": "mine"}, headers=H_(u)) for p, u in ((robin, "mike"), (robin, "eve"), ("nosuchperson0", "eve"))]
 check("*** a grantee, a stranger, and nobody: the same 403 ***", all(r.status_code == 403 and r.json() == r3.json() for r in no), str([r.text for r in no]))
 

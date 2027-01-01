@@ -606,7 +606,7 @@ registerModule(
         mount.addEventListener('pointermove', onPointerMove);
         mount.addEventListener('keydown', onKey);
 
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error('brickdrop: no points ledger', err); }
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         const id = ctx.instanceId || 'bd';

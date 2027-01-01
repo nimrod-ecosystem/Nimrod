@@ -247,6 +247,7 @@
   },
   {
    "question": "How many bones are in the typical adult human skeleton?",
+   "about": "facts__the-human-body__001",
    "answers": [
     "156",
     "206",
@@ -302,6 +303,7 @@
   },
   {
    "question": "Which inventor created the phonograph in 1877, a machine that recorded sound on a rotating cylinder?",
+   "about": "facts__music__015",
    "answers": [
     "Samuel Morse",
     "Nikola Tesla",
@@ -1027,6 +1029,7 @@
   },
   {
    "question": "Which planet has such a low average density that it would float in water, if you could find a bathtub big enough?",
+   "about": "facts__space__004",
    "answers": [
     "Saturn",
     "Neptune",
@@ -1191,6 +1194,7 @@
   },
   {
    "question": "The story goes that engineer Percy Spencer noticed a candy bar melting in his pocket beside a radar set. Which kitchen appliance did this lead to?",
+   "about": "facts__inventions__004",
    "answers": [
     "The electric toaster",
     "The pressure cooker",
@@ -1282,6 +1286,7 @@
   },
   {
    "question": "In the year 132 the Chinese scientist Zhang Heng built a device with eight dragon heads, each holding a ball in its mouth. What did it detect?",
+   "about": "facts__inventions__133",
    "answers": [
     "Coming storms",
     "Earthquakes",
@@ -1444,6 +1449,7 @@
   },
   {
    "question": "Who was aboard the Soviet spacecraft Vostok 1 in April 1961, on the first human flight into space?",
+   "about": "facts__space__106",
    "answers": [
     "Yuri Gagarin",
     "Alexei Leonov",
@@ -2041,6 +2047,7 @@
   },
   {
    "question": "The first computer mouse was built in California in 1964. What was its case made of?",
+   "about": "facts__inventions__016",
    "answers": [
     "Wood",
     "Glass",

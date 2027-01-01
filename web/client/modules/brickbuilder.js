@@ -51,6 +51,7 @@ import { BUILDING_IDS, TIME_IDS, pastBuilding } from '../brick_buildings.js';
 import { SHAPE_SIZES, modelFromStl } from '../brick_from_shape.js';
 import { createAI } from '../ai.js';
 import { SUBFOLDERS, kindFolder, allowAgain, subfolder, handleStore } from '../user_folders.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'brickbuilder';
 export const TITLE = 'Brick builder';
@@ -222,7 +223,7 @@ registerModule(
       syncPrint(b);
       syncSizes(b);
       const road = boardWords(b); const roadEl = root.querySelector('[data-board-note]');
-      if (roadEl.textContent !== road) roadEl.textContent = road;
+      if (newWords(roadEl, road)) roadEl.textContent = road;
       syncOurs();
       syncPast();
       syncTiles(b);
@@ -318,7 +319,7 @@ registerModule(
       syncSteps(b, plan);
       const note = printNote(b, plan, inv, mode);
       const noteEl = root.querySelector('[data-print-note]');
-      if (noteEl.textContent !== note) noteEl.textContent = note;
+      if (newWords(noteEl, note)) noteEl.textContent = note;
       const el = (a) => root.querySelector(`[data-act="${a}"]`);
       for (const [m] of DOWELS) el(`dowels:${m}`).setAttribute('aria-pressed', String(m === mode));
       for (const a of ['holePrev', 'holeNext', 'joint']) el(a).hidden = !holes;
@@ -335,13 +336,13 @@ registerModule(
         const el = root.querySelector(`[data-act="size:${t}"]`), r = rows?.find((x) => x.times === t && x.made);
         el.hidden = !r;
         const say = r ? `${r.long} mm${r.near ? ' (closest)' : ''}` : '';
-        if (el.textContent !== say) el.textContent = say;
+        if (newWords(el, say)) el.textContent = say;
       }
       root.querySelector('[data-want]').closest('label').hidden = !rows;
       const small = rows?.find((r) => r.times < 1 && !r.made), note = !rows ? 'Sizes work for models made of bricks on the 40 mm grid, with plates only on the ground.'
         : `Measured along its longest side. Each size takes about eight times the plastic of the one before.${small ? ` ${small.long} mm would need a smaller brick, and there isn't one yet.` : ''}`;
       const el = root.querySelector('[data-size-note]');
-      if (el.textContent !== note) el.textContent = note;
+      if (newWords(el, note)) el.textContent = note;
     }
     /** The model at a size, as a model of its own: cut for the build plate, on a base, with dowels. The one it came from is kept. */
     function pickSize(times) {

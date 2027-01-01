@@ -72,8 +72,8 @@ import score_pass   # pure: which games' scores can be shared, one capability ea
 CAPABILITIES = (
     # --- reaching her -------------------------------------------------------
     "messages",       # may send messages, which JOIN HER ROTATION
-    "call_audio",     # may place an audio call
-    "call_video",     # may place a video call - shows the room, not just a face
+    "call_audio",     # may place an audio call. NOT USED YET: a call here has one permission, the next one
+    "call_video",     # may call: ring their screens, where somebody still has to answer (claims.py "MAY CALL", app.py _may_reach)
     # --- putting things on her screens --------------------------------------
     "push_rotation",  # may put photos/messages IN FRONT OF HER, between the photos
     "push_video",     # may send a recommended video with a note from the sender
@@ -92,12 +92,14 @@ CAPABILITIES = (
     # --- their games' levels and look, kept once and changed from either login (seats.py, row 2.747). Theirs to give -------
     "set_up",
     "share_dashboards",   # ...and their dashboards, the same way. Only while `set_up` is there (seats.py)
+    "share_built",   # ...and what they built in the Module Maker, where a panel there shows it. A yes of its own: an older yes to dashboards did not say so
     # --- one for each game that shares scores (score_pass.py, row 2.727). NOT `see_progress`: that covers therapy scores.
     *score_pass.CAPABILITIES,
     # --- "come here when you have a minute", to somebody with their own login (come_asks.py, row 2.831) ----------------
     "come_ask",           # may ask them to come. Off until their own login says so
     "come_ask_wanted",    # a parent or guardian asked to look after that. Allows nothing by itself
     "come_ask_kept",      # ...and their login said yes: it stays on until the parent or guardian ends it
+    "reload_screens",     # their "Reload all" reaches this login's screens too, and they see how those screens did (screen_updates.py)
 )
 
 # *** `push_rotation` WAS CALLED `add_media`, AND THE RENAME IS THE POINT ***

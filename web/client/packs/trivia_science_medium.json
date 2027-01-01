@@ -175,25 +175,27 @@
    "ai_written": true
   },
   {
-   "question": "Roughly how many bones does a newborn baby have, before many of them fuse?",
+   "question": "A newborn baby has many more bones than an adult's 206. What happens to the extra ones?",
+   "about": "facts__the-human-body__001",
    "answers": [
-    "About 150",
-    "About 270",
-    "About 350",
-    "About 450"
+    "They dissolve into the blood",
+    "They turn into muscle",
+    "They fuse together",
+    "They become teeth"
    ],
-   "correct": "About 270",
+   "correct": "They fuse together",
    "difficulty": "medium",
    "category": "Science",
-   "explain": "Babies are born with about 270 bones. Many fuse over time, leaving 206 in the typical adult skeleton.",
+   "explain": "Counts for a newborn run from about 270 to more than 300, depending on what is counted as a separate bone.",
    "source": {
-    "url": "https://byjus.com/biology/206-bones-in-our-body/",
-    "title": "List of the 206 Bones in Our Body"
+    "url": "https://www.popsci.com/story/health/bones-human-skeleton/",
+    "title": "Popular Science: bones of the human skeleton"
    },
    "ai_written": true
   },
   {
    "question": "Inside most bones, which soft tissue is where blood cells are made?",
+   "about": "facts__the-human-body__007",
    "answers": [
     "Cartilage",
     "Periosteum",
@@ -700,6 +702,7 @@
   },
   {
    "question": "Which tiny bone in the middle ear, shaped like a stirrup, is the smallest bone in the human body?",
+   "about": "facts__the-human-body__016",
    "answers": [
     "Stapes",
     "Incus",
@@ -718,6 +721,7 @@
   },
   {
    "question": "On which planet does one full rotation on its axis take longer than one orbit of the Sun?",
+   "about": "facts__space__001",
    "answers": [
     "Mercury",
     "Venus",
@@ -937,6 +941,7 @@
   },
   {
    "question": "Human blood is red because of its iron. Which metal gives octopuses their blue blood?",
+   "about": "facts__animals__001",
    "answers": [
     "Cobalt",
     "Zinc",
@@ -973,6 +978,7 @@
   },
   {
    "question": "In 1856 the 18-year-old chemist William Perkin accidentally made mauve, the first synthetic dye to be sold. What was he trying to make?",
+   "about": "facts__science__113",
    "answers": [
     "A stronger explosive",
     "A cheaper perfume",
@@ -1009,6 +1015,7 @@
   },
   {
    "question": "What was odd about the temperature scale that the Swedish astronomer Anders Celsius proposed in 1742?",
+   "about": "facts__science__123",
    "answers": [
     "Water boiled at 0 and froze at 100",
     "It was based on the heat of melting gold",
@@ -1045,6 +1052,7 @@
   },
   {
    "question": "Which of these parts of a healthy human body has no blood vessels in it?",
+   "about": "facts__the-human-body__015",
    "answers": [
     "The tongue",
     "The cornea of the eye",
@@ -1189,6 +1197,7 @@
   },
   {
    "question": "Four chemical elements, among them yttrium and erbium, are named after one small village. In which country is it?",
+   "about": "facts__science__108",
    "answers": [
     "Sweden",
     "Austria",
@@ -1297,6 +1306,7 @@
   },
   {
    "question": "The film star Hedy Lamarr helped invent a radio system that kept hopping between frequencies. What was it meant to guide?",
+   "about": "facts__film-and-tv__011",
    "answers": [
     "Lifeboats",
     "Spy balloons",
@@ -1387,6 +1397,7 @@
   },
   {
    "question": "Every year, dust from the Sahara blows across an ocean and fertilizes which rainforest?",
+   "about": "facts__nature__103",
    "answers": [
     "The Daintree",
     "The Tongass",
@@ -1441,6 +1452,7 @@
   },
   {
    "question": "When William Herschel discovered the planet Uranus in 1781, whom did he want to name it after?",
+   "about": "facts__space__102",
    "answers": [
     "Isaac Newton",
     "His sister Caroline",
@@ -1642,6 +1654,7 @@
   },
   {
    "question": "Which bone in the human body is not directly connected to any other bone?",
+   "about": "facts__the-human-body__105",
    "answers": [
     "The hyoid",
     "The collarbone",
@@ -1696,6 +1709,7 @@
   },
   {
    "question": "As human red blood cells mature, they push out a part that most other cells keep. Which part?",
+   "about": "facts__the-human-body__009",
    "answers": [
     "The outer membrane",
     "The hemoglobin",
@@ -1750,6 +1764,7 @@
   },
   {
    "question": "In 1967 Jocelyn Bell picked up a strangely regular radio signal from space, the first known pulsar. What playful nickname was it given?",
+   "about": "facts__space__111",
    "answers": [
     "Ticking Tommy",
     "Little Green Man",
@@ -1876,6 +1891,7 @@
   },
   {
    "question": "Until 2019, the exact mass of a kilogram was set by a single object. What was it?",
+   "about": "facts__science__116",
    "answers": [
     "A gold bar in a London bank",
     "A metal cylinder near Paris",
@@ -2233,6 +2249,121 @@
    "source": {
     "url": "https://home.cern/science/physics/antimatter",
     "title": "Antimatter, CERN"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 1975 physics paper lists an author named Chester. Who was Chester?",
+   "about": "facts__science__121",
+   "answers": [
+    "The scientist's cat",
+    "The laboratory's computer",
+    "The scientist's barber",
+    "The scientist's young son"
+   ],
+   "correct": "The scientist's cat",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The paper said \"we\" all the way through, and adding an author was easier than retyping it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/F._D._C._Willard",
+    "title": "F. D. C. Willard"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which gas was spotted on the Sun before anybody found it on Earth?",
+   "about": "facts__science__104",
+   "answers": [
+    "Nitrogen",
+    "Neon",
+    "Helium",
+    "Oxygen"
+   ],
+   "correct": "Helium",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Its yellow light was seen in 1868. Chemists collected the gas in 1895.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Helium",
+    "title": "Helium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who came up with the name Pluto for the world found in 1930?",
+   "about": "facts__space__130",
+   "answers": [
+    "A Hollywood cartoonist",
+    "A Roman Catholic priest",
+    "An 11-year-old girl",
+    "A Greek shipping captain"
+   ],
+   "correct": "An 11-year-old girl",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "Venetia Burney of Oxford, England, suggested the Roman god of the underworld.",
+   "source": {
+    "url": "https://science.nasa.gov/dwarf-planets/pluto/facts/",
+    "title": "Pluto: Facts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animals flew around the Moon before any person did?",
+   "about": "facts__space__113",
+   "answers": [
+    "Two chimpanzees",
+    "Two rabbits",
+    "Two tortoises",
+    "Two parrots"
+   ],
+   "correct": "Two tortoises",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "The Soviet Union sent them on Zond 5 in September 1968.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zond_5",
+    "title": "Zond 5"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What delayed the space shuttle Discovery on its launch pad in 1995?",
+   "about": "facts__space__118",
+   "afterReading": true,
+   "answers": [
+    "Fire ants",
+    "Wild pigs",
+    "Woodpeckers",
+    "Alligators"
+   ],
+   "correct": "Woodpeckers",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "They pecked about 200 holes in the foam on its fuel tank.",
+   "source": {
+    "url": "https://www.nasa.gov/mission/sts-70",
+    "title": "STS-70"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did astronaut John Young hide in his spacesuit and take into orbit in 1965?",
+   "about": "facts__space__123",
+   "answers": [
+    "A bottle of root beer",
+    "A pet mouse",
+    "A corned beef sandwich",
+    "A deck of playing cards"
+   ],
+   "correct": "A corned beef sandwich",
+   "difficulty": "medium",
+   "category": "Science",
+   "explain": "A congressman complained, and NASA wrote rules about what could come along.",
+   "source": {
+    "url": "https://www.nasa.gov/missions/gemini/gemini-iii/fallout-from-the-unauthorized-gemini-iii-space-sandwich/",
+    "title": "Fallout from the Unauthorized Gemini III Space Sandwich"
    },
    "ai_written": true
   }

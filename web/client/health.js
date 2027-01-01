@@ -149,7 +149,9 @@ export const HEALTH_EXPECT = {
   stems: { idle: true },   // row 2.876: the same
   songs: { idle: true },   // row 2.878: the same
   video_maker: { idle: true },   // row 2.878: the same
+  drawing: { idle: true },   // row 2.878: the same
   studio: { idle: true },   // row 2.876: the same
+  pico: { idle: true },   // row 2.918: a board that may not say anything all day
   bedtime: { idle: true },   // row 2.876: the same
   mixing_board: { idle: true },   // row 2.876: the same
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
@@ -199,6 +201,7 @@ export const HEALTH_EXPECT = {
   bank:        { idle: true },
   // (row 2.223) a card that may change only when Next is pressed: silence is its ordinary state.
   didyouknow:  { idle: true },
+  news:        { idle: true },   // row 2.920: a quiet panel between stories
   night_sky:   { idle: true },   // it moves on by itself, or waits
   book_club:   { idle: true },   // row 2.715: books and notes, waiting to be read
   word_finder: { idle: true },   // it waits until somebody has lost a word

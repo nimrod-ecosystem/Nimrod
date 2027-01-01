@@ -131,7 +131,7 @@ try {
   for (const how of ['on Home and the Modules page', 'on a real screen']) {
     section(how);
     const real = how === 'on a real screen';
-    await write(settingsURL, { theme: 'cozy', themeKeep: null, moduleDefaults: null, menuComplexity: 'advanced' });
+    await write(settingsURL, { theme: 'cozy', themeKeep: null, moduleDefaults: null, complexity: 'advanced' });
     await write(profiles.stateURL(dash.id, one.id), { instanceTheme: null });
     await write(profiles.accountLookURL(), { theme: null });
     await write(main, { theme: 'winter', themeEverywhere: null });
@@ -197,6 +197,17 @@ try {
     check('*** nothing saved was changed ***', kept.themeKeep === true && kept.theme === 'cozy' && pan.instanceTheme === 'ocean' && (await read(main)).themeEverywhere === true, JSON.stringify([kept.themeKeep, kept.theme, pan.instanceTheme]));
     item(k, 'set:themeEverywhere')?.run?.();
     check('*** off: every choice is back as it was ***', await until(() => k.shownTheme() === 'cozy' && v(mod(), '--bg') === bgOf('ocean'), 9000), `${k.shownTheme()} ${v(mod(), '--bg')}`);
+    // (row 2.878) What is behind one panel, from its own settings.
+    check('*** the panel has "What is behind it", and one row of it until something is picked ***', /What is behind it/.test(item(k, 'set:behindKind')?.label || '') && !item(k, 'set:behindColor'));
+    // Pressed as a person does: walked to, and chosen.
+    const its = item(k, 'set:behindKind'); if (its) { k.menu.showTab?.(its.tab); for (let i = 0; i < 80 && k.menu.focusId() !== its.id; i += 1) k.menu.next(); }
+    check('the row can be walked to', k.menu.focusId() === 'set:behindKind', k.menu.focusId()); k.menu.select(); if (k.menu.page() === '__choice') [...document.querySelectorAll('[data-choice-page] button')].find((x) => x.textContent.trim() === 'A color')?.click();
+    check('*** pressed: a color is behind it, and its row comes at once ***', await until(() => document.querySelector('[data-panel-theme] [data-paint]')?.style.background && item(k, 'set:behindColor') && !item(k, 'set:behindWay'), 4000), JSON.stringify([how, document.querySelector('[data-paint]')?.style.background, item(k, 'set:behindKind')?.hint, !!item(k, 'set:behindColor'), !!item(k, 'set:behindWay')]));
+    await sleep(1200);      // kept, before it is changed from somewhere else
+    await write(profiles.stateURL(dash.id, one.id), { behindKind: 'two', behindColor: '#ff0000', behindColor2: '#0000ff' });
+    check('*** two colors are behind it, and their rows are there ***', await until(() => { k.menu.setSubject?.(one.id); return /gradient/.test(document.querySelector('[data-panel-theme] [data-paint]')?.style.background || '') && !!item(k, 'set:behindColor2') && !!item(k, 'set:behindWay'); }, 9000), JSON.stringify([how, document.querySelector('[data-paint]')?.style.background, item(k, 'set:behindKind')?.hint, k.menu.items().map((i) => i.id).filter((i) => /behind/.test(i))]));
+    await write(profiles.stateURL(dash.id, one.id), { behindKind: null });
+    check('and off again', await until(() => !document.querySelector('[data-paint]'), 9000));
     // Nobody chose for this person: what is showing becomes theirs.
     await write(main, { theme: null }); await sleep(2500);
     item(k, 'set:themeEverywhere')?.run?.(); await sleep(900);
@@ -205,6 +216,27 @@ try {
     try { (e || k).destroy(); } catch (err) { console.error(err); }
     check('nothing is left behind', !document.querySelector('[data-panel-theme]'));
     box.replaceChildren();
+  }
+  // (row 2.878) A dashboard of its own, painted before it is shown: a screen loads its page again when its layout is changed from somewhere else.
+  section('behind a whole dashboard, on a real screen');
+  {
+    const p = await profiles.create('TEST-theme-levels-paint', person), m = await profiles.addModule(p.id, 'trivia'), url = profiles.stateURL(p.id, 'settings');
+    await write(main, { theme: 'winter', themeEverywhere: null });
+    await write(url, { complexity: 'advanced', kiosk: { layout: { preset: 'full', slots: [m.id], scene: { kind: 'room', preset: 'ownPaint', paint: { behindKind: 'two', behindColor: '#ff0000', behindColor2: '#0000ff' } } } } });
+    const root = document.createElement('div'); root.style.cssText = 'position:absolute;inset:0'; box.append(root); let again = 0;
+    const k = await mountKiosk(root, { user: USER, profileId: p.id, reloadPage: () => { again += 1; } });
+    const wall = () => root.querySelector('.rs-fill > [data-paint]'), said = () => box.querySelector('[data-place-paint]');
+    check('*** two colors behind the whole dashboard, with the panel in front ***', await until(() => /gradient/.test(wall()?.style.background || '') && !!said() && [...root.querySelectorAll('.k-mod')].some((x) => x.childElementCount), 12000), JSON.stringify([!!root.querySelector('.rs-fill'), wall()?.style.background, !!said()]));
+    k.menu.open?.(); k.menu.refresh?.();
+    check('the menu has its rows, and only the ones for two colors', !!item(k, 'paint:behindKind') && !!item(k, 'paint:behindColor2') && !item(k, 'paint:behindShade'), k.menu.items().map((i) => i.id).filter((i) => /paint/.test(i)).join());
+    const its = item(k, 'paint:behindKind'); if (its) { k.menu.showTab?.(its.tab); for (let i = 0; i < 80 && k.menu.focusId() !== its.id; i += 1) k.menu.next(); }
+    check('the row can be walked to', k.menu.focusId() === 'paint:behindKind', k.menu.focusId()); const was = its?.hint; k.menu.select();      // a short list, so a press is the next one in it
+    check('*** pressed: it changes at once, and its rows with it ***', await until(() => !!wall() && item(k, 'paint:behindKind')?.hint !== was && !!item(k, 'paint:behindStuff') && !item(k, 'paint:behindColor2'), 4000), item(k, 'paint:behindKind')?.hint);
+    item(k, 'paint:behindKind')?.commit?.('color'); check('...and a color, picked outright', await until(() => { const b = wall()?.style.background; return !!b && !/gradient|url/.test(b); }, 4000), wall()?.style.background);
+    await sleep(1500); check('*** and it is kept, without the page loading again ***', (await read(url)).kiosk?.layout?.scene?.paint?.behindKind === 'color' && again === 0, JSON.stringify([(await read(url)).kiosk?.layout?.scene, again]));
+    await write(main, { theme: 'contrast' }); check('High contrast takes it away', await until(() => !wall() && !said(), 9000), k.shownTheme());
+    await write(main, { theme: 'winter' }); check('...and it is back after', await until(() => !!wall() && !!said(), 9000), k.shownTheme());
+    try { k.destroy(); } catch (err) { console.error(err); } check('gone is gone', !document.querySelector('[data-paint],[data-place-paint]')); box.replaceChildren();
   }
 } catch (err) {
   console.error(err);

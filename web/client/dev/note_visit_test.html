@@ -25,6 +25,7 @@ when the server takes a dev sign-in.</p>
 import {
   noteWritersFrom, writerCandidates, mountNoteWriters, mountNoteVisit, noteURL, screensURL, WRITERS_FIELD,
 } from '../note_visit.js';
+import { connectLogins } from './connect_logins.js';
 import { mountRemote } from '../remote.js';
 import { SOMEONE } from '../modules/note.js';
 import { createEvents } from '../events.js';
@@ -317,6 +318,7 @@ try {
       const person = (await j(OWN, '/api/people')).body.people[0].id;
       const screen = (await j(OWN, '/api/profiles', 'POST', { name: 'Bedside', person_id: person })).body.id;
       await j(OWN, `/api/profiles/${screen}/modules`, 'POST', { type: 'note' });
+      await connectLogins(OWN, VIS);
       await j(OWN, `/api/people/${person}/drive-grants`, 'POST', { subject_id: VIS });
       await j(VIS, '/api/me/display-name', 'PUT', { name: 'Aunt Dolly' });
 

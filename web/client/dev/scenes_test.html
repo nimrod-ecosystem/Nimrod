@@ -46,6 +46,8 @@ function check(name, cond, detail = '') {
 const J = JSON.stringify;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(40); } return false; };
+// What is kept, read afresh: a change is drawn at once and written behind it, so this waits for the writing (6 s at most, like `until`).
+const kept = async (backend, pid, ok) => { const end = Date.now() + 6000; for (;;) { const row = backend.makePersonState(pid, S.SCENES_KEY); await row.load(); const list = S.cleanScenes(row.get()).list; row.destroy?.(); if (ok(list)) return true; if (Date.now() > end) return false; await sleep(40); } };
 (async () => {
   try {
     // ---- the data --------------------------------------------------------------------------------------------------
@@ -145,7 +147,7 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
       await until(() => host.querySelectorAll('.sc-item').length === 5)
       && [...host.querySelectorAll('[data-said]')].map((i) => i.value).join() === 'Yes/no,Photos,Music,Words,Is it?', host.textContent.slice(0, 200));
     check('...and the offer goes away (it is made)', host.querySelector('[data-firstwrap]').hidden);
-    check('*** saved on the person\'s own row ***', S.cleanScenes(backend.makePersonState(pid, 'scenes').get ? await (async () => { const s2 = backend.makePersonState(pid, 'scenes'); await s2.load(); return s2.get(); })() : {}).list[0]?.items.length === 5);
+    check('*** saved on the person\'s own row ***', await kept(backend, pid, (l) => l[0]?.items.length === 5));
     {
       const li = [...host.querySelectorAll('.sc-item')].find((x) => x.querySelector('[data-said]')?.value === 'Words');
       const sel = li?.querySelector('select[data-key="show"]');
@@ -214,10 +216,13 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
     const heard = [];
     bus.subscribe(DASHBOARD_GO_TOPIC, (p) => heard.push(['go', p]));
     bus.subscribe(SPEECH_OPEN_TOPIC, (p) => heard.push(['open', p]));
+    // The scene deleted above is written behind the page. Opened before that lands, the panel reads the old list, with that scene still in it: it
+    // failed twice on GitHub's machines like that, and here with the writing slowed down (2026-12-31).
+    await kept(backend, pid, (l) => l.length === 1);
     const inst = mountModule('page_scenes', { mount: panel, bus, state: null, events: null, user: null, profileId: 'p', personId: pid,
       instanceId: 'psc', profiles: backend.profiles, makePersonState: backend.makePersonState });
     await inst.init();
-    check('in the panel: the person\'s first scene is there', await until(() => panel.querySelectorAll('.sc-item').length === 5), panel.textContent.slice(0, 200));
+    check('in the panel: the person\'s first scene is there', await until(() => panel.querySelectorAll('.sc-item').length === 5), `${panel.querySelectorAll('.sc-item').length} things: ${panel.textContent.trim().slice(0, 200)}`);
     const wordsBtn = [...panel.querySelectorAll('.sc-item')].find((li) => li.querySelector('[data-said]')?.value === 'Words')?.querySelector('[data-show]');
     wordsBtn?.click();
     check('*** Show in a panel: this screen opens Did you know full screen, called "Words" ***',

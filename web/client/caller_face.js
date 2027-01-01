@@ -11,6 +11,7 @@
 // hidden and the notice is exactly the words it always was.
 
 import { avatarHtml, DISPLAY_DEFAULTS } from './avatar_display.js';
+import { newWords } from './browser_translate.js';
 
 // A card id as the server writes them (drive.py's id rule); anything else is not one, and draws nothing.
 const CARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -63,7 +64,7 @@ export function createCallerFace({
       try { html = avatarHtml(c.get(pid), { size, animate, personId: pid }) || ''; }
       catch (err) { console.error('caller face', err); html = ''; }
     }
-    if (el.innerHTML !== html) el.innerHTML = html;
+    if (newWords(el, html, el.innerHTML)) el.innerHTML = html;
     el.hidden = !html;
     // An inline display would beat `hidden`, so the slot's own style is only on while it shows a face.
     el.style.cssText = html ? shownStyle : 'display:none';

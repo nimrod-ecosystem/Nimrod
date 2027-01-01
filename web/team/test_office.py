@@ -16,7 +16,7 @@ from team.office import station_of, office_view
 from team.report import AFTER_NO_S, EVERY_S, PATH, Reporter, told
 from team.store import TeamStore
 from team.coordinator import Coordinator, serve
-from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name
+from team.threads import FINISHED_S, KINDS, OTHER, STALE_S, Threads, kind_of, threads_view, asked_now, say_waiting, ai_names, say_name, on_now, say_on, kept_salt, CHARACTERS, POOL, HAIR_COLOURS, look_choices, read_look, say_look, looks_now, name_clash
 
 
 def J(i, kind, status, t, finished=None):
@@ -173,6 +173,28 @@ class NameTest(unittest.TestCase):
         self.assertEqual(ai_names(Path(d, 'gone')), {})
 
 
+class OnTest(unittest.TestCase):
+    def test_an_ai_says_what_it_is_on_and_a_private_one_is_not_told(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(say_on('sess-0001', ' Photos  module ', d))
+            self.assertFalse(say_on('../x', 'Photos', d))
+            self.assertEqual(on_now(d), {'sess-0001': 'Photos module'})
+            s = [{'sessionId': 'sess-0001', 'status': 'busy', 'statusUpdatedAt': 1000, 'name': 'Fix five things'}]
+            one = lambda **k: threads_view(s, 2, 'x', **k)[0]  # noqa: E731
+            self.assertEqual((one(names=True, on=on_now(d))['on'], one(names=True, on=on_now(d))['name']), ('Photos module', 'Fix five things'))
+            self.assertNotIn('on', one(on=on_now(d)))
+            self.assertNotIn('on', one(names=True, on={'sess-0001': 'My lab results'}))
+            say_on('sess-0001', '', d)
+            self.assertEqual(on_now(d), {})
+
+    def test_the_made_up_id_outlives_a_restart(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, 'a', 'salt')
+            self.assertEqual(kept_salt(f), kept_salt(f))
+            f.write_text('not one', encoding='utf-8')
+            self.assertRegex(kept_salt(f), '^[0-9a-f]{32}$')
+
+
 class HttpTest(unittest.TestCase):
     def setUp(self):
         self.s = TeamStore()
@@ -313,6 +335,46 @@ class ReportTest(unittest.TestCase):
         r = self.reporter(key=lambda: None)
         self.assertFalse(r.look())
         self.assertEqual(self.sent, [])
+
+
+class NameClash(unittest.TestCase):
+    """Each AI its own name (Mike, 2026-12-31): not another's, not a character's, not a person's."""
+
+    def test_what_is_refused_and_what_is_kept(self):
+        called = {'sess-0001': 'Inkwell'}
+        no = lambda n, who='sess-0002', **k: bool(name_clash(who, n, called, ['Ann Example'], ['zeb'], **k))      # noqa: E731
+        self.assertTrue(no('inkwell') and no('Claude') and no('ann') and no('Zeb') and no('Splice'))
+        self.assertFalse(no('Inkwell', 'sess-0001') or no('Pebble') or no('Splice', mine=True) or no('Thimble', mine=True))
+        self.assertTrue(no('Thimble'))
+
+    def test_the_characters_are_the_ones_the_site_has(self):
+        text = (Path(__file__).resolve().parents[1] / 'client' / 'ai_characters.js').read_text(encoding='utf-8')
+        text = text[text.index('export const SEED_CHARACTERS'):text.index('export const seedById')]
+        self.assertEqual({n.lower() for n in re.findall(r"\bid: '[a-z-]+', name: '([^']+)'", text)}, set(CHARACTERS))
+        pool = (Path(__file__).resolve().parents[1] / 'client' / 'character_pool.js').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r"^  who\('([a-z]+)'", pool, re.M)), set(POOL))
+
+
+class Look(unittest.TestCase):
+    """How an AI looks, in the drawing kit's own pieces."""
+
+    def test_what_the_kit_has_and_what_is_read(self):
+        c = look_choices()
+        kit = (Path(__file__).resolve().parents[1] / 'client' / 'character_kit.js').read_text(encoding='utf-8')
+        self.assertEqual(kit.split('HAIR_COLOURS = [')[1].split(']')[0].count('#'), len(HAIR_COLOURS))
+        self.assertTrue(c['skin'] > 5 and 'curly' in c['hair'] and {'royal', 'harvestApron', 'librarianRobe'} <= set(c['outfits']))
+        self.assertEqual(read_look('6 curly Copper glasses harvestapron'.split(), c), {'tone': 5, 'hair': 'curly', 'color': 4, 'glasses': True, 'outfit': 'harvestApron'})
+        self.assertEqual(read_look('1 bald royal'.split(), c)['color'], 0)
+        self.assertIn('outfit', read_look(['6', 'curly', 'copper'], c))
+        self.assertTrue(all(isinstance(read_look([w], c), str) for w in ('0', '99', '<b>', 'constructor')))
+
+    def test_it_is_kept_and_told_with_names_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            look = {'tone': 1, 'hair': 'bun', 'color': 0, 'glasses': False, 'outfit': 'royal'}
+            self.assertTrue(say_look('sess-0001', look, d) and not say_look('../x', look, d))
+            s = [{'sessionId': 'sess-0001', 'name': 'Songs', 'status': 'busy', 'statusUpdatedAt': 1000}]
+            self.assertEqual(threads_view(s, 2, 'x', names=True, looks=looks_now(d))[0]['look'], look)
+            self.assertNotIn('look', threads_view(s, 2, 'x', looks=looks_now(d))[0])
 
 
 if __name__ == '__main__':

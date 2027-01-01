@@ -384,9 +384,12 @@ registerModule(
       // ONE ENTRY A ROUND: a quest counts the rounds finished by these.
       const n = friendly() ? g.results[0].words.length : R.me(g).words.length, amount = n * (Number(cfg.wordPoints) || 0);
       if (ledger && amount > 0) {
-        Promise.resolve(ledger.award({ amount, source: GAME, type: 'School', tags: [GAME, 'round'], note: `${TITLE}: round ${g.round + 1}, ${plural(n, 'word')}` }))
+        // HOW WELL: the share of the hand that went into words. A hand left mostly in the hand is a round not played well, however long it took.
+        const me = friendly() ? null : R.me(g), used = me ? me.words.flat().length : g.results[0].words.join('').length;
+        const well = Math.min(1, used / Math.max(1, me ? me.hand.length : used + (g.results[0].left || []).length));
+        Promise.resolve(ledger.award({ amount, well, of: amount / well, source: GAME, type: 'School', tags: [GAME, 'round'], note: `${TITLE}: round ${g.round + 1}, ${plural(n, 'word')}` }))
           .catch((err) => console.error('word_hands: points', err));
-      }
+      } else ledger?.missed();
     }
     const linesNow = () => {
       if (cfg.showStats === 'off' || !g || (g.phase !== 'counted' && g.phase !== 'over')) return [];
@@ -1162,7 +1165,7 @@ registerModule(
         });
         hubWatch = watchHubShown(bus, () => {});
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); facts = createFactPoints({ makeEvents: ctx.makeEvents, bus }); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); facts = createFactPoints({ makeEvents: ctx.makeEvents, bus }); }
           catch (err) { console.error('word_hands: points', err); }
         }
         apply(state?.get?.() || {});

@@ -27,6 +27,7 @@ import {
   recommendationsURL, markURL, mountRecommend, recThumbHTML, recElsewhereHTML,
   SEARCH_KEYS_URL, SEARCH_URL, SEARCH_KEYS_PAGE, spotifyRef, SPOTIFY_TYPES,
 } from '../recommend.js';
+import { connectLogins } from './connect_logins.js';
 import { mountSearchKeys, SEARCH_KEYS_WORDS, SEARCH_KEYS_API, SIGN_IN_HREF, SPOTIFY_CALLBACK_PAGE } from '../search_keys.js';
 import { createSearchKeyClient, keyInForceWords } from '../search_key.js';
 import { CALLBACK_PAGE } from '../music_spotify.js';
@@ -472,10 +473,12 @@ try {
   const b1 = (await call('GET', '/api/people', B)).people[0];
   await call('PATCH', `/api/people/${b1.id}`, B, { name: 'Sam' });
   await call('POST', '/api/profiles', B, { name: 'Den', person_id: b1.id });
+  await connectLogins(B, A);
   await call('POST', `/api/people/${b1.id}/drive-grants`, B, { subject_id: A });
   await call('PUT', `/api/people/${b1.id}/state/input-bindings`, B, { data: { noteWriters: [A] }, base_version: 0 });
   const c1 = (await call('GET', '/api/people', C)).people[0];
   await call('PATCH', `/api/people/${c1.id}`, C, { name: 'Lee' });
+  await connectLogins(C, A);
   await call('POST', `/api/people/${c1.id}/drive-grants`, C, { subject_id: A });
   check('(setup) seeded', !!(a1 && a2 && b1 && c1));
 

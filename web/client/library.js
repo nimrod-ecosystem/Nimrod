@@ -111,7 +111,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   board: ['people', 'tools'], overlays: ['visual', 'scenes'], room: ['visual', 'scenes'],
   note: ['people', 'visual'], avatar: ['people', 'visual'], weather: ['visual'], pond: ['visual', 'games'],
   call: ['people'], pressgame: ['games'], comet: ['games'], comet_ambient: ['visual', 'games'],
-  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], book_club: ['learning', 'people'], fridge_magnets: ['learning', 'visual'], word_finder: ['tools', 'learning'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
+  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], news: ['learning'], book_club: ['learning', 'people'], fridge_magnets: ['learning', 'visual'], word_finder: ['tools', 'learning'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
   trivia: ['games', 'learning'], wordforge: ['games', 'learning'], lessons: ['learning'], algebra: ['learning'],
   word_games: ['games', 'learning'], spelling: ['learning', 'games'], think_games: ['learning', 'games'], quiz_mix: ['games', 'learning'],
   crossword: ['games', 'learning'], word_trellis: ['games', 'learning'], word_builder: ['games', 'learning'], brain_games: ['games', 'learning'], name_that: ['games', 'learning', 'people'],
@@ -165,7 +165,9 @@ export const MODULE_CATEGORIES = Object.freeze({
   stems: ['learning', 'tools'],   // row 2.876: a song taken apart, to mix while it plays
   songs: ['learning', 'tools'],   // row 2.878: a song made of clips placed at bars
   video_maker: ['tools'],   // row 2.878: your own videos, cut and layered
+  drawing: ['tools'],   // row 2.878: draw with shapes, or change one of our drawings
   studio: ['tools'],   // row 2.876: a real mixer or controller moving the music here, usable without seeing the screen
+  pico: ['tools'],   // row 2.918: a small board on a USB cable, as a box with wires
   bedtime: ['tools'],   // row 2.876: a lullaby, and a house whose windows go dark one by one
   mixing_board: ['tools'],   // row 2.876: how loud each panel is
   the_pass: ['games'],   // row 2.772: The Pass
@@ -259,7 +261,7 @@ export function furnitureItems({ furniture = FURNITURE, groups = FURNITURE_GROUP
 // So they are in the library, findable under AI and by search, as "settings pages": not for a panel's place
 // (like furniture, said rather than hidden), each with the one way in that fits where you are.
 // ---------------------------------------------------------------------------------------------------
-const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', access: 'Accessibility', audio: 'Sound', display: 'Display', theme: 'Theme',
+const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', access: 'Accessibility', audio: 'Sound', calls: 'Calls', display: 'Display', theme: 'Theme',
   devices: 'Devices', voice: 'Voice', people: 'People', screen: 'This screen' });   // voice: its own tab, 2026-12-10
 export const menuTabWord = (tab) => MENU_TAB_WORDS[tab] || String(tab || '');
 const PAGE_WHY_NOT ='This is a settings page, not a panel. You open it. You do not put it on a dashboard.';

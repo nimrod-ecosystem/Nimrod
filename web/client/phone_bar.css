@@ -22,3 +22,36 @@
 .pb-clicks { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(60px,auto); gap:8px; }
 .pb-clicks .n-btn { touch-action:none; user-select:none; -webkit-user-select:none; }
 .pb-views { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+/* The note (phone_note.js): one row until it records, and then it is outlined and says so. */
+.pb-note[hidden], .pb-note [hidden] { display:none; }
+.pb-note { flex:none; display:grid; gap:6px; }
+.pb-note:not([data-state="idle"]) { border:2px solid var(--border); border-radius:14px; padding:8px; background:var(--surface); }
+.pb-note[data-state="recording"] { border:4px solid var(--text); }
+.pb-note-top { display:grid; grid-template-columns:minmax(120px,auto) 1fr; gap:10px; align-items:center; }
+.pb-note .n-btn { min-height:48px; }
+.pb-hears { font-size:.75rem; line-height:1.25; }
+.pb-rec { display:flex; align-items:center; gap:8px; font-weight:700; }
+.pb-rec i { width:16px; height:16px; border-radius:50%; background:var(--text); animation:pb-rec 1.6s ease-in-out infinite; }
+@keyframes pb-rec { 50% { opacity:.25; } }
+@media (prefers-reduced-motion:reduce) { .pb-rec i { animation:none; } }
+.pb-note [data-n="line"] { font-weight:700; }
+.pb-note [data-n="line"]:empty { display:none; }
+.pb-note textarea { box-sizing:border-box; width:100%; min-height:3.2em; font:inherit; font-size:1rem; padding:6px 8px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text); resize:none; }
+.pb-about { font-size:.8rem; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.pb .pb-with { display:flex; gap:10px; align-items:center; min-height:44px; }
+.pb .pb-with[hidden] { display:none; }
+.pb-with input { flex:none; width:24px; height:24px; margin:0; }
+.pb-note-keys { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px; }
+/* A short phone: the trackpad keeps a size a thumb can use (120px, about 2 cm, and its two buttons), and the page scrolls for the rest. */
+.pb { overflow-y:auto; }
+.pb-pad { min-height:188px; }
+.pb-touch { min-height:120px; }
+.pb-bar { min-height:112px; }
+@media (max-height:820px) {
+  .pb h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .pb-note[data-state="recording"] { gap:4px; padding:4px 6px; }
+  .pb-note[data-state="recording"] textarea { min-height:0; height:2.4em; }
+  .pb-note[data-state="recording"] .pb-about { -webkit-line-clamp:1; }
+  /* Recording with both showing: the trackpad stays and the buttons wait. "Buttons" at the bottom still brings them up. */
+  .pb:has(.pb-note:not([data-state="idle"])):has([data-pad]:not([hidden])) .pb-bar { display:none; }
+}

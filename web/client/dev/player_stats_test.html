@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>player_stats — what somebody is good at — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}#results{font-family:ui-monospace,Consolas,monospace;font-size:13px}#summary{font-weight:700}</style>
+</head>
+<body>
+<h1>player_stats</h1>
+<p>Six numbers, optional, that any game can read, with points to move. No server needed.</p>
+<div id="host" style="max-width:360px"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { POINTS, STATS, STAT_IDS, STAT_MOST, STATS_KEY, bestWords, cleanStats, movePoint, sameStats, sharesOf, spreadFor, statsAt, statsHtml, total } from '../player_stats.js';
+import { CLASSES } from '../player_classes.js';
+import { createAvatarCache } from '../avatar_display.js';
+import { keepPlays } from '../person_class.js';
+import { FINISHED, LEVEL_MOST, gamesFor, levelIn, levelWords, openLevel, pointsAt } from '../player_level.js';
+import { withPlayed } from '../unlockables.js';
+import * as R from '../brick_adventure.js';
+const out = document.getElementById('results'), J = JSON.stringify, sleep = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') { const ok = !!cond; ok ? passed++ : failed++; out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` })); }
+const like = (o = {}) => ({ ...spreadFor(''), ...o });
+try {
+  check('six, each with the name it has in the other game', STATS.length === 6 && new Set(STATS.map((s) => s.theirs)).size === 6 && STATS.every((s) => s.about));
+  check('*** every class starts with every point given, and a different two best ***', CLASSES.every((c) => total(spreadFor(c.id)) === POINTS) && new Set(CLASSES.map((c) => J(spreadFor(c.id)))).size === CLASSES.length && total(spreadFor('')) === POINTS - 2);
+  check('*** nothing, or nonsense, is no stats ***', [null, undefined, 'x', 7, []].every((x) => cleanStats(x) === null) && J(cleanStats({})) === J(like()) && cleanStats({ strong: 99, quick: -4, tough: 'x', zap: 2 }).strong === STAT_MOST && cleanStats({ quick: -4 }).quick === 0 && !('zap' in cleanStats({ zap: 2 })));
+  const big = Object.fromEntries(STAT_IDS.map((id) => [id, STAT_MOST])); check('too many points come off until it fits', total(cleanStats(big, POINTS)) === POINTS && cleanStats(like(), POINTS) !== null);
+  check('*** the same character at any size: the points asked for, and never more of one thing than another they had more of ***', CLASSES.every((c) => { const s = spreadFor(c.id);
+    return [0, 1, 3, 8, 12, 18].every((n) => { const a = statsAt(s, n); return total(a) === n && STAT_IDS.every((x) => STAT_IDS.every((y) => s[x] <= s[y] || a[x] >= a[y])); }) && sameStats(statsAt(s, POINTS), s); }));
+  check('*** a level 10 bad guy is a level 1 one with ten times as much of it ***', J(statsAt(spreadFor('knight'), POINTS * 10, 99)) === J(Object.fromEntries(Object.entries(spreadFor('knight')).map(([id, n]) => [id, n * 10]))));
+  check('shares add up to one, for nothing at all too', Math.abs(Object.values(sharesOf(spreadFor('bard'))).reduce((a, b) => a + b, 0) - 1) < 1e-9 && total(statsAt(Object.fromEntries(STAT_IDS.map((id) => [id, 0])), 6)) === 6 && total(statsAt(like(), 999)) === STAT_MOST * 6);
+  const k = spreadFor('knight'); check('*** a point has to come from somewhere ***', movePoint(k, 'charming', 1) === k && total(movePoint(movePoint(k, 'tough', -1), 'strong', 1)) === POINTS && movePoint(movePoint(k, 'tough', -1), 'strong', 1).strong === STAT_MOST);
+  check('and nothing goes past the ends', movePoint(like({ strong: 0 }), 'strong', -1).strong === 0 && movePoint(like({ strong: STAT_MOST }), 'strong', 1, 99).strong === STAT_MOST && movePoint(k, 'zap', 1) === k);
+  check('in words', bestWords(like({ strong: 3, quick: 2 })) === 'very strong, quick' && bestWords(like()) === '' && bestWords(null) === '' && sameStats(null, null) && !sameStats(null, k));
+  const host = document.getElementById('host'); host.innerHTML = statsHtml((a, l, { arg, name }) => `<button data-a="${a}" data-arg="${arg}" aria-label="${name}">${l}</button>`, like({ strong: 3 }), { notes: { strong: '<b>x' } });
+  check('a row each with two buttons that say what they are, and no words from a game are markup', host.querySelectorAll('button').length === 12 && host.querySelector('[data-arg="strong"]').getAttribute('aria-label') === 'Less strong, now very good' && host.querySelectorAll('.ps-row')[0].querySelectorAll('i[data-on]').length === 3 && host.querySelectorAll('.ps-row b').length === 6);
+  check('it fits a phone', host.scrollWidth <= host.clientWidth);
+
+  const rows = { p: { use: 'none', playsAs: 'bard' } }, open = (who) => ({ get: () => rows[who], set(p) { rows[who] = { ...rows[who], ...p }; }, load: async () => rows[who], subscribe: () => () => {}, flush: async () => {}, destroy() {} });
+  const faces = createAvatarCache({ makePersonState: open, refreshOnVisible: false }); faces.get('p'); await sleep(5);
+  check('*** somebody who never touched them has none ***', !('playsStats' in faces.get('p')));
+  await keepPlays({ makePersonState: open }, 'p', { stats: k }); check('*** kept: on them, beside the class, and every face on the page has it ***', J(rows.p[STATS_KEY]) === J(k) && rows.p.playsAs === 'bard' && J(faces.get('p').playsStats) === J(k), J(rows.p));
+  await keepPlays({ makePersonState: open }, 'p', { stats: null }); check('and taken off', rows.p[STATS_KEY] === null && !('playsStats' in faces.get('p'))); faces.destroy();
+
+  const did = (n) => levelIn({ counts: { brick_adventure: { endings: n } } }).level;
+  check('*** a level: the first from the first game, each a game more than the last, up to a most ***', [0, 1, 2, 3, 6, 10, 999].map(did).join() === '1,2,2,3,4,5,5' && did(gamesFor(LEVEL_MOST)) === LEVEL_MOST && pointsAt(1) === POINTS && pointsAt(3) === POINTS + 2);
+  check('*** every kind of game counts, and what is on nobody\'s list does not ***', levelIn({ counts: { relay_run: { legs: 2 }, escape_room: { 'a.b': 1, 'a.c': 1 }, trivia: { right: 900 }, party_board: { stars: 50 } } }).games === 1 && Object.keys(FINISHED).length === 4);
+  check('nothing kept, or nonsense, is level 1', [null, {}, { counts: 4 }, { counts: { party_board: { games: 'x' } } }].every((r) => levelIn(r).level === 1) && levelWords(levelIn(null)) === 'Level 1. 1 more game to level 2.' && !levelWords(levelIn({ counts: { party_board: { games: 99 } } })).includes('more'));
+  { let row = {}, told = 0; const l = openLevel({ makePersonState: () => ({ get: () => row, load: async () => row, subscribe: () => () => {}, destroy() {} }) }, 'p', () => { told += 1; }); await l.ready();
+    row = withPlayed(row, 'party_board', { games: 1 }).row; await l.read(); check('read again after a game, it says so once', l.now().level === 2 && told === 1); await l.read(); check('... and not again', told === 1); l.destroy(); }
+
+  // What they are worth in Brick Adventure.
+  const ease = (p, kind) => R.easeFor(p, kind).ease;
+  check('*** in Brick Adventure, none is as it was: a class is one easier and nobody else is anything ***', ease({}, 'brave') === 0 && ease({ playsAs: 'knight' }, 'brave') === 1 && ease({ playsAs: 'knight' }, 'talk') === 0 && R.heartsMost({}) === R.HEARTS);
+  check('*** a class with its own spread is no stronger at its own thing than the class alone ***', CLASSES.filter((c) => R.CLASS_KINDS[c.id]).every((c) => ease({ playsAs: c.id, stats: spreadFor(c.id) }, R.CLASS_KINDS[c.id]) === 1));
+  check('two easier is the most, and one harder', ease({ playsAs: 'knight', stats: like({ strong: 3 }) }, 'brave') === 2 && ease({ stats: like({ strong: 0 }) }, 'brave') === -1 && ease({ stats: like({ watchful: 0, quick: 3 }) }, 'look') === 2);
+  check('*** nobody can be so bad at something that it can not work ***', (() => { const g = R.newGame({ luck: 'hard', players: [{ id: 'a', name: '', stats: like({ strong: 0 }) }] }); return R.needFor(g, 'x', -9) < R.DIE; })());
+  const t = R.newGame({ mode: 'fight', players: [{ id: 'a', name: '', stats: like({ tough: 2 }) }] }); check('tough is one more heart', t.players[0].hearts === R.HEARTS + 1 && R.gameFrom(t).players[0].hearts === R.HEARTS + 1);
+  R.setStats(t, { a: null }); check('... which goes with it, in a game part way through', t.players[0].hearts === R.HEARTS && !t.players[0].stats);
+  check('hearts nobody could have is not a game', R.gameFrom({ ...t, players: [{ ...t.players[0], hearts: 5 }] }) === null);
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+const sum = document.getElementById('summary'); sum.textContent = `${passed} passed, ${failed} failed`; sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

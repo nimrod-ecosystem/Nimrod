@@ -25,6 +25,7 @@ import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { borrowKnob } from '../knob_lend.js';
 import { createBag } from '../inventory.js';
 import { followPerson, personOf, whenPersonKnown } from '../person_known.js';
 import { createControlWalk } from '../control_walk.js';
@@ -34,6 +35,7 @@ import { SHARED_KEY, roomToPlay } from '../escape_mine.js';
 import { buildYourOwn } from '../maker_ask.js';
 import { createUnlockGate } from '../unlocks.js';
 import { countOf, earnedKeys, itemsFrom } from '../unlockables.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'escape_room';
 export const TITLE = 'Escape room';
@@ -441,6 +443,13 @@ registerModule(
       if (phase === 'on' && three && !three.over()) { happened = []; if (three.back()) { sound('go'); pressAt = ringAt = now(); after(); return; } }
       pause();
     }
+    /** The Dial's knob, while something here is turned by one (a safe looked at closely). A hold steps back from it, and the menu has the knob again. */
+    function knob() {
+      const k = !dead && !hidden && (phase === 'on' || phase === 'resting') && three?.knob();
+      if (!k) return null;
+      const does = (id) => () => act(() => pressFull(`thing:${id}`));
+      return { next: does(k.next), prev: does(k.prev), select: does(k.select), back: goBack };
+    }
     function pause() { if (dead || phase === 'waiting' || phase === 'paused') return; phase = 'paused'; plays.pause(); after(); }
     function resume() { if (!dead && phase !== 'on') { woke(); after(); } }
 
@@ -537,7 +546,7 @@ registerModule(
       });
       said = '';
       const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.', resting: 'Resting. Press to wake.' }[phase] || line;
-      if (say.textContent !== words) say.textContent = words;
+      if (newWords(say, words)) say.textContent = words;
     }
 
     function readSettings(s) {
@@ -576,6 +585,7 @@ registerModule(
         const on = { select: () => press(), next: () => step(1), prev: () => step(-1), left: () => press(-1), right: () => press(1),
           back: goBack, pause, resume };
         for (const [word, fn] of Object.entries(on)) bus.subscribe(`${GAME}/${word}`, fn);
+        borrowKnob(bus, knob);
         offWho = followPerson(ctx, handed);
         whenPersonKnown(ctx).then(handed);         // nobody chosen is an answer too, and followPerson does not tell of it
         startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && phase === 'waiting',

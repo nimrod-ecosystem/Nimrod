@@ -488,6 +488,7 @@
   },
   {
    "question": "Roughly when did the Mature Harappan phase of the Indus civilization flourish?",
+   "afterReading": true,
    "answers": [
     "4500–3800 BCE",
     "1500–800 BCE",
@@ -831,6 +832,7 @@
   },
   {
    "question": "The Lascaux cave in France contains about 600 paintings and roughly how many engravings?",
+   "afterReading": true,
    "answers": [
     "About 150",
     "About 1,500",
@@ -940,6 +942,7 @@
   },
   {
    "question": "Cai Lun, an official at the court of Han dynasty China, is traditionally given the credit for inventing what?",
+   "about": "facts__place-han-china__004",
    "answers": [
     "Paper",
     "Gunpowder",
@@ -1104,6 +1107,7 @@
   },
   {
    "question": "A wooden tablet from about AD 100, found at the Roman fort of Vindolanda in northern England, carries a message from one woman to another. What is it?",
+   "about": "facts__history__122",
    "answers": [
     "A birthday party invitation",
     "A recipe for honey cakes",
@@ -1467,6 +1471,7 @@
   },
   {
    "question": "In AD 132, the Chinese inventor Zhang Heng unveiled a device in which a metal dragon dropped a ball into the mouth of a toad. What was it for?",
+   "about": "facts__inventions__133",
    "answers": [
     "Detecting earthquakes",
     "Predicting eclipses",
@@ -1666,6 +1671,7 @@
   },
   {
    "question": "A clay tablet from the city of Ur, about 3,750 years old, is known as the oldest written customer complaint. What was the unhappy customer trying to buy?",
+   "about": "facts__history__129",
    "answers": [
     "Copper",
     "Barley",
@@ -1756,6 +1762,7 @@
   },
   {
    "question": "Around 1158 BC, Egyptian craftsmen walked off the job in one of the first known labor strikes. What had they been working on?",
+   "about": "facts__history__123",
    "answers": [
     "Royal tombs",
     "The Great Sphinx",

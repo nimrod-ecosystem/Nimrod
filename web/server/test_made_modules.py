@@ -107,6 +107,55 @@ check("she reads her own dashboard's", "Hidden words" in state(GRAN, "module_mak
 both = [state(MAK, k) for k in ("module_maker", panel, M.MADE_ROW)]
 check("the helper has the dashboard", req("GET", MAK, f"/api/profiles/{d}").status_code == 200)
 check("*** and nothing that was built in it, saved the old way or not ***", not any("Hidden words" in x.text for x in both), [x.text[:120] for x in both])
+
+# The one a panel there shows, and no other of hers.
+one = lambda u, m=panel, p=d: req("GET", u, f"/api/profiles/{p}/modules/{m}/made")  # noqa: E731
+setup = lambda **b: req("PUT", GRAN, f"/api/people/{card}/set-up", {"on": True, **b}).json()  # noqa: E731
+check("*** a yes to dashboards that did not say so does not cover what she built ***", one(MAK).status_code == 409 and req("GET", GRAN, f"/api/people/{card}/set-up").json()["built"] is False)
+check("one press, and it does", setup(built=True)["built"] is True)
+r = one(MAK)
+check("*** the helper gets the one that panel shows, and whose it is ***", r.status_code == 200 and r.json()["id"] == "g" and r.json()["module"] == rec("Hers"), r.text[:200])
+check("...and nothing else with it", set(r.json()) == {"id", "module", "by"}, r.text[:200])
+check("*** a stranger does not ***", one(STR).status_code == 404)
+clock = req("POST", GRAN, f"/api/profiles/{d}/modules", {"type": "clock"}).json()["id"]
+check("not by another panel's name", one(MAK, clock).status_code == 404 and one(MAK, "module_maker").status_code == 404)
+bare = req("POST", GRAN, f"/api/profiles/{d}/modules", {"type": "made"}).json()["id"]
+check("a panel with none chosen gives none", one(MAK, bare).status_code == 404)
+OTH = "/api/me/others-built"
+check("shown unless somebody says not to", req("GET", MAK, OTH).json() == {"show": True, "kid": False, "ask": []})
+r = req("PUT", SCREEN, OTH, {"show": False})
+check("*** a screen in a room can't change the lock ***", r.status_code == 403 and req("GET", MAK, OTH).json()["show"] is True, r.text)
+req("PUT", MAK, OTH, {"show": False})
+check("*** locked, it is not sent, to the login or a screen of it ***", one(MAK).status_code == 403 and one(SCREEN).status_code == 403)
+check("...and she still has her own", one(GRAN).status_code == 200)
+req("PUT", MAK, OTH, {"show": True})
+check("and it can be opened again", one(MAK).status_code == 200)
+check("*** a kid's login has it locked until a grown-up opens it ***", M.may_show({}, True, ["a"]) is False and M.may_show(None, False) is True and M.may_show({"show": True, "by": "a"}, True, ["a"]) is True and M.may_show({"show": "yes", "by": "a"}, True, ["a"]) is False)
+check("*** a yes the kid gave themselves, or somebody no longer connected, is none ***", not any(M.may_show(r, True, g) for r, g in (({"show": True}, ["a"]), ({"show": True, "by": "a"}, []), ({"show": True, "by": "b"}, ["a"]), ({"show": True, "by": None}, []))))
+
+# Gran's login was set up by Pat (MAK). Here it is the kid's, and Pat is the grown-up.
+mark = lambda u, p, on: req("PUT", u, f"/api/people/{p}/state/input-bindings", {"data": {**(lambda s: s["data"])(req("GET", u, f"/api/people/{p}/state/input-bindings").json()), "kid": on}, "base_version": req("GET", u, f"/api/people/{p}/state/input-bindings").json()["version"]}).status_code  # noqa: E731
+theirs = f"/api/people/{gran}/others-built"
+says = lambda: next(p for p in people(MAK) if p["id"] == gran)["others_built"]  # noqa: E731
+check("a grown-up's login is its own to choose", req("PUT", MAK, theirs, {"show": False}).status_code == 409 and says() == {"show": True, "kid": False} and req("GET", GRAN, OTH).json()["show"] is True)
+req("PUT", GRAN, OTH, {"show": True})
+check("the grown-up marks their card for the kid", mark(MAK, gran, True) == 200)
+r = req("PUT", GRAN, OTH, {"show": True})
+check("*** then it is off on the kid's own login, and the kid can't turn it on ***", r.status_code == 403 and req("GET", GRAN, OTH).json() == {"show": False, "kid": True, "ask": ["Pat"]}, [r.text, req("GET", GRAN, OTH).json()])
+check("*** taking the mark off on their own login does not help ***", mark(GRAN, g, None) == 200 and req("PUT", GRAN, OTH, {"show": True}).status_code == 403)
+check("nor their own card for the grown-up, nor a stranger", req("PUT", GRAN, f"/api/people/{card}/others-built", {"show": True}).status_code == 404 and req("PUT", STR, theirs, {"show": True}).status_code == 404)
+check("nor the grown-up's screen in a room", req("PUT", SCREEN, theirs, {"show": True}).status_code == 403 and says() == {"show": False, "kid": True})
+check("*** the grown-up turns it on, from their own login ***", req("PUT", MAK, theirs, {"show": True}).status_code == 200 and says()["show"] is True and req("GET", GRAN, OTH).json()["show"] is True)
+check("the kid can turn it off, and not on again", req("PUT", GRAN, OTH, {"show": False}).status_code == 200 and req("PUT", GRAN, OTH, {"show": True}).status_code == 403 and says()["show"] is False)
+check("*** the kid's own mark is enough too ***", mark(MAK, gran, None) == 200 and mark(GRAN, g, True) == 200 and req("PUT", GRAN, OTH, {"show": True}).status_code == 403 and says()["kid"] is True)
+mark(STR, people(STR)[0]["id"], True)
+check("a kid's login nobody set up has nobody to ask, and stays off", req("GET", STR, OTH).json() == {"show": False, "kid": True, "ask": []} and req("PUT", STR, OTH, {"show": True}).status_code == 403)
+mark(GRAN, g, None)
+check("she hides it again, and the dashboard stays", setup(built=False)["dashboards"] is True and one(MAK).status_code == 409)
+setup(built=True), setup(dashboards=False)
+check("*** it ends with the dashboards, and does not come back with them ***", setup(dashboards=True)["built"] is False and one(MAK).status_code == 409)
+check("a new yes can have both", setup(dashboards=True, built=True)["built"] is True)
+check("...and not without the dashboards", setup(dashboards=False, built=True)["built"] is False)
 check("no route takes a name of a row or a login", {(m, r.path) for r in appmod.app.routes if "/me/made" in getattr(r, "path", "") for m in r.methods if m != "HEAD"} == {("GET", URL), ("PUT", URL), ("PATCH", URL)})
 
 os.environ["NIMROD_ENV"] = "prod"

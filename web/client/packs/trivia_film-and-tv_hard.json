@@ -194,6 +194,7 @@
   },
   {
    "question": "How many nominations did Twin Peaks receive for its first season at the 42nd Primetime Emmy Awards?",
+   "afterReading": true,
    "answers": [
     "Fourteen",
     "Six",
@@ -230,6 +231,7 @@
   },
   {
    "question": "Which stage actor, father of co-creator Mark Frost, was cast in the original Twin Peaks as a doctor?",
+   "afterReading": true,
    "answers": [
     "Warren Frost",
     "Ray Wise",
@@ -361,6 +363,7 @@
   },
   {
    "question": "At which film festival was Spirited Away a co-recipient of the top prize in 2002?",
+   "afterReading": true,
    "answers": [
     "Berlin International Film Festival",
     "Cannes Film Festival",
@@ -379,6 +382,7 @@
   },
   {
    "question": "Who produced Spirited Away for Studio Ghibli?",
+   "afterReading": true,
    "answers": [
     "Toshio Suzuki",
     "Isao Takahata",
@@ -473,6 +477,7 @@
   },
   {
    "question": "Roughly what was the production budget of Psycho (1960)?",
+   "afterReading": true,
    "answers": [
     "About $800,000",
     "About $80,000",
@@ -528,6 +533,7 @@
   },
   {
    "question": "Which Australian writer scripted the first Doctor Who serial, An Unearthly Child?",
+   "afterReading": true,
    "answers": [
     "Anthony Coburn",
     "Terry Nation",
@@ -565,6 +571,7 @@
   },
   {
    "question": "After two lost Doctor Who episodes were recovered in March 2026, how many of William Hartnell's 134 episodes as a regular were still missing?",
+   "afterReading": true,
    "answers": [
     "42",
     "18",
@@ -637,6 +644,7 @@
   },
   {
    "question": "For the chariot race in Ben-Hur (1959), about how much sand was imported?",
+   "afterReading": true,
    "answers": [
     "40,000 tons",
     "4,000 tons",
@@ -674,6 +682,7 @@
   },
   {
    "question": "Which actress provided the voice of Snow White in Disney's 1937 film?",
+   "afterReading": true,
    "answers": [
     "Adriana Caselotti",
     "Marge Champion",
@@ -730,6 +739,7 @@
   },
   {
    "question": "For which film did Charlie Chaplin win his only competitive Academy Award, at the 1973 ceremony?",
+   "about": "facts__film-and-tv__137",
    "answers": [
     "Limelight",
     "The Great Dictator",
@@ -2152,6 +2162,7 @@
   },
   {
    "question": "Silent films lasted into the mid-1930s in Japan, partly because of the popularity of the benshi. Who were the benshi?",
+   "about": "facts__film-and-tv__136",
    "answers": [
     "Live narrators",
     "Theater owners",

@@ -9,6 +9,13 @@
 // sign, so nobody is interrupted. Nothing is kept per device: the site says how long ago it was asked, and a page that opened since
 // then has already done it. So a reload can happen once per press and no more.
 //
+// ONE AT A TIME, AND WHO HAS IT (2026-12-31, "reload every device from here"): before it reloads, a screen asks the site for its turn
+// (`turn`), and it says when it is here again, on which version (web/server/screen_updates.py). So the Devices page can name the screens that
+// have the new version and the ones that did not answer, and a version that breaks a screen stops at the first one.
+//
+// BY ITSELF AT NIGHT (`nightNow`): the account's choice (none, until somebody chooses), each screen's own choice
+// first. Same signs, same turns, in the two hours after the account's hour, on the screen's own clock.
+//
 // MUSIC: it goes when the music is paused or stops. "Next" is a gap too, and is taken only while every favorite is being shuffled, where
 // the next song is a random one anyway, and only where the browser lets sound start with no press: elsewhere the music would not come back.
 
@@ -16,6 +23,33 @@ export const RELOAD_ALL_URL = '/api/me/reload';
 export const RELOAD_ALL_TOPIC = 'screen/reload-all';
 export const POLL_MS = 5 * 60 * 1000;      // as often as the version is asked for; the push line brings it sooner
 export const CHECK_MS = 15 * 1000;         // "is it quiet yet", on the device: no request
+
+/** This browser's own id for the list, made once and kept here. A screen added with a code is known by its key, not by this. */
+export function browserId(storage) {
+  const KEY = 'nimrod:screen-id';
+  try {
+    const had = storage.getItem(KEY);
+    if (/^[a-z0-9]{12}$/.test(had || '')) return had;
+    const id = [...crypto.getRandomValues(new Uint8Array(12))].map((n) => (n % 36).toString(36)).join('');
+    storage.setItem(KEY, id);
+    return id;
+  } catch { return ''; }
+}
+/** "Chrome on Windows": what to call a browser nobody has named. PURE. */
+export function browserName(ua = '') {
+  const b = /Edg/.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|Chromium|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'A browser';
+  const on = /iPhone/.test(ua) ? 'an iPhone' : /iPad/.test(ua) ? 'an iPad' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'a Chromebook' : /Windows/.test(ua) ? 'Windows'
+    : /Macintosh/.test(ua) ? 'a Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  return on ? `${b} on ${on}` : b;
+}
+
+// Two hours: every screen of a house gets its turn (a minute or two each) with room for one that is in use, and it is over before morning.
+export const NIGHT_HOURS = 2;
+/** Whether this screen may update by itself now. `choice`: its own (true, false, or null for the account's). PURE. */
+export function nightNow({ auto, hour, paired, choice = null } = {}, at = new Date()) {
+  if (choice === false || !(auto === 'all' || (auto === 'paired' && paired))) return false;
+  return Number.isInteger(hour) && (at.getHours() - hour + 24) % 24 < NIGHT_HOURS;
+}
 
 /** The sign. `hold()`: a reason or null. `music()`: is sound playing here. */
 export function createScreenIdle({ hold = () => null, music = () => false, now = () => Date.now() } = {}) {
@@ -49,19 +83,29 @@ export async function soundNeedsNoPress({ view = window, waitMs = 400 } = {}) {
 /**
  * One screen's half. Returns { look, check, skipped, pending, start, destroy }.
  *   ask()          the site's answer: { ago } in seconds since somebody pressed (null: nobody has); throwing or null is no answer
- *   sign           createScreenIdle's; `between()` false while a video plays
+ *                  `now_ago`, the same for "Reload now" on this one screen (Mike, 2027-01-01): it does not wait for music or a video
+ *   sign           createScreenIdle's; `between({ force })` false while a video plays (not when forced) or a question is up
+ *   turn()         may this screen go now (one at a time); throwing is a no
+ *   onWait({ again })  it is still waiting; `again`: it was given its turn and did not go, so the site has to hear so
  *   act({ skip })  reload. `skipOk()`: "Next" may be taken as the gap now
  */
-export function createReloadAll({ ask, sign, between = () => true, skipOk = () => false, act, onPending = null, now = () => Date.now(),
+export function createReloadAll({ ask, sign, between = () => true, skipOk = () => false, turn = async () => true, act, onPending = null, onWait = null, now = () => Date.now(),
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), pollMs = POLL_MS, checkMs = CHECK_MS } = {}) {
   const opened = now();
-  let pending = false, done = false, dead = false, pollT = null, checkT = null;
+  let pending = false, force = false, done = false, dead = false, pollT = null, checkT = null;
   const asked = async () => {
     let a = null;
     try { a = await ask(); } catch { return null; }
     if (!a || typeof a !== 'object') return null;
-    return Number.isFinite(a.ago) && a.ago >= 0 && a.ago * 1000 < now() - opened;
+    const since = (s) => Number.isFinite(s) && s >= 0 && s * 1000 < now() - opened;
+    force = since(a.now_ago);
+    return force || since(a.ago);
   };
+  function wait(again = false) {
+    arm();
+    try { onWait?.({ again }); } catch (err) { console.error('reload all', err); }
+    return 'waiting';
+  }
   function arm() {
     if (checkT !== null) clearTimer(checkT);
     checkT = pending && !dead && !done ? setTimer(() => { checkT = null; check(); }, checkMs) : null;
@@ -73,14 +117,18 @@ export function createReloadAll({ ask, sign, between = () => true, skipOk = () =
     if (is !== pending) { pending = is; try { onPending?.(pending); } catch (err) { console.error('reload all', err); } }
     return pending ? check() : 'nothing';
   }
-  const quiet = (skip) => { const s = sign.now(); return skip ? [null, 'input'].includes(sign.why()) : s.idle && !s.music && between(); };
+  const quiet = (skip) => { const s = sign.now(); return skip ? [null, 'input'].includes(sign.why()) : s.idle && (force || !s.music) && between({ force }); };
   async function check(skip = false) {
     if (dead || done || !pending) return 'nothing';
-    if (!quiet(skip)) { arm(); return 'waiting'; }
+    if (!quiet(skip)) return wait();
     // The site is asked once more: a reload while it does not answer is the browser's own error page.
     const is = await asked();
     if (dead || done) return 'gone';
-    if (!is || !quiet(skip)) { arm(); return 'waiting'; }
+    if (!is || !quiet(skip)) return wait();
+    let mine = false;
+    try { mine = await turn(); } catch { mine = false; }
+    if (dead || done) return 'gone';
+    if (!mine || !quiet(skip)) return wait(mine);
     done = true;
     try { act({ skip }); } catch (err) { console.error('reload all', err); }
     return 'acted';

@@ -211,6 +211,11 @@ export function parsePlayers(text, { personId = null, max = MAX_PLAYERS } = {}) 
 }
 
 /**
+ * Which person a resolved player is, or null for a guest. With nobody chosen in Players the one player is whoever the screen is for, as `player` or
+ * `person:<id>` with no `personId` beside it, so a game that looked only at that took them for a guest (found 2026-12-31). PURE.
+ */
+export const personOfPlayer = (p, personId = null) => p?.personId || (personId && (p?.id === 'player' || p?.id === `person:${personId}`) ? personId : null);
+/**
  * players (2026-10-06): A GAME'S `players` VALUE -> [{ id, name, index, personId? }], in turn order.
  *   value     '' / absent: the screen's players (`host.seats()`); seats; or an old typed string (guests)
  *   personId  the screen's person

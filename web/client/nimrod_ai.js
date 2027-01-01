@@ -363,12 +363,12 @@ export async function openAIStore(ctx) {
 // `env` is the host's: { nodes, go(id), back(), publish(topic, payload), addNote(text), knownTypes? }.
 // The built-in set is SAFE: it moves the guide and opens pages; nothing is changed or deleted.
 // ---------------------------------------------------------------------------------------------------
-const TAB_WORDS = { access: 'access', accessibility: 'access', cursor: 'access', sound: 'audio', audio: 'audio', display: 'display', devices: 'devices', device: 'devices',
+const TAB_WORDS = { access: 'access', accessibility: 'access', cursor: 'access', calls: 'calls', call: 'calls', sound: 'audio', audio: 'audio', display: 'display', devices: 'devices', device: 'devices',
   voice: 'voice', speech: 'voice',   // (row 2.771) the Voice tab had no word here, so the AI's [[tab voice]] was dropped
   people: 'people', screen: 'screen', 'this-screen': 'screen', module: 'module', panel: 'module',
   theme: 'theme', themes: 'theme',   // themes (2026-10-06): the Theme tab
   players: 'players', player: 'players' };   // players (2026-10-06): the Players tab
-const TAB_LABELS = { module: 'this panel', access: 'Accessibility', audio: 'Sound', display: 'Display', theme: 'Theme', devices: 'Devices', voice: 'Voice', people: 'People',
+const TAB_LABELS = { module: 'this panel', access: 'Accessibility', audio: 'Sound', calls: 'Calls', display: 'Display', theme: 'Theme', devices: 'Devices', voice: 'Voice', people: 'People',
   players: 'Players', screen: 'This screen' };
 const PAGE_LABELS = { 'sc-theme': 'the themes', 'sc-mode': 'the game and learning settings', 'sc-device': 'this device' };
 

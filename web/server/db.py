@@ -814,18 +814,23 @@ class _Store:
 
     def _messages_upsert(self, cur, link_id: str, person_id: str, subject_id: str, ts: str) -> None:
         """links.py's `messages` switch, on: `subject_id` may leave messages for `person_id` (idempotent)."""
+        self._switch_upsert(cur, link_id, person_id, "messages", subject_id, ts)
+
+    def _switch_upsert(self, cur, link_id: str, person_id: str, cap: str, subject_id: str, ts: str) -> None:
+        """One of links.py's switches on, for `subject_id` on `person_id` (idempotent)."""
+        cap = links.normalize_capability(cap)
         cur.execute(self._q(
-            "SELECT id FROM link_permissions WHERE link_id=? AND person_id=? AND capability='messages' "
-            "AND subject_kind='account' AND subject_id=?"), (link_id, person_id, subject_id))
+            "SELECT id FROM link_permissions WHERE link_id=? AND person_id=? AND capability=? "
+            "AND subject_kind='account' AND subject_id=?"), (link_id, person_id, cap, subject_id))
         if cur.fetchone():
             return
         cur.execute(self._q(
             "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
-            "expires_at, created_at) VALUES(?,?,?,'messages','account',?,NULL,?)"),
-            (_new_id(), link_id, person_id, subject_id, ts))
+            "expires_at, created_at) VALUES(?,?,?,?,'account',?,NULL,?)"),
+            (_new_id(), link_id, person_id, cap, subject_id, ts))
 
     def accept_invite(self, invite_id: str, account_id: str, *, messages_back: bool = True,
-                      scores_back: list[str] | None = None) -> tuple[str, dict | None]:
+                      scores_back: list[str] | None = None, calls_back: bool = False) -> tuple[str, dict | None]:
         """("ok", {kind, link_id, joined, first}) | ("gone", None) | ("claimed", None) | ("ended", None).
 
         SINGLE USE BY CONSTRUCTION: the invite is marked used by an UPDATE that only matches an unused,
@@ -910,6 +915,8 @@ class _Store:
                     self._add_linked_row(cur, account_id, home_id=q, source_id=q, link_id=lid, ts=ts)
                     if s.get("messages"):
                         self._messages_upsert(cur, lid, q, account_id, ts)
+                    if s.get("calls"):
+                        self._switch_upsert(cur, lid, q, "call_video", account_id, ts)
                     for g in s.get("scores") or []:
                         if g in score_pass.GAMES:            # a game that stopped sharing since the link was made
                             self._scores_upsert(cur, lid, q, account_id, g, ts)
@@ -917,6 +924,8 @@ class _Store:
                     self._add_linked_row(cur, owner, home_id=my_home, source_id=me["id"], link_id=lid, ts=ts)
                 if messages_back:
                     self._messages_upsert(cur, lid, me["id"], owner, ts)
+                if calls_back:
+                    self._switch_upsert(cur, lid, me["id"], "call_video", owner, ts)
                 if not me["home_id"]:
                     for g in scores_back or []:
                         self._scores_upsert(cur, lid, me["id"], owner, g, ts)
@@ -989,6 +998,8 @@ class _Store:
             that account called it, with whatever picture and page it had before the claim (the claimer's
             later changes stay the claimer's), and rows that were shared FROM it point at it again;
           * links.py's break: every permission on the link goes, and the link is marked broken.
+          * and every grant to use or ring each other's screens goes too (2026-12-31): somebody no longer connected has no
+            way to call (Mike, row 2.914). It used to stay, and the Remote page was the only place that showed it.
         Never a home row. Message history is left alone (break_link says why). 1 if a link was broken, else 0."""
         link = self.get_link(a, b)
         if not link or not links.link_is_active(link):
@@ -1016,6 +1027,9 @@ class _Store:
                 cur.execute(self._q("DELETE FROM people WHERE id=? AND account_id=?"), (r["id"], r["account_id"]))
             cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=?"), (lid,))
             cur.execute(self._q("DELETE FROM score_letters WHERE link_id=?"), (lid,))
+            for owner, subject in ((a, b), (b, a)):
+                cur.execute(self._q("DELETE FROM drive_grants WHERE owner_id=? AND subject_kind='account' AND subject_id=?"),
+                            (owner, subject))
             cur.execute(self._q("UPDATE links SET broken_at=?, broken_by=? WHERE id=?"), (ts, broken_by, lid))
         return 1
 
@@ -1140,26 +1154,59 @@ class _Store:
 
     def link_messages(self, link_id: str, owner: str, other: str) -> bool:
         """May `other` leave messages for any of `owner`'s people through this connection?"""
+        return self._link_any(link_id, owner, other, "messages")
+
+    def link_calls(self, link_id: str, owner: str, other: str) -> bool:
+        """May `other` call any of `owner`'s people through this connection?"""
+        return self._link_any(link_id, owner, other, "call_video")
+
+    def _link_any(self, link_id: str, owner: str, other: str, cap: str) -> bool:
         with self._tx() as cur:
             cur.execute(self._q(
                 "SELECT lp.id FROM link_permissions lp JOIN people p ON p.id = lp.person_id "
-                "WHERE lp.link_id=? AND lp.capability='messages' AND lp.subject_id=? AND p.account_id=? LIMIT 1"),
-                (link_id, other, owner))
+                "WHERE lp.link_id=? AND lp.capability=? AND lp.subject_id=? AND p.account_id=? LIMIT 1"),
+                (link_id, cap, other, owner))
             return cur.fetchone() is not None
+
+    def callers_by_connection(self, person_id: str) -> list[str]:
+        """The logins an unbroken connection lets call this person."""
+        return [r["account"] for r in self._call_links("lp.person_id=?", person_id)]
+
+    def callable_by_connection(self, account: str) -> list[dict]:
+        """[{owner, person_id}]: whom this login may call because of a connection."""
+        return [{"owner": r["owner"], "person_id": r["person_id"]} for r in self._call_links("lp.subject_id=?", account)]
+
+    def _call_links(self, where: str, value: str) -> list[dict]:
+        # The person's login has to be an end of the link, and the caller the other: links.may's rule, for a whole list.
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "SELECT lp.subject_id, p.account_id, p.id FROM link_permissions lp JOIN links l ON l.id = lp.link_id "
+                "JOIN people p ON p.id = lp.person_id "
+                f"WHERE {where} AND lp.capability='call_video' AND lp.subject_kind='account' AND lp.expires_at IS NULL "
+                "AND l.broken_at IS NULL AND ((l.account_lo = p.account_id AND l.account_hi = lp.subject_id) "
+                "OR (l.account_hi = p.account_id AND l.account_lo = lp.subject_id)) ORDER BY lp.created_at, lp.id"), (value,))
+            return [{"account": r[0], "owner": r[1], "person_id": r[2]} for r in cur.fetchall()]
 
     def set_link_messages(self, link_id: str, owner: str, other: str, on: bool) -> int:
         """Turn "may leave messages" on or off for every one of `owner`'s people `other` holds through this
         connection. Touches only `messages` rows whose subject is `other` on `owner`'s people."""
+        return self._set_link_all(link_id, owner, other, "messages", on)
+
+    def set_link_calls(self, link_id: str, owner: str, other: str, on: bool) -> int:
+        """...and "may call", the same way."""
+        return self._set_link_all(link_id, owner, other, "call_video", on)
+
+    def _set_link_all(self, link_id: str, owner: str, other: str, cap: str, on: bool) -> int:
         ts = _now()
         with self._tx() as cur:
             sources = self._shared_sources(cur, link_id, owner, other)
             if on:
                 for s in sources:
-                    self._messages_upsert(cur, link_id, s, other, ts)
+                    self._switch_upsert(cur, link_id, s, cap, other, ts)
                 return len(sources)
             cur.execute(self._q(
-                "DELETE FROM link_permissions WHERE link_id=? AND capability='messages' AND subject_id=? "
-                "AND person_id IN (SELECT id FROM people WHERE account_id=?)"), (link_id, other, owner))
+                "DELETE FROM link_permissions WHERE link_id=? AND capability=? AND subject_id=? "
+                "AND person_id IN (SELECT id FROM people WHERE account_id=?)"), (link_id, cap, other, owner))
             return cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
 
     def link_games(self, link_id: str, owner: str, other: str) -> bool:
@@ -1213,6 +1260,13 @@ class _Store:
                 "JOIN people p ON p.id = lp.person_id WHERE lp.link_id=? AND lp.subject_kind='account' "
                 "AND lp.capability IN (?,?,?)"), (link_id, *come_asks.CAPS))
             return [tuple(r) for r in cur.fetchall()]
+
+    def cap_pairs(self, link_id: str, cap: str) -> set[tuple[str, str]]:
+        """{(the login it is about, the login holding it)} for one capability on a connection."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT DISTINCT p.account_id, lp.subject_id FROM link_permissions lp JOIN people p ON p.id = lp.person_id "
+                                "WHERE lp.link_id=? AND lp.subject_kind='account' AND lp.capability=?"), (link_id, cap))
+            return {(r[0], r[1]) for r in cur.fetchall()}
 
     # -- 8908b2c's claims, carried over once ------------------------------------------------------------
 
@@ -1611,7 +1665,8 @@ class _Store:
                             "And what you build in the Module Maker: your projects, with any words and lock "
                             "codes you put in them, on the dashboard you made them on, and the ones you saved as a "
                             "module, for every dashboard on your login. A screen you paired with your login can read all of the "
-                            "saved ones, lock codes too, not only the one it shows. It can't change them.", False,
+                            "saved ones, lock codes too, not only the one it shows. It can't change them. Somebody you share your dashboards with "
+                            "can read the one that a panel there shows, if you said yes to that too. And whether you let things other people built be shown to you, and which login said so when it is a kid's.", False,
                             "when you change a setting"),
         # Row 2.58 (2026-10-07): which photo, video or song played when is no longer kept here (see NEVER_STORED).
         "events":          ("An append-only log of what a module did: a game result, a card chosen on "
@@ -1640,7 +1695,8 @@ class _Store:
                             "when somebody leaves a note on one of your screens"),
         "team_keys":       ("Only for the person who runs this site: the name of each AI helper that asked to join their team "
                             "room, when it asked, whether it was let in and when it was last there, and a scrambled copy of "
-                            "its key. The key opens that room and nothing else.", False,
+                            "its key. The key opens that room and nothing else. If one connection was opened to all of their "
+                            "AIs: the names those gave, and when each was last there.", False,
                             "when the person who runs the site connects an AI helper"),
         "team_posts":      ("Only for the person who runs this site: the short posts they and their AI helpers write to each "
                             "other about the work: the words, who wrote them and when. A post that person's own computer has "
@@ -1727,7 +1783,8 @@ class _Store:
                             "list of your screens can say which one has gone quiet), what it is set to show "
                             "and what it says it can show (a device such as the Core Ink: "
                             "Did you know, Brick breaker; a screen turned on to be sent modules: any module), and, for a "
-                            "controller, which program it runs and which one you asked it to install. Only a scrambled "
+                            "controller, which program it runs and which one you asked it to install. For a screen: which person it "
+                            "is for, whether it is kept for only them, and a change you asked for that it has not made yet. Only a scrambled "
                             "form of the credential is kept, which cannot be turned back into a "
                             "working one.", True,
                             "when you add a screen with a code"),
@@ -2070,7 +2127,7 @@ class _Store:
         handed to the page or compared in it."""
         with self._tx() as cur:
             cur.execute(self._q(
-                "SELECT key, label, created_at, last_seen, shows, can_show, firmware, firmware_want FROM device_keys WHERE user_id=? "
+                "SELECT key, label, created_at, last_seen, shows, can_show, firmware, firmware_want, person_now, person_want FROM device_keys WHERE user_id=? "
                 "ORDER BY created_at"), (user_id,))
             rows = cur.fetchall()
         mine = set(self._key_forms(presented_key or ""))
@@ -2083,7 +2140,9 @@ class _Store:
                  "any_module": self._can_show_any(r[5]),
                  # (2026-12-27) What a controller said it runs (None: not one, or it has not said) and what it was asked to
                  # install ("" = nothing). device_updates.py.
-                 "firmware": self._firmware(r[6]), "firmware_want": r[7] or ""}
+                 "firmware": self._firmware(r[6]), "firmware_want": r[7] or "",
+                 # (row 2.923) Who a browser screen said it is for (None: it has not said), and who it was asked to be for.
+                 "person": self._json_dict(r[8]), "person_want": self._json_dict(r[9])}
                 for r in rows]
 
     # `can_show` is stored as JSON: a list of {id, label} (a device that carries its own, the Core Ink), or (2026-12-10)
@@ -2109,6 +2168,51 @@ class _Store:
     @classmethod
     def _can_show_any(cls, raw) -> bool:
         return cls._can_show_parsed(raw)[1]
+
+    @staticmethod
+    def _json_dict(raw):
+        try:
+            got = json.loads(raw) if raw else None
+        except (ValueError, TypeError):
+            return None
+        return got if isinstance(got, dict) else None
+
+    # ---- who a screen is for (row 2.923; client/screen_person.js argues it) ----
+    # Two columns, as a controller's program has: `person_now` is what the screen says, `person_want` what somebody asked for.
+    def screen_person(self, key: str, person_id: str, locked: bool, done: str = "") -> dict | None:
+        """A screen, by its own key, says who it is for, and which order it has finished with. The answer: what it was asked
+        to be, {"want": None} when nothing is waiting. None when the key is not a screen's."""
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("SELECT person_want FROM device_keys WHERE key=?"), (form,))
+                r = cur.fetchone()
+                if r is None:
+                    continue
+                want = self._json_dict(r[0])
+                if want and done and want.get("n") == done:
+                    # Only that order: one asked for meanwhile stays.
+                    cur.execute(self._q("UPDATE device_keys SET person_want=NULL WHERE key=? AND person_want=?"), (form, r[0]))
+                    want = None
+                cur.execute(self._q("UPDATE device_keys SET person_now=?, last_seen=? WHERE key=?"),
+                            (json.dumps({"id": person_id, "lock": bool(locked)}), _now(), form))
+                return {"want": want}
+        return None
+
+    def set_screen_person(self, user_id: str, key_id: str, want: dict | None) -> str:
+        """Ask a screen on this account to be for somebody (None = never mind). 'ok', 'unknown' (no such screen here), or
+        'cannot' (it has not said who it is for, so it would never hear this: a controller, or a page from before this)."""
+        if not key_id:
+            return "unknown"
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT key, person_now FROM device_keys WHERE user_id=?"), (user_id,))
+            hit = next((r for r in cur.fetchall() if str(r[0])[-8:] == key_id), None)
+            if hit is None:
+                return "unknown"
+            if want and hit[1] is None:
+                return "cannot"
+            cur.execute(self._q("UPDATE device_keys SET person_want=? WHERE key=? AND user_id=?"),
+                        (json.dumps(want) if want else None, hit[0], user_id))
+            return "ok"
 
     # ---- what a device shows (2026-12-09; Mike: "select which Nimrod module/dashboard shows on it from another
     # device logged into Nimrod") ----
@@ -2902,6 +3006,9 @@ class _Store:
         with self._tx() as cur:
             cur.execute(self._q(f"SELECT {self._TEAM_COLS} FROM team_keys WHERE account_id=? ORDER BY created_at, id"), (account,))
             return [dict(zip(self._TEAM_COLS.split(", "), r)) for r in cur.fetchall()]
+
+    def team_name(self, account: str, member_id: str) -> str:
+        return next((m["name"] for m in self.team_members(account) if m["id"] == member_id), "")
 
     def team_let_in(self, account: str, member_id: str) -> bool:
         with self._tx() as cur:
@@ -3880,7 +3987,7 @@ class SQLiteStore(_Store):
             # What a device shows (2026-12-09): nullable, undefaulted. NULL `shows` is the device's own choice, what
             # every device did; NULL `can_show` is a device that has not said (every browser screen, for now).
             dkcols = {r[1] for r in self._conn.execute("PRAGMA table_info(device_keys)")}
-            for col in ("shows", "can_show", "firmware", "firmware_want"):
+            for col in ("shows", "can_show", "firmware", "firmware_want", "person_now", "person_want"):
                 if col not in dkcols:
                     self._conn.execute(f"ALTER TABLE device_keys ADD COLUMN {col} TEXT")
             # Media sources predate the person layer entirely. NULLABLE with NO default, so
@@ -4158,6 +4265,8 @@ class PostgresStore(_Store):
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS can_show TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware TEXT",
             "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS firmware_want TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS person_now TEXT",   # row 2.923
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS person_want TEXT",
 
             "CREATE TABLE IF NOT EXISTS media_sources (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, base_url TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, "

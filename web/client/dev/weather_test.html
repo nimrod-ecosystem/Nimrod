@@ -26,6 +26,10 @@ switch with no request, the switch verbs, and that teardown leaves no timer behi
 <div class="live" id="big" style="width:720px;height:520px"></div>
 <div class="live" id="quarter" style="width:360px;height:300px"></div>
 <div class="live" id="window" style="width:200px;height:160px"></div>
+<h2>the days as people: a week, a quarter, a phone</h2>
+<div class="live" id="week" style="width:1100px;height:640px"></div>
+<div class="live" id="pquarter" style="width:360px;height:300px"></div>
+<div class="live" id="phone" style="width:375px;height:640px"></div>
 
 <script type="module">
 import '../modules/weather.js';
@@ -37,6 +41,9 @@ import { CATALOG } from '../modules_catalog.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { expectFor } from '../health.js';
 import { iconSvg, ICON_KINDS } from '../weather_icons.js';
+import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg } from '../weather_people.js';
+import { OUTFITS } from '../character_kit.js';
+import { contrast } from '../theme.js';
 import { MAX_DAYS, MAX_HOURS,
   OPEN_METEO_FORECAST, OPEN_METEO_GEOCODE, CREDIT, DEFAULTS, REFRESH_OPTIONS, MAX_REFRESH_MIN, MATCHES, FETCH_TIMEOUT_MS,
   describeCode, resolvePlace, resolveUnits, temp, windWords, forecastUrl, geocodeUrl, placesFrom, normalizeForecast,
@@ -583,14 +590,65 @@ try {
     clock.destroy(); cEl.remove(); p.inst.destroy();
     if (kept === null) localStorage.removeItem('nimrod:clock-hours'); else localStorage.setItem('nimrod:clock-hours', kept);
   }
+
+  // (row 2.921) Mike, 2026-12-31: "different people for different days of the week and have their outfits reflect like how warm it's going to be".
+  section('the days as people');
+  {
+    const steps = [-10, 0, 9, 15, 22, 32].map((c) => dressFor({ minC: c, maxC: c }));
+    check('*** six kinds of warmth, six different sets of clothes ***', new Set(steps.map((s) => s.outfit)).size === 6 && steps.map((s) => s.step).join() === 'freezing,cold,cool,mild,warm,hot',
+      steps.map((s) => s.outfit).join(' / '));
+    check('short sleeves when it is warm or hot, and only then', steps.map((s) => s.short).join() === 'false,false,false,false,true,true');
+    check('no scarf or cardigan over the number', steps.every((s) => !OUTFITS[s.outfit].neck && OUTFITS[s.outfit].top !== 'cardigan'));
+    check('rain on a mild day: the rain slicker, and an umbrella', OUTFITS[dressFor({ minC: 12, maxC: 17, icon: 'rain' }).outfit].top === 'parka' && dressFor({ minC: 12, maxC: 17, icon: 'rain' }).umbrella);
+    check('a day with no temperatures still has somebody, dressed, with no number', /<svg/.test(dayPersonSvg({ date: '2026-10-01' })) && !/data-print/.test(dayPersonSvg({ date: '2026-10-01' })));
+    const tops = steps.concat(dressFor({ minC: 15, maxC: 15, icon: 'rain' })).map((d) => OUTFITS[d.outfit]);
+    const made = (o, n = '72°') => /data-made="(\w+)"/.exec(printOn(n, o))?.[1];
+    // Mike, 2026-12-31: "more like a patch on this shirt, not like something superimposed on the shirt".
+    check('*** the number is a patch sewn on the clothes: round on a coat, square on a sweater or a shirt ***', tops.map((o) => made(o)).join() === 'badge,badge,patch,patch,patch,patch,badge',
+      tops.map((o) => made(o)).join());
+    check('*** the number can be read on every patch ***', Object.values(OUTFITS).every((o) => {
+      const fills = [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]);
+      return contrast(fills.at(-1), fills.at(-2)) >= 4.5;
+    }), tops.map((o) => [...printOn('72°', o).matchAll(/fill="(#\w+)"/g)].map((f) => f[1]).join(' ')).join(' | '));
+    check('and on every outfit there is, a number has a place', Object.values(OUTFITS).every((o) => made(o) && !/undefined|NaN/.test(printOn('-104°', o))));
+    {
+      const box = (o, n, pick) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 200 320'); e.innerHTML = printOn(n, o); document.body.append(e);
+        const r = e.querySelector(pick).getBBox(); e.remove(); return r; };
+      const wide = ['8°', '72°', '104°', '-12°'].map((n) => box(tops[4], n, 'text').width);
+      check('a long number stays inside its patch’s stitches', wide.every((w) => w > 0 && w <= 31), wide.map((w) => w.toFixed(1)).join());
+    }
+    check('what is printed cannot be anything but a number', printOn('<b>', tops[4]) === '');
+    check('the same person every week, and seven of them', new Set(DAY_PEOPLE).size === 7 && personOfDay('2026-10-01') === personOfDay('2026-10-08') && personOfDay('2026-10-01') !== personOfDay('2026-10-02'));
+    check('*** a sunny day has nothing over it: no sun ***', skyOver('sun').behind === '' && skyOver('sun').front === '');
+    check('every weather picture but clear, and one nobody listed, has something over it', ICON_KINDS.filter((k) => !(skyOver(k).behind + skyOver(k).front)).join() === 'sun,moon,unknown');
+    const t = mount({ saved: { place: '39.8, -89.6', daysAs: 'people', atOnce: 7 }, host: scratch(1100, 640) });
+    await flush();
+    const p = t.qa('.wx-person');
+    check('*** one person for each day, with that day’s high on their clothes ***', p.length === 7 && p.map((b) => b.querySelector('[data-print]').dataset.print).join() === '72°,64°,34°,77°,68°,59°,82°',
+      p.map((b) => b.querySelector('[data-print]')?.dataset.print).join());
+    check('rain falls on the rainy day, snow on the snowy one, both on the storm, nothing on the clear one', p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join() === '-,rain,snow,-,-,-,storm',
+      p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join());
+    check('the words are there too, with the high and the low: a patch is small', p.every((b) => b.querySelector('.wx-dwords').textContent.trim() && b.querySelector('.wx-dtemps').textContent.startsWith(b.querySelector('[data-print]').dataset.print) && /^\/ -?\d+°$/.test(b.querySelector('.wx-dlow').textContent)));
+    t.press('.wx-person[data-i="2"]');
+    check('*** pressing one reads that day aloud ***', /snow, high 34, low 27/.test(t.said.at(-1) || ''), t.said.at(-1));
+    t.pub('back'); t.pub('next');
+    check('a switch lands on the people as it does on the boxes', t.q('.wx-person[data-on]')?.dataset.i === '0' || t.probe().lit >= 0);
+    check('nothing scrolls sideways', t.q('.wx').scrollWidth <= t.q('.wx').clientWidth + 1);
+    t.state.set({ falls: false }); await flush();
+    check('the setting holds the rain and snow still', getComputedStyle(t.q('.wx-falls')).animationName === 'none');
+    t.state.set({ daysAs: 'boxes' }); await flush();
+    check('and back to the boxes, with no new request', !t.q('.wx-person') && t.qa('.wx-day').length === 7 && t.net.forecasts().length === 1);
+    t.inst.destroy();
+  }
 } catch (err) {
   check('the suite ran to the end without throwing', false, String(err && err.stack || err));
 }
 
 // The live look, with fake data: three sizes.
-for (const id of ['big', 'quarter', 'window']) {
+const PEOPLE = { week: { daysAs: 'people', atOnce: 7 }, pquarter: { daysAs: 'people' }, phone: { daysAs: 'people' } };
+for (const id of ['big', 'quarter', 'window', ...Object.keys(PEOPLE)]) {
   const net = fakeNet();
-  const inst = mountModule('weather', { mount: document.getElementById(id), bus: createBus(), state: fakeState({ place: '39.8, -89.6' }),
+  const inst = mountModule('weather', { mount: document.getElementById(id), bus: createBus(), state: fakeState({ place: '39.8, -89.6', ...PEOPLE[id] }),
     personId: null, instanceId: `live-${id}`, fetch: net.fetch, lang: 'en-US', setTimeout: () => 0, clearTimeout: () => {} });
   inst.init();
 }

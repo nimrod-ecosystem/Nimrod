@@ -282,6 +282,7 @@ OWN, VIS = "quota-own", "quota-vis"
 op = c.get("/api/people", headers=H(OWN)).json()["people"][0]["id"]
 os_ = c.post("/api/profiles", json={"name": "Bedside", "person_id": op}, headers=H(OWN)).json()["id"]
 c.post(f"/api/profiles/{os_}/modules", json={"type": "note"}, headers=H(OWN))
+appmod.store.create_link(OWN, VIS, OWN)        # a grant is for somebody connected (row 2.914)
 c.post(f"/api/people/{op}/drive-grants", json={"subject_id": VIS}, headers=H(OWN))
 c.put(f"/api/people/{op}/state/input-bindings", json={"data": {"noteWriters": [VIS]}, "base_version": 0}, headers=H(OWN))
 c.get("/api/people", headers=H(VIS))

@@ -39,10 +39,11 @@ export const JOIN_WORDS = Object.freeze({
   goesFailed: 'Something set up for you could not be copied. It is still safe where it was made.',
   bodyConnect: (from) => `When you press Connect, you and ${from || 'they'} are on each other’s page.`,
   alsoLead: 'On your page you will see:',
-  person: (name, msg) => (msg ? `${name}, and you can leave ${name} messages` : name),
+  person: (name, msg, calls) => (msg || calls ? `${name}, and you can ${[calls ? `call ${name}` : '', msg ? `leave ${name} messages` : ''].filter(Boolean).join(' and ')}` : name),
   scores: (name, games) => `${name} would like to share ${games} scores. They stay hidden until you share yours too.`,
   scoresBack: (from, title) => `Share my ${title} scores with ${from || 'them'}, if they share theirs (beta)`,
   back: (from) => `Let ${from || 'them'} leave messages for you`,
+  backCall: (from) => `Let ${from || 'them'} call you. It rings, and somebody has to answer (beta)`,
   myName: (from) => `Your name, as ${from || 'they'} will see it`,
   myNameFirst: 'Type your name first.',
   signInLead: 'Sign in first, with your own login. You come straight back here.',
@@ -84,6 +85,7 @@ export function mountJoinPage(root, {
   let done = null;
   // GUESS (claims.py MESSAGES_BACK): ticked. Connecting "like friends" is two-way; untick to only receive.
   let messagesBack = true;
+  let callsBack = true;                // the same, for calls (Mike, 2026-12-30: anyone he is connected to)
   let setUp = null;                    // "may they set things up for you?" (set_up.js): asked when taking a person over, no answer picked for them
   let setUpDash = true;                // "my dashboards too": ticked here, because this page's person was set up for them
   let myName = '';                     // asked for only when this login has no name yet (the server says so)
@@ -100,7 +102,7 @@ export function mountJoinPage(root, {
     if (phase === 'refused') h = `<h1 class="jp-title">This link cannot be used</h1><p class="jp-note" data-jp-why>${esc(text)}</p>`;
     if ((phase === 'ready' || phase === 'signed-out' || phase === 'working') && info) {
       const connect = info.kind === 'connect';
-      const also = info.shares.map((s) => W.person(s.name, s.messages));
+      const also = info.shares.map((s) => W.person(s.name, s.messages, s.calls));
       h = `<h1 class="jp-title" data-jp-title>${esc(connect ? W.titleConnect(info.from) : W.title(info.from, info.name))}</h1>
         <p class="jp-body">${esc(connect ? W.bodyConnect(info.from) : W.body(info.from, info.name))}</p>
         ${info.goes ? `<p class="jp-body" data-jp-goes>${esc(info.goes)}</p>` : ''}
@@ -113,11 +115,12 @@ export function mountJoinPage(root, {
       } else {
         h += `${info.needsName ? `<label class="jp-name">${esc(W.myName(info.from))}<input type="text" class="jp-in" data-jp-name maxlength="60" autocomplete="name" value="${esc(myName)}"></label>` : ''}
           <label class="jp-opt"><input type="checkbox" data-jp-back ${messagesBack ? 'checked' : ''}> ${esc(W.back(info.from))}</label>
+          <label class="jp-opt"><input type="checkbox" data-jp-back-call ${callsBack ? 'checked' : ''}> ${esc(W.backCall(info.from))}</label>
           ${connect ? '' : `<fieldset class="jp-ask" data-jp-ask><legend>${esc(SET_UP_WORDS.ask(info.from))} (beta)</legend>
             <p class="jp-note">${esc(SET_UP_WORDS.what(info.from))} ${esc(SET_UP_WORDS.not)} ${esc(SET_UP_WORDS.later)}</p>
             ${[['yes', true], ['no', false]].map(([w, v]) => `<label class="jp-opt"><input type="radio" name="jp-setup" value="${w}" data-jp-setup ${setUp === v ? 'checked' : ''}> ${esc(SET_UP_WORDS[w])}</label>`).join('')}
             <label class="jp-opt"><input type="checkbox" data-jp-dash ${setUpDash ? 'checked' : ''}> ${esc(SET_UP_WORDS.dash)}</label>
-            <p class="jp-note">${esc(SET_UP_WORDS.dashHow(info.from))} This counts only with a yes.</p></fieldset>`}
+            <p class="jp-note">${esc(SET_UP_WORDS.dashHow(info.from))} ${esc(SET_UP_WORDS.builtToo)} This counts only with a yes.</p></fieldset>`}
           ${connect ? Object.entries(SCORE_GAMES).map(([g, title]) => `<label class="jp-opt"><input type="checkbox" data-jp-score="${esc(g)}" ${scoresBack.has(g) ? 'checked' : ''}> ${esc(W.scoresBack(info.from, title))}</label>`).join('') : ''}
           <button type="button" class="n-btn is-page jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
           <a class="jp-other" href="${esc(`${base}/auth/login?switch=1&next=${encodeURIComponent(backHere(token))}`)}" data-jp-other>${esc(W.other)}</a>`;
@@ -138,7 +141,7 @@ export function mountJoinPage(root, {
       const b = r.body || {};
       if (r.status !== 200 || b.state !== 'live') { phase = 'refused'; text = b.text || W.noLink; render(); return; }
       info = { kind: b.kind === 'connect' ? 'connect' : 'claim', name: b.name || 'this person', from: b.from || '', needsName: b.needs_name === true,
-        shares: (Array.isArray(b.shares) ? b.shares : []).filter((s) => s && s.name).map((s) => ({ name: String(s.name), messages: !!s.messages, scores: (Array.isArray(s.scores) ? s.scores : []).filter((g) => SCORE_GAMES[g]) })) };
+        shares: (Array.isArray(b.shares) ? b.shares : []).filter((s) => s && s.name).map((s) => ({ name: String(s.name), messages: !!s.messages, calls: !!s.calls, scores: (Array.isArray(s.scores) ? s.scores : []).filter((g) => SCORE_GAMES[g]) })) };
       const gd = (Array.isArray(b.dashboards) ? b.dashboards : []).map(String);
       if (gd.length || b.settings === true) info.goes = W.goes([...gd.map((n) => `“${n}”`), ...(b.settings === true ? ['the look set up for you'] : [])].join(', '));
       if (b.screen) { phase = 'refused'; text = 'Open this on your own phone or computer, not on a screen in a room.'; }
@@ -159,7 +162,7 @@ export function mountJoinPage(root, {
     if (info?.kind === 'claim' && setUp === null) { text = SET_UP_WORDS.choose; render(); main.querySelector('[data-jp-setup]')?.focus(); return; }
     phase = 'working'; text = ''; render();
     try {
-      const r = await client.accept(token, { messagesBack, setUp, setUpDashboards: setUpDash, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
+      const r = await client.accept(token, { messagesBack, callsBack, setUp, setUpDashboards: setUpDash, setUpBuilt: setUpDash, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
       if (r.status === 200 && r.body?.ok) {
         write(STASH, '');
         done = { kind: r.body.kind || info?.kind, name: r.body.name || info?.name || '', from: r.body.from || info?.from || '', missed: r.body.carried === -1 };
@@ -186,6 +189,7 @@ export function mountJoinPage(root, {
     if (e.target?.matches?.('[data-jp-setup]')) setUp = e.target.value === 'yes';
     if (e.target?.matches?.('[data-jp-dash]')) setUpDash = !!e.target.checked;
     if (e.target?.matches?.('[data-jp-back]')) messagesBack = !!e.target.checked;
+    if (e.target?.matches?.('[data-jp-back-call]')) callsBack = !!e.target.checked;
     if (e.target?.matches?.('[data-jp-score]')) { if (e.target.checked) scoresBack.add(e.target.dataset.jpScore); else scoresBack.delete(e.target.dataset.jpScore); }
   });
 
@@ -193,6 +197,6 @@ export function mountJoinPage(root, {
   const ready = token ? peek() : Promise.resolve();
   return {
     ready,
-    __probe: () => ({ phase, info, text, done, token, messagesBack, words: main.textContent }),
+    __probe: () => ({ phase, info, text, done, token, messagesBack, callsBack, words: main.textContent }),
   };
 }

@@ -15,6 +15,12 @@
 // NOBODY LOSES: there is no end but the good ones, nothing is taken away, and what a fight has done stays done.
 // WALKING IS FREE, any distance the steps allow. Argued: a move limit makes a board more of a puzzle (FOR), and makes most turns
 // "walk some more" for somebody with one switch (AGAINST, and it wins for a small board).
+// A CLASS (player_classes.js), for somebody who has one: a try of the kind they are good at (`kind`, CLASS_KINDS) is one easier, the help a friend close by
+// gives; a wizard's first miss on each board is rolled again; and each has a thing of their own to do, once on a board. AGAINST more than that: with four
+// people, somebody's would be the wrong one. Nothing in a story needs a class, and every kind comes up in every story (dev/brick_adventure_test.html).
+// STATS (player_stats.js), for somebody who has them: a try is one easier for each point past "like anybody" in what it takes (KIND_STATS), and one harder for
+// something that is not their thing. With a class it is whichever helps more, not both: two easier is the most, or most tries would work by themselves.
+// Tough is more hearts, quick gets out of the way of a swing, and clever learns more from a miss. Somebody with none plays as before there were any.
 // TURNS (turns.js): with one player there are none. With more, doing something ends a turn; walking and talking do not.
 
 import { carryOut, holdsWhen, listsOf, wordsNow } from './conversation.js';
@@ -26,6 +32,8 @@ import { boardPoint } from './brick_board.js';
 import { STEP_MM } from './brick_dungeon.js';
 import { readLevels } from './brick_levels.js';
 import { ADVENTURES, adventureById, lendAdventure } from './brick_adventures.js';
+import { classOf } from './player_classes.js';
+import { LIKE_ANYBODY, cleanStats } from './player_stats.js';
 
 export const TITLE = 'Brick Adventure';
 export const DIE = 6;
@@ -44,6 +52,26 @@ const BACK_NEED = 4;        // its swing lands half the time
 const SHIELD = 2;           // what a raised shield adds to your next swing
 const NEAR = 2;             // spaces away a friend can be and still help
 export const PLAYERS_MAX = 4;
+
+/** What each class is good at here: the `kind` of a try. A wizard has no kind: see AGAIN. */
+export const CLASS_KINDS = Object.freeze({ knight: 'brave', bard: 'talk', scout: 'look', healer: 'care' });
+export const KINDS = Object.freeze(Object.values(CLASS_KINDS));
+/** What each kind of try takes: the better of the two, where there are two. */
+const KIND_STATS = Object.freeze({ brave: ['strong'], talk: ['charming'], look: ['watchful', 'quick'], care: ['watchful', 'charming'] });
+export const STAT_NOTES = Object.freeze({ strong: 'Swinging, and anything brave.', quick: 'Careful hands. A swing misses you more often.', tough: 'More hearts, in a fight.',
+  clever: 'A miss teaches you more, so the next try is easier still.', watchful: 'Looking, and being kind.', charming: 'Talking somebody round, and being kind.' });
+const AGAIN = 'wizard';
+/** One thing of their own, once on each board. Only the healer's changes anything, and only where hearts are lost. */
+const OWN = Object.freeze({
+  knight: { label: 'Strike a pose', say: ['You put one foot up on something and look into the distance. It is a very good pose. Nobody saw it.', 'You wave your wooden sword about, heroically, and only hit yourself once.'] },
+  bard: { label: 'Play a tune', say: ['You play a small tune on the lute. It has three right notes in it, and they are the good ones.', 'You sing about how well this is going. It does not rhyme yet.'] },
+  scout: { label: 'Look for tracks', say: ['You find some tracks. They are fresh, and they are yours.', 'You crouch down and study the ground. It is ground.'] },
+  healer: { label: 'Look after everybody', say: ['You hand out plasters. Nobody needed one, and everybody wanted one.', 'You check everybody for bumps. All present, no bumps.'] },
+  wizard: { label: 'Do some magic', say: ['You wave your wand. Something, somewhere, is now slightly purple.', 'You say the long word. There is a puff of smoke, and a smell of toast.'] },
+});
+/** What each class does here, in a line, for the page it is picked on. */
+export const CLASS_NOTES = Object.freeze({ knight: 'Swinging, and anything brave, needs one less on the die.', bard: 'Talking somebody round needs one less on the die.', scout: 'Looking, and careful hands, need one less on the die.',
+  healer: 'Being kind needs one less on the die. In a fight, gives everybody a heart, once on each board.', wizard: 'The first miss on each board is rolled again, by magic.' });
 
 const key = (x, z) => `${x},${z}`;
 const cellKey = ([x, z]) => key(x, z);
@@ -117,7 +145,7 @@ export function placesNow(g) {
 export function newGame({ players = [{ id: 'player', name: '' }], adventure = ADVENTURES[0].id, mode = 'calm', luck = 'usual' } = {}) {
   const a = adventureById(adventure);
   const g = { v: 1, adventure: a.id, mode: MODES.includes(mode) ? mode : 'calm', luck: LUCK[luck] ? luck : 'usual', board: a.start, turn: 0,
-    players: players.slice(0, PLAYERS_MAX).map((p, i) => ({ id: p.id, name: p.name || '', index: i, ...(p.personId ? { personId: p.personId } : {}), x: 0, z: 0, hearts: HEARTS, shield: false, at: null })),
+    players: players.slice(0, PLAYERS_MAX).map((p, i) => ({ id: p.id, name: p.name || '', index: i, ...(p.personId ? { personId: p.personId } : {}), ...(classOf(p.playsAs) ? { playsAs: p.playsAs } : {}), ...(cleanStats(p.stats) ? { stats: cleanStats(p.stats) } : {}), x: 0, z: 0, hearts: heartsMost({ stats: cleanStats(p.stats) }), shield: false, at: null })),
     flags: [], bag: [], misses: {}, foes: {}, line: '', die: null, end: null };
   arrive(g, null);
   g.line = `${a.about} ${sceneNow(g).say}`;
@@ -164,27 +192,70 @@ export function stroll(g, x, z) {
 
 const friendNear = (g, p) => g.players.some((o) => o !== p && Math.abs(o.x - p.x) + Math.abs(o.z - p.z) <= NEAR);
 /** What has to be rolled for a try, 1 to 6: a miss and a friend each make it one less. PURE. */
-export const needFor = (g, tryId, extra = 0) => Math.max(1, LUCK[g.luck] - (g.misses[tryId] || 0) - (friendNear(g, playerNow(g)) ? 1 : 0) - extra);
+export const needFor = (g, tryId, extra = 0) => Math.min(DIE - 1, Math.max(1, LUCK[g.luck] - (g.misses[tryId] || 0) - (friendNear(g, playerNow(g)) ? 1 : 0) - extra));
 // How many are left is kept as a number, for a player (`hearts`) and for a foe (`foes`), as games kept before have it.
 const heartsLeft = (left, most, lost) => changeHearts({ left, most }, -lost).left;
 const foeLeft = (g, spot) => g.foes[spot.id] ?? spot.foe.hearts;
 export const foeHearts = (g, spot) => (g.mode === 'fight' && spot?.foe ? foeLeft(g, spot) : 0);
 
-/** What can be done here: [{ id, label, need }]; `need` only where a die is rolled. The last is always to walk on. PURE. */
+/** How far past "like anybody" somebody is at something, 0 with no stats. Below it only where asked. */
+const past = (p, id) => (p.stats ? p.stats[id] - LIKE_ANYBODY : 0);
+/** The most hearts this player can have. Nobody has fewer for not being tough: three is few enough. */
+export const heartsMost = (p) => HEARTS + Math.max(0, past(p, 'tough'));
+const goodAt = (p, kind) => !!kind && !!p.playsAs && String(kind).split(' ').includes(CLASS_KINDS[p.playsAs]);
+/** What makes a try easier or harder for this player: { ease, good, stat }. `good`: their class does; `stat`: it is this one that says. PURE. */
+export function easeFor(p, kind) {
+  const good = goodAt(p, kind);
+  if (!p.stats || !kind) return { ease: good ? 1 : 0, ...(good ? { good } : {}) };
+  const ids = String(kind).split(' ').flatMap((k) => KIND_STATS[k] || []), stat = ids.reduce((a, b) => (past(p, b) > past(p, a) ? b : a), ids[0]), by = stat ? past(p, stat) : 0;
+  return good && by <= 1 ? { ease: 1, good } : by ? { ease: by, stat } : { ease: 0 };
+}
+/** Something of a class's, once on each board: true the first time, and it is remembered. `what` is 'own' or 'again'. */
+const usedUp = (g, p, what) => !!p.once?.includes(`${what}:${g.board}`);
+const useUp = (g, p, what) => { p.once = [...(p.once || []), `${what}:${g.board}`]; };
+/** These players in the classes they have now ('' for none), for a game gone on with. */
+export function setClasses(g, byId) {
+  for (const p of g.players) { const id = classOf(byId[p.id])?.id; if (id) p.playsAs = id; else delete p.playsAs; }
+  return g;
+}
+
+/** The same for stats (null for none). Hearts somebody no longer has room for go; nobody is put to sleep by it. */
+export function setStats(g, byId) {
+  for (const p of g.players) { const s = cleanStats(byId[p.id]), full = p.hearts >= heartsMost(p); if (s) p.stats = s; else delete p.stats; p.hearts = full ? heartsMost(p) : Math.min(p.hearts, heartsMost(p)); }
+  return g;
+}
+
+/** What can be done here: [{ id, label, need, good, stat, ease }]; `need` only where a die is rolled, and the rest as easeFor has it. The last is always to walk on. PURE. */
 export function choicesNow(g) {
   const spot = spotNow(g);
   if (!spot) return [];
   const p = playerNow(g), story = g.mode === 'story';
-  const out = spot.choices.filter((c) => holds(g, c.when)).map((c) => ({ id: c.id, label: c.label, ...(c.try && !story ? { need: needFor(g, `${spot.id}.${c.id}`) } : {}) }));
+  const out = spot.choices.filter((c) => holds(g, c.when)).map((c) => { const { ease, ...why } = easeFor(p, c.kind); return { id: c.id, label: c.label, ...(c.try && !story ? { need: needFor(g, `${spot.id}.${c.id}`, ease), ...why, ease } : {}) }; });
   // THE FIGHT COMES FIRST where fights were asked for. It used to be under the kind ways, and Mike played a whole story with fights on and
   // met none (2026-12-28). AGAINST: somebody going down the list by switch passes two more to be kind. FOR: they picked "With fights".
   if (spot.foe && g.mode === 'fight') {
-    out.unshift({ id: 'swing', label: 'Swing at it', need: needFor(g, `${spot.id}.swing`, p.shield ? SHIELD : 0) }, ...(p.shield ? [] : [{ id: 'shield', label: 'Hold up your shield' }]));
+    const { ease, ...why } = easeFor(p, 'brave');
+    out.unshift({ id: 'swing', label: 'Swing at it', need: needFor(g, `${spot.id}.swing`, (p.shield ? SHIELD : 0) + ease), ...why, ease }, ...(p.shield ? [] : [{ id: 'shield', label: 'Hold up your shield' }]));
   }
+  if (OWN[p.playsAs] && !usedUp(g, p, 'own')) out.push({ id: 'own', label: OWN[p.playsAs].label });
   out.push({ id: 'on', label: 'Walk on' });
   return out;
 }
 const rolledWords = (p, n) => `${rollWords({ rolls: [n], total: n }, nameOf(p))} `;
+/** The roll for a try: { n, words }. A wizard's first miss on a board is rolled again. */
+function rollFor(g, p, need, rand) {
+  let n = rollDie(DIE, rand), words = rolledWords(p, n);
+  if (n < need && p.playsAs === AGAIN && !usedUp(g, p, 'again')) { useUp(g, p, 'again'); n = rollDie(DIE, rand); words += `That will not do. A wave of the wand, and the die rolls again. ${rolledWords(p, n)}`; }
+  g.die = n;
+  return { n, words };
+}
+function ownThing(g, p, rand) {
+  const hurt = p.playsAs === 'healer' ? g.players.filter((o) => o.hearts < heartsMost(o)) : [], { say } = OWN[p.playsAs];
+  useUp(g, p, 'own');
+  for (const o of hurt) o.hearts = changeHearts({ left: o.hearts, most: heartsMost(o) }, 1).left;
+  g.line = hurt.length ? `You open the satchel and look after everybody. ${hurt.map((o) => `${nameOf(o)} ${o.name ? 'has' : 'have'} a heart back`).join('. ')}.` : say[Math.floor(rand() * say.length)];
+  return 'talk';      // it does not end a turn
+}
 
 /** Do one of them. Returns what happened, for the sounds: 'talk' | 'yes' | 'miss' | 'hit' | 'sleep' | 'go' | 'end' | 'on', or null. */
 export function choose(g, id, rand = Math.random) {
@@ -198,13 +269,14 @@ export function choose(g, id, rand = Math.random) {
     passTurn(g); return 'yes';
   }
   if (id === 'swing') return swing(g, spot, p, mine.need, rand);
+  if (id === 'own') return ownThing(g, p, rand);
   const c = spot.choices.find((x) => x.id === id), tryId = `${spot.id}.${id}`;
   let rolled = '';
   if (mine.need) {
-    g.die = rollDie(DIE, rand); rolled = rolledWords(p, g.die);
+    rolled = rollFor(g, p, mine.need, rand).words;
     if (g.die < mine.need) {
-      g.misses[tryId] = (g.misses[tryId] || 0) + 1;
-      g.line = `${rolled}${c.miss}${needFor(g, tryId) < mine.need ? ' It will be a bit easier next time.' : ''}`;
+      missed(g, p, tryId);
+      g.line = `${rolled}${c.miss}${needFor(g, tryId, mine.ease) < mine.need ? ' It will be a bit easier next time.' : ''}`;
       passTurn(g); return 'miss';
     }
   }
@@ -221,15 +293,16 @@ export function choose(g, id, rand = Math.random) {
   passTurn(g);
   return 'yes';
 }
+/** Each miss makes the next try easier: by one, or more for somebody clever. */
+const missed = (g, p, tryId) => { g.misses[tryId] = (g.misses[tryId] || 0) + 1 + Math.max(0, past(p, 'clever')); };
 function putToSleep(g, spot) {
   listsOf(g).flags.set(spot.id);
   for (const p of g.players) if (p.at === spot.id) { p.at = null; p.shield = false; }
 }
 function swing(g, spot, p, need, rand) {
-  g.die = rollDie(DIE, rand);
-  const words = { ...FIGHT, ...adventureNow(g).fight }, guarded = p.shield, tryId = `${spot.id}.swing`, hit = g.die >= need;
+  const rolled = rollFor(g, p, need, rand), words = { ...FIGHT, ...adventureNow(g).fight }, guarded = p.shield, tryId = `${spot.id}.swing`, hit = g.die >= need;
   p.shield = false;
-  let line = rolledWords(p, g.die);
+  let line = rolled.words;
   if (hit) {
     g.misses[tryId] = 0;
     g.foes[spot.id] = heartsLeft(foeLeft(g, spot), spot.foe.hearts, g.die === DIE ? 2 : 1);
@@ -239,16 +312,16 @@ function swing(g, spot, p, need, rand) {
       return 'sleep';
     }
     line += `${g.die === DIE ? words.big : words.hit} `;
-  } else { g.misses[tryId] = (g.misses[tryId] || 0) + 1; line += 'It only just misses. '; }
+  } else { missed(g, p, tryId); line += 'It only just misses. '; }
   if (guarded) line += 'It swings back, and hits your shield.';
-  else if (rollDie(DIE, rand) < BACK_NEED) line += 'It swings back, and misses.';
+  else if (rollDie(DIE, rand) < BACK_NEED + Math.max(0, past(p, 'quick'))) line += 'It swings back, and misses.';
   else {
-    p.hearts = heartsLeft(p.hearts, HEARTS, 1);
+    p.hearts = heartsLeft(p.hearts, heartsMost(p), 1);
     if (p.hearts > 0) line += `It swings back, and gets ${p.name || 'you'}: ${p.hearts} ${p.hearts === 1 ? 'heart' : 'hearts'} left.`;
     else {
       const { start } = boardOf(adventureNow(g), g.board);
-      Object.assign(p, { hearts: HEARTS, x: start.x, z: start.z, at: null });
-      line += `It swings back, and ${p.name || 'you'} ${p.name ? 'sits' : 'sit'} down with a bump. After a rest by the way in, all ${HEARTS} hearts are back. ${words.tired}`;
+      Object.assign(p, { hearts: heartsMost(p), x: start.x, z: start.z, at: null });
+      line += `It swings back, and ${p.name || 'you'} ${p.name ? 'sits' : 'sit'} down with a bump. After a rest by the way in, all ${heartsMost(p)} hearts are back. ${words.tired}`;
     }
   }
   g.line = line;
@@ -296,7 +369,11 @@ export function gameFrom(saved) {
     if (![g.misses, g.foes].every((o) => o && typeof o === 'object')) return null;
     const { tops, start } = boardOf(a, g.board);
     for (const p of g.players) {
-      if (!p.id || !Number.isInteger(p.hearts) || p.hearts < 1 || p.hearts > HEARTS) return null;
+      if (!p.id) return null;
+      if (cleanStats(p.stats)) p.stats = cleanStats(p.stats); else delete p.stats;
+      if (!Number.isInteger(p.hearts) || p.hearts < 1 || p.hearts > heartsMost(p)) return null;
+      if (!classOf(p.playsAs)) delete p.playsAs;
+      if (!Array.isArray(p.once)) delete p.once;
       if (!tops.has(key(p.x, p.z))) Object.assign(p, { x: start.x, z: start.z, at: null });      // the board was changed since
     }
     return g;
@@ -319,6 +396,7 @@ export function problemsIn(a) {
       for (const c of s.choices) {
         if (c.go && !a.boards[c.go]) say(id, s.id, `no board ${c.go}`);
         if (c.end && !a.endings[c.end]) say(id, s.id, `no ending ${c.end}`);
+        if (c.kind && !String(c.kind).split(' ').every((k) => KINDS.includes(k))) say(id, s.id, `${c.id} is of a kind nobody is good at: ${c.kind}`);
         if (c.try && !c.miss) say(id, s.id, `${c.id} has nothing to say for a miss`);
         if (!c.say && !c.go && !c.end) say(id, s.id, `${c.id} says nothing`);
         for (const i of [...(c.give || []), ...(c.take || [])]) if (!a.items[i]) say(id, s.id, `no item ${i}`);

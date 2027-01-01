@@ -394,7 +394,7 @@ export const DIRECTION_ACTIONS = Object.entries(DIRECTION_FALLBACK).map(([dir, v
 // `cursor_drive.js` answers the topics: it moves the AIM (aim.js), so the big cursor (cursor.js)
 // draws it and anything that follows the aim follows it; a click lands on whatever is under it.
 // How far "a bit" and "a lot" go, and how far a scroll goes, are its settings (CURSOR_DRIVE_FIELDS).
-export const CURSOR_TOPICS = Object.freeze({ move: 'cursor/move', click: 'cursor/click', scroll: 'cursor/scroll' });
+export const CURSOR_TOPICS = Object.freeze({ move: 'cursor/move', click: 'cursor/click', scroll: 'cursor/scroll', look: 'cursor/look' });
 const cursorMove = (dir, size, label) => ({ id: `cursor/${dir}${size === 'large' ? '-far' : ''}`, label,
   topic: CURSOR_TOPICS.move, payload: { dir, size }, group: 'Cursor' });
 export const CURSOR_ACTIONS = [
@@ -407,6 +407,11 @@ export const CURSOR_ACTIONS = [
   cursorMove('up', 'large', 'Cursor: up a lot'),
   cursorMove('down', 'large', 'Cursor: down a lot'),
   { id: 'cursor/click', label: 'Cursor: click where it is', topic: CURSOR_TOPICS.click, group: 'Cursor' },
+  // (row 2.913) How it looks, for somebody who cannot find it (kiosk.js answers; the settings menu's Accessibility tab has the rest).
+  { id: 'cursor/bigger', label: 'Cursor: bigger', topic: CURSOR_TOPICS.look, payload: { size: 'bigger' }, group: 'Cursor' },
+  { id: 'cursor/smaller', label: 'Cursor: smaller', topic: CURSOR_TOPICS.look, payload: { size: 'smaller' }, group: 'Cursor' },
+  { id: 'cursor/show', label: 'Cursor: show the big one', topic: CURSOR_TOPICS.look, payload: {}, group: 'Cursor' },
+  { id: 'cursor/plain', label: 'Cursor: the ordinary one with a mouse', topic: CURSOR_TOPICS.look, payload: { show: 'tracking' }, group: 'Cursor' },
   { id: 'cursor/scroll-up', label: 'Scroll up (where the cursor is)', topic: CURSOR_TOPICS.scroll, payload: { dir: 'up' }, group: 'Cursor' },
   { id: 'cursor/scroll-down', label: 'Scroll down (where the cursor is)', topic: CURSOR_TOPICS.scroll, payload: { dir: 'down' }, group: 'Cursor' },
 ];
@@ -443,14 +448,17 @@ export const PLACE_MODULE_TOPIC = 'shell/place-module';
 // (players, 2026-10-06: 'players', the Players tab, after People.)
 // (2026-12-10, Mike: 'voice', the Voice tab, after Devices.)
 // (2026-12-30, Mike, row 2.913: 'access', the Accessibility tab, right after the panel's own.)
-export const MENU_TAB_IDS = Object.freeze(['module', 'access', 'audio', 'display', 'theme', 'devices', 'voice', 'people', 'players', 'screen']);
+export const MENU_TAB_IDS = Object.freeze(['module', 'access', 'audio', 'calls', 'display', 'theme', 'devices', 'voice', 'people', 'players', 'screen']);
 const menuTab = (tab, label) => ({ id: `menu/tab-${tab}`, label, topic: MENU_TAB_TOPIC, payload: { tab }, group: 'Settings menu' });
 export const MENU_ACTIONS = [
   { id: 'menu/next-tab', label: 'Settings menu: next tab', topic: MENU_TAB_TOPIC, payload: { dir: 1 }, group: 'Settings menu' },
   { id: 'menu/prev-tab', label: 'Settings menu: previous tab', topic: MENU_TAB_TOPIC, payload: { dir: -1 }, group: 'Settings menu' },
+  // (row 2.913) every setting in one list, to sort and filter without typing.
+  { id: 'menu/sort-filter', label: 'Settings menu: sort and filter', topic: MENU_TAB_TOPIC, payload: { by: true }, group: 'Settings menu' },
   menuTab('module', 'Settings menu: the panel you picked'),
   menuTab('access', 'Settings menu: accessibility'),   // (row 2.913)
   menuTab('audio', 'Settings menu: sound'),
+  menuTab('calls', 'Settings menu: calls'),   // (row 2.913)
   menuTab('display', 'Settings menu: display'),
   menuTab('theme', 'Settings menu: theme'),   // themes (2026-10-06)
   menuTab('devices', 'Settings menu: devices'),
@@ -671,6 +679,7 @@ export const MODULE_VERBS = {
   word_finder:   { next: 'word_finder/next', prev: 'word_finder/prev', select: 'word_finder/select', back: 'word_finder/back',
                    launch: 'word_finder/listen' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
+  news:          { next: 'news/next', prev: 'news/prev', select: 'news/select' },   // row 2.920: select reads the headline aloud
   // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
   history:       { next: 'history/next', prev: 'history/prev', select: 'history/select', play: 'history/play', pause: 'history/pause' },   // row 2.714: play and pause are its slideshow
   history_choose: { next: 'history_choose/next', prev: 'history_choose/prev', select: 'history_choose/select' },
@@ -680,7 +689,7 @@ export const MODULE_VERBS = {
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
   // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
   fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
-  ask_ball:      { select: 'ask_ball/select' },
+  ask_ball:      { select: 'ask_ball/select', launch: 'ask_ball/flourish' },      // launch: the way of asking that is their class's, or a plain one
   // (row 2.878) Dice: a press rolls. Hearts: next gives one back, previous takes one, and one switch alone takes them and then fills them.
   dice:          { select: 'dice/select' },
   hearts:        { next: 'hearts/next', prev: 'hearts/prev', select: 'hearts/select' },
@@ -993,8 +1002,12 @@ export const MODULE_VERBS = {
   songs:         { next: 'songs/next', prev: 'songs/prev', select: 'songs/select', launch: 'songs/start', play: 'songs/play', pause: 'songs/stop' },
   // Row 2.878, Video maker: next / prev walk the page; play goes on from where the line is, and launch from the start.
   video_maker:   { next: 'video_maker/next', prev: 'video_maker/prev', select: 'video_maker/select', launch: 'video_maker/start', play: 'video_maker/play', pause: 'video_maker/stop' },
+  // Row 2.878, Drawing: next / prev walk the page.
+  drawing:       { next: 'drawing/next', prev: 'drawing/prev', select: 'drawing/select' },
   // Row 2.876, Studio gear: next / prev walk the controls; play says where everything is.
   studio:        { next: 'studio/next', prev: 'studio/prev', select: 'studio/select', play: 'studio/say' },
+  // Row 2.918, Pico board: next / prev walk its messages and buttons.
+  pico:          { next: 'pico/next', prev: 'pico/prev', select: 'pico/select' },
   // Row 2.876, Bedtime song: launch and play start the song, and pause stops it.
   bedtime:       { next: 'bedtime/next', prev: 'bedtime/prev', select: 'bedtime/select', launch: 'bedtime/start', play: 'bedtime/start', pause: 'bedtime/stop' },
   // The Pass (row 2.772): the light along the cooks, then along the choices.

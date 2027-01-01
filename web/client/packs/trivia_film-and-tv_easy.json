@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (easy)",
- "description": "125 easy questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "130 easy questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -776,6 +776,7 @@
   },
   {
    "question": "Along with one full-size statuette, how many miniature Academy Awards did Walt Disney receive for Snow White and the Seven Dwarfs?",
+   "about": "facts__film-and-tv__120",
    "answers": [
     "Three",
     "Five",
@@ -2302,6 +2303,101 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Breakfast_at_Tiffany%27s_(film)",
     "title": "Breakfast at Tiffany's (film), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which British sitcom does a hotel owner tell his staff, \"Don't mention the war\"?",
+   "about": "quotes__tv-shows-short-famous-lines__004",
+   "answers": [
+    "Dad's Army",
+    "Fawlty Towers",
+    "Are You Being Served?",
+    "Blackadder"
+   ],
+   "correct": "Fawlty Towers",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Basil Fawlty, played by John Cleese, says it before German guests arrive, then can't follow his own advice. The episode is from 1975.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Germans",
+    "title": "The Germans, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which TV show gave us the line \"No soup for you!\"?",
+   "about": "quotes__tv-shows-short-famous-lines__005",
+   "answers": [
+    "Friends",
+    "Cheers",
+    "Seinfeld",
+    "Frasier"
+   ],
+   "correct": "Seinfeld",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "A strict soup seller, played by Larry Thomas, says it when he sends a customer away with nothing. The episode is from 1995.",
+   "source": {
+    "url": "https://en.wikiquote.org/wiki/Seinfeld_(season_7)",
+    "title": "Seinfeld (season 7) - Wikiquote"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Star Trek captain approves a plan by saying \"Make it so\"?",
+   "about": "quotes__tv-shows-short-famous-lines__006",
+   "answers": [
+    "Jean-Luc Picard",
+    "James T. Kirk",
+    "Benjamin Sisko",
+    "Kathryn Janeway"
+   ],
+   "correct": "Jean-Luc Picard",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Picard is played by Patrick Stewart in Star Trek: The Next Generation.",
+   "source": {
+    "url": "https://en.wikiquote.org/wiki/Jean-Luc_Picard",
+    "title": "Jean-Luc Picard - Wikiquote"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Star Trek: The Next Generation, which one word does Captain Picard say to set the Enterprise moving?",
+   "about": "quotes__tv-shows-short-famous-lines__007",
+   "answers": [
+    "Launch",
+    "Forward",
+    "Onward",
+    "Engage"
+   ],
+   "correct": "Engage",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "He says it so often that it became one of his best-known lines.",
+   "source": {
+    "url": "https://en.wikiquote.org/wiki/Star_Trek:_The_Next_Generation",
+    "title": "Star Trek: The Next Generation - Wikiquote"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Blackadder character keeps saying he has \"a cunning plan\"?",
+   "about": "quotes__tv-shows-short-famous-lines__009",
+   "answers": [
+    "Percy",
+    "Melchett",
+    "Baldrick",
+    "Darling"
+   ],
+   "correct": "Baldrick",
+   "difficulty": "easy",
+   "category": "Film and TV",
+   "explain": "Baldrick is played by Tony Robinson. His plans are usually hopeless.",
+   "source": {
+    "url": "https://en.wikiquote.org/wiki/Blackadder_the_Third_(series_3)",
+    "title": "Blackadder the Third (series 3) - Wikiquote"
    },
    "ai_written": true
   }

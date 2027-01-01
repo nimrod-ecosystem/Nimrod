@@ -14,6 +14,7 @@
 
 import { CALL_CONTROLS_TOPIC } from './actions.js';
 import { noticeStack } from './live_notices.js';
+import { newWords } from './browser_translate.js';
 
 /** The words for a call's state (call.js `controlsState`). Pure. '' when no call is live. */
 export function callSignText(s) {
@@ -46,7 +47,7 @@ export function mountCallSign(host, { bus, doc = host?.ownerDocument || (typeof 
     const id = (s && s.instanceId) || '';
     if (s && s.live) lives.set(id, s); else lives.delete(id);
     const t = callSignText([...lives.values()].at(-1));
-    if (word.textContent !== t) word.textContent = t;
+    if (newWords(word, t)) word.textContent = t;
     el.hidden = !t;
   });
   return { shown: () => !el.hidden, text: () => word.textContent, destroy() { off(); el.remove(); } };

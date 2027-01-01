@@ -111,6 +111,13 @@ function checkTriviaItem(it) {
   if (it.answerKind !== undefined && !ANSWER_KINDS.includes(it.answerKind)) {
     bad.push(`answerKind, if present, must be one of ${ANSWER_KINDS.join(', ')}`);
   }
+  // `about` (2026-12-31): the id of the fact or quote this asks about (research_index.js), when it is one kept in research/ too: one
+  // entry, worded two ways. Mike: "the trivia should be drinking from the same pool". Optional.
+  if (it.about !== undefined && (typeof it.about !== 'string' || !it.about.trim())) bad.push('about, if present, must be the id of a research item');
+  // `afterReading` (2026-12-31): asked only of somebody who has opened and read the card it is `about`. Mike: trivia is "things that you would
+  // think people might know", and what was learned is added to it; "if it's something obscure that no one would know, yeah, don't add it".
+  // One with no `about` has no card yet, so nobody is asked it: it is kept here until it gets one, or until the mark is taken off.
+  if (it.afterReading !== undefined && typeof it.afterReading !== 'boolean') bad.push('afterReading, if present, must be true or false');
   bad.push(...pictureProblems(it));
   return bad;
 }

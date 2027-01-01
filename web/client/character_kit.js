@@ -287,10 +287,10 @@ function segScale(j, pose, d) {
   const [px, py] = FIGURE_PIVOTS[j];
   return `<g transform="translate(${px} ${py}) scale(1 ${len}) translate(${-px} ${-py})">${d}</g>`;
 }
-function arm(side, pose, still, sleeve, handFill, extra = '', under = '') {
+function arm(side, pose, still, sleeve, handFill, extra = '', under = '', lower = sleeve) {
   const S = 'shoulder' + side, E = 'elbow' + side, W = 'wrist' + side, [sx, sy] = FIGURE_PIVOTS[S];
   return jointOpen(S, pose, still) + segScale(S, pose, `<rect x="${sx - 11}" y="${sy - 2}" width="22" height="44" rx="11" fill="${sleeve}"/>`)
-    + jointOpen(E, pose, still) + `<circle cx="${sx}" cy="${sy + 40}" r="11" fill="${sleeve}"/>` + segScale(E, pose, `<rect x="${sx - 11}" y="${sy + 38}" width="22" height="46" rx="11" fill="${sleeve}"/>`)
+    + jointOpen(E, pose, still) + `<circle cx="${sx}" cy="${sy + 40}" r="11" fill="${lower}"/>` + segScale(E, pose, `<rect x="${sx - 11}" y="${sy + 38}" width="22" height="46" rx="11" fill="${lower}"/>`)
     + jointOpen(W, pose, still) + under + (handFill ? `<circle cx="${sx}" cy="${sy + 82}" r="10" fill="${handFill}"/>` : '') + extra + CLOSE + CLOSE + CLOSE;
 }
 let RIG = 0;
@@ -325,6 +325,10 @@ export function figureBody(look = {}, opts = {}) {
   s.push(jointOpen('waist', pose, still));
   s.push(`<rect x="90" y="110" width="20" height="16" rx="5" fill="${toneD}"/>`);
   s.push(top(o.top, c, r));
+  /* The site's, 2026-12-31 (row 2.921): anything printed on the chest, as SVG in the figure's own 200 x 320, under the arms and the scarf
+     so it is part of the clothes; and `sleeves: 'short'`, which stops any top's sleeve at the elbow. Both are left out unless asked for. */
+  if (opts.print) s.push(opts.print);
+  const lower = opts.sleeves === 'short' ? tone : sleeve;
   /* a held prop (propsKit), drawn under the hand so the fingers close on it. It is turned back by the stand
      pose's own arm angle, and its .m-prop group by the motion's (figureSvg writes that CSS), so it stays upright. */
   const held1 = (side) => {
@@ -336,7 +340,7 @@ export function figureBody(look = {}, opts = {}) {
   };
   const propR = held1('R'), propL = held1('L');
   const watch = marks.includes('watch') ? '<rect x="43" y="186" width="24" height="7" rx="2" fill="#3a2a20"/><circle cx="55" cy="189.5" r="8" fill="#f7f4e8" stroke="#3a2a20" stroke-width="2.5"/><path d="M55 185v4.5h3.5" stroke="#3a2a20" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '';
-  s.push(arm('L', pose, still, sleeve, handFill, watch, propL));
+  s.push(arm('L', pose, still, sleeve, handFill, watch, propL, lower));
   /* the right hand: on a court card standing still, the role's held piece replaces the bare hand. It rides
      in the wrist, counter-turned by the stand angle, so it sits exactly where it always did and follows the arm. */
   const heldArt = role && onStand ? `<g transform="rotate(6 145 124)">${held(role, opts.suit, opts.suitColor, c.metal, opts.emblem, handFill)}</g>` : '';
@@ -344,7 +348,7 @@ export function figureBody(look = {}, opts = {}) {
   /* a thumb points up the screen whatever the arm's angle: turned back by the pose's own, as a held prop is */
   const armTurn = ['shoulderR', 'elbowR', 'wristR'].reduce((a, j) => a + ((pose.joints[j] && pose.joints[j].rot) || 0), 0);
   const thumb = marks.includes('thumb') ? `<g transform="translate(145 206) rotate(${-armTurn})"><rect x="-8" y="-24" width="9" height="22" rx="4.5" fill="${handFill}"/><path d="M1 -3h7M1 2h7" stroke="${shade(handFill, 0.78)}" stroke-width="2" stroke-linecap="round"/></g>` : '';
-  s.push(arm('R', pose, still, sleeve, role && onStand ? '' : handFill, heldArt + finger + thumb, propR));
+  s.push(arm('R', pose, still, sleeve, role && onStand ? '' : handFill, heldArt + finger + thumb, propR, lower));
   if (opts.suit && role && role !== 'joker' && o.top !== 'robe') s.push(shape(opts.suit, 72, 150, 14, opts.suitColor));
   s.push(neck(o));
   /* the head; the face slides inside it (faceX, faceY) to turn or tip */

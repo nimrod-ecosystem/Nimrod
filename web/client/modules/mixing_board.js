@@ -19,6 +19,7 @@ import { soundRows, pressSound, ownSounds, VOLUME_STEPS, SOUND_NOTE } from '../s
 import { CHANNELS } from '../audio_bus.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { esc } from '../esc.js';
+import { newWords } from '../browser_translate.js';
 
 export const TYPE = 'mixing_board';
 export const TITLE = 'Mixing board';
@@ -98,7 +99,7 @@ registerModule(
     };
     const press1 = (s, act, on) => { const el = s.querySelector(`[data-act^="${act}:"]`); el.setAttribute('aria-pressed', String(on)); };
     function put(s, vol, word, atLow, atHigh) {
-      const set = (q, t) => { const el = s.querySelector(q); if (el.textContent !== t) el.textContent = t; };
+      const set = (q, t) => { const el = s.querySelector(q); if (newWords(el, t)) el.textContent = t; };
       set('[data-vol]', vol); set('[data-word]', word);
       // Not `disabled`: a button that goes dead under a switch's light loses the light. It says it is as far as it goes instead.
       s.querySelector('[data-act^="down:"]').dataset.end = atLow ? '1' : '';

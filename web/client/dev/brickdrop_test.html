@@ -283,7 +283,7 @@ try {
     check('the words say so', t.say() === 'A row built!', t.say());
     await flush();
     const pts = t.points.peek().filter((e) => e.kind === 'points');
-    check('*** a row built paid 1 Play point ***', pts.length === 1 && Number(pts[0].data?.amount) === 1 && pts[0].data?.type === 'Play', JSON.stringify(pts.map((e) => e.data)));
+    check('*** a row built paid 1 Play point ***', pts.length === 1 && Number(pts[0].data?.own) === 1 && pts[0].data?.type === 'Play', JSON.stringify(pts.map((e) => e.data)));
     check('the totals were kept', t.probe().stats.rows === 1 && t.probe().stats.best === 1 && t.state.get().stats?.rows === 1);
     t.inst.destroy();
   }

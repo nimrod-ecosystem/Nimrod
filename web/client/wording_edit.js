@@ -33,6 +33,7 @@
 // KEPT: the changes and "it is on" in this browser's storage (a draft in progress, per viewer - never shared, never on
 // the server), so moving between pages keeps both. Storage that refuses (a private window) only means it is not kept.
 
+import { pageTranslated } from './browser_translate.js';
 export const ON_KEY = 'nimrod.wording.on';
 export const CHANGES_KEY = 'nimrod.wording.changes.v1';
 // How long with nobody using it before it closes itself. Twenty minutes: long enough to read a page slowly and think
@@ -138,6 +139,7 @@ export function changesText(list, date = '') {
 /** The element whose words a click on `node` means: the nearest one with words of its own (not only its children's). */
 export function wordsElementAt(node) {
   let el = node && node.nodeType === 1 ? node : node?.parentElement || null;
+  if (pageTranslated(el?.ownerDocument)) return null;       // the browser's translation is on the screen, not the site's own words
   for (let k = 0; el && k < 6; k += 1, el = el.parentElement) {
     if (['SCRIPT', 'STYLE', 'svg', 'SVG', 'INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return null;
     if ([...el.childNodes].some((c) => c.nodeType === 3 && norm(c.nodeValue))) {

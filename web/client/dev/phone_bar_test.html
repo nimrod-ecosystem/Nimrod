@@ -36,6 +36,9 @@ import { attachScreenBar, readBar } from '../screen_bar.js';
 import { createRemoteGuard, PRESS_MS, BOARD_MS } from '../remote_guard.js';
 import { attachCursorDrive, PHONE_DEVICE, PAD_HOLD_MS } from '../cursor_drive.js';
 import { mountPhoneBar, attachPad, speedFor, TAP_MS } from '../phone_bar.js';
+import { mountPhoneNote, showsLine, clock, PHONE_NOTE_WORDS, QUIET_MS, LOOK_MS, AGAIN_MS } from '../phone_note.js';
+import { TYPE_MAX, NOTE_WORDS } from '../talk_note.js';
+import { TEAM_PATH, TEAM_TEXT_MAX } from '../team_room.js';
 
 const { check, section, finish } = harness();
 async function until(fn, ms = 4000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(10); } return !!fn(); }
@@ -260,6 +263,93 @@ try {
     await mountPhoneBar(ph, { fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }), search: '', win: null, store: null });
     check('signed out: a way to sign in', !!ph.querySelector('a[href^="/auth/login?next="]'), text());
     ph.innerHTML = '';
+  }
+  section('a note recorded on the phone (the recogniser and the site are made up; no microphone is opened)');
+  {
+    const host = document.createElement('div'); host.className = 'pb'; host.style.width = '351px'; document.getElementById('ph').append(host);
+    const row = document.createElement('div'); host.append(row);
+    let t = 0, due = [], n = 0, tv = 'Showing Clock', status = 200; const recs = [], sent = [];
+    const later = (fn, ms) => { due.push({ id: ++n, at: t + ms, fn }); return n; }, cancel = (id) => { due = due.filter((d) => d.id !== id); };
+    const go = async (ms) => { const end = t + ms; for (;;) { const d = due.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!d) break; due = due.filter((x) => x !== d); t = d.at; d.fn(); await sleep(0); } t = end; await sleep(0); };
+    const makeRecognizer = (o) => { const r = { on: false, start() { r.on = true; }, stop() { r.end(r.text || ''); }, drop() { r.on = false; r.dropped = true; },
+      say(x) { r.text = x; o.onWords(x); }, end(text = '', error = null) { r.on = false; o.onDone({ text, error }); } }; recs.push(r); return r; };
+    const fetchImpl = async (u, i) => { sent.push({ u, text: JSON.parse(i.body).text }); return new Response(JSON.stringify(status === 200 ? { id: 1 } : { detail: 'No.' }), { status, headers: { 'Content-Type': 'application/json' } }); };
+    const note = mountPhoneNote(row, { ask: async () => tv, fetchImpl, makeRecognizer, canSpeak: true, maker: 'Somebody', now: () => t, later, cancel });
+    const $ = (k) => row.querySelector(`[data-n="${k}"]`), shown = (k) => !!$(k).getClientRects().length, last = () => recs.at(-1);
+    await go(5000);
+    check('*** nothing listens until Record is pressed, and it says first who may hear it ***', !recs.length && shown('record') && !shown('rec') && $('hears').textContent.includes('Somebody'));
+    $('record').click(); await go(1100);
+    check('*** recording is plain to see: it says so, counts, and is outlined ***', last().on && shown('rec') && $('rec').textContent.includes('Recording 0:01') && parseFloat(getComputedStyle(row).borderTopWidth) >= 3 && shown('stop') && shown('stopsend') && !shown('record'), $('rec').textContent);
+    last().say('the clock is too small');
+    check('the words show as they are said, with what is on the TV', $('words').value === 'the clock is too small' && $('about').textContent.includes('Showing Clock'));
+    last().end('the clock is too small'); await go(AGAIN_MS);
+    check('*** a pause does not end it: it listens again, and adds ***', recs.length === 2 && last().on && note.state() === 'recording');
+    last().say('and now the weather'); tv = 'Showing Weather'; note.changed(); note.changed(); await go(LOOK_MS);
+    check('a change on the TV is asked about once it settles', $('about').textContent.includes('Showing Weather'));
+    note.changed(); await go(LOOK_MS);
+    last().say('and now the weather is good'); $('stopsend').click(); await go(10);
+    check('*** Stop and send: to the team room, with what the TV showed and when ***', sent.length === 1 && sent[0].u === TEAM_PATH && !last().on
+      && sent[0].text === 'Comment: the clock is too small and now the weather is good\n\n[From the phone. On the TV: Showing Clock. Then (after “and now the weather”): Showing Weather.]', JSON.stringify(sent));
+    check('sent: it says so, and the row is small again', note.state() === 'idle' && $('line').textContent === NOTE_WORDS.sent && shown('record') && !shown('words'));
+
+    $('record').click(); await go(0); last().say('hold on'); const had = recs.length; $('stop').click(); await go(5000);
+    check('*** Stop sends nothing, and it does not start again by itself ***', sent.length === 1 && note.state() === 'review' && recs.length === had && $('words').value === 'hold on' && !$('words').readOnly);
+    status = 500; $('send').click(); await go(10);
+    check('*** a send that fails keeps the words ***', note.state() === 'review' && $('words').value === 'hold on' && $('line').textContent === 'No.', $('line').textContent);
+    $('more').click(); await go(0); last().say('one more thing'); $('stop').click();
+    check('Record more adds to it', $('words').value === 'hold on one more thing', $('words').value);
+    status = 200; $('with').click(); $('send').click(); await go(10);
+    check('unticked: only the words go', sent.at(-1).text === 'Comment: hold on one more thing', sent.at(-1).text);
+    const count = sent.length;
+    $('record').click(); await go(0); last().say('never mind'); $('stop').click(); $('drop').click(); await go(5000);
+    check('Throw away sends nothing and keeps nothing', sent.length === count && note.state() === 'idle' && $('words').value === '');
+
+    $('record').click(); await go(0); last().say('still here'); await go(QUIET_MS + 600);
+    check('*** forgotten: it stops by itself, keeps the words, and sends nothing ***', note.state() === 'review' && !last().on && $('line').textContent === PHONE_NOTE_WORDS.quiet && $('words').value === 'still here' && sent.length === count);
+    $('drop').click(); $('record').click(); await go(0); last().end('', 'not-allowed'); await go(5000);
+    check('a blocked microphone is said, and it does not go on asking', note.state() === 'review' && /blocked/.test($('line').textContent), $('line').textContent);
+    $('drop').click(); $('record').click(); await go(0); const from = recs.length; for (let i = 0; i < 6 && note.state() === 'recording'; i++) { last().end('', 'network'); await go(AGAIN_MS); }
+    check('one that keeps failing is given up on, and says so', note.state() === 'review' && recs.length - from <= 3 && !!$('line').textContent, String(recs.length - from));
+    $('drop').click(); $('record').click(); await go(0); last().say('w'.repeat(TYPE_MAX + 50)); await go(10);
+    check('as long as it can be: it stops, and says why', note.state() === 'review' && $('line').textContent === PHONE_NOTE_WORDS.full);
+    $('send').click(); await go(10); check('and the note still fits the team room', sent.at(-1).text.length <= TEAM_TEXT_MAX);
+    $('record').click(); await go(0); last().say('x'); const small = [...row.querySelectorAll('button')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height < 47.5);
+    check('its buttons are big enough for a thumb, and it fits the phone', !small.length && row.scrollWidth <= 351, `${small.length} ${row.scrollWidth}`);
+    const r = last(); note.destroy(); check('*** the page closing stops the microphone ***', r.dropped === true);
+    check('the clock, and the first line alone', clock(65000) === '1:05' && showsLine([]) === '' && showsLine([{ words: 'a' }]) === 'From the phone. On the TV: a.');
+    mountPhoneNote(row, { canSpeak: false, later, cancel, now: () => t }); $('record').click(); await go(0);
+    check('no voice typing: it can still be typed', shown('words') && !$('words').readOnly && !shown('more'));
+    host.remove();
+  }
+
+  section('the note on the phone’s page: only for the site’s owner, asking the TV that is chosen');
+  for (const owner of [true, false]) {
+    const w = wire(), ph = document.getElementById('ph'), bar = drawBar([]); let cbs = null, onShows = null; const asked = [], posts = [];
+    w.phone.askShows = (s) => { asked.push(s); setTimeout(() => { onShows({ type: 'shows', screen: 'ffff0000', words: 'Showing something else' }); onShows({ type: 'shows', screen: S1, words: 'Showing Photos' }); }, 5); return true; };
+    w.phone.onShows = (f) => { onShows = f; return () => {}; };
+    const sb = attachScreenBar({ link: w.tv, bus: createBus(), guard: plainGuard(), barEl: () => bar, boards: async () => [{ id: 'b1', name: 'Morning' }], board: () => 'b1' });
+    const fetchImpl = async (u, i) => { if (i?.method === 'POST') posts.push(JSON.parse(i.body).text); return new Response(JSON.stringify(u.includes('/api/me') ? { site_owner: owner } : { people: u.includes('shared') ? [] : [{ id: 'p1', name: 'Pat' }] }), { status: 200 }); };
+    let rec = null;
+    const page = await mountPhoneBar(ph, { fetchImpl, search: '', win: null, store: null, connect: (o) => { cbs = o; return w.phone; },
+      noteOpts: { canSpeak: true, maker: 'Somebody', makeRecognizer: (o) => (rec = { start() {}, drop() {}, stop() { o.onDone({ text: 'nice photo', error: null }); } }) } });
+    cbs.onState('connected'); cbs.onPresence({ screens: 1 }); await page.noted;
+    const row = ph.querySelector('[data-note]');
+    if (!owner) { check('*** somebody who is not the site’s owner has no record button ***', row.hidden && !row.querySelector('button')); page.destroy(); sb.destroy(); ph.innerHTML = ''; continue; }
+    await until(() => page.bars().get(S1)?.title === 'Morning');
+    check('the owner has it, in every view', ['pad', 'bar', 'both'].every((v) => { ph.querySelector(`[data-view="${v}"]`).click(); return !!row.querySelector('[data-n="record"]').getClientRects().length; }) && !rec);
+    row.querySelector('[data-n="record"]').click(); await until(() => /Photos/.test(row.querySelector('[data-n="about"]').textContent));
+    check('the trackpad is still there while it records', !!ph.querySelector('[data-touch]').getClientRects().length && ph.querySelector('[data-touch]').getBoundingClientRect().height >= 60, String(ph.querySelector('[data-touch]').getBoundingClientRect().height));
+    row.querySelector('[data-n="stopsend"]').click(); await until(() => posts.length);
+    check('*** the note says which dashboard and panel the TV had up, from that TV alone ***', asked[0] === S1 && posts[0] === 'Comment: nice photo\n\n[From the phone. On the TV: Dashboard “Morning”, panel “Photos”. Showing Photos.]', JSON.stringify(posts));
+    page.destroy(); sb.destroy(); ph.innerHTML = '';
+  }
+
+  section('the TV’s answer');
+  {
+    const w = wire(), said = []; let askIt = null; w.tv.onShowsAsk = (f) => { askIt = f; return () => {}; }; w.tv.sendShows = (x) => { said.push(x); return true; };
+    const sb = attachScreenBar({ link: w.tv, bus: createBus(), guard: plainGuard(), barEl: () => drawBar([]), shows: async () => 'Showing Clock' });
+    check('*** a TV says what is on it only when asked ***', !said.length); await askIt(); check('and then in the comment’s own words', said.join() === 'Showing Clock');
+    sb.destroy();
   }
   finish();
 } catch (err) { finish(err); }

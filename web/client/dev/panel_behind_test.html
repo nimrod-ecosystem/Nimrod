@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>panel_behind: a color, a pattern, a shader, or a drawing behind one panel</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .cell{display:flex;width:300px;height:200px}.cell>.k-mod{flex:1}
+</style>
+</head>
+<body>
+<h1>panel_behind: what is behind one panel</h1>
+<p>No server needed. Row 2.878: the choice as it is kept, its rows, the paint on a box, how much covers it so words can be read, and the layer behind a panel.</p>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { BEHIND, behindOf, behindFields, pickBehind } from '../panel_behind.js';
+import { ONE_MOST } from '../maker_drawings.js';
+import { createPaints, gradientCss, colorsIn, veilFor, coverFor, fainter, VEIL_UNKNOWN } from '../fill_paint.js';
+import { createPlacePaint, tintOf, wordsOn } from '../place_paint.js';
+import { normalizePaint, normalizeScene, PAINT_DRAWING_MOST } from '../layout.js';
+import { isPainted, presetRecipe } from '../room_presets.js';
+import { createPanelThemes } from '../panel_theme.js';
+import { THEMES, contrast, applyTheme } from '../theme.js';
+import { SHADES, LIVE_MOST } from '../drawing_shade.js';
+import * as D from '../drawing.js';
+
+const stage = document.getElementById('stage'), out = document.getElementById('results'), J = JSON.stringify;
+let passed = 0, failed = 0;
+function check(name, ok, detail = '') { const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? `   ${detail}` : ''}`; out.append(d); if (ok) passed += 1; else failed += 1; }
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms)), until = async (f, most = 6000) => { const t0 = performance.now(); while (performance.now() - t0 < most) { if (f()) return true; await wait(20); } return false; };
+const flag = (id = 'f1', name = 'My flag') => D.addItems(D.newDrawing(id, name), null, [{ kind: 'rect', x: 0, y: 0, wide: 800, high: 800, fill: '#ff0000', line: 'none', thick: 1 }]).drawing;
+const shade = Object.keys(SHADES)[0], css = (el, k = 'backgroundColor') => getComputedStyle(el)[k];
+
+try {
+  section('the choice');
+  {
+    check('never chosen, and rubbish: nothing', [null, {}, { behindKind: 'x' }, { behindKind: 5 }, { behindKind: 'drawing' }, { behindKind: 'drawing', behindDrawing: { items: 4 } }, { behindKind: 'constructor' }].every((r) => behindOf(r) === null));
+    check('a color', behindOf({ behindKind: 'color', behindColor: '#FF0000' }) === '#ff0000' && /^#/.test(behindOf({ behindKind: 'color', behindColor: 'url(x)' })));
+    const two = behindOf({ behindKind: 'two', behindColor: '#ff0000', behindColor2: '#0000ff', behindWay: 'across' }); check('*** two colors, the way they go ***', two.kind === 'linear' && two.stops[1][1] === '#0000ff' && gradientCss(two) === 'linear-gradient(90deg, #ff0000 0%, #0000ff 100%)', gradientCss(two));
+    check('down, corner, and round', /^linear-gradient\(180deg/.test(gradientCss(behindOf({ behindKind: 'two' }))) && /to bottom right/.test(gradientCss(behindOf({ behindKind: 'two', behindWay: 'corner' }))) && /^radial/.test(gradientCss(behindOf({ behindKind: 'two', behindWay: 'round' }))));
+    check('one nobody has is the first', behindOf({ behindKind: 'stuff', behindStuff: 'nope' }).of === 'oak' && behindOf({ behindKind: 'shader', behindShade: 'toString' }).of === shade);
+    const d = flag(), row = { behindKind: 'drawing', behindDrawing: d }; check('*** a drawing, read safely, and the same one each time it is asked ***', behindOf(row).drawing.items.length === 1 && behindOf(row).drawing === behindOf(row).drawing); check('an empty one is nothing', behindOf({ behindKind: 'drawing', behindDrawing: D.newDrawing('e') }) === null);
+    const got = pickBehind('f1', [d]); check('picking one keeps a copy', got.set[BEHIND.pick] === 'f1' && got.set[BEHIND.drawing].name === 'My flag'); check('too big is said', /too big/.test(pickBehind('b', [{ id: 'b', name: 'B', items: [], x: 'y'.repeat(ONE_MOST) }]).why) && behindOf({ behindKind: 'drawing', behindDrawing: { ...d, x: 'y'.repeat(ONE_MOST) } }) === null);
+  }
+  section('its rows');
+  {
+    const keys = (r, o) => behindFields(r, o).map((f) => f.key).join(); check('*** one row until something is chosen ***', keys({}) === 'behindKind' && !behindFields({})[0].status); check('then only what goes with it', keys({ behindKind: 'color' }) === 'behindKind,behindColor' && keys({ behindKind: 'two' }) === 'behindKind,behindColor,behindColor2,behindWay' && keys({ behindKind: 'stuff' }) === 'behindKind,behindStuff' && keys({ behindKind: 'shader' }) === 'behindKind,behindShade');
+    check('*** a solid panel says it is see-through now, and High contrast that it comes first ***', /see-through/.test(behindFields({ behindKind: 'color' }, { solid: true })[0].status) && /High contrast/.test(behindFields({ behindKind: 'color' }, { solid: true, contrast: true })[0].status));
+    const pick = (r, mine) => behindFields({ behindKind: 'drawing', ...r }, { mine })[1].options.map((o) => o.label).join('|'); check('drawings: looked for, none, and some', /Looking/.test(pick({}, null)) && /Make one in Drawing/.test(pick({}, [])) && pick({}, [flag(), D.newDrawing('e', 'Empty')]) === 'None yet|My flag', pick({}, [flag()])); check('*** one that is gone from Drawing is still named ***', pick({ behindPick: 'f1', behindDrawing: flag() }, []) === 'My flag');
+  }
+  section('*** words can be read over it ***');
+  {
+    const bad = [], tries = ['#000000', '#ffffff', '#ff0000', '#2f6fe0', '#ffff00', '#808080'], mix = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`; let n = 0;
+    for (const [id, t] of Object.entries(THEMES)) { const text = t.vars['--text'], surface = t.vars['--surface']; if (!/^#[0-9a-f]{6}$/i.test(text) || !/^#[0-9a-f]{6}$/i.test(surface)) continue; n += 1; for (const c of tries) { const v = veilFor(c, text, surface); if (contrast(text, mix(c, surface, v / 100)) < 4.5) bad.push(`${id} ${c} ${v}`); } }
+    check(`*** 4.5 to 1 in ${n} themes on six colors ***`, n > 5 && !bad.length, bad.join(', ')); check('a color that is fine as it is is left as it is', veilFor('#ffffff', '#000000', '#eeeeee') === 0 && veilFor('#000000', '#111111', '#ffffff') > 0); check('both of two colors count', veilFor({ kind: 'linear', at: [0, 0, 0, 1], stops: [[0, '#ffffff', 1], [1, '#000000', 1]] }, '#000000', '#ffffff') > 0);
+    check('a shader and a drawing, which nobody can know', colorsIn({ kind: 'shader', of: shade }) === null && veilFor({ kind: 'drawing' }, '', '#ffffff') === VEIL_UNKNOWN); const shares = Object.values(THEMES).map((t) => [t.vars['--text'], t.vars['--surface']]).filter((p) => p.every((c) => /^#[0-9a-f]{6}$/i.test(c))).map(([t, s]) => [t, s, veilFor({ kind: 'shader', of: shade }, t, s)]); check('*** over black or white, in every theme, words still have 4.5 to 1 ***', shares.every(([t, s, v]) => ['#000000', '#ffffff'].every((c) => contrast(t, mix(c, s, v / 100)) >= 4.5)), J(shares)); const most = shares.map((x) => x[2]).sort((a, b) => a - b); check(`and there is something left to see (covered ${most[0]} to ${most.at(-1)} in 100, ${most[most.length >> 1]} in the middle)`, most.at(-1) < 100, J(most));
+  }
+  section('*** the fainter words too ***');
+  {
+    const mix = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`, bad = [], shares = []; let own = 0, n = 0;
+    const look = document.createElement('div'); stage.append(look);
+    for (const id of Object.keys(THEMES)) {
+      applyTheme(look, id); const w = wordsOn(look); if (![w.text, w.soft, w.muted, w.surface].every(Boolean) || !w.veil) { bad.push(`${id} not read`); continue; }
+      const c = coverFor({ kind: 'shader', of: shade }, w); shares.push(c.share); n += 1; if (c.muted !== w.text) own += 1;
+      for (const back of ['#000000', '#ffffff']) { const u = mix(back, w.surface, c.share / 100); for (const word of [w.text, c.soft, c.muted]) if (contrast(word, u) < 4.5) bad.push(`${id} ${word} on ${u}`);
+        const v = mix(back, w.veil[0], w.veil[1] / 100); for (const word of [w.soft, w.muted]) if (contrast(fainter({ kind: 'shader', of: shade }, word, w.text, ...w.veil), v) < 4.5 && contrast(w.text, v) >= 4.5) bad.push(`${id} veil ${word}`); }
+    }
+    look.remove(); check(`*** every kind of word has 4.5 to 1 over black and white, in ${n} themes ***`, n === Object.keys(THEMES).length && !bad.length, bad.slice(0, 6).join(', ')); check(`...and there is a picture left (covered ${Math.min(...shares)} to ${Math.max(...shares)} in 100)`, Math.max(...shares) <= 85, J(shares)); check(`...and in most themes they are still fainter than the main ones (${own} of ${n})`, own > n / 2);
+    check('a word that can be read where it is keeps its color', fainter('#ffffff', '#444444', '#000000', '#ffffff', 0) === '#444444'); check('one nobody can read the color of is the main one', fainter('#ffffff', '', '#000000', '#ffffff', 0) === '#000000'); check('a tint, read', J(tintOf('rgba(27,36,41,0.72)')) === '["#1b2429",72]' && J(tintOf('rgb(255, 0, 0)')) === '["#ff0000",100]' && tintOf('red') === null);
+  }
+  section('*** behind a whole dashboard ***');
+  {
+    check('the place has nothing in it to put a panel in', isPainted({ kind: 'room', preset: 'ownPaint' }) && !isPainted({ kind: 'room', preset: 'ownPanel' }) && !isPainted(null) && !presetRecipe('ownPaint').items.length && presetRecipe('ownPanel').items.length === 1);
+    const kept = normalizeScene({ kind: 'room', preset: 'ownPaint', paint: { behindKind: 'color', behindColor: '#ff0000', other: 1, behindWay: 5 } }); check('*** the choice is kept with it, and nothing else ***', J(kept.paint) === J({ behindKind: 'color', behindColor: '#ff0000' }), J(kept)); check('none is none', !normalizeScene({ kind: 'room', preset: 'ownPaint', paint: {} }).paint && normalizePaint('x') === null);
+    const big = { ...flag('big', 'Big'), x: 'y'.repeat(PAINT_DRAWING_MOST) }; check('a drawing too big for it is said to be, and not kept', /too big to go behind a dashboard/.test(pickBehind('big', [big], { most: PAINT_DRAWING_MOST, where: 'a dashboard' }).why) && !normalizePaint({ behindKind: 'drawing', behindDrawing: big }).behindDrawing);
+    const rows = behindFields({}, { place: true }); check('*** its rows: two colors until something is picked, and no "Nothing" ***', rows.map((f) => f.key).join() === 'behindKind,behindColor,behindColor2,behindWay' && !rows[0].options.some((o) => !o.value) && rows[0].default === 'two'); check('solid panels: it shows only between them', /only between/.test(behindFields({}, { place: true, solid: true })[0].status));
+    const screen = document.createElement('div'), box = document.createElement('div'); box.style.cssText = 'position:relative;width:200px;height:100px'; screen.append(box); stage.append(screen); applyTheme(screen, 'default'); const env = { still: true, contrast: false }, wall = createPlacePaint({ env: () => env }), v = (n) => screen.style.getPropertyValue(n), got = () => box.querySelector('[data-paint]');
+    wall.put(box, screen, undefined); check('*** two colors to start with, and the screen says what its panels need ***', /gradient/.test(got().style.background) && screen.dataset.placeBehind === 'any' && screen.dataset.placePaint === '' && /%$/.test(v('--place-cover')) && !!v('--over-soft') && !!v('--over-veil-muted'), screen.style.cssText.slice(-300)); wall.put(box, screen, { behindKind: 'color', behindColor: '#ffffff' }); check('a color the words read on needs nothing over it', v('--place-cover') === '0%');
+    wall.put(box, screen, { behindKind: 'shader' }); check('a shader holds still', !box.querySelector('canvas') && box.querySelectorAll('[data-paint]').length === 1); env.contrast = true; wall.put(box, screen, { behindKind: 'color' }); check('*** High contrast takes it away, and what it said ***', !got() && !v('--place-cover') && !('placeBehind' in screen.dataset) && !('placePaint' in screen.dataset)); env.contrast = false; wall.put(box, screen, {}); wall.off(); check('gone is gone', !got() && !v('--over-soft')); wall.destroy(); screen.remove();
+  }
+  check('*** nothing behind a panel yet: its row waits under Everything, so nobody presses past it ***', behindFields({})[0].level === 'advanced' && behindFields({ behindKind: 'color' }).every((f) => f.level === 'standard') && behindFields({}, { place: true }).every((f) => f.level === 'standard'));
+  section('paint on any box');
+  {
+    let still = true; const box = document.createElement('div'); box.style.cssText = 'position:relative;width:200px;height:100px'; box.innerHTML = '<p>mine</p>'; stage.append(box); const paints = createPaints({ still: () => still }), layer = () => box.querySelector('[data-paint]');
+    const el = paints.put(box, '#ff0000'); check('a color, under what is in the box', css(el) === 'rgb(255, 0, 0)' && box.firstElementChild === el && box.querySelector('p') && css(el, 'pointerEvents') === 'none'); paints.put(box, { kind: 'stuff', of: 'oak' }); check('*** a material, with its pattern ***', await until(() => /url\(/.test(css(layer().firstElementChild, 'backgroundImage')))); check('one layer, not two', box.querySelectorAll('[data-paint]').length === 1);
+    paints.put(box, { kind: 'drawing', drawing: flag('f2', 'It’s (mine)') }); check('*** a drawing ***', /svg/.test(css(layer(), 'backgroundImage')) && css(layer(), 'backgroundSize') === 'cover' && !layer().children.length);
+    paints.put(box, { kind: 'shader', of: shade }); check('a shader where nothing moves is a still picture', !box.querySelector('canvas') && paints.live() === 0); still = false; paints.put(box, { kind: 'shader', of: shade }); const runs = paints.live() === 1; check('*** and runs where things may ***', runs ? !!box.querySelector('canvas') : /url|rgb/.test(layer().style.background)); const same = layer().firstElementChild; paints.put(box, { kind: 'shader', of: shade }); check('asked again, it goes on', layer().firstElementChild === same);
+    const more = Array.from({ length: LIVE_MOST + 1 }, () => { const b = document.createElement('div'); b.style.cssText = 'position:relative;width:20px;height:20px'; stage.append(b); paints.put(b, { kind: 'shader', of: shade }); return b; }); check('*** no more than a small computer can keep up with ***', paints.live() <= LIVE_MOST); paints.put(box, null); check('taken off, and the box has the rest', !layer() && box.textContent === 'mine'); paints.destroy(); check('gone is gone', paints.live() === 0 && !stage.querySelector('[data-paint]')); box.remove(); more.forEach((b) => b.remove());
+  }
+  section('*** behind a panel ***');
+  {
+    const cell = document.createElement('div'), host = document.createElement('div'); cell.className = 'cell'; host.className = 'k-mod'; host.textContent = 'words'; host.style.color = 'var(--text)'; cell.append(host); stage.append(cell); applyTheme(cell, 'default');
+    let row = {}; const subs = new Set(), state = { subscribe(fn) { subs.add(fn); fn(row); return () => subs.delete(fn); }, set(p) { row = { ...row, ...p }; const v = row.instancePanelSurface; if (['solid', 'veil', 'clear'].includes(v)) host.dataset.panelSurface = v; else delete host.dataset.panelSurface; for (const f of subs) f(row); } };
+    const env = { motion: 'still', surface: 'clear', contrast: false }, themes = createPanelThemes({ env: () => env }), off = themes.watch(host, state), layer = () => cell.querySelector('[data-panel-theme]'), paint = () => cell.querySelector('[data-paint]'), veil = () => cell.querySelector('[data-veil]');
+    check('nothing chosen, nothing there', !layer()); state.set({ behindKind: 'color', behindColor: '#000000' }); check('*** a color, under the panel and not in it ***', css(paint()) === 'rgb(0, 0, 0)' && !host.contains(paint()) && layer().style.zIndex === '-1' && !host.dataset.panelSurface); check('*** with as much over it as its words need ***', /color-mix/.test(veil().style.background) || /rgb|color/.test(css(veil())), veil().style.background);
+    state.set({ behindColor: '#ffffff' }); check('another color', css(paint()) === 'rgb(255, 255, 255)' && cell.querySelectorAll('[data-paint],[data-veil]').length === 2); state.set({ instancePanelSurface: 'veil' }); check('a see-through panel has a sheet of its own', veil().style.background === 'none');
+    state.set({ instancePanelSurface: 'solid' }); check('*** a solid panel is seen through while it has one ***', host.dataset.panelSurface === 'clear' && !!paint()); check('its own choice is as it was', row.instancePanelSurface === 'solid'); state.set({ behindKind: '' }); check('*** and solid again without one ***', host.dataset.panelSurface === 'solid' && !layer());
+    state.set({ instancePanelSurface: null }); env.surface = 'solid'; state.set({ behindKind: 'color' }); check('the same when the screen says solid', host.dataset.panelSurface === 'clear' && !!paint()); env.contrast = true; themes.repaint(); check('*** High contrast takes it away ***', !layer() && host.dataset.panelSurface === undefined); env.contrast = false; env.surface = 'clear'; themes.repaint(); check('and it is back after', !!paint());
+    state.set({ instanceTheme: 'steampunk' }); check('*** with a theme of its own as well: the paint, and no scene nobody would see ***', layer().dataset.panelTheme === 'steampunk' && !!paint() && !layer().querySelector('.ls')); state.set({ behindKind: 'drawing', behindDrawing: flag() }); check('a drawing may have gaps: the scene is there', !!layer().querySelector('.ls') && /svg/.test(css(paint(), 'backgroundImage'))); state.set({ behindKind: '' }); check('only the theme', !!layer().querySelector('.ls') && !paint() && !veil());
+    state.set({ behindKind: 'color', instanceTheme: '' }); check('only the paint, and nothing of the theme left', layer().dataset.panelTheme === '' && !layer().querySelector('.ls') && !layer().style.getPropertyValue('--bg') && !!paint()); off(); check('the panel goes: everything of it goes', !cell.querySelector('[data-panel-theme],[data-paint]')); cell.remove();
+  }
+} catch (err) { check('the suite ran to the end', false, String((err && err.stack) || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

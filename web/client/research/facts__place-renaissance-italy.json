@@ -550,7 +550,7 @@
   },
   {
    "kind": "fact",
-   "text": "In 1423, Venice opened a hospital on an island for people with the plague. Ships’ crews had to stay there for 40 days before they could come into the city. The word quarantine comes from the Italian for 40.",
+   "text": "In 1423, Venice opened a hospital on an island for people with the plague. In 1468 it added a second island, where ships’ crews who might have it waited 40 days. The word quarantine comes from the Italian for 40.",
    "topic": "science",
    "note": "The first quarantine was in Dubrovnik, in 1377.",
    "sources": [
@@ -563,6 +563,16 @@
      "url": "https://wwwnc.cdc.gov/eid/article/19/2/12-0312_article",
      "title": "Lessons from the History of Quarantine, from Plague to Influenza A",
      "publisher": "Emerging Infectious Diseases, CDC"
+    },
+    {
+     "url": "https://www.medievalists.net/2020/10/venice-black-death/",
+     "title": "Defending Venice against the Black Death",
+     "publisher": "Medievalists.net"
+    },
+    {
+     "url": "https://sapiens.org/archaeology/venice-quarantine-history",
+     "title": "Venice’s Black Death and the Dawn of Quarantine",
+     "publisher": "Sapiens"
     }
    ],
    "status": "verified",
@@ -594,22 +604,27 @@
    },
    "check": {
     "by": "Claude Code (second reader)",
-    "on": "2026-12-29",
-    "source_url": "https://wwwnc.cdc.gov/eid/article/19/2/12-0312_article",
-    "problem": "",
-    "fix": ""
+    "on": "2026-12-31",
+    "source_url": "https://www.medievalists.net/2020/10/venice-black-death/",
+    "problem": "It mixed two islands. The 1423 one held people who had the plague. Ships’ crews waited their 40 days on a second one, set up in 1468.",
+    "fix": "Gave each island its own date and job."
    }
   },
   {
    "kind": "fact",
    "text": "The first books printed in Italy were made at an abbey in Subiaco, near Rome, by two printers who brought the idea from Germany. The oldest one we still have was finished in 1465.",
    "topic": "inventions",
-   "note": "It’s a book by Cicero.",
+   "note": "It’s a book by Cicero. Its date comes from notes somebody wrote in one copy. The oldest one with a printed date is from October 29, 1465.",
    "sources": [
     {
      "url": "https://en.wikipedia.org/wiki/Arnold_Pannartz",
      "title": "Arnold Pannartz and Konrad Sweynheym",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://historyofinformation.com/detail.php?id=304",
+     "title": "The First Book Printed in Italy",
+     "publisher": "History of Information"
     }
    ],
    "status": "verified",
@@ -645,10 +660,10 @@
    },
    "check": {
     "by": "Claude Code (second reader)",
-    "on": "2026-12-29",
-    "source_url": "https://en.wikipedia.org/wiki/Arnold_Pannartz",
-    "problem": "Only one source so far, so it needs another. One of the two printers may have been from Prague, so “from Germany” was too sure.",
-    "fix": "Said that they brought the idea from Germany."
+    "on": "2026-12-31",
+    "source_url": "https://historyofinformation.com/detail.php?id=304",
+    "problem": "The 1465 date for the Cicero comes from notes written in one copy, not from the book itself.",
+    "fix": "Added a second source, and said that in the note."
    }
   },
   {
@@ -923,13 +938,18 @@
   },
   {
    "kind": "fact",
-   "text": "In the 1440s, Luca della Robbia of Florence found out how to cover clay statues in a shiny colored glaze. It kept the colors bright, and it helped the statues last.",
+   "text": "By the early 1440s, Luca della Robbia of Florence had found out how to cover clay statues in a shiny colored glaze. It kept the colors bright, and it helped the statues last.",
    "topic": "art",
    "sources": [
     {
      "url": "https://en.wikipedia.org/wiki/Luca_della_Robbia",
      "title": "Luca della Robbia",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/luca-della-robbia",
+     "title": "Luca della Robbia",
+     "publisher": "Encyclopedia.com"
     }
    ],
    "status": "verified",
@@ -960,17 +980,18 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "when": {
-    "from": "1440",
-    "to": "1449",
-    "precision": "decade",
-    "source": "https://en.wikipedia.org/wiki/Luca_della_Robbia"
+    "from": "1441",
+    "to": "1443",
+    "precision": "year",
+    "about": true,
+    "source": "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/luca-della-robbia"
    },
    "check": {
     "by": "Claude Code (second reader)",
-    "on": "2026-12-29",
-    "source_url": "https://en.wikipedia.org/wiki/Luca_della_Robbia",
-    "problem": "Only one source so far, so it needs another. The source says the glaze made them last longer. It doesn’t say that they could go outside.",
-    "fix": "Took that out."
+    "on": "2026-12-31",
+    "source_url": "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/luca-della-robbia",
+    "problem": "He had already used the glaze on a tabernacle that sources date to 1441 or 1443, so “in the 1440s” was loose. When he first did it isn’t known.",
+    "fix": "Changed it to “by the early 1440s,” and added a second source."
    }
   },
   {
@@ -1031,13 +1052,18 @@
   },
   {
    "kind": "fact",
-   "text": "In the mid-1400s, Florence asked its farmers to plant five to 50 mulberry trees a year. Silkworms eat the leaves. There still wasn’t enough silk, so more came from other countries.",
+   "text": "In the 1400s, Florence ordered its farmers to plant mulberry trees, at least five each. Silkworms eat the leaves.",
    "topic": "history",
    "sources": [
     {
      "url": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/",
      "title": "Medieval silkworm farming",
      "publisher": "Medievalists.net"
+    },
+    {
+     "url": "http://smartarc.blogspot.com/2013/06/il-gelso-san-miniato-e-in-toscana.html",
+     "title": "Il gelso a San Miniato e in Toscana",
+     "publisher": "Smartarc (local history, in Italian)"
     }
    ],
    "status": "verified",
@@ -1067,29 +1093,34 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "when": {
-    "from": "1440",
-    "to": "1460",
-    "precision": "decade",
-    "about": true,
-    "source": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/"
+    "from": "1401",
+    "to": "1500",
+    "precision": "century",
+    "source": "http://smartarc.blogspot.com/2013/06/il-gelso-san-miniato-e-in-toscana.html"
    },
    "check": {
     "by": "Claude Code (second reader)",
-    "on": "2026-12-29",
-    "source_url": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/",
-    "problem": "Only one source so far, so it needs another. The source says that the city asked farmers, not that it told them.",
-    "fix": "Changed the word."
-   }
+    "on": "2026-12-31",
+    "source_url": "http://smartarc.blogspot.com/2013/06/il-gelso-san-miniato-e-in-toscana.html",
+    "problem": "The city ordered it, and didn’t just ask. “Five to 50 a year” looks like a mix-up: a local history says five a year until a farmer had 50. Sources disagree on the year: 1423, 1441, or the middle of the century. Nothing here showed that Florence still ran short of silk.",
+    "fix": "Kept only what the sources share, dated it to the 1400s, and took the last sentence out."
+   },
+   "note": "One local history says five a year, until a farmer had 50."
   },
   {
    "kind": "fact",
-   "text": "Wool cloth was the biggest business in Florence for hundreds of years, from about 1200 to 1600. A lot of the best wool came from England, and later from Spain.",
+   "text": "For a long time, wool cloth was the biggest business in Florence. The best wool came from England, and later a lot came from Spain.",
    "topic": "history",
    "sources": [
     {
      "url": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader",
      "title": "The Business of Florence Is (the Wool) Business",
      "publisher": "Business History Review"
+    },
+    {
+     "url": "https://www.economics.utoronto.ca/public/workingPapers/tecipa-440.pdf",
+     "title": "The Rise, Expansion, and Decline of the Italian Wool-Based Textile Industries, 1100-1730",
+     "publisher": "John Munro, University of Toronto"
     }
    ],
    "status": "verified",
@@ -1115,18 +1146,18 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "when": {
-    "from": "1200",
-    "to": "1600",
+    "from": "1301",
+    "to": "1500",
     "precision": "century",
     "about": true,
-    "source": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader"
+    "source": "https://www.economics.utoronto.ca/public/workingPapers/tecipa-440.pdf"
    },
    "check": {
     "by": "Claude Code (second reader)",
-    "on": "2026-12-29",
-    "source_url": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader",
-    "problem": "Only one source so far, so it needs another.",
-    "fix": ""
+    "on": "2026-12-31",
+    "source_url": "https://www.economics.utoronto.ca/public/workingPapers/tecipa-440.pdf",
+    "problem": "“From about 1200 to 1600” was too neat. John Munro’s paper shows a steep fall in the 1300s, and later ups and downs.",
+    "fix": "Took the years out of the words, and dated it to the 1300s and 1400s."
    }
   },
   {
@@ -1368,6 +1399,11 @@
      "url": "https://en.wikipedia.org/wiki/Alessandra_Macinghi_Strozzi",
      "title": "Alessandra Macinghi Strozzi",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ucpress.edu/books/selected-letters-of-alessandra-strozzi-bilingual-edition/paper",
+     "title": "Selected Letters of Alessandra Strozzi, Bilingual edition",
+     "publisher": "University of California Press"
     }
    ],
    "status": "verified",
@@ -1394,9 +1430,9 @@
    },
    "check": {
     "by": "Claude Code (second reader)",
-    "on": "2026-12-29",
-    "source_url": "https://en.wikipedia.org/wiki/Alessandra_Macinghi_Strozzi",
-    "problem": "Only one source so far, so it needs another.",
+    "on": "2026-12-31",
+    "source_url": "https://www.ucpress.edu/books/selected-letters-of-alessandra-strozzi-bilingual-edition/paper",
+    "problem": "",
     "fix": ""
    }
   },

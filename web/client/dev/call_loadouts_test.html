@@ -150,8 +150,13 @@ try {
     check('*** the person chose ON, the screen\'s rows untouched: on, worked out on this computer only (the private one) ***',
       p.ownCaptions === 'here' && p.captions === 'here', JSON.stringify(p));
     p = callSubtitlesPlan(S('any', 'off'), P(true, true));
-    check('...the screen\'s row still says WHERE: "and the other computers" stays; "off" there reads as this computer only',
-      p.ownCaptions === 'any' && p.captions === 'here', JSON.stringify(p));
+    check('...the screen\'s row still says WHERE: "and the other computers" stays', p.ownCaptions === 'any', JSON.stringify(p));
+    check('*** captions somebody reads: the person\'s "on" wins over an old "off" on a screen ***', p.captions === 'here' && p.held === false, JSON.stringify(p));
+    check('*** sending what is said here: a screen turned off stays off, whatever the person chose, and the plan says so (row 2.913) ***',
+      callSubtitlesPlan(S('off'), P(true)).ownCaptions === 'off' && callSubtitlesPlan(S('off'), P(true)).held === true);
+    check('...and a screen\'s "off" for captions counts while the person has not chosen', callSubtitlesPlan(S('', 'off'), {}).captions === 'off');
+    p = callSubtitlesPlan({ [CALL_OWN_CAPTIONS_KEY]: '', [CALL_CAPTIONS_KEY]: '' }, P(true, true));
+    check('...put back to "As the person chose": on', p.ownCaptions === 'here' && p.captions === 'here' && !p.held, JSON.stringify(p));
     p = callSubtitlesPlan(S('any', 'any', 'none'), P(true));
     check('one chosen, the other not: each decided on its own; what a caller sends is still the screen\'s row',
       p.ownCaptions === 'any' && p.captions === 'any' && p.decided.in === 'screen' && p.theirCaptions === 'none', JSON.stringify(p));
@@ -755,29 +760,47 @@ try {
     k.menu.open();
     try { k.menu.showTab?.('screen'); } catch { /* no tabs */ }
     const row = (key) => k.menu.items().find((i) => i.id === `set:${key}`);
+    // ONE SETTING, NOT TWO (row 2.913): at "The usual" the person's rows are the setting, and a screen that never chose has no
+    // copy of its own there. At "Everything" it is offered, which is how the rest of this section sets it.
+    await settled(() => !!row(CALL_SUBS_OUT_KEY), 8000);
+    check('*** at "The usual" a screen with no choice of its own does not repeat the person\'s two rows ***',
+      !!row(CALL_SUBS_OUT_KEY) && !!row(CALL_SUBS_IN_KEY) && !row(CALL_OWN_CAPTIONS_KEY) && !row(CALL_CAPTIONS_KEY));
+    const pick = async (key, v) => {
+      for (let i = 0; i < 6 && row(key) && row(key).value !== v; i++) {
+        if (row(key).commit) row(key).commit(v); else { k.menu.focusRow(`set:${key}`); k.menu.select(); }
+        await settled(() => { k.menu.refresh(); return row(key)?.value === v; }, 1500);   // a row's value is from the last draw
+      }
+      return row(key)?.value === v;
+    };
+    check('(setup) the menu shows Everything', await pick('complexity', 'advanced'));
+    k.menu.close(); k.menu.open();
+    try { k.menu.showTab?.('screen'); } catch { /* no tabs */ }
     check('*** both rows are on This screen, beside "Calls when there\'s no Call panel" ***', !!row(CALL_OPENS_KEY) && !!row(CALL_CAPTIONS_KEY) && !!row('callNotice')
       && !!row(CALL_THEIR_CAPTIONS_KEY) /* row 2.144 */,
       JSON.stringify(k.menu.items().filter((i) => i.tab === 'screen').map((i) => i.id)));
     // Set outright, as the menu's choice picker does (`commit`): stepping reads the row's value, which the
     // menu only refreshes when it draws.
     row(CALL_OPENS_KEY)?.commit?.('audio_board');
-    await settled(() => row(CALL_OPENS_KEY)?.value === 'audio_board', 3000);
+    await settled(() => { k.menu.refresh(); return row(CALL_OPENS_KEY)?.value === 'audio_board'; }, 3000);
     check('(setup) "Calls open as: Audio + talk board"', row(CALL_OPENS_KEY)?.value === 'audio_board', row(CALL_OPENS_KEY)?.value);
     check('row 2.144 step 2: "Send subtitles of what is said here" is on This screen too', !!row(CALL_OWN_CAPTIONS_KEY));
-    // Three choices: a quick row that steps (no list, so no `commit`); one step is off -> here.
-    k.menu.focusRow(`set:${CALL_OWN_CAPTIONS_KEY}`); k.menu.select();
-    check('(setup) it is turned on', await settled(() => row(CALL_OWN_CAPTIONS_KEY)?.value === 'here', 3000), row(CALL_OWN_CAPTIONS_KEY)?.value);
+    check('...and it says whose it is, starting at "As the person chose"', /only on this screen/.test(row(CALL_OWN_CAPTIONS_KEY)?.label || '') && !row(CALL_OWN_CAPTIONS_KEY)?.value,
+      JSON.stringify([row(CALL_OWN_CAPTIONS_KEY)?.label, row(CALL_OWN_CAPTIONS_KEY)?.value]));
+    check('(setup) it is turned on', await pick(CALL_OWN_CAPTIONS_KEY, 'here'), row(CALL_OWN_CAPTIONS_KEY)?.value);
+    // Back to "The usual": a screen with a choice of its own keeps its row in sight.
+    check('(setup) the menu is back at The usual', await pick('complexity', 'standard'));
     // row 2.144 (2026-10-31): the person's own two rows, on the menu's Subtitles heading. Nobody chose yet, so each shows
     // what this screen's own row does now (outgoing on, from the row just set; incoming off) and says it is not chosen.
     k.menu.close(); k.menu.open();
     // (2026-12-26) They need the person's own settings, which come after the screen's: waited for (GitHub's machines are slower).
     await settled(() => !!row(CALL_SUBS_OUT_KEY) && !!row(CALL_SUBS_IN_KEY), 8000);
     check('*** row 2.144: the person\'s own "subtitles on my calls" rows are on the menu, not chosen yet ***',
-      !!row(CALL_SUBS_OUT_KEY) && !!row(CALL_SUBS_IN_KEY) && /not chosen yet/.test(row(CALL_SUBS_OUT_KEY)?.hint || ''),
+      !!row(CALL_SUBS_OUT_KEY) && !!row(CALL_SUBS_IN_KEY) && /on here by this screen’s own choice/.test(row(CALL_SUBS_OUT_KEY)?.hint || '')
+      && !!row(CALL_OWN_CAPTIONS_KEY) && !row(CALL_CAPTIONS_KEY),
       JSON.stringify(k.menu.items().filter((i) => /callSubtitles/.test(i.id)).map((i) => [i.id, i.value, i.hint])));
     check('...each showing what this screen does now: outgoing on (its row), incoming off', row(CALL_SUBS_OUT_KEY)?.value === true
       && row(CALL_SUBS_IN_KEY)?.value === false, JSON.stringify([row(CALL_SUBS_OUT_KEY)?.value, row(CALL_SUBS_IN_KEY)?.value]));
-    check('...and the screen\'s own row does not yet say the person decides', !/person’s own choice/.test(row(CALL_OWN_CAPTIONS_KEY)?.hint || ''));
+    check('...and the screen\'s own row does not yet say the person decides', !/the person chose/.test(row(CALL_OWN_CAPTIONS_KEY)?.hint || ''));
     k.menu.close();
     const callMedia = (re) => {
       const mic = (k.micOwner()?.status?.().consumers || []).filter((c) => re.test(c));
@@ -1023,11 +1046,7 @@ try {
     // "Send subtitles of what is said here" back to off, so the screen is not already sending and the request shows.
     k.menu.open();
     try { k.menu.showTab?.('screen'); } catch { /* no tabs */ }
-    for (let i = 0; i < 3 && row(CALL_OWN_CAPTIONS_KEY)?.value !== 'off'; i++) {
-      k.menu.focusRow(`set:${CALL_OWN_CAPTIONS_KEY}`); k.menu.select();
-      await settled(() => row(CALL_OWN_CAPTIONS_KEY)?.value === 'off', 1500);
-    }
-    check('(setup) "Send subtitles of what is said here" is off again', row(CALL_OWN_CAPTIONS_KEY)?.value === 'off', row(CALL_OWN_CAPTIONS_KEY)?.value);
+    check('(setup) "Send subtitles of what is said here" is off again', await pick(CALL_OWN_CAPTIONS_KEY, 'off'), row(CALL_OWN_CAPTIONS_KEY)?.value);
     k.menu.close();
     try { d.destroy(); } catch { /* gone */ }
     d = createCallTransport({ link: ph, role: 'driver' });

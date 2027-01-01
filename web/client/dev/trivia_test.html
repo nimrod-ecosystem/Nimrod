@@ -116,7 +116,7 @@ function rig({ bankText = BANK_TEXT, sharedText = null, recorder = null, rand = 
               personId = undefined, ladderRow = null, reviews = null,
               // THE LEVEL FOLLOWS THE PERSON (2026-10-06): `ctx.makePersonState(pid, key)`, left out unless a
               // test gives one (the way a harness or the modules page has none). `hostId`: a second panel.
-              makePersonState = null, hostId = 'host' } = {}) {
+              makePersonState = null, hostId = 'host', getResearch = null } = {}) {
   const host = document.getElementById(hostId);
   host.innerHTML = '';
   const bus = createBus();
@@ -147,7 +147,7 @@ function rig({ bankText = BANK_TEXT, sharedText = null, recorder = null, rand = 
   };
   const inst = mountModule('trivia', {
     mount: host, bus, rand, recorder,
-    ...(output ? { output } : {}),
+    ...(output ? { output } : {}), ...(getResearch ? { getResearch } : {}),
     ...(isScreen !== undefined ? { isScreen } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {}),
     ...(pageLinks ? { pageLinks } : {}),
@@ -2244,6 +2244,58 @@ Shared Q | Shared A` });
     }
   }
 
+
+  section('*** questions from what was read (Mike, 2026-12-30) ***');
+  {
+    const F = await import('../fact_questions.js');
+    const { buildIndex, readPack, find, RESEARCH_SCHEMA } = await import('../research_index.js');
+    const { loadResearch } = await import('../research_load.js');
+    const src = [{ url: 'https://example.org/a', publisher: 'Example' }], base = { status: 'verified', sources: src, tags: [], difficulty: 'easy' };
+    const word = (w, more = {}) => ({ ...base, kind: 'word', id: `w-${w}`, text: w, word: w, part_of_speech: 'verb', level: 4, definition: `Meaning number ${w.length}${w[0]}.`, ...more });
+    const quote = (id, speaker, text = 'Some words.') => ({ ...base, kind: 'quote', id, text, speaker, work: 'A book', year: '1900' });
+    const fact = (id, text, from) => ({ ...base, kind: 'fact', id, text, topic: 'history', when: { from, precision: 'year' } });
+    const items = find(buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [fact('venice', 'In 1423, Venice opened a hospital on an island.', '1423'), fact('twenties', 'In the 1920s a town was made up.', '1920'),
+      fact('plain', 'A bridge opened there.', '1937'), word('borrow'), word('lend'), word('keep'), word('throw'), word('sit', { definition: 'You sit on a chair.' }),
+      quote('q1', 'Ann Smith'), quote('q2', 'Bo Jones'), quote('q3', 'Cy Brown'), quote('q4', 'Di Green'), quote('q5', 'Ed White', 'White is my name.')] })]), { kind: ['fact', 'word', 'quote'] });
+    const of = (id) => F.questionFrom(items.find((x) => x.id === id), items, { thisYear: 2026 });
+    const v = of('venice');
+    check('*** a fact with its year in it once: the year is taken out, and the whole fact is said after the answer ***', v?.question === 'Which year is missing? In ____, Venice opened a hospital on an island.' && v.answer === '1423' && v.explain.includes('1423') && v.sources.length === 1, JSON.stringify(v));
+    check('three wrong years, none the same, none to come', new Set(v.wrong).size === 3 && !v.wrong.includes('1423') && v.wrong.every((y) => Number(y) <= 2026) && F.wrongYears(2024, 'x', '', 2026).every((y) => Number(y) <= 2026), JSON.stringify(v.wrong));
+    check('a decade, or a year that is not in the words, is not asked', of('twenties') === null && of('plain') === null);
+    check('a word by its meaning, against words like it; not when the meaning says the word', of('w-borrow')?.answer === 'borrow' && of('w-borrow').wrong.length === 3 && of('w-sit') === null, JSON.stringify(of('w-borrow')));
+    check('a quote by who said it; not when it names them', of('q1')?.answer === 'Ann Smith' && of('q1').wrong.length === 3 && of('q5') === null);
+    const paid = (id) => ({ data: { type: 'School', amount: 1, tags: ['didyouknow', `fact:${id}`] } });
+    check('only what was read, the newest first', JSON.stringify(F.questionsFromRead([paid('venice'), paid('gone'), paid('q1')], items).map((q) => q.readId)) === '["q1","venice"]' && !F.questionsFromRead([], items).length);
+    const wrote = (n, about) => ({ question: `Question ${n}?`, answer: 'a', wrong: ['b', 'c', 'd'], about });
+    const both = F.questionsFromRead([paid('q1'), paid('venice'), paid('plain')], items, { asked: [wrote(1, 'venice'), wrote(2, 'plain'), wrote(3, 'venice'), wrote(4, 'twenties'), { question: 'Another?' }] });
+    check('*** a written question about what was read comes before the one made from its words, and each card gives one before any gives two ***',
+      JSON.stringify(both.map((q) => q.question.slice(0, 11))) === JSON.stringify(['Question 2?', 'Question 1?', 'Who said th', 'Question 3?', 'Which year ']), JSON.stringify(both.map((q) => q.question)));
+    const pack2 = { items: [{ question: 'common', answers: ['a', 'b'], correct: 'a' }, { question: 'obscure', answers: ['a', 'b'], correct: 'a', about: 'venice', afterReading: true }] };
+    check('*** one marked for after reading is not in the general pool, and is there for somebody who has read its card ***',
+      packToTriviaBank(pack2).map((r) => r.question).join() === 'common' && packToTriviaBank(pack2, { afterReading: true }).map((r) => r.question).join() === 'obscure');
+    check('one marked with no card yet is asked of nobody',
+      F.questionsFromRead([paid('venice')], [], { asked: [{ question: 'kept', answers: ['a', 'b'], correct: 'a', afterReading: true }] }).length === 0);
+    check('a pack\'s row keeps what it is about', packToTriviaBank({ items: [{ question: 'q', answers: ['a', 'b'], correct: 'a', about: 'venice' }] })[0].about === 'venice');
+    const site = find(await loadResearch(), { kind: ['fact', 'word', 'quote'] }), all = site.map((x) => F.questionFrom(x, site)).filter(Boolean);
+    const part = (n) => /\((played|voiced) by/i.test(n), said = all.filter((q) => /^Who said/.test(q.question));
+    check('a film character is asked beside characters, and a person beside people', said.some((q) => part(q.answer)) && said.every((q) => q.wrong.every((w) => part(w) === part(q.answer))), String(said.length));
+    check('*** the site’s own: hundreds can be asked, and in none is the answer in the question or among the wrong ones ***', all.length > 300 && all.every((q) => q.wrong.length === 3 && new Set([q.answer, ...q.wrong]).size === 4 && !q.question.includes(q.answer)),
+      JSON.stringify([all.length, all.filter((q) => q.question.includes(q.answer)).slice(0, 3)]));
+
+    // In a round.
+    const kept = [paid('venice'), paid('q1')].map((e, i) => ({ id: i + 1, kind: 'points', created_at: new Date().toISOString(), ...e }));
+    const play = async (saved) => {
+      const r = rig({ bankText: null, saved: { contentSource: 'all', ...saved }, personId: 'pat', store: { points: kept.map((e) => ({ ...e })) }, getResearch: async () => ({ items }) });
+      await sleep(400);
+      const seen = [];
+      for (let i = 0; i < 20; i++) { const q = r.probe().question; seen.push(q?.question || ''); r.host.querySelector(`[data-opt="${q.correctIndex}"]`).click(); r.host.querySelector('[data-next]')?.click(); await sleep(5); }
+      r.inst.destroy();
+      return seen.map((q, i) => (/^(Which year is missing|Who said this)\?/.test(q) ? i % 10 : -1)).filter((i) => i >= 0);
+    };
+    const got = await play({});
+    check('*** one in five, each asked once, then the round is as ever ***', got.length === 2 && got.every((i) => i % 5 === 4), JSON.stringify(got));
+    check('set to none: none', !(await play({ readEvery: 0 })).length);
+  }
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

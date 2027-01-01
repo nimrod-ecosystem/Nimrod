@@ -26,6 +26,7 @@ import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { GOAL, PLACES, LEVELS, levelOf, newGame, halfOf, resize, step, turn, feet, gardener, ending } from '../beanstalk.js';
 import { roundOf, starsAt } from '../mini_games.js';
 import { draw } from '../beanstalk_draw.js';
+import { newWords } from '../browser_translate.js';
 
 export const GAME = 'beanstalk';
 export const TITLE = 'Beanstalk';
@@ -286,11 +287,11 @@ registerModule(
       waterEl.hidden = !started || !g.tank || ended();
       if (!waterEl.hidden) { const pc = Math.round((g.water / g.tank) * 100); waterEl.querySelector('i').style.width = `${pc}%`; waterEl.setAttribute('aria-label', `Water: ${Math.round(pc / 10) * 10} percent`); }
       const words = started ? line : 'A vine grows by itself. One press turns it the other way.';
-      if (sayEl.textContent !== words) sayEl.textContent = words;
+      if (newWords(sayEl, words)) sayEl.textContent = words;
       const high = feet(Math.min(g.y, GOAL));
       const own = started && !ended() && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
       const txt = own ? `${count(high)} feet` : '';
-      if (scoreEl.textContent !== txt) scoreEl.textContent = txt;
+      if (newWords(scoreEl, txt)) scoreEl.textContent = txt;
       scoreEl.hidden = !txt;
       const best = stats[levelOf(cfg.level)];
       try { if (started) score?.set(high, { detail: `Flowers: ${g.flowers}${best ? ` · Best: ${count(best.feet)} feet` : ''}` }); } catch (err) { console.error(`${GAME}: score`, err); }
@@ -339,7 +340,7 @@ registerModule(
         mount.addEventListener('pointerdown', onPointer);
         mount.addEventListener('keydown', onKey);
 
-        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
+        try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error(`${GAME}: no points ledger`, err); }
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,

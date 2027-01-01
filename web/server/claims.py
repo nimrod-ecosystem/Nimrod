@@ -41,9 +41,9 @@ clock of its own, and tested alone (test_claims.py). db.py stores; app.py is the
 
   BOTH CAN SHARE PROFILES: the inviter ticks which of the people they look after the other side gets a row for
   (default: just themselves - DEFAULT_SHARES argues it), and for each whether the other side may leave messages
-  (a links.py `messages` permission on the inviter's row). Calls stay on the drive-grant path: an invite grants no
-  call and reaches no screen. The person accepting decides, on the join page, whether the inviter may leave
-  messages for THEM (MESSAGES_BACK).
+  (a links.py `messages` permission on the inviter's row) and whether they may call (`call_video`, 2026-12-30: ring those
+  screens, and nothing else; somebody there still answers). The person accepting decides, on the join page, whether the
+  inviter may leave messages for THEM (MESSAGES_BACK), and call them.
 
 *** WHAT ENDS IT ***
 
@@ -131,6 +131,9 @@ DEFAULT_MESSAGES = True
 # THE OTHER WAY: may whoever SENT the link leave messages for the person accepting it - default ON, asked
 # on the join page. Connecting "like friends" is two-way; somebody who only wants to receive unticks it.
 MESSAGES_BACK = True
+# MAY CALL, both ways (Mike, 2026-12-30: "I would let anyone that I'm connected to"). Ticked to start in the invite window and
+# on the join page, and given ONLY WHEN THE PAGE SAYS SO: a link made, or a page left open, before this asked nobody about
+# calls, so it gives none. It is not Auto answer: that is given to one named person, on the Remote page.
 # At most this many people on one invite. A family is a handful; this bounds one request, not a person.
 MAX_SHARES = 50
 
@@ -241,8 +244,8 @@ def clean_shares(raw, *, own_rows: list[dict], first_person_id: str | None, excl
     """The people an invite shares, checked: [{person_id, messages}], in the order asked. PURE.
 
     `raw` None -> the default (just you, messages DEFAULT_MESSAGES). Each entry may be a person id or
-    {person_id, messages, scores}; `scores`, the games whose scores they share (score_pass.py), is none unless ticked, and
-    left out of the answer when it is none. Only people this account LOOKS AFTER (home rows on it) can be shared: a profile
+    {person_id, messages, calls, scores}; `calls`, and `scores` (the games whose scores they share, score_pass.py), are none
+    unless ticked, and left out of the answer when none. Only people this account LOOKS AFTER (home rows on it) can be shared: a profile
     you only hold came from somebody else, and passing it on is theirs to do (a GUESS - Mike's list; the
     case for the opposite is a grandparent who would like their grandchild to pass their card along).
     `exclude` (the person being handed over) is left out. Raises ValueError naming the first problem."""
@@ -257,9 +260,10 @@ def clean_shares(raw, *, own_rows: list[dict], first_person_id: str | None, excl
     out, seen = [], set()
     for e in raw:
         if isinstance(e, str):
-            pid, msg, games = e, DEFAULT_MESSAGES, []
+            pid, msg, calls, games = e, DEFAULT_MESSAGES, False, []
         elif isinstance(e, dict):
             pid, msg = e.get("person_id"), e.get("messages", DEFAULT_MESSAGES)
+            calls = e.get("calls") is True
             games = score_pass.clean_games(e.get("scores"))
         else:
             raise ValueError("each shared person is an id or {person_id, messages}")
@@ -268,7 +272,7 @@ def clean_shares(raw, *, own_rows: list[dict], first_person_id: str | None, excl
         if pid == exclude or pid in seen:
             continue
         seen.add(pid)
-        out.append({"person_id": pid, "messages": bool(msg), **({"scores": games} if games else {})})
+        out.append({"person_id": pid, "messages": bool(msg), **({"calls": True} if calls else {}), **({"scores": games} if games else {})})
     return out
 
 
@@ -475,6 +479,7 @@ REFUSAL_TEXT = {
     "cancelled": "Whoever sent this link took it back. Ask them for a new one.",
     "screen": "Open this on your own phone or computer, not on a screen in a room.",
     "screen-change": "Do this on your own phone or computer, signed in - not from a screen in a room.",
+    "not-connected": "You are not connected with that login. Connect with them first: Connect with someone, with your people, makes a link to send.",
     "signed-out": "Sign in first, with your own login.",
     "own": "This came from your own login. Send it to the person it is for.",
     "claimed": "Somebody already uses this with their own login.",

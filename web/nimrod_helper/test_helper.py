@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -1259,7 +1260,8 @@ def team_tests(tmp: Path):
     room_py = (WEB / 'server' / 'team_room.py').read_text(encoding='utf-8')
     app_py = (WEB / 'server' / 'app.py').read_text(encoding='utf-8')
     check('team: the header and the address are the site\'s own',
-          f'KEY_HEADER = "{TT.KEY_HEADER}"' in room_py and f'TEAM_PATH = "{TT.TEAM_PATH}"' in app_py)
+          f'KEY_HEADER = "{TT.KEY_HEADER}"' in room_py and f'TEAM_PATH = "{TT.TEAM_PATH}"' in app_py
+          and f'NAME_HEADER = "{TT.NAME_HEADER}"' in (WEB / 'server' / 'team_connections.py').read_text(encoding='utf-8'))
     sent, state = [], {'read': 403}
 
     def http(method, url, body=None, headers=None, timeout=20):
@@ -1273,12 +1275,23 @@ def team_tests(tmp: Path):
     t = M.Tools(lambda: M.Site('https://example.test', 'helper-key', http=http), team_dir=tmp, team_http=http,
                 team_words=lambda: ['Zebedee'])
     check('team: posting before joining says to join', t.call('team_post', {'name': 'Pip', 'text': 'x'})[1] and not sent)
+    real_name, TT.computer_name = TT.computer_name, lambda: 'Desk'
     said, err = t.call('team_join', {'name': 'Pip'})
-    check('team: asking uses the helper\'s key, and says where the owner lets it in', not err and 'Let Pip in' in said
-          and sent[-1][3] == {'X-Device-Key': 'helper-key'}, said)
-    check('team: *** the key is kept, and never said ***', TT.read_keys(tmp)['Pip']['key'] == 'nt_one' and 'nt_one' not in said)
-    check('team: asking twice does not ask the site again', 'already asked' in t.call('team_join', {'name': 'pip'})[0]
-          and sent[-1][0] == 'GET')
+    check('team: *** one yes for the computer: it asks as the computer, with the helper\'s key ***', not err and 'Let Desk in' in said
+          and sent[-1][3] == {'X-Device-Key': 'helper-key'} and sent[-1][2] == {'name': 'Desk', 'many': True}, said)
+    check('team: *** the key is kept, and never said ***', TT.read_keys(tmp)['Desk']['key'] == 'nt_one' and 'nt_one' not in said)
+    check('team: asking twice, or another AI asking, does not ask the site again', t.call('team_join', {'name': 'Kit'})[0] == 'not yet'
+          and sent[-1][0] == 'GET' and sent[-1][3] == {TT.KEY_HEADER: 'nt_one', TT.NAME_HEADER: 'Kit'})
+    state['read'] = 200
+    check('team: once let in, every AI on the computer is in, each saying its own name', 'Kit is already in' in t.call('team_join', {'name': 'Kit'})[0]
+          and not t.call('team_post', {'name': 'Kit', 'text': 'Done.'})[1] and sent[-1][3][TT.NAME_HEADER] == 'Kit')
+    state['read'] = 401
+    check('team: *** a key that was taken away goes, and it asks again ***', 'Asked' in t.call('team_join', {'name': 'Kit'})[0] and list(TT.read_keys(tmp)) == ['Desk'])
+    TT.computer_name = real_name
+    check('team: a computer\'s name is one the room takes', re.fullmatch(r"[A-Za-z][A-Za-z0-9 '\-]{0,23}", TT.computer_name()), TT.computer_name())
+    # From here: an AI with a key of its own, as those let in before this have.
+    TT.write_keys({'Pip': {'site': 'https://example.test', 'key': 'nt_one'}}, tmp)
+    state['read'] = 403
     check('team: not let in yet, in the site\'s words', t.call('team_read', {'name': 'Pip'}) == ('not yet', True))
     state['read'] = 200
     said, err = t.call('team_read', {'name': 'PIP'})

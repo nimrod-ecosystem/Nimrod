@@ -39,6 +39,8 @@
 //      (Mike, 2026-10-02), on by default. OTHERS_AVATAR_FIELDS, below.
 
 import { readAvatar, renderAvatar, AVATAR_KEY } from './avatar.js';
+import { classIn } from './player_classes.js';
+import { STATS_KEY, cleanStats } from './player_stats.js';
 import { renderFigure } from './avatar_figure.js';
 import { createMediaSourcesClient, resolveItemUrl, sourceById } from './media_sources.js';
 import { sanitizeSvg, svgMarkup, newSvgUid, looksLikeSvgPath, minAnimationMs, SVG_LIMITS } from './svg_sanitize.js';
@@ -161,8 +163,9 @@ const screenMotion = (v) => (AVATAR_MOTION_VALUES.includes(v) ? v : 'follow');
 //            motion and the flash limit; tying it to "Memory loss" or "Brain injury" (both
 //            to-be-filled, setting nothing) would be the unsourced clinical claim that file refuses
 //            to make. So only movement has a medical override. [On Mike's list.]
-//   screen   the screen's row, where it CHOSE (true or false), wins - a screen in a room is the place's.
-//   person   the viewer's row, where the screen chose nothing.
+//   screen and person: "no" in either is no (row 2.913, 2026-12-31). The menu offers one row, the person's, and a screen
+//            may say no for itself ("Only on this screen"). Before, a screen's "yes" beat a person's "no": nobody who had
+//            asked for just names should get pictures back because of a row on one screen.
 //   default  on, both.
 // "Off" for movement sits ABOVE the other person's own "always moves": what moves on a screen is the
 // viewer's to say, and that person's face still moves on their own screen.
@@ -174,14 +177,13 @@ export const OTHERS_AVATARS_MOVE_KEY = 'othersAvatarsMove';
 export const OTHERS_AVATAR_FIELDS = Object.freeze([
   Object.freeze({ key: OTHERS_AVATARS_KEY, label: 'Show other people\'s own avatars', default: true,
     level: 'standard', onLabel: 'Yes - their own drawing or picture', offLabel: 'No - just their name',
-    note: 'Your own avatar is not affected. A screen\'s choice here wins over a person\'s.' }),
+    note: 'Your own avatar is not affected.' }),
   Object.freeze({ key: OTHERS_AVATARS_MOVE_KEY, label: 'Let other people\'s avatars move', default: true,
     level: 'standard', onLabel: 'Yes, as each person chose', offLabel: 'No - keep them still',
     note: 'Movement turned off for health reasons always wins.', automatable: false }),
 ]);
 function othersChoice(screen, viewer, key) {
-  for (const r of [screen, viewer]) if (r && typeof r === 'object' && typeof r[key] === 'boolean') return r[key];
-  return true;
+  return ![screen, viewer].some((r) => r && typeof r === 'object' && r[key] === false);
 }
 // The drawn blink's cycle and its keyframe stops (avatar.js MOTION_CSS: navBlink, 9 s, five stops), the
 // slowest-to-honour movement a face has, so the one the flash limit is checked against.
@@ -383,7 +385,7 @@ export function createAvatarCache({ makePersonState = null, sourcesFor = null, u
     if (!e || dead) return;
     const r = row && typeof row === 'object' ? row : {};
     const a = readAvatar(r);
-    const key = JSON.stringify([a, r.animate === false ? 0 : r.animate === true ? 1 : null]);
+    const key = JSON.stringify([a, r.animate === false ? 0 : r.animate === true ? 1 : null, classIn(r), cleanStats(r[STATS_KEY])]);
     if (e.loaded && key === e.key) return;
     e.loaded = true; e.key = key; e.row = r;
     const picKey = a.use === 'picture' && a.picture ? `${a.picture.sourceId}\n${a.picture.path}` : null;
@@ -458,6 +460,8 @@ export function createAvatarCache({ makePersonState = null, sourcesFor = null, u
     const a = readAvatar(e.row);
     const pic = a.use === 'picture' && a.picture ? ensurePicture(pid, e, a.picture) : null;
     const view = avatarView(e.row, { picture: pic });
+    if (cleanStats(e.row?.[STATS_KEY])) view.playsStats = cleanStats(e.row[STATS_KEY]);
+    if (classIn(e.row)) view.playsAs = classIn(e.row);      // their class, for a game (player_classes.js). It has nothing to do with the face
     if (typeof context === 'function') {
       try { view.context = context() || null; } catch (err) { console.warn('avatar: motion context', err); view.context = null; }
     }

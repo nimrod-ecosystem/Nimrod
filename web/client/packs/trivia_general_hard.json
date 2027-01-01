@@ -48,6 +48,7 @@
   },
   {
    "question": "In which year did the Beaufort scale become mandatory for log entries on all Royal Navy ships?",
+   "afterReading": true,
    "answers": [
     "1805",
     "1874",
@@ -103,6 +104,7 @@
   },
   {
    "question": "Corundum is 9 on the Mohs scale and diamond is 10. In absolute hardness, diamond is about how many times as hard as corundum?",
+   "afterReading": true,
    "answers": [
     "About 1.1 times",
     "About 2 times",
@@ -229,6 +231,7 @@
   },
   {
    "question": "In which year did Ernő Rubik apply for a Hungarian patent for his Magic Cube?",
+   "afterReading": true,
    "answers": [
     "1974",
     "1977",
@@ -247,6 +250,7 @@
   },
   {
    "question": "Which toy company signed the 1979 deal to release the Magic Cube worldwide?",
+   "afterReading": true,
    "answers": [
     "Mattel",
     "Ideal Toy Corporation",
@@ -284,6 +288,7 @@
   },
   {
    "question": "In what year did British and American agencies for the blind agree on Standard English Braille in London?",
+   "afterReading": true,
    "answers": [
     "1829",
     "1878",
@@ -357,6 +362,7 @@
   },
   {
    "question": "How many nations were represented at the 1884 International Meridian Conference?",
+   "afterReading": true,
    "answers": [
     "12",
     "25",
@@ -375,6 +381,7 @@
   },
   {
    "question": "In which year did Pierre de Coubertin first publicly present the five-ring Olympic emblem in the Revue Olympique?",
+   "afterReading": true,
    "answers": [
     "1894",
     "1913",
@@ -447,6 +454,7 @@
   },
   {
    "question": "In which year did Alfred Nobel obtain his Swedish patent for dynamite?",
+   "afterReading": true,
    "answers": [
     "1857",
     "1863",
@@ -483,6 +491,7 @@
   },
   {
    "question": "How many patents did Alfred Nobel hold during his lifetime?",
+   "afterReading": true,
    "answers": [
     "55",
     "155",
@@ -573,6 +582,7 @@
   },
   {
    "question": "In which year was Lizzie Magie's The Landlord's Game, the forerunner of Monopoly, first patented?",
+   "afterReading": true,
    "answers": [
     "1887",
     "1904",
@@ -591,6 +601,7 @@
   },
   {
    "question": "How much did Parker Brothers pay in 1935 for Elizabeth Magie's Landlord's Game patent?",
+   "afterReading": true,
    "answers": [
     "$50",
     "$500",
@@ -646,6 +657,7 @@
   },
   {
    "question": "Which scientist co-designed the Monument to the Great Fire of London with Sir Christopher Wren?",
+   "afterReading": true,
    "answers": [
     "Isaac Newton",
     "Robert Boyle",
@@ -701,6 +713,7 @@
   },
   {
    "question": "Which Frenchman falsely confessed to starting the Great Fire of London and was executed, despite not being in the city when it began?",
+   "afterReading": true,
    "answers": [
     "Titus Oates",
     "Thomas Blood",
@@ -812,6 +825,7 @@
   },
   {
    "question": "In which year was the name 'centigrade' replaced by 'Celsius' for the temperature scale?",
+   "afterReading": true,
    "answers": [
     "1924",
     "1948",
@@ -866,6 +880,7 @@
   },
   {
    "question": "In which year was Gideon Sundback's patent for the forerunner of the modern brass-toothed zipper granted?",
+   "afterReading": true,
    "answers": [
     "1893",
     "1913",
@@ -1178,6 +1193,7 @@
   },
   {
    "question": "In what year did flag semaphore originate as a handheld version of the optical telegraph?",
+   "afterReading": true,
    "answers": [
     "1792",
     "1832",
@@ -1414,6 +1430,7 @@
   },
   {
    "question": "The Nuremberg language club that switched to Esperanto in 1888 had previously been devoted to which rival constructed language?",
+   "afterReading": true,
    "answers": [
     "Ido",
     "Occidental",
@@ -1432,6 +1449,7 @@
   },
   {
    "question": "In which language was Zamenhof's 1887 'Unua Libro', the first published description of Esperanto, originally written?",
+   "afterReading": true,
    "answers": [
     "Polish",
     "Yiddish",
@@ -1450,6 +1468,7 @@
   },
   {
    "question": "In which year did the first World Esperanto Congress meet?",
+   "afterReading": true,
    "answers": [
     "1900",
     "1903",
@@ -1468,6 +1487,7 @@
   },
   {
    "question": "Which 1905 compilation of Zamenhof's early works was declared the binding foundation of Esperanto, which nobody may change?",
+   "afterReading": true,
    "answers": [
     "Dua Libro",
     "Fundamento de Esperanto",
@@ -1486,6 +1506,7 @@
   },
   {
    "question": "Which country blocked Esperanto's adoption at the League of Nations in 1920–22?",
+   "afterReading": true,
    "answers": [
     "Britain",
     "Italy",
@@ -1595,6 +1616,7 @@
   },
   {
    "question": "In which year did Velcro's inventor, George de Mestral, return from a hunting trip covered in burrs, the incident that inspired the hook-and-loop fastener?",
+   "afterReading": true,
    "answers": [
     "1931",
     "1941",
@@ -1667,6 +1689,7 @@
   },
   {
    "question": "At age twelve, George de Mestral designed and patented which item?",
+   "afterReading": true,
    "answers": [
     "A toy airplane",
     "A model steam engine",
@@ -1848,6 +1871,7 @@
   },
   {
    "question": "People on La Gomera, in the Canary Islands, can hold conversations entirely in whistles. Which spoken language do the whistles reproduce today?",
+   "about": "facts__words-and-languages__101",
    "answers": [
     "Portuguese",
     "Berber",
@@ -2370,6 +2394,7 @@
   },
   {
    "question": "Teacher Eleanor Abbott invented the board game Candy Land in the 1940s. Which children did she want to entertain?",
+   "about": "facts__inventions__105",
    "answers": [
     "Evacuees from bombed cities",
     "Children recovering from polio",
@@ -2550,6 +2575,7 @@
   },
   {
    "question": "Jakub Kryštof Rad invented the sugar cube in the Czech town of Dačice in the 1840s. What is said to have prompted him?",
+   "about": "facts__food__133",
    "answers": [
     "Ants kept getting into the sugar bowl",
     "A new tax was charged on loose sugar",
@@ -2654,6 +2680,26 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Parking_meter",
     "title": "Parking meter, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ralph Teetor thought up cruise control while riding with a driver who kept changing speed. What was unusual about Teetor?",
+   "about": "facts__inventions__117",
+   "afterReading": true,
+   "answers": [
+    "He was a monk",
+    "He was a jockey",
+    "He was a child",
+    "He was blind"
+   ],
+   "correct": "He was blind",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The driver was his lawyer, who sped up and slowed down as he talked.",
+   "source": {
+    "url": "https://www.invent.org/inductees/ralph-teetor",
+    "title": "Ralph Teetor"
    },
    "ai_written": true
   }

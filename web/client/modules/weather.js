@@ -49,6 +49,8 @@
 //   * THREE AT A TIME (his number: "it can show like the next 3 days, but you can look further ahead if you want"), with Previous and
 //     Next, where there was a strip that scrolled sideways. A narrow box shows fewer. So it looks as far ahead as it can, 7 days and
 //     12 hours, where it used to stop at 5 and 6: what is further on takes no room now.
+//   * THE DAYS AS PEOPLE (row 2.921, his idea of 2026-12-31): one for each day, dressed for it, with the high on their clothes and the cloud, rain or
+//     snow over them. A choice beside the boxes, which stay the default: they say more in less room.
 //   * NOT settings, argued in place below: the 1-decimal rounding (COORD_DECIMALS), five geocoder
 //     matches (MATCHES), a 20 s request timeout (FETCH_TIMEOUT_MS), "old" after two missed refreshes
 //     (STALE_AFTER_REFRESHES).
@@ -56,6 +58,7 @@
 import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
+import { dayPersonSvg } from '../weather_people.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { reachTrouble, cantReachWords, cantReachWhy } from '../outside_reach.js';
 // (row 2.814) The place lookup is shared: the site's one location (my_place.js) uses it too.
@@ -87,6 +90,9 @@ const SETTINGS = [
     options: REFRESH_OPTIONS.map((m) => ({ value: m, label: m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? '' : 's'}` })) },
   { key: 'show', label: 'Under the weather now, show', kind: 'choice', default: 'days', level: 'essential',
     options: [{ value: 'days', label: 'The days' }, { value: 'hours', label: 'The hours' }, { value: 'both', label: 'Both' }] },
+  { key: 'daysAs', label: 'Show the days as', kind: 'choice', default: 'boxes', level: 'essential',
+    options: [{ value: 'boxes', label: 'Boxes with a picture' }, { value: 'people', label: 'People dressed for the weather' }] },
+  { key: 'falls', label: 'Rain and snow move, over the people', kind: 'toggle', default: true, level: 'standard' },
   { key: 'atOnce', label: 'How many at a time', kind: 'choice', default: 3, level: 'standard',
     options: [...[2, 3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) })), { value: 0, label: 'As many as fit' }],
     note: 'Previous and Next show the rest. A narrow panel shows fewer.' },
@@ -319,6 +325,8 @@ registerModule(
     const refreshMs = () => (REFRESH_OPTIONS.includes(Number(cfg.refreshMin)) ? Number(cfg.refreshMin) : DEFAULTS.refreshMin) * 60000;
     const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : d; };
     const units = () => resolveUnits(cfg.units, lang());
+    // "Movement makes me unwell", said for the person, the screen or the device: nothing falls, whatever this panel's own setting says.
+    const calm = () => { try { const a = typeof ctx.avatarContext === 'function' ? ctx.avatarContext() : null; return !!(a && (a.reduceMotion || a.deviceReduced)); } catch { return false; } };
     // (row 2.814) This panel's own place, when it was given a different one; else the person's one location for the whole site.
     const myPlace = ctx.myPlace || null;
     let asking = false;           // the question is open in the panel: a redraw would take it away
@@ -584,6 +592,11 @@ registerModule(
         }).join('')}</ol>` : ''}
         ${days.length ? `<ol class="wx-days" aria-label="${days.length} of the days ahead" style="--wx-n:${n1}" data-weather-days>${days.map(([d, i]) => {
           const dc = describeCode(d.code, true);
+          if (cfg.daysAs === 'people') return `<li><button type="button" class="wx-day wx-person" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
+            <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${dayPersonSvg(d, { i, icon: dc.icon, number: d.maxC == null ? '' : deg(d.maxC), label: dc.words })}
+            <span class="wx-dwords">${esc(dc.short)}</span>
+            ${d.maxC != null ? `<span class="wx-dtemps">${deg(d.maxC)}${d.minC != null ? ` <span class="wx-dlow">/ ${deg(d.minC)}</span>` : ''}</span>` : ''}
+            ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
           return `<li><button type="button" class="wx-day" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
             <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${iconSvg(dc.icon, { label: dc.words })}
             <span class="wx-dwords">${esc(dc.short)}</span>
@@ -597,7 +610,7 @@ registerModule(
     function render() {
       if (dead || !rootEl || asking) return;
       const g = shown();
-      rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}">${g ? forecastHtml(g) : setupHtml()}</div>`;
+      rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}"${cfg.falls === false || calm() ? ' data-still' : ''}>${g ? forecastHtml(g) : setupHtml()}</div>`;
       own.changed();
       paintLit();
       // Row 2.37: the room's window shows the weather it is told (room_scene.js listens for `weather/now`

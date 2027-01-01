@@ -229,7 +229,13 @@ export const ROOM_PLACES = {
   ownVideo: { label: 'A video behind the panels (beta)', keepsPanels: true, wants: 'youtube', recipe: behindPanels() },
   // Your to-do list as the castle village, with the panels in front (2026-12-31; Mike: "be able to set a module as a background").
   ownVillage: { label: 'Your to-do list as a village behind the panels (beta)', keepsPanels: true, wants: 'living_village', recipe: behindPanels() },
+  // Whatever panel somebody puts there: "Put this behind the others" while a panel is edited, or picked in the row for this spot.
+  ownPanel: { label: 'Any panel of yours behind the others (beta)', keepsPanels: true, wants: 'any', recipe: behindPanels() },
+  // Paint, and no panel (row 2.878): a color, two colors, a material, a shader, or one of somebody's drawings. What it is, is kept beside the recipe (layout.js normalizePaint; place_paint.js).
+  ownPaint: { label: 'A color, a pattern, a shader, or a drawing behind the panels (beta)', keepsPanels: true, paints: true, recipe: { ...behindPanels(), items: [] } },
 };
+/** Is this scene one that is painted? */
+export const isPainted = (scene) => scene?.kind === 'room' && !!roomPreset(scene.preset)?.paints;
 function behindPanels() {
   // Nobody knows how light a picture is, so clear panels turn see-through over it (`behind: 'any'`, kiosk.css) and their words can be read.
   return { shell: 'room', light: 'day', behind: 'any', backdrop: { kind: 'clear' },

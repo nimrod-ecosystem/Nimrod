@@ -25,6 +25,7 @@ import { PANEL_VOLUME_KEY, PANEL_VOLUME_FIELD, panelVolumeFrom, toggleMutePatch 
 import { gameVoiceKeys } from './game_voice.js';
 import { getManifest } from './module.js';
 import { createBarMenu } from './bar_menu.js';
+import { newWords } from './browser_translate.js';
 
 export const SOUND_ACT = 'sound';
 // The steps are the panel's own volume choices, so a level set here is one its settings can show. Without 0: Quieter stops at the
@@ -203,7 +204,7 @@ export function createSoundSection({ root, actions, mods = null, audio = null, m
       if (!line) continue;
       const ear = line.querySelector('.snd-ear');
       const face = r.sounding ? '🔊' : '';
-      if (ear.textContent !== face) ear.textContent = face;
+      if (newWords(ear, face)) ear.textContent = face;
       ear.title = r.sounding ? 'making sound now' : '';
       line.dataset.sounding = r.sounding ? '1' : '0';
       line.querySelector('.snd-vol').textContent = r.muted ? 'Muted' : `${Math.round(r.volume * 100)}%`;

@@ -1713,6 +1713,161 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In 1803 a Spanish expedition carried the smallpox vaccine across the Atlantic in 22 orphan boys, aged 3 to 10. Two at a time were given cowpox, the mild infection used as the vaccine, so that it was still alive when the ship arrived.",
+   "topic": "history",
+   "note": "The expedition vaccinated hundreds of thousands of people.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Balmis_Expedition",
+     "title": "Balmis Expedition",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "smallpox",
+    "Spain"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__131",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Balmis_Expedition",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1803",
+    "precision": "year"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A London coffeehouse in the 1700s had a marble lion's head with its mouth wide open, and people fed it letters, limericks, and stories. The best ones were printed in a newspaper that was put together right there.",
+   "topic": "history",
+   "note": "The place was Button's, and the newspaper was Joseph Addison's Guardian.",
+   "sources": [
+    {
+     "url": "https://publicdomainreview.org/essay/the-lost-world-of-the-london-coffeehouse/",
+     "title": "The Lost World of the London Coffeehouse",
+     "publisher": "The Public Domain Review"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "London",
+    "coffee",
+    "newspapers"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__132",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://publicdomainreview.org/essay/the-lost-world-of-the-london-coffeehouse/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "In Wales in the 1840s, farmers angry about road tolls attacked the tollgates, and the men often dressed as women to do it. They called themselves Rebecca's Daughters.",
+   "topic": "history",
+   "note": "The attacks went on from 1839 to 1843.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Rebecca_Riots",
+     "title": "Rebecca Riots",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Wales",
+    "protests",
+    "roads"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__133",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Rebecca_Riots",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1839",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Rebecca_Riots"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Korean admiral Yi Sun-sin was shot in his last sea battle, in 1598, while it was being won. He asked for his death to be kept quiet and the war drums to keep beating, so only a few people knew until later.",
+   "topic": "history",
+   "note": "His son and his nephew were with him.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Yi_Sun-sin",
+     "title": "Yi Sun-sin",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Korea",
+    "ships",
+    "admirals"
+   ],
+   "difficulty": "medium",
+   "id": "facts__history__134",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2026-12-31",
+    "source_url": "https://en.wikipedia.org/wiki/Yi_Sun-sin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1598",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Yi_Sun-sin"
+   }
   }
  ]
 }

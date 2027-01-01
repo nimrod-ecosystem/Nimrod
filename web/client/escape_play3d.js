@@ -18,7 +18,8 @@
 import { createLook3d, GLIDE_MS } from './look_around3d.js';
 import { esc } from './quiz_flow.js';
 import { waitCss } from './scene_wait.js';
-import { startQuest, resumeQuest, thingsHere, waysHere, inWords, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
+import { startQuest, resumeQuest, thingsHere, waysHere, knobOf, inWords, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
+import { newWords } from './browser_translate.js';
 
 const SPOT_MIN = 48;               // a finger's width: a small thing far away can still be hit
 
@@ -127,7 +128,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
       if (!b) { b = doc.createElement('button'); b.type = 'button'; b.className = 'ep-spot'; b.dataset.q = q; b.append(doc.createElement('span')); }
       old.delete(q);
       const shown = options().names === 'always' && scene ? t.short || t.label : t.label;
-      if (b.firstChild.textContent !== shown) b.firstChild.textContent = shown;
+      if (newWords(b, shown, b.firstChild.textContent)) b.firstChild.textContent = shown;
       if (shown !== t.label) b.setAttribute('aria-label', t.label); else b.removeAttribute('aria-label');
       b.dataset.take = !t.same && t.taps.some((r) => r.give && !r.with) ? '1' : '0';
       b.dataset.tag = t.tag || ''; b.dataset.short = shown !== t.label ? '1' : '0';
@@ -254,7 +255,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     /** `words`: what the picture shows, for a screen reader only. */
     /** What is carried: [{ id, label, what, held }]. `what` is what holding it says, without what only the picture shows. */
     carrying: () => (go.out ? [] : go.items.map((id) => ({ id, label: room.items[id].label, what: inWords(room, go, room.items[id].say || '').replace(/⟦.*?⟧/g, '').trim(), held: go.held === id }))),
-    line: () => line, words: () => words, over: () => go.out, game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
+    line: () => line, words: () => words, over: () => go.out, knob: () => (open || go.out ? null : knobOf(room, go)), game: () => go, plain: () => !eye.on(), goal: () => goalNow(room, go)?.id || null,
     /** Every stop the ring goes to, and the one it starts on: the first thing in the picture. */
     first: () => (open ? book.querySelector('button') : spots.firstElementChild || tools.querySelector('button')),
     destroy() {

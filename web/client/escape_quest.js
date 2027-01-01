@@ -128,6 +128,7 @@ const KINDS = {
     word: (p, deal, n) => (deal.answer[n - 1] ? 'one way' : 'the other way'),
   },
   safe: {
+    knob: { prev: 0, next: 1, select: 2 },        // which input a real knob's turn and press are (knob_lend.js)
     bad: (p) => p.inputs.map((i) => i.id).join() !== 'prev,next,set' || (p.take !== undefined && !(Number.isInteger(p.take) && p.take >= 1 && p.take <= 6))
       || (p.answer !== undefined && !(Array.isArray(p.answer) && p.answer.length && p.answer.every((v) => Number.isInteger(v) && v >= 0 && v < MARKS))),
     deal: (p, rand) => ({ answer: p.answer ? [...p.answer] : dealDial(p.take || 3, rand), start: startDial() }),
@@ -272,6 +273,17 @@ export const apart = (text) => ({ say: text.replace(HELD, '').trim(), words: [..
 export const whole = (text) => text.replace(HELD, ' $1').trim();
 /** What can be pressed from where the player is looking. */
 export const thingsHere = (room, go) => room.things.filter((t) => list(t.in).includes(go.view) && allTrue(go, t.when));
+/** What a real knob would turn from here: { next, prev, select }, each the id of a thing to press, or null when nothing here is a knob. */
+export function knobOf(room, go) {
+  const here = thingsHere(room, go), pressing = (what) => here.find((t) => list(t.taps).find((r) => allTrue(go, r.if))?.turn === what)?.id;
+  for (const [pk, p] of Object.entries(room.puzzles || {})) {
+    const knob = KINDS[p.kind]?.knob;
+    if (!knob || go.solved.includes(pk)) continue;
+    const got = Object.fromEntries(Object.entries(knob).map(([word, k]) => [word, pressing(`${pk}.${p.inputs[k].id}`)]));
+    if (Object.values(got).every(Boolean)) return got;
+  }
+  return null;
+}
 /** The ways to go from here: [{ way, to, label }]. */
 export const waysHere = (room, go) => ['left', 'right', 'back'].filter((w) => room.views[go.view][w]).map((way) => ({ way, to: room.views[go.view][way], label: room.views[room.views[go.view][way]].label }));
 
