@@ -81,6 +81,48 @@ export function bandWeights(ids, { stats = {}, channels = {}, now = 0, lean = 's
   return out;
 }
 
+// A PLACE IN THE SHUFFLE THAT OUTLASTS A RELOAD (2027-01-01). Mike: "look at how many times we've probably reloaded the page like 5
+// times today. It needs to like be like all time, not just like this current sitting." Spotify's plays are not saved (plays.js
+// `pagePlays`), so each reload began the list again, and songs came back while others were not heard.
+//   WHAT IS KEPT is the site's own, not what was heard: a random number that puts the list in an order, how far along that order it
+//   is, and the spots a little behind that are still to come. No song, name, count or time. The same number and the same list give
+//   the same order again, so the place is enough; a song added later falls somewhere in it, and one taken off is not missed.
+//   AGAINST: it is on this device only, so two screens are each at their own place; and with the whole list at hand somebody could work
+//   out which songs are behind the place. It is read for one thing, which song is next. It goes when Spotify is disconnected.
+//   PLACE_AHEAD: how many of the next ones the weights (the band, mostly) choose among. Twice RECENT_CAP: room to keep a band apart,
+//   and few spots to carry.
+export const PLACE_AHEAD = RECENT_CAP * 2;
+/** Where a song falls in the order that `seed` gives: a whole number, the same each time it is asked. PURE. */
+export function spotOf(seed, id) {
+  let h = (seed ^ 2166136261) >>> 0;
+  for (const c of String(id)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+export const PLACES_KEY = 'nimrod:shuffle-places';
+// Lists remembered: far more than anybody's favorites, so only ones taken off long ago are dropped.
+const PLACES_KEEP = 200;
+/** The places, by list, on this device: `get(list)`, `set(list, place)`, `clear()`. Storage that refuses leaves them for the page. */
+export function shufflePlaces(storage = null) {
+  let all = new Map();
+  try { all = new Map(JSON.parse(storage?.getItem(PLACES_KEY) || '[]')); } catch { all = new Map(); }
+  const keep = () => { try { storage?.setItem(PLACES_KEY, JSON.stringify([...all])); } catch { /* full or refused: this page only */ } };
+  return {
+    get(list) {
+      const p = all.get(list);
+      return p && Number.isInteger(p.seed) && Number.isFinite(p.at) ? { seed: p.seed, at: p.at, behind: (Array.isArray(p.behind) ? p.behind : []).filter(Number.isFinite) } : null;
+    },
+    set(list, p) {
+      all.delete(list);
+      all.set(list, p);
+      while (all.size > PLACES_KEEP) all.delete(all.keys().next().value);
+      keep();
+    },
+    clear() { all.clear(); try { storage?.removeItem(PLACES_KEY); } catch { /* refused */ } },
+  };
+}
+
 /**
  * A picker over a pool of `{ id, channel?, durationSec? }`. Returns
  *   next(pool)    the id to play next (null for an empty pool)
@@ -103,7 +145,7 @@ export function bandWeights(ids, { stats = {}, channels = {}, now = 0, lean = 's
 // (2026-12-26) `fromLog`: what was played last comes from the record and not only from this page, so after a reload the last few still
 // wait their turn (shown.js). Off for songs, as before.
 // `band`: 'some' | 'more' | 'off', or what gives it (bandWeights above). Left out: only the band of the song just played, as before.
-export function createMusicPicker({ log = null, now = () => Date.now(), rand = Math.random, everyFirst = () => false, fromLog = false, band = null } = {}) {
+export function createMusicPicker({ log = null, now = () => Date.now(), rand = Math.random, everyFirst = () => false, fromLog = false, band = null, places = null } = {}) {
   let stats = {};
   let recent = [];
   let off = null;
@@ -111,20 +153,56 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
   // just played when the caller leaves that song out of the next pool (music_spotify.js does, so the song
   // playing is never queued after itself).
   const channelOf = new Map();
+  // The list being played from its place (above): { list, seed, at, behind, pool, handed, missed, asked }.
+  let deck = null;
+  // Its songs still to come, in its order. `missed`: asked for and never started (gone from Spotify, say), so not asked for again this time round.
+  const toCome = (pool) => pool.map((t) => ({ t, spot: spotOf(deck.seed, t.id) }))
+    .filter((x) => (x.spot > deck.at || deck.behind.includes(x.spot)) && !deck.missed.has(x.t.id)).sort((a, b) => a.spot - b.spot);
+  const newDeck = (list, p = null) => ({ list, seed: p ? p.seed : Math.floor(rand() * 4294967296), at: p ? p.at : -1, behind: p ? p.behind : [],
+    pool: [], handed: new Set(), missed: new Set(), asked: null });
+  function fromPlace(pool, list, more) {
+    if (deck?.list !== list) deck = newDeck(list, places.get(list));
+    if (more === null && deck.asked) deck.missed.add(deck.asked);
+    let left = toCome(pool);
+    if (!left.length) {
+      if (more?.length) return [];       // a few at a time: the next time round starts once these have played
+      deck = newDeck(list);
+      left = toCome(pool);
+    }
+    deck.pool = pool;
+    return left.slice(0, PLACE_AHEAD).map((x) => x.t);
+  }
+  // Only a song this handed out moves the place: one Spotify chose could be anywhere in the order.
+  function movePlace(id) {
+    if (!deck?.handed.has(id)) return;
+    deck.asked = null;
+    const spot = spotOf(deck.seed, id);
+    if (spot > deck.at) {
+      for (const x of new Set([...deck.pool.map((t) => t.id), ...deck.handed])) { const s = spotOf(deck.seed, x); if (s > deck.at && s < spot) deck.behind.push(s); }
+      deck.at = spot;
+    } else if (deck.behind.includes(spot)) deck.behind = deck.behind.filter((s) => s !== spot);
+    else return;
+    places.set(deck.list, { seed: deck.seed, at: deck.at, behind: deck.behind.slice() });
+  }
   try {
     off = log?.subscribe?.((s) => { stats = { ...(s || {}) }; }) || null;
   } catch { off = null; }
 
   return {
     // `after`: songs already chosen to play before this one and not yet played (a few chosen at a time), so the next is
-    // spaced from them too.
-    next(pool, { after = [] } = {}) {
+    // spaced from them too. `list`: the name its place is kept under (with `places`); left out, the plays alone decide, as before.
+    next(pool, { after: more = null, list: name = null } = {}) {
+      const after = more || [];
       let list = (Array.isArray(pool) ? pool : []).filter((t) => t && t.id);
       if (!list.length) return null;
       const whole = list.map((t) => t.id);
       let firstPass = false;
       try { firstPass = !!(typeof everyFirst === 'function' ? everyFirst() : everyFirst); } catch { firstPass = false; }
-      if (firstPass) {
+      const placed = firstPass && !!places && !!name;
+      if (placed) {
+        list = fromPlace(list, name, more);
+        if (!list.length) return null;
+      } else if (firstPass) {
         const count = (t) => Number(stats[t.id]?.n) || 0;
         const fewest = Math.min(...list.map(count));
         list = list.filter((t) => count(t) === fewest);
@@ -145,8 +223,10 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
       const at = now();
       let lean = null;
       try { lean = typeof band === 'function' ? band() : band; } catch { lean = null; }
-      return pick(ids, stats, { now: at, rand, recent: lately, channels, durations,
+      const id = pick(ids, stats, { now: at, rand, recent: lately, channels, durations,
         ...(lean ? bandWeights(whole, { stats, channels, now: at, lean }) : {}) });
+      if (placed && id) { deck.handed.add(id); if (more === null) deck.asked = id; }
+      return id;
     },
     played(id, channel = null) {
       if (!id) return;
@@ -155,6 +235,7 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
       stats = record(stats, id, at);
       recent.push(id);
       if (recent.length > RECENT_CAP) recent.shift();
+      movePlace(id);
       try {
         const p = log?.played?.(id);
         if (p && typeof p.catch === 'function') p.catch(() => { /* the in-memory count still stands */ });

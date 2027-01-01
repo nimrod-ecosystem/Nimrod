@@ -52,7 +52,7 @@ import { connectHelperHtml, callbackAccepted, copyText, CONNECT_WORDS, SPOTIFY_D
 import { createMusicRouter, messageFor } from '../music_player.js';
 import { createSpotifyPlayer, imageOf, SPOTIFY_MESSAGES, FIRST_LOOK_MS, END_SLACK_MS, IDLE_LOOK_MS, HAND_SONGS, RETRY_MS } from '../music_spotify.js';
 import { LIKED_URI, normalizeSource, describeSource } from '../music_favourites.js';
-import { createMusicPicker, bandWeights, BAND_LEANS, RECENT_CAP } from '../music_pick.js';
+import { createMusicPicker, shufflePlaces, PLACES_KEY, bandWeights, BAND_LEANS, RECENT_CAP } from '../music_pick.js';
 import { createPlays, memoryPlayStore, panelPlays } from '../plays.js';
 import { pick, weightOf, mulberry32, statsFromEvents } from '../rng.js';
 import { spotifyRef } from '../recommend.js';
@@ -735,6 +735,40 @@ const FAVS = normalizeFavourites([
       for (let i = 0; i < 300; i++) dc2[dv2.next(full.filter((t) => t.id !== 'a'))]++;
       check('...and still when the song playing is left out of the next pool', dc2.b < dc2.c / 3, J(dc2));
       dv2.destroy();
+      // (2027-01-01) Mike: "It needs to like be like all time, not just like this current sitting." With no plays saved.
+      {
+        const mem = new Map();
+        const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+        const songs = Array.from({ length: 1000 }, (_, i) => ({ id: `spotify:track:${String(i).padStart(22, '0')}` }));
+        let seed = 100;
+        const open = () => createMusicPicker({ rand: mulberry32(seed++), now: () => 1, everyFirst: () => true, places: shufflePlaces(storage) });
+        const run = (p, n, list = 'fav-1', pool = songs) => { const out = []; for (let i = 0; i < n; i++) { const id = p.next(pool.filter((t) => t.id !== out.at(-1)), { list }); p.played(id); out.push(id); } return out; };
+        const heard = [];
+        for (let i = 0; i < 20; i++) heard.push(...run(open(), 50));   // 20 reloads, 50 songs between each
+        check('*** 1,000 songs, 20 reloads: every song once before any comes back ***', new Set(heard).size === 1000, String(new Set(heard).size));
+        const kept = mem.get(PLACES_KEY);
+        check('*** what is kept names no song, and is small ***', !/spotify|track/.test(kept) && kept.length < 1000, `${kept.length}`);
+        const again = [...run(open(), 500), ...run(open(), 500)];
+        check('...and the next time round is all 1,000 again, in another order', new Set(again).size === 1000 && J(again) !== J(heard));
+        const a = run(open(), 400, 'fav-2');
+        const more = [...songs.slice(10), ...Array.from({ length: 10 }, (_, i) => ({ id: `new${i}` }))];
+        const b = run(open(), 300, 'fav-2', more);
+        check('*** a list pasted again with songs added and taken off keeps its place: nothing heard comes back ***', !b.some((id) => a.includes(id)) && new Set(b).size === 300);
+        const p = open(); const out = [];
+        for (let i = 0; i < 20; i++) out.push(p.next(songs.filter((t) => !out.includes(t.id)), { after: out, list: 'fav-3' }));
+        for (const id of out.slice(0, 5)) p.played(id);
+        const rest = run(open(), 995, 'fav-3');
+        check('*** 20 handed over and only 5 played: the other 15 are still to come after a reload ***', new Set([...out.slice(0, 5), ...rest]).size === 1000, String(new Set([...out.slice(0, 5), ...rest]).size));
+        const few = songs.slice(0, 6), bad = few.slice(0, 3).map((t) => t.id), q = open(), ok = [];
+        let now = null;
+        for (let i = 0; i < 40; i++) { now = q.next(few.filter((t) => t.id !== now), { list: 'fav-4' }); if (!bad.includes(now)) { q.played(now); ok.push(now); } }
+        check('songs that never start do not stop the round', ok.length >= 15 && new Set(ok.slice(0, 3)).size === 3, J(ok.length));
+        const broken = shufflePlaces({ getItem: () => '{nope', setItem() { throw new Error('full'); }, removeItem() {} });
+        broken.set('x', { seed: 1, at: 2, behind: [] });
+        check('storage that is broken or full still works for the page', broken.get('x').at === 2);
+        shufflePlaces(storage).clear();
+        check('*** disconnecting clears the places ***', !mem.has(PLACES_KEY) && shufflePlaces(storage).get('fav-1') === null);
+      }
       // (2026-11-26) Every song once before any comes back: Mike, "a lot of the same songs on shuffle".
       {
         const deckPlays = createPlays({ store: memoryPlayStore(), now: () => 1 });

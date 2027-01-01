@@ -287,7 +287,7 @@ export function createMusicRouter({
       if (here) {
         // play on: Spotify's own player in this panel, the way YouTube plays (spotify_embed.js).
         await stopCurrent('spotify-here');
-        const r = await here.play({ uri: src.uri, force, ...(songUris(src) ? { songs: songUris(src) } : {}) });
+        const r = await here.play({ uri: src.uri, list: entry.id || null, force, ...(songUris(src) ? { songs: songUris(src) } : {}) });
         if (my !== seq || dead) return { ok: false, reason: 'superseded' };
         if (!r.ok) return r.reason === 'playing-elsewhere' ? askElsewhere(entry, r.device) : fail(r.reason, entry.name);
         current = { kind: 'spotify-here', name: entry.name };
@@ -298,7 +298,7 @@ export function createMusicRouter({
       if (!sp.available()) return fail('no-client-id', entry.name);
       await stopCurrent('spotify');
       const dev = String(src.device || (where && where.kind === 'spotify' ? (where.device || '') : (read(spotifyDevice, '') || ''))).trim();
-      const r = await sp.play({ uri: src.uri, device: dev, ...(songUris(src) ? { songs: songUris(src) } : {}), ...(force ? { force: true } : {}) });
+      const r = await sp.play({ uri: src.uri, list: entry.id || null, device: dev, ...(songUris(src) ? { songs: songUris(src) } : {}), ...(force ? { force: true } : {}) });
       if (my !== seq || dead) return { ok: false, reason: 'superseded' };
       if (!r.ok) return r.reason === 'playing-elsewhere' ? askElsewhere(entry, r.device) : fail(r.reason, entry.name);
       current = { kind: 'spotify', name: entry.name };
