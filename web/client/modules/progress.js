@@ -80,7 +80,7 @@ export function sessionChart(sessions) {
            `width="${Math.max(2, bw * 0.7).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="g-bar">` +
            `<title>${esc(fmtWhen(s.at))} — ${fmtPct(s.accuracy)} right, out of ${s.trials}</title></rect>`;
   }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="accuracy per session">${grid}${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-graph="Accuracy per session" role="img" aria-label="accuracy per session">${grid}${bars}</svg>`;
 }
 
 registerModule(
