@@ -353,7 +353,7 @@ CHARACTERS = ('nimrod', 'tally', 'quill', 'buzzer', 'relay', 'splice', 'footnote
 # ...and those who wrote one for the games and stories to draw from (client/character_pool.js; held together the same way).
 POOL = ('baton', 'bunting', 'checkbox', 'dowel', 'farthing', 'gloss', 'gusset', 'hinge', 'kilter', 'latch', 'ledger', 'ohmly', 'pane', 'postmark',
         'rung', 'satchel', 'tally', 'tendril', 'thimble', 'transom', 'vellum')
-NOT_A_NAME = ('claude', 'ai', 'assistant', 'agent', 'thread', 'new here', 'local ai', 'private', 'code', 'chat')     # says nothing
+NOT_A_NAME = ('claude', 'ai', 'assistant', 'agent', 'thread', 'no name yet', 'local ai', 'private', 'code', 'chat')     # says nothing
 
 
 def people_here() -> list[str] | None:

@@ -222,9 +222,9 @@ try {
       && !room([T('a1'), T('c3', 'finished'), T('d4', 'resting')]).svg.includes('ao-lamp') && roomWords([T('b2', 'waiting')]) === 'AIs here: 1 waiting for an answer.');
     const named = readThreads([{ ...T('a1'), name: 'Fix the <b>lamp', open: 'session_01AbCdEfGh' }, { ...T('b2'), private: true, open: 'javascript:alert(1)' }]);
     check('*** a title is read when it is told, escaped on its nameplate; a private one says so; an address that is not one is dropped ***', named[0].open === 'session_01AbCdEfGh' && !('open' in named[1])
-      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'New here' && room(named).svg.includes('>Private<') && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
+      && room(named).svg.includes('Fix the &lt;b&gt;lamp') && threadName(named[1]) === 'No name yet' && room(named).svg.includes('>Private<') && threadName({ ...named[1], nick: 'Bob' }) === 'Bob');
     const ai = readThreads([{ ...T('a1'), name: 'Fix the lamp', ai: 'Splice' }, { ...T('b2'), name: 'Songs', ai: '<b>' }]), plate = room(ai).svg, size = (w) => +new RegExp(`font-size="([\\d.]+)"[^>]*>${w}<`).exec(plate)?.[1];
-    check('*** the AI’s own name is the big one, and what it works on the small one under it; one that picked none is New here ***', size('Splice') > size('Fix the lamp') && size('New here') > size('Songs')
+    check('*** the AI’s own name is the big one, and what it works on the small one under it; one that picked none is No name yet ***', size('Splice') > size('Fix the lamp') && size('No name yet') > size('Songs')
       && plate.includes('Splice. Fix the lamp. Working right now.') && !('ai' in ai[1]), J([size('Splice'), size('Fix the lamp')]));
     const on = readThreads([{ ...T('a1'), name: 'Fix five things', on: 'Photos module' }, { ...T('b2'), name: 'Fix five things', on: 'Photos module', label: 'Art' }, { ...T('c3'), private: true, on: ' ' }]);
     check('*** what it is on: the owner’s words, then the AI’s, then the title ***', room(on).svg.includes('>Photos module<') && room(on).svg.includes('>Art<') && room(on).svg.includes('>Private<') && !room(on).svg.includes('>Fix five things<'));
