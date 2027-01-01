@@ -342,8 +342,9 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
     watchLevel();
   }
   function stopNow() { if (rec) rec.drop(); if (rec || wait) ended(); }
-  /** `said`: a question already said (hold-to-talk). It waits for a press on Ask, as it may cost something or be misheard. */
-  function open(said = '') {
+  /** `said`: a question already said (hold-to-talk). It waits for a press on Ask, as it may cost something or be misheard.
+   *  `part`: 'ask' or 'comment', from a bar that has a button for each (bar_tabs.js). Either can still be changed in the window. */
+  function open(said = '', part = '') {
     if (!box.hidden) return;
     from = doc.activeElement === btn ? null : doc.activeElement;
     const on = whatShows(doc, view, path);
@@ -353,7 +354,7 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
     box.hidden = false; place();
     auto.checked = get(NOTE_LISTEN_KEY) === 'on';
     turns = []; picked = false; to = ''; $('answer').hidden = true;
-    can = []; forAsk = !!said; findWho();
+    can = []; forAsk = !!said || part === 'ask'; if (part === 'comment' && owner) { to = 'comment'; picked = true; } findWho();
     if (said) { words.value = String(said).slice(0, TYPE_MAX); $('send').focus({ preventScroll: true }); return; }
     (canSpeak ? $('speak') : words).focus({ preventScroll: true });
     if (canSpeak && auto.checked) speak();
@@ -396,7 +397,7 @@ export function mountTalkNote({ user = null, owner = true, answerers = () => who
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(t, fullNow, o);
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) return; if (rec) rec.stop(); else if (wait) { stopNow(); line(''); } }, o);
   for (const t of [NOTE_CHANGED, COMMENT_DRAWN]) view.addEventListener(t, () => { if (!drawing) { drawing = true; try { seeBars(); } finally { drawing = false; } } }, o);
-  view.addEventListener(COMMENT_OPEN, (e) => open(e.detail?.words || ''), o);
+  view.addEventListener(COMMENT_OPEN, (e) => open(e.detail?.words || '', e.detail?.part || ''), o);
   house(); drawing = true; seeBars(); drawing = false;
   return { el, open, close, destroy() {
     dead = true; stopNow(); stopAsking(); tester?.close(); clearTimer(sentTimer); ac.abort(); for (const o of watching) o.disconnect(); el.remove();
