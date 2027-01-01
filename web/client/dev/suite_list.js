@@ -455,6 +455,8 @@ export const SUITES = [
   'research_index',
   // row 2.857 (2026-12-27): dates shown month, day, year (date_words.js).
   'date_words',
+  // row 2.870 (2027-01-01): the owners' card that clears the old saved names (old_names.js).
+  'old_names',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
   'night_sky',
