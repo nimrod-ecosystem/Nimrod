@@ -52,7 +52,7 @@ try {
     check('...and nothing behind it means no More', pageOf(['a'], [], 0).pages === 1);
     check('the setting: a screen’s own choice, else the page’s', barTabsFrom({}, true) && !barTabsFrom({ barTabs: false }, true) && !barTabsFrom(null) && barLineFrom({ barLine: 'nonsense' }) === 'shown');
   }
-  const open = async (types, { width = 1100, placed = false, tabs = true, row = null } = {}) => {
+  const open = async (types, { width = 1100, placed = false, tabs = true, row = null, full = false } = {}) => {
     const p = await profiles.create('bar tabs ' + types.join());
     for (const t of types) await profiles.addModule(p.id, t);
     const ids = (await profiles.get(p.id)).modules.map((m) => m.id);
@@ -62,7 +62,7 @@ try {
     box.className = 'screen'; box.style.width = `${width}px`;
     document.body.append(box);
     const bus = createBus();
-    const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus, barTabsDefault: tabs, dashboardDefault: placed, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {} });
+    const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus, barTabsDefault: tabs, dashboardDefault: placed, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, ...(full ? { fullscreenElement: () => box } : {}) });
     const bar = () => box.querySelector(placed ? '.tb-bar' : '.k-controls');
     await until(() => bar() && (!tabs || width < 340 || bar().dataset.tabs || bar().dataset.game) && box.querySelectorAll('.k-dot').length >= ids.length, 10000);
     bus.publish('shell/panel', {});
@@ -184,6 +184,12 @@ try {
     check('*** asked for the dashboards while the game has the bar folded: the tab can be seen, and the switch is on its first button ***', folded
       && seen(t.bar().querySelector('[data-tab="dashboards"][aria-pressed="true"]')) && seen(lit) && !!lit.dataset.place, `${folded} ${t.bar().dataset.game} ${lit?.textContent}`);
     t.close();
+    const v = await open(['word_hands'], { width: 380, placed: true });
+    await until(() => v.bar().dataset.game === 'folded');
+    const was = v.bar().dataset.game;
+    v.bus.publish('shell/sound', {}); await sleep(400);
+    check('*** ...and asked for the sound there (the S key): its tab, with its rows, can be seen ***', was === 'folded' && seen(v.bar().querySelector('[data-tab="sound"][aria-pressed="true"]')) && seen(v.bar().querySelector('[data-sound-mix]')), `${was} ${v.bar().dataset.game}`);
+    v.close();
     const u = await open(['clock', 'weather'], { width: 330 });
     check('a screen too narrow for five fingertip-wide tabs keeps the one row', !u.bar().dataset.tabs);
     u.close();
@@ -195,6 +201,37 @@ try {
     check(`*** a pinned bar is there after the page loads, on a phone, ${placed ? 'placed' : 'plain'}: up, and under the panels ***`, seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1'
       && c.every((y) => y <= Math.ceil(b.top) + 1) && !laid(t) && !inside(t).length && !spill(t).length, `${c} / ${b.top} ${laid(t)} ${spill(t)}`);
     t.close();
+  }
+  // Full screen, where the bar goes away by itself: pinned it stays, from the start (a reload there), and when a switch pins it.
+  for (const placed of [false, true]) {
+    const which = `full screen, ${placed ? 'placed' : 'plain'}: `;
+    const up = (t) => seen(t.bar()) && !t.bar().classList.contains('hidden') && t.bar().dataset.tucked !== '1';
+    const above = (t) => { const top = Math.ceil(t.bar().getBoundingClientRect().top) + 1, c = [...t.box.querySelectorAll('.k-cell')].filter(seen).map((x) => x.getBoundingClientRect().bottom); return c.length > 0 && c.every((y) => y <= top); };
+    const t = await open(['clock', 'weather'], { placed, full: true });
+    const went = await until(() => !up(t), 12000);
+    check(`${which}(setup) not pinned, the bar goes away by itself`, went);
+    t.bus.publish('shell/bar-scan', {}); await sleep(120);
+    const pin = () => t.key('pin');
+    let steps = 0;
+    while (steps < 60 && pin().dataset.barScan !== 'item') {
+      t.bus.publish(verbTopic(pin().dataset.barScan === 'group' && !t.bar().querySelector('[data-cursor]') ? 'select' : 'next'), {}); await sleep(50); steps += 1;
+    }
+    const lit = pin().dataset.barScan === 'item';
+    t.bus.publish(verbTopic('select'), {}); await sleep(250);
+    check(`${which}*** a switch gets to Pin, and pressing it pins the bar ***`, lit && pin().getAttribute('aria-pressed') === 'true', `${lit} after ${steps} steps, ${pin().textContent}`);
+    t.bus.publish('shell/bar-scan', {});                            // the switch lets go of the bar
+    await sleep(8000);
+    check(`${which}*** it is still up when the switch has let go, and the panels end above it ***`, !t.bar().querySelector('[data-cursor]') && up(t) && above(t), `${up(t)} ${above(t)} tucked ${t.bar().dataset.tucked}`);
+    const st = createState({ url: profiles.stateURL(t.id, 'settings'), user: USER });
+    await st.load();      // the 8 seconds above were long enough to be saved
+    check(`${which}...and it is kept with the screen`, st.get()?.barPinned === true); st.destroy();
+    t.close();
+    const u = await open(['clock', 'weather'], { placed, full: true, row: { barPinned: true } });
+    await sleep(8000);
+    check(`${which}*** pinned before the page loaded: up, and the panels end above it ***`, up(u) && above(u), `${up(u)} ${above(u)} tucked ${u.bar().dataset.tucked}`);
+    u.act('hidebar').click(); await sleep(300);
+    check(`${which}Hide puts it away, and lets the pin go`, !up(u) && u.key('pin').textContent === 'Pin');
+    u.close();
   }
   {
     const old = await open(['clock', 'weather'], { tabs: false });
