@@ -49,7 +49,7 @@
 //   * THREE AT A TIME (his number: "it can show like the next 3 days, but you can look further ahead if you want"), with Previous and
 //     Next, where there was a strip that scrolled sideways. A narrow box shows fewer. So it looks as far ahead as it can, 7 days and
 //     12 hours, where it used to stop at 5 and 6: what is further on takes no room now.
-//   * THE DAYS AS PEOPLE (row 2.921, his idea of 2026-12-31): one for each day, dressed for it, with the high on their front and the cloud, rain or
+//   * THE DAYS AS PEOPLE (row 2.921, his idea of 2026-12-31): one for each day, dressed for it, with the high on their clothes and the cloud, rain or
 //     snow over them. A choice beside the boxes, which stay the default: they say more in less room.
 //   * NOT settings, argued in place below: the 1-decimal rounding (COORD_DECIMALS), five geocoder
 //     matches (MATCHES), a 20 s request timeout (FETCH_TIMEOUT_MS), "old" after two missed refreshes
@@ -595,7 +595,7 @@ registerModule(
           if (cfg.daysAs === 'people') return `<li><button type="button" class="wx-day wx-person" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
             <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${dayPersonSvg(d, { i, icon: dc.icon, number: d.maxC == null ? '' : deg(d.maxC), label: dc.words })}
             <span class="wx-dwords">${esc(dc.short)}</span>
-            ${d.minC != null ? `<span class="wx-dlow">Low ${deg(d.minC)}</span>` : ''}
+            ${d.maxC != null ? `<span class="wx-dtemps">${deg(d.maxC)}${d.minC != null ? ` <span class="wx-dlow">/ ${deg(d.minC)}</span>` : ''}</span>` : ''}
             ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
           return `<li><button type="button" class="wx-day" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
             <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${iconSvg(dc.icon, { label: dc.words })}
