@@ -333,8 +333,8 @@
      The background is on the module, not on the corner's box: a clock with a theme of its own has that theme's colors there. */
   .k-clock{position:absolute;z-index:calc(var(--z-floating) + 1);max-width:34vw}
   .k-clock > .k-mod{box-sizing:border-box;padding:9px 15px;border-radius:12px;background:var(--surface);color:var(--text)}
-  .kiosk[data-panel-surface="veil"] .k-clock > .k-mod,.kiosk .k-clock > .k-mod[data-panel-surface="veil"]{background:var(--notice-veil,var(--surface))}
-  .kiosk[data-panel-surface="clear"] .k-clock > .k-mod,.kiosk .k-clock > .k-mod[data-panel-surface="clear"]{background:transparent;text-shadow:var(--words-edge-own,var(--panel-halo))}
+  .kiosk[data-panel-surface="veil"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="veil"]{background:var(--notice-veil,var(--surface))}
+  .kiosk[data-panel-surface="clear"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="clear"]{background:transparent;text-shadow:var(--words-edge-own,var(--panel-halo))}
   .kiosk .k-clock > .k-mod[data-panel-surface="solid"]{background:var(--surface);text-shadow:none}
   .kiosk .k-clock > .k-mod[data-panel-surface="veil"]{text-shadow:none}
   .kiosk[data-clock-corner="bl"] .k-clock{bottom:2.5vmin;left:2.5vmin}
@@ -360,7 +360,7 @@
   [data-clock-room="top"]::before{top:0}
   [data-clock-room="bottom"]::before{bottom:0}
   .kiosk[data-panel-surface="veil"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
-  [data-clock-room]:has(> .k-mod[data-panel-surface="veil"])::before{background:var(--panel-veil)}
+  [data-clock-room]:has(> .k-mod[data-panel-surface="veil"])::before{background:var(--notice-veil,var(--surface))}
   .kiosk[data-panel-surface="clear"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
   [data-clock-room]:has(> .k-mod[data-panel-surface="clear"])::before{background:none}
   .kiosk .k-clock.k-clock[data-on] > .k-mod.k-mod{background:none;padding:0;text-shadow:none}

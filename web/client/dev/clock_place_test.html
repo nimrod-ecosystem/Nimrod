@@ -114,7 +114,8 @@ try {
   for (const width of [1100, 390]) {
     const s = await open({ dash: false, width, types: ['calculator', 'word_hands', 'clock'], kiosk: ([a, b]) => ({ clock: { corner: 'off' }, layout: { preset: 'side', slots: [a, b] } }) });
     const bar = s.box.querySelector('.k-controls'), $ = (sel) => bar.querySelector(sel), set = (v) => $(`[data-clock-set="${v}"]`);
-    const row = (key) => s.k.menu.items().find((i) => i.id === `set:${key}`) || null;
+    // Its rows are made when it opens.
+    const row = (key) => { s.k.menu.open(); const r = s.k.menu.items().find((i) => i.id === `set:${key}`) || null; s.k.menu.close(); return r; };
     if (!s.k.barToggle().showing) { s.k.bus().publish('system/bar-toggle', {}); await sleep(200); }
     await until(() => $('[data-tab="modules"]'));
     $('[data-tab="modules"]').click(); await sleep(200);
