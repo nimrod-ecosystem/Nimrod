@@ -66,6 +66,7 @@ import notes
 import made_modules
 import connection_groups  # row 2.914 (2026-12-30): Family, Friend, and what an invite to one starts with
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
+import screens_together  # row 2.951: screens that act together
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import come_asks   # "come here when you have a minute", to somebody with their own login (row 2.831)
 import turn_games  # a game that waits between two people, and
@@ -2120,6 +2121,8 @@ _idle_drivers: set = set()
 _bar_watch = BarWatch()         # row 2.795: the driver sockets that asked for a screen's own bar; in memory
 _pad_rate = PressRate(per_s=PAD_PER_S)
 _bar_rate = PressRate()
+_claims_together = screens_together.Claims()      # row 2.951: which screen of a group was asked first; in memory
+_together_rate = PressRate()
 
 
 def _idle_count(conns) -> int:
@@ -2669,6 +2672,14 @@ def _screens_of(room) -> list:
 _call_only: dict = {}
 # Whose each open driver socket is: id(socket) -> the account. Read by _game_relation (who is on the call).
 _driver_login: dict = {}
+# ...and each open screen socket's (row 2.951). Somebody the owner lets press a person's buttons can open that person's screen, so it is in the
+# owner's room, and it is not the owner's screen: it says any device id it likes.
+_screen_login: dict = {}
+
+
+def _own_screens(account: str) -> list:
+    """The screens connected on this account that are signed in to it themselves."""
+    return [c for c in _rooms.screens_of(account) if _screen_login.get(id(c)) == account]
 
 
 def _call_only_count(conns, room) -> int:
@@ -2731,6 +2742,22 @@ async def _bar_message(ws, role: str, user: str, room_key: str, person_id: str, 
         _idle_drivers.discard(id(ws))
         await _announce(room_key, person_id)
     await _tell(to, {k: v for k, v in msg.items() if k != "screen"})
+
+
+async def _together(ws, account: str, msg: dict) -> None:
+    """Screens that act together (row 2.951, screens_together.py): to the other screens of this one's group, on its own account."""
+    me = (_screen_targets.who(ws) or ("",))[0]
+    group = screens_together.group_of(store.get_state(account, ACCOUNT_SCOPE, screens_together.GROUPS_ROW).get("data"), me)
+    if msg["op"] == "claim":               # in no group: nobody to take turns with
+        yes = not group or _claims_together.claim(account, group, msg["what"], me, msg["run"])
+        await _tell([ws], {"type": "together", "op": "claimed", "what": msg["what"], "run": msg["run"], "yes": yes})
+        return
+    if not group:
+        return
+    if msg["op"] == "end":
+        _claims_together.over(account, group, msg["what"], msg["run"])
+    others = [s for s in _own_screens(account) if s is not ws and (_screen_targets.who(s) or ("",))[0] in group - {me}]
+    await _tell(others, msg)
 
 
 async def _announce(room_key: str, person_id: str) -> None:
@@ -3013,6 +3040,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     _rooms.join(room_key, person_id, role, ws)
     if role == "driver":
         _driver_login[id(ws)] = user
+    else:
+        _screen_login[id(ws)] = user
     if role == "driver" and not can_drive:
         _call_only[id(ws)] = user          # 2026-10-14: may call (if "May call" allows), may not press - unless lent
     # `?follow=1` (row 2.79): a driver socket opened only to watch along is decided BEFORE the first presence goes
@@ -3079,6 +3108,10 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
                 continue
             # Seeing, waiting for a yes, or refused: watch-only. Nothing it sends goes anywhere (play_relay.py rule 4).
             if _plays.following(ws) or _plays.held(ws):
+                continue
+            if msg["type"] == "together":
+                if role == "screen" and user == room_key and _together_rate.allow(id(ws)):
+                    await _together(ws, user, msg)
                 continue
             if msg["type"] in BAR_TYPES:
                 await _bar_message(ws, role, user, room_key, person_id, room, msg)
@@ -3278,6 +3311,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         _call_asks.left(ws)                    # a game asked from a call: when it last asked - forgotten
         _idle_drivers.discard(id(ws))          # row 2.83: connected-not-pressing - forgotten with the socket
         _driver_login.pop(id(ws), None)
+        _screen_login.pop(id(ws), None)
         _call_only.pop(id(ws), None)           # 2026-10-14: a call-only socket - forgotten with it
         _screen_targets.left(ws)               # 2026-10-25: which device it was - forgotten with it
         # who may see (2026-10-12): an ask it was waiting on goes from the screens; a yes it rode on starts its grace.
@@ -3565,6 +3599,38 @@ def put_notify_groups(body: StatePut, request: Request, user: str = Depends(curr
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)
     return result
+
+
+# screens that act together (row 2.951): the groups, on the account's row, in the same shape; screens_together.py.
+@app.get("/api/me/screens-together")
+def get_screens_together(user: str = Depends(current_user)):
+    got = store.get_state(user, ACCOUNT_SCOPE, screens_together.GROUPS_ROW)
+    return {"data": screens_together.groups_view(got.get("data")), "version": got.get("version", 0)}
+
+
+@app.put("/api/me/screens-together")
+def put_screens_together(body: StatePut, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    try:
+        row = screens_together.clean_groups(body.data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    status, result = store.put_state(user, ACCOUNT_SCOPE, screens_together.GROUPS_ROW, row, body.base_version)
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _push.publish(user, request.url.path)
+    return result
+
+
+@app.patch("/api/me/screens-together")
+def patch_screens_together(body: LastChanges, request: Request, user: str = Depends(current_user)):
+    return _last_changes(body, lambda: get_screens_together(user), lambda b: put_screens_together(b, request, user))
+
+
+@app.get("/api/me/screens-on")
+def screens_on(user: str = Depends(current_user)):
+    """This account's own screens that are on now, by the name each device was given: who a group can be made with."""
+    return {"screens": _screen_targets.listing(_own_screens(user))}
 
 
 @app.patch("/api/me/notify-groups")

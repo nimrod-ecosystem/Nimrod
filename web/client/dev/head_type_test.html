@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>headings in the theme's typeface - test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  .stagebox .kiosk{position:relative;inset:auto;height:300px;width:360px;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Headings in the theme's typeface (row 2.954)</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div class="stagebox" id="at"></div>
+<script type="module">
+import { THEMES, applyTheme, refreshUserFont } from '../theme.js';
+import { HEAD_THEMES, TYPE_VOICE, headVars, headWide } from '../type_voice.js';
+import { chooseUserFont, chosenUserFont } from '../user_fonts.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+const check = (name, cond, detail = '') => {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` }));
+};
+const had = chosenUserFont();
+try {
+  chooseUserFont('');
+  const BIG = '<h1>One</h1><h2>Two</h2><h3>Three</h3><div class="clock"><div class="time">10:45</div></div><p class="cd-value">4:00</p><p class="wx-temp">72</p><p class="wx-msg-title">Snow</p><p class="dyk-word">Serendipity</p><p class="wf-word">Word</p><p class="mu-head">Music</p>';
+  const SMALL = '<p class="s">Small text</p><button class="s n-btn">A button</button><p class="dyk-head s">A word</p><p class="dyk-text s">What it means</p>';
+  const at = document.getElementById('at');
+  at.innerHTML = `<div class="kiosk"><div class="k-stage"><div class="k-mod" id="a">${BIG}${SMALL}<h2 class="own" style="font-family:Papyrus">Its own</h2></div><div class="k-mod" id="b"><h2>Another theme</h2></div></div></div>`;
+  const kiosk = at.querySelector('.kiosk'), a = document.getElementById('a'), b = document.getElementById('b');
+  const big = [...a.children].map((e) => e.querySelector('.time') || e).filter((e) => !e.matches('.s,.own')), small = [...a.querySelectorAll('.s')];
+  const face = (e) => getComputedStyle(e).fontFamily, like = (e) => { const c = getComputedStyle(e); return [c.fontFamily, c.letterSpacing, c.fontVariantCaps, c.fontWeight, c.fontSize].join('|'); };
+  const first = (s) => s.split(',')[0].replace(/["']/g, '').trim();
+  applyTheme(kiosk, 'default');
+  const plain = big.map(like), plainSmall = small.map(like);
+  for (const id of Object.keys(THEMES)) {
+    applyTheme(kiosk, id);
+    if (HEAD_THEMES.includes(id)) {
+      const v = TYPE_VOICE[id], off = big.filter((e) => first(face(e)) !== first(v.family));
+      check(`*** ${id}: every heading and big word has the theme's typeface ***`, !off.length, off.map((e) => `${e.tagName}.${e.className} ${face(e)}`).join(' / '));
+      check(`${id}: ...its small capitals or none, and no capitals put on`, big.every((e) => getComputedStyle(e).fontVariantCaps === (v.smallCaps ? 'small-caps' : 'normal') && getComputedStyle(e).textTransform === 'none'));
+      check(`${id}: ...at the size and weight it had (a taught word in a wide one is a little smaller, to fit)`, big.every((e, i) => (headWide(v) && e.matches('.dyk-word')) || like(e).split('|').slice(3).join() === plain[i].split('|').slice(3).join()));
+    } else check(`${id}: every heading is as it was`, big.every((e) => first(face(e)) === first(face(a)) && getComputedStyle(e).fontVariantCaps === 'normal'));
+    check(`${id}: small text and buttons are left alone`, small.every((e, i) => { const c = like(e).split('|'), p = plainSmall[i].split('|'); return c[1] === p[1] && c[2] === p[2] && (c[0] === p[0] || first(c[0]) === first(face(a))); }));
+  }
+  applyTheme(kiosk, 'steampunk');
+  check('a heading whose module names a typeface keeps it', face(a.querySelector('.own')) === 'Papyrus');
+  applyTheme(b, 'contrast');
+  check('*** a panel in a theme of its own does not get the dashboard\'s: High Contrast stays plain ***', first(face(b.firstElementChild)) === first(face(b)) && getComputedStyle(b.firstElementChild).fontVariantCaps === 'normal' && getComputedStyle(b.firstElementChild).letterSpacing === 'normal', like(b.firstElementChild));
+  // A font picked for this device wins.
+  chooseUserFont('Comic Sans MS'); refreshUserFont();
+  check('*** a font picked for this device wins, with no small capitals or spacing added ***', big.every((e) => !/georgia/i.test(first(face(e))) && getComputedStyle(e).fontVariantCaps === 'normal' && getComputedStyle(e).letterSpacing === 'normal'), like(big[0]));
+  chooseUserFont(''); refreshUserFont();
+  check('...and taken away again, the theme\'s is back', big.every((e) => first(face(e)) === 'Georgia'));
+  check('a theme somebody made with a font of its own keeps it', headVars('steampunk', 'Papyrus', 'usual')['--head-face'] === 'initial');
+  // The widest of the three, in a small panel as tall as it is wide or taller (the words are sized by the shorter side).
+  b.remove();
+  const over = {};
+  for (const id of ['default', ...HEAD_THEMES]) {
+    applyTheme(kiosk, id);
+    over[id] = ['Serendipity', 'Extraordinary', 'Conscientiousness'].filter((w) => {
+      a.innerHTML = `<div class="dyk" style="width:340px;height:400px"><div class="dyk-card"><p class="dyk-word">${w}</p></div></div>`;
+      const c = a.querySelector('.dyk-card');
+      return c.scrollWidth > c.clientWidth + 1;
+    }).join();
+  }
+  check('*** a word that fits a small panel in the plain face fits it in each of these ***', HEAD_THEMES.every((id) => over[id].split(',').every((w) => over.default.split(',').includes(w) || !w)), JSON.stringify(over));
+} catch (err) { check('threw', false, err.stack); } finally { chooseUserFont(had || ''); }
+document.getElementById('at').replaceChildren();
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

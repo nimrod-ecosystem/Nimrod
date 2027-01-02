@@ -67,6 +67,10 @@
 .wx-graph{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:clamp(4px, 1.2cqmin, 12px) 0;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .wx-graph .pc-svg{display:block;width:100%;height:auto}
 .wx-graph .pc-svg-axis{font-size:clamp(14px, 3cqmin, 20px);font-family:var(--font);fill:var(--text)}
+.wx-graph .pc-edge{stroke:var(--surface)}
+/* The line, its dots, the bars and the words have an edge in the panel's own color. With the panel's background off they are on whatever is
+   behind it, and a theme picks these colors to show on its panels; on a solid panel the edge is not seen. */
+.wx-graph :is(.pc-svg-axis,.pc-bar,circle){stroke:var(--surface);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
 .wx-graph .pc-grid{stroke:var(--border);stroke-width:1}
 .wx-graph .pc-mark{stroke-dasharray:4 4;stroke:var(--text-muted)}
 .wx-graph-title{font-size:clamp(14px, 3.8cqmin, 30px);font-weight:700}

@@ -277,6 +277,7 @@ export function createProfilesClient({ user, baseURL = '' }) {
     // The account's notification groups (2026-11-30, notifications step 3; notify_groups.py): one row for the whole
     // login, the { data, version } shape of a state row, so an ordinary state handle reads and writes it.
     notifyGroupsURL: () => `${baseURL}/api/me/notify-groups`,
+    screensTogetherURL: () => `${baseURL}/api/me/screens-together`,   // row 2.951
     // (2026-12-10) The account's speech checker (speech_checker.py): one row for the whole login, the same shape.
     speechCheckerURL: () => `${baseURL}/api/me/speech-checker`,
     // (row 2.781) The account's own theme (account_look.py): one row for the whole login, the same shape.

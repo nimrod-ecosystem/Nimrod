@@ -673,6 +673,7 @@ try {
     check('*** the hours as houses too ***', t.qa('.wx-hour [data-house]').length === 3);
     impl.barPress('look'); impl.barPress('look:people'); await flush();
     check('...and as people, three different ones', t.qa('.wx-hour [data-print]').length === 3 && !t.q('[data-house]'));
+    check('no word in a look\u2019s name is long enough to be cut in two on a phone\u2019s bar', list().every((b) => b.label.split(/\s+/).every((w) => w.length < 9)), list().map((b) => b.label).join());
     impl.barPress('look:graph-temp'); impl.barPress('look'); await flush();
     const g = () => t.q('[data-weather-graph]');
     check('*** the temperature as a graph, a day of hours ***', g()?.dataset.weatherGraph === 'temp' && g().querySelectorAll('circle').length === 24 && !t.q('.wx-hours,.wx-days'), String(g()?.querySelectorAll('circle').length));

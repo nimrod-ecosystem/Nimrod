@@ -73,11 +73,26 @@ export function planWeather(model, { show = 'both', units = 'c', place = '' } = 
   return acts;
 }
 
+const text = (v, n) => String(v ?? '').slice(0, n), num = (v) => (Number.isFinite(v) ? v : null);
+/** What another screen sent (screens_together.js), made safe to draw: words as words, numbers as numbers, and people we have. Null: nothing. PURE. */
+export function readPlan(data) {
+  const acts = (Array.isArray(data?.acts) ? data.acts : []).slice(0, 2).map((a) => ({ act: a?.act === 'week' ? 'week' : 'day',
+    people: (Array.isArray(a?.people) ? a.people : []).slice(0, MAX_DAYS).map((p) => {
+      const [d, o] = [0, 1].map((n) => (Array.isArray(p?.svg) && p.svg[n]) || {});
+      return { label: text(p?.label, 40), words: text(p?.words, 60), say: '',
+        svg: [{ date: text(d.date, 10), minC: num(d.minC), maxC: num(d.maxC), rainPct: num(d.rainPct) },
+          { i: Math.max(0, Math.trunc(num(o.i) || 0)), ...(DAY_PEOPLE.includes(o.who) ? { who: o.who } : {}), icon: /^[a-z-]{1,20}$/.test(text(o.icon, 21)) ? o.icon : '',
+            number: /^-?\d{1,3}°$/.test(text(o.number, 9)) ? o.number : '', label: text(o.label, 80) }] };
+    }) })).filter((a) => a.people.length);
+  return acts.length ? acts : null;
+}
+
 /**
+ * `together`: screens_together.js, when this screen may act with others: the one that was asked talks, and the rest walk in step with it.
  * `row()`: the person's choices. `place()`: { lat, lon, name } or null. `calm()`: less movement was asked for. `slow()`: this screen is known
  * to be slow. `tell(words)`: shown when there is no weather to give. Returns { ask(what), stop(), showing }.
  */
-export function createWeatherWalk({ host, bus = null, output = () => null, row = () => ({}), place = () => null, calm = () => false, slow = () => false, tell = () => {},
+export function createWeatherWalk({ host, bus = null, output = () => null, row = () => ({}), place = () => null, calm = () => false, slow = () => false, tell = () => {}, together = null,
   lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US', fetchImpl = (...a) => globalThis.fetch(...a), now = () => Date.now(),
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   let kept = null;               // { key, at, model }
@@ -115,7 +130,8 @@ export function createWeatherWalk({ host, bus = null, output = () => null, row =
     r.over = true;
     if (run === r) run = null;
     try { if (r.said != null) out()?.cancel?.(r.said); } catch { /* nothing was being said */ }
-    for (const end of [...r.ends]) end();
+    for (const end of [...r.ends, ...r.steps]) end();
+    if (!r.follows) r.turn?.end();
     for (const off of r.offs) { try { off(); } catch { /* gone */ } }
     r.el?.remove();
   }
@@ -151,7 +167,14 @@ export function createWeatherWalk({ host, bus = null, output = () => null, row =
     svg?.setAttribute('data-stand', '');
   }
 
-  async function playAct(r, line, act, still) {
+  // The other screen's steps: how far it has got. Resolves when it is at `n`, or over.
+  const reached = (r, n) => (r.over || r.step >= n ? Promise.resolve() : new Promise((done) => {
+    const look = () => { if (!r.over && r.step < n) return; r.steps.delete(look); done(); };
+    r.steps.add(look);
+  }));
+
+  // `first`: the number of this act's first step. Each person is one, and everybody going is one more.
+  async function playAct(r, line, act, still, first) {
     const wide = host.clientWidth || 1;
     line.style.setProperty('--ww-n', act.people.length);
     line.innerHTML = act.people.map((p) => {
@@ -160,12 +183,14 @@ export function createWeatherWalk({ host, bus = null, output = () => null, row =
     }).join('');
     const ones = [...line.children];
     for (const [i, p] of act.people.entries()) {
+      if (r.follows) await reached(r, first + i); else r.turn?.at(first + i);
       if (r.over) return;
       for (const o of ones) o.toggleAttribute('data-on', o === ones[i]);
-      await Promise.all([still ? null : walk(r, ones[i], wide - ones[i].offsetLeft, 0, wide), say(r, p.say)]);
+      await Promise.all([still ? null : walk(r, ones[i], wide - ones[i].offsetLeft, 0, wide), r.follows ? null : say(r, p.say)]);
     }
+    if (r.follows) { await reached(r, first + ones.length); r.did = first + ones.length; }
     for (const o of ones) o.removeAttribute('data-on');
-    await wait(r, HOLD_MS);
+    if (!r.follows) { await wait(r, HOLD_MS); if (!r.over) r.turn?.at(first + ones.length); }
     if (r.over || still) return;
     if (r.el.dataset.slow !== undefined) { const a = line.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: LEAST_MS }); await wait(r, a ? LEAST_MS : 0); return; }
     await Promise.all(ones.map((o) => walk(r, o, 0, host.getBoundingClientRect().left - o.getBoundingClientRect().right, wide)));
@@ -173,8 +198,12 @@ export function createWeatherWalk({ host, bus = null, output = () => null, row =
 
   /** Asked for. `what`: 'day', 'week' or 'both', when the words said which; else the person's own choice. Resolves when it is over. */
   async function ask(what = '') {
+    // Asked of two screens in one room at once, one of them answers (and the one that does not is about to be told what to show).
+    const turn = together ? await together.take('weather').catch(() => undefined) : undefined;
+    if (turn === null) return;
     stop();
-    const r = run = { el: null, over: false, ends: new Set(), offs: [], said: null };
+    const r = run = { el: null, over: false, ends: new Set(), offs: [], said: null, turn, steps: new Set(), step: -1, follows: false };
+    turn?.onEnd(() => stop(r));
     const no = (words) => { tell(words); say(r, words, { shown: false }); if (run === r) run = null; r.over = true; };
     const at = place();
     if (!at) { no('I do not know where you are yet. Set your location in Settings, People.'); return; }
@@ -185,18 +214,43 @@ export function createWeatherWalk({ host, bus = null, output = () => null, row =
     const set = row();
     const show = SHOWS.includes(what) ? what : SHOWS.includes(set.weatherAskShow) ? set.weatherAskShow : 'both';
     const acts = planWeather(model, { show, units: resolveUnits('auto', lang), place: at.name || '' });
-    // Listened for from now on, so the press that asked does not also end it.
-    if (bus) { const off = bus.subscribe(EDGE_TOPIC, (e) => { if (e?.phase === 'down') stop(r); }); if (typeof off === 'function') r.offs.push(off); }
-    const onPress = () => stop(r);
-    host.addEventListener('pointerdown', onPress, true);
-    r.offs.push(() => host.removeEventListener('pointerdown', onPress, true));
+    endsOnPress(r);
     try {
       if (set.weatherAsk === 'voice') { for (const act of acts) for (const p of act.people) await say(r, p.say); return; }
-      const still = !!calm(), line = stageFor(r, still);
-      for (const act of acts) if (!r.over) await playAct(r, line, act, still);
+      turn?.start({ acts: acts.map((a) => ({ act: a.act, people: a.people.map(({ label, words, svg }) => ({ label, words, svg })) })) });
+      await play(r, acts);
     } catch (err) { console.error('weather walk', err); }
     finally { stop(r); }
   }
 
-  return { ask, stop: () => stop(), destroy() { stop(); speech.destroy(); for (const t of timers) clearT(t); timers.clear(); }, get showing() { return !!run?.el; } };
+  async function play(r, acts) {
+    const still = !!calm(), line = stageFor(r, still);
+    let first = 0;
+    for (const act of acts) { if (r.over) return; await playAct(r, line, act, still, first); first += act.people.length + 1; }
+  }
+
+  // Another screen was asked, and this one shows it too. Nothing is said here. A press here ends it on both.
+  const offFollow = together?.follow('weather', (data, { end }) => {
+    const acts = readPlan(data);
+    if (!acts || row().weatherAsk === 'voice') return null;
+    stop();
+    const last = acts.reduce((n, a) => n + a.people.length + 1, 0) - 1;
+    const r = run = { el: null, over: false, ends: new Set(), offs: [], said: null, steps: new Set(), step: -1, follows: true };
+    endsOnPress(r, end);
+    play(r, acts).catch((err) => console.error('weather walk', err)).finally(() => stop(r));
+    // The last step is everybody walking off, and that is finished here by itself. A screen that was asleep hears it all at once when it
+    // wakes: it is not at that step yet, so it stops, and does not show by itself what was over long ago.
+    return { at(step) { r.step = Math.max(r.step, step); for (const look of [...r.steps]) look(); }, end() { if (!(r.did >= last)) stop(r); } };
+  });
+
+  // Listened for from when it starts, so the press that asked does not also end it.
+  function endsOnPress(r, told = () => {}) {
+    const stopIt = () => { if (r.over) return; stop(r); told(); };
+    if (bus) { const off = bus.subscribe(EDGE_TOPIC, (e) => { if (e?.phase === 'down') stopIt(); }); if (typeof off === 'function') r.offs.push(off); }
+    const onPress = stopIt;
+    host.addEventListener('pointerdown', onPress, true);
+    r.offs.push(() => host.removeEventListener('pointerdown', onPress, true));
+  }
+
+  return { ask, stop: () => stop(), destroy() { stop(); offFollow?.(); speech.destroy(); for (const t of timers) clearT(t); timers.clear(); }, get showing() { return !!run?.el; } };
 }
