@@ -638,7 +638,7 @@
    "kind": "fact",
    "text": "Bacteria and human cells are so evenly matched in your body that, according to the scientists who counted, a single trip to the toilet could tip the balance in favor of human cells.",
    "topic": "the human body",
-   "note": "This is the researchers' own estimate, written as a lighthearted aside in their paper.",
+   "note": "This is the researchers' own estimate, from the first version of their paper in 2016.",
    "sources": [
     {
      "url": "https://www.sciencenews.org/article/bodys-bacteria-dont-outnumber-human-cells-so-much-after-all",
@@ -649,6 +649,11 @@
      "url": "https://www.cell.com/cell/fulltext/S0092-8674(16)00053-2",
      "title": "Are We Really Vastly Outnumbered? Revisiting the Ratio of Bacterial to Host Cells in Humans",
      "publisher": "Cell"
+    },
+    {
+     "url": "https://www.biorxiv.org/content/10.1101/036103v1",
+     "title": "Revised estimates for the number of human and bacteria cells in the body",
+     "publisher": "bioRxiv"
     }
    ],
    "status": "verified",
