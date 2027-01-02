@@ -24,6 +24,7 @@ export const SUITES = [
   'status_light', 'light_cues', 'todo', 'todo_md', 'unit_host',
   'materials',    // row 2.834: what a thing is made of, on an element, in a drawing, and in 3D
   'verse_more',   // row 2.714: more about the verse of the day
+  'way_back',   // row 2.894: from a page of the site, back to the dashboard it was opened from
   'alpha',   // row 2.716: modules only some logins are shown
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere

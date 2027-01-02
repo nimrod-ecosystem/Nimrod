@@ -124,12 +124,13 @@ try {
     check(`${which}*** six tabs, Control first and open ***`, [...t.bar().querySelectorAll('[data-tab]')].filter(seen).map((b) => b.textContent).join() === 'Control,Modules,Dashboards,Sound,Ask,Themes'
       && t.bar().querySelector('[data-tab="control"]').getAttribute('aria-pressed') === 'true');
     await until(() => seen(t.act('who')));
-    const home = JSON.stringify(['who', 'hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+    const home = JSON.stringify(['gohome', 'who', 'hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+    check(`${which}*** Home, who, Mute, Settings, Pin, Full screen, and Hide are the last row, in that order, under everything else ***`, (() => { const r = (b) => b.getBoundingClientRect(), row = [t.act('gohome'), t.act('who'), t.act('hush'), t.act('settings'), t.key('pin'), t.act('fs'), t.act('hidebar')]; return row.every(seen) && row.every((b, i) => !i || r(b).left > r(row[i - 1]).left) && row.every((b) => r(b).top >= r(t.at(7)).bottom - 1 && Math.abs(r(b).top - r(row[0]).top) < 2); })(), [...t.bar().querySelectorAll('[data-always]')].map((b) => `${b.textContent} ${Math.round(b.getBoundingClientRect().left)} ${Math.round(b.getBoundingClientRect().top)}`).join('|'));
     check(`${which}Back, Pause, Next, and Next panel in places 1, 2, 3, and 7`, t.at(1) === t.act('back') && t.at(2) === t.act('playpause') && t.at(3) === t.act('next') && t.at(7) === t.act('panel'), t.places().join('|'));
     for (const id of ['modules', 'dashboards', 'sound', 'ask', 'themes', 'control']) {
       await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
-      const now = JSON.stringify(['who', 'hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
-      check(`${which}*** ${id}: who it is for, Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
+      const now = JSON.stringify(['gohome', 'who', 'hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+      check(`${which}*** ${id}: Home, who it is for, Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
         now === home && !inside(t).length && !laid(t) && !spill(t).length, `${now !== home ? 'moved ' + home + now : ''} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
       if (id === 'modules') check(`${which}the panels are in Modules, and only there`, [...t.bar().querySelectorAll('.k-dot')].filter(seen).length === 2, t.places().join('|'));
       if (id === 'modules') check(`${which}*** they have a row of their own above the tabs, and the buttons that change them keep the places ***`, [...t.bar().querySelectorAll('.k-dot')].every((b) => b.dataset.list && !b.dataset.place && b.getBoundingClientRect().bottom <= t.bar().querySelector('[data-tab]').getBoundingClientRect().top + 1)
@@ -206,8 +207,8 @@ try {
     const t = await open(['clock', 'weather'], { width: 360 });
     await until(() => seen(t.act('who')));
     t.key('pin').click(); await sleep(80);           // "Pinned" is the longer word
-    check('*** a phone: two rows of four, the tabs along the bottom ***', t.bar().dataset.tabs === 'narrow' && t.at(7).getBoundingClientRect().top > t.at(1).getBoundingClientRect().top
-      && t.bar().querySelector('[data-tab]').getBoundingClientRect().top > t.act('settings').getBoundingClientRect().top, `${t.bar().dataset.tabs} ${[t.at(1), t.at(7), t.act('settings'), t.bar().querySelector('[data-tab]')].map((b) => Math.round(b.getBoundingClientRect().top))}`);
+    check('*** a phone: two rows of four, the tabs under them, and what is always there along the bottom ***', t.bar().dataset.tabs === 'narrow' && t.at(7).getBoundingClientRect().top > t.at(1).getBoundingClientRect().top
+      && t.bar().querySelector('[data-tab]').getBoundingClientRect().top > t.at(7).getBoundingClientRect().top && t.act('settings').getBoundingClientRect().top > t.bar().querySelector('[data-tab]').getBoundingClientRect().top, `${t.bar().dataset.tabs} ${[t.at(1), t.at(7), t.act('settings'), t.bar().querySelector('[data-tab]')].map((b) => Math.round(b.getBoundingClientRect().top))}`);
     for (const id of ['modules', 'dashboards', 'sound', 'ask', 'themes', 'control']) {
       await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
       check(`a phone, ${id}: inside the bar, nothing on top of another, and the words fit`, !inside(t).length && !laid(t) && !spill(t).length, `out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
@@ -219,7 +220,7 @@ try {
       check('...and a long word is not broken in two', at >= 0 && seen(b) && new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size === 1, `${b?.textContent} ${b?.clientWidth} ${[...r.getClientRects()].map((c) => Math.round(c.width))} ${getComputedStyle(b).fontSize}`);
       await t.go('control');
     }
-    check('...and each is a fingertip tall', [...t.bar().querySelectorAll('button')].filter(seen).every((b) => b.getBoundingClientRect().height >= 43));
+    check('...and each is a fingertip tall', [...t.bar().querySelectorAll('button')].filter(seen).every((b) => b.offsetHeight >= 43), [...t.bar().querySelectorAll('button')].filter(seen).map((b) => `${b.textContent} ${b.getBoundingClientRect().height} ${b.className} ${b.dataset.always || b.dataset.place || ''}`).join('|'));
     {
       const spot = (b) => { const r = b.getBoundingClientRect(), o = t.box.getBoundingClientRect(); return `${Math.round(r.left - o.left)} ${Math.round(r.top - o.top)}`; }, rest = () => ['hush', 'settings', 'hidebar'].map((a) => spot(t.act(a))).join(), was = rest(), at = spot(t.act('who'));
       check('*** a phone: who it is for stands before Mute, and each is a fingertip wide ***', t.act('who').dataset.always === 'who' && [...t.bar().querySelectorAll('[data-always]')].filter(seen).every((b) => b.getBoundingClientRect().width >= 43), [...t.bar().querySelectorAll('[data-always]')].filter(seen).map((b) => `${b.textContent} ${b.getBoundingClientRect().width}`).join());
@@ -401,7 +402,7 @@ try {
         bad.push(...touch(t).map((w) => `${id} ${tab}: ${w}`));
       }
     }
-    check(`*** ${width} wide: no word lies on a corner picture or a nail ***`, drawn > 0 && !bad.length, `${drawn} ${bad.join('; ')}`);
+    check(`*** ${width} wide: no word lies on a corner picture or a nail${width < 500 ? ', as a phone has none' : ''} ***`, (width < 500 ? !drawn : drawn > 0) && !bad.length, `${drawn} ${bad.join('; ')}`);
     t.close(); document.documentElement.setAttribute('style', html || '');
   }
   // Full screen, where the bar goes away by itself: pinned it stays, from the start (a reload there), and when a switch pins it.

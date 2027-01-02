@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>way_back suite</title></head><body><div id="results"></div><div id="summary">running</div>
+<script type="module">
+// The way back from the site's pages to the screen somebody came from (way_back.js). Nothing leaves this page: `go` is a list.
+import { rememberScreen, forgetScreen, cameFrom, mountWayBack, QUIET_MS } from '../way_back.js';
+import { harness } from './quiz_test_rig.js';
+const { check, finish } = harness();
+try {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const box = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+const s = box();
+check('no dashboard left: nothing is drawn', mountWayBack({ storage: s }) === null && !document.querySelector('[data-way-back]'));
+rememberScreen({ href: 'https://example.test/kiosk.html?profile=p1', name: 'Den', screen: true }, s);
+check('what is kept: the place on this site, its name, and that it is a paired screen', JSON.stringify(cameFrom(s)) === JSON.stringify({ path: '/kiosk.html?profile=p1', name: 'Den', screen: true }), JSON.stringify(cameFrom(s)));
+const bad = box(); bad.setItem('nimrod.cameFrom', JSON.stringify({ path: '//elsewhere.test', name: 'x' }));
+check('a place that is not on this site is not gone to', cameFrom(bad) === null);
+
+let at = 0, unsaved = false; const went = [];
+const open = (o = {}) => mountWayBack({ storage: s, now: () => at, lookMs: 10, unsaved: () => unsaved, go: (p) => went.push(p), ...o });
+let w = open();
+check('*** the button says where it goes ***', w.el.textContent === '◂ Back to Den', w.el.textContent);
+check('*** on a paired screen it has the focus, and is a fingertip tall ***', document.activeElement === w.el && w.el.getBoundingClientRect().height >= 44);
+w.el.click(); check('one press goes back', went.join() === '/kiosk.html?profile=p1', went.join());
+went.length = 0;
+let heard = 0; const other = () => { heard += 1; }; document.addEventListener('keydown', other, true);
+w.el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+check('*** Space goes back, once, and nothing else on the page hears it ***', went.length === 1 && heard === 0, `${went.length} ${heard}`);
+document.removeEventListener('keydown', other, true);
+went.length = 0; at += QUIET_MS - 20000; await sleep(60);
+check('*** near the end it says how long is left ***', / in 20 seconds$/.test(w.el.textContent) && !went.length, w.el.textContent);
+window.dispatchEvent(new Event('pointermove')); await sleep(40);
+check('...and a movement starts the wait again', w.el.textContent === '◂ Back to Den' && !went.length, w.el.textContent);
+at += QUIET_MS + 1; await sleep(60);
+check('*** nobody does anything: it goes back by itself ***', went.length === 1, went.length);
+went.length = 0; unsaved = true; at += QUIET_MS + 1; await sleep(60);
+check('*** not while a change is not saved ***', !went.length); unsaved = false; await sleep(30);
+const typed = document.body.appendChild(document.createElement('input')); typed.type = 'text'; typed.value = 'half a na'; typed.focus();
+at += QUIET_MS + 1; await sleep(60);
+check('*** not while there are words in the box being typed in ***', !went.length); typed.remove();
+w.destroy(); check('taken away: no button', !document.querySelector('[data-way-back]'));
+rememberScreen({ href: 'https://example.test/kiosk.html?profile=p1', name: '', screen: false }, s);
+w = open(); at += QUIET_MS * 3; await sleep(60);
+check('somebody signed in at a computer: the button, and it does not go by itself or take the focus', !went.length && w.el.textContent === '◂ Back to your dashboard' && document.activeElement !== w.el, `${went.length} ${w.el.textContent}`);
+w.destroy(); forgetScreen(s); check('a dashboard opened again forgets it', cameFrom(s) === null);
+finish();
+} catch (err) { finish(err); }
+</script></body></html>

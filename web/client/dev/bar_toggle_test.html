@@ -30,6 +30,7 @@ the design, including why nobody without a keyboard is left without the bar.</p>
 
 <script type="module">
 import { createBus } from '../bus.js';
+import { cameFrom } from '../way_back.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
 import { createState } from '../state.js';
@@ -416,7 +417,7 @@ const mouseNearBar = async (bar) => {
   }
 
   // =====================================================================================
-  section('*** ⌂ Home goes to your Home page (row 2.172); a screen\'s own key, to its first dashboard ***');
+  section('*** ⌂ Home goes to your Home page (row 2.172); a paired screen\'s too, with a way back ***');
   {
     const p = await screenWith('BT-home');
     const opened = [];
@@ -430,8 +431,23 @@ const mouseNearBar = async (bar) => {
     k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus: createBus(), screenKey: true, openPage: (u) => opened.push(u) });
     await until(() => !!root.querySelector('.k-controls [data-act="gohome"]'));
     root.querySelector('.k-controls [data-act="gohome"]').click();
+    await until(() => opened.length);
+    check('*** a paired screen, let in by its own key: the Home page too ***', J(opened) === J(['/home']), J(opened));
+    check('...and that page is told which dashboard to go back to, and to go by itself', cameFrom()?.screen === true && cameFrom().path.includes(p.id) && !!cameFrom().name, J(cameFrom()));
+    k.destroy(); root.innerHTML = '';
+    opened.length = 0;
+    k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus: createBus(), screenKey: true, siteAnswers: async () => { throw new Error('down'); }, openPage: (u) => opened.push(u) });
+    check('a dashboard that is showing has nothing to go back to', cameFrom() === null, J(cameFrom()));
+    await until(() => !!root.querySelector('.k-controls [data-act="gohome"]'));
+    root.querySelector('.k-controls [data-act="gohome"]').click();
+    await until(() => /not answering/.test(root.querySelector('[data-lock-note]')?.textContent || ''));
+    check('*** with the site down it stays, and says why: a page that does not open has no way back ***', opened.length === 0 && /not answering/.test(root.querySelector('[data-lock-note]')?.textContent || ''), J(opened));
+    k.destroy(); root.innerHTML = '';
+    k = await mountKiosk(root, { profileId: p.id, profiles, bus: createBus(), openPage: (u) => opened.push(u) });
+    await until(() => !!root.querySelector('.k-controls [data-act="gohome"]'));
+    root.querySelector('.k-controls [data-act="gohome"]').click();
     await sleep(50);
-    check('*** a screen let in by its own key: no page opened (it stays on its dashboards, going to its first) ***', opened.length === 0, J(opened));
+    check('signed out: no page opened, it goes to its first dashboard', opened.length === 0, J(opened));
     // (Mike, 2026-11-08: "The home button on the transport bar doesn't do anything.") Already on the first dashboard,
     // the press said nothing and changed nothing. Now it always answers, and brings a bigger panel back down.
     check('*** Home on the first dashboard is never silent: it says where it is ***',
@@ -442,6 +458,9 @@ const mouseNearBar = async (bar) => {
     root.querySelector('.k-controls [data-act="gohome"]').click();
     await sleep(50);
     check('...and a panel made bigger comes back down', !root.querySelector('.kiosk[data-promoted]'), `was up: ${upBefore}`);
+    k.destroy(); root.innerHTML = '';
+    k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus: createBus(), screenKey: true, openPage: (u) => opened.push(u) });      // the rows below are kept with the person
+    await until(() => !!root.querySelector('.k-controls [data-act="gohome"]'));
     // (Mike, 2026-11-08: "I need a way to resize the transport bar. It looks very small on the TV." and "How do I turn on
     // the setting for the big cursor?") Both through the menu, as a person would.
     {

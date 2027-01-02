@@ -464,6 +464,8 @@ import { createState } from './state.js';
 import { pickCurrent, readLastPerson } from './people.js';
 import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageTheme } from './theme.js';
 import { mountSiteSide, mountPersonSwitch } from './site_nav.js';
+import { mountWayBack } from './way_back.js';
+mountWayBack();
 // LIVE AND BETA (2026-10-14, beta.js): the person's "Beta things" (signed in), else this browser's.
 import { loadAlpha, stageWords, onStages } from './alpha.js';
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice } from './beta.js';
