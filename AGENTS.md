@@ -77,6 +77,7 @@ One version of each feature. Full screen once had seven, in seven files, and fix
 before writing a function, a module or a new bus word, look for the one that already does the job:
 
     py -3.13 web/server/register.py --find full screen      (from the repository; any words)
+    py -3.13 web/server/register.py --find "lamp, armchair"   (several things in one run; keep the quotation marks)
     /register.html  or  /api/register                       (on the site; the same list, as a page and as JSON)
 
 The register is read from the code itself every time (`web/server/register.py`): every exported function with the

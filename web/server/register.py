@@ -30,10 +30,13 @@ What it reads (the public repo only; nothing private is ever under these folders
 --find can go on to search things that are not in this repo (notes, a parts list): see more_places().
 Served by the site at /api/register; read by people at /register.html.
 """
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent
@@ -742,6 +745,50 @@ def cached():
     return _CACHE
 
 
+def _stamp():
+    """Which files the register is read from, and when each last changed, as one short word. Another word: read them all again."""
+    h = hashlib.sha256(str(WEB).encode())
+    want = [(APP.parent, ('.py',)), (CLIENT, ('.js', '.json'))]
+    for top, ends in want:
+        for folder, inside, names in os.walk(top):
+            inside[:] = [d for d in inside if d not in ('dev', 'vendor', '__pycache__', '.venv', 'node_modules')]
+            with os.scandir(folder) as here:      # a file's size and time come with the listing on Windows: no file is opened
+                for f in sorted((e for e in here if e.name.endswith(ends)), key=lambda e: e.name):
+                    s = f.stat()
+                    h.update(f'{f.path}|{s.st_size}|{s.st_mtime_ns}\n'.encode())
+    return h.hexdigest()
+
+
+def kept(place=None):
+    """The register for the command line: the last one it made, unless a file has changed since (2027-01-02: reading a thousand files
+    took 6 to 40 seconds a search, and a slow search gets skipped). One small file for each copy of the repo, in the computer's temporary folder.
+    A file that cannot be read or written only means the slow way."""
+    place = Path(place or tempfile.gettempdir()) / f"nimrod-register-{hashlib.sha256(str(WEB).encode()).hexdigest()[:12]}.json"
+    stamp = _stamp()
+    try:
+        was = json.loads(place.read_text(encoding='utf-8'))
+        if was['stamp'] == stamp:
+            return was['register']
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    reg = build()
+    try:
+        part = place.with_suffix(f'.{os.getpid()}')      # written whole, then moved: two searches at once never read half of one
+        part.write_text(json.dumps({'stamp': stamp, 'register': reg}, ensure_ascii=False), encoding='utf-8')
+        part.replace(place)
+    except OSError:
+        pass
+    return reg
+
+
+def searches(args):
+    """['lamp,', 'arm', 'chair'] -> [['lamp'], ['arm', 'chair']]: a comma starts another search, so several things take one run."""
+    return [s.split() for s in ' '.join(args).split(',') if s.strip()]
+
+
+SHOW_EACH = 25      # lines for each thing when several are asked for: one screen. Asked for alone, a thing shows everything.
+
+
 def _nearness(kind, r, words):
     """How close a hit is to what was asked, smallest first. A part or a module NAMED by the word is the answer; one that only
     mentions it in its description is not (2026-12-29: `--find chart` began with a record of plays, and `--find timeline`
@@ -783,6 +830,12 @@ def find(reg, words):
     return sorted(hits, key=lambda h: _nearness(*h, words))      # a stable sort: the order above holds inside each step
 
 
+def line_of(kind, r):
+    where = r.get('file') or r.get('path') or r.get('home') or ''
+    return (f"{kind:10} {r.get('part') or r.get('piece') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
+            f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
+
+
 MORE = 'nimrod-register-more'
 
 
@@ -813,12 +866,17 @@ def find_more(words, root=WEB.parent):
 if __name__ == '__main__':
     # Windows prints in the computer's old code page, which has no minus sign or tick: --find stopped on them.
     sys.stdout.reconfigure(encoding='utf-8')
-    reg = build()
+    reg = kept()
     if len(sys.argv) > 2 and sys.argv[1] == '--find':
-        for kind, r in find(reg, sys.argv[2:]):
-            where = r.get('file') or r.get('path') or r.get('home') or ''
-            print(f"{kind:10} {r.get('part') or r.get('piece') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
-                  f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
+        asked = searches(sys.argv[2:])
+        for words in asked:
+            hits = find(reg, words)
+            if len(asked) > 1:
+                print(f"\n=== {' '.join(words)}: {len(hits) or 'nothing'} in the code"
+                      + (f', the nearest {SHOW_EACH} (search for it alone to see all)' if len(hits) > SHOW_EACH else ''))
+                hits = hits[:SHOW_EACH]
+            for kind, r in hits:
+                print(line_of(kind, r))
         find_more(sys.argv[2:])
     else:
         json.dump(reg, sys.stdout, ensure_ascii=False, indent=1)
