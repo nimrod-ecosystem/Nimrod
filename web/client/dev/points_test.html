@@ -617,9 +617,9 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
         check('*** reading tapers as well, and the school day still counts all of it ***', read.amount < 1 && read.own === 1 && creditOf({ data: read }) === 1 && hist.amount === 1, J([read, hist]));
         check('*** learning pays as many inside points as outside ones ***', [other, more, read, hist].every((d) => d.inside === d.amount), J([other, more]));
         const arcade = await play({ amount: 1, source: 'brickdrop', type: 'Play' }), chore = await play({ amount: 200, source: 'quests', type: 'Bonus' });
-        check('*** an arcade game pays inside points alone, and a chore outside points alone, whole ***', arcade.inside === undefined && arcade.amount === 0.5 && chore.inside === undefined && chore.amount === 200);
+        check('*** an arcade game pays inside points alone, and a chore outside points alone, whole ***', arcade.inside === undefined && arcade.amount === 0.5 && chore.inside === 0 && chore.amount === 200);
         const b0 = l.balances(), all0 = l.allTime();
-        check('the two are kept apart, and old points are where they were', Math.abs(b0.play - (other.inside + more.inside + read.inside + hist.inside + 0.5)) < 1e-9 && b0.school > 1090, J(b0));
+        check('the chore is outside alone, the arcade game inside alone, and the old points are both', Math.abs(b0.play - (b0.school - 200 + 0.5)) < 1e-9 && b0.school > 1090, J(b0));
         await l.spend({ amount: 40, currency: 'play' });
         check('*** spending one never touches the other ***', l.balances().school === b0.school && Math.abs(b0.play - 40 - l.balances().play) < 1e-9);
         await l.award({ amount: -40, type: 'Penalty', source: 'quests' });

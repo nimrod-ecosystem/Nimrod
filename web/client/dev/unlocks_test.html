@@ -131,8 +131,8 @@ const flagsRow = (game, learning) => ({ [PROFILE_SETTINGS_KEY]: { [GAME_ON_KEY]:
       const gate = createUnlockGate(pf);
       await gate.load();
       const paid = await gate.payTourStep('mode');
-      check('*** a migrated "learning" profile: things stay locked, the tour pays School, both totals are kept ***',
-        gate.check('module:trivia').locked && paid && paid.type === 'Bonus' && gate.score().parts.length === 2, J(gate.score()));
+      check('*** a migrated "learning" profile: things stay locked, the tour pays inside points, both totals are kept ***',
+        gate.check('module:trivia').locked && paid && paid.type === 'Play' && gate.score().parts.length === 2, J(gate.score()));
     }
 
     // ==========================================================================================
