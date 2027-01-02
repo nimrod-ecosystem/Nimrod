@@ -123,6 +123,7 @@ for (const id of Object.keys(THEMES)) {
       worst = Math.min(worst, r);
       if (!(r >= 4.5 && fg[3] === 1)) low.push(`${label} ${r.toFixed(2)}, alpha ${fg[3]}`);
     }
+    check(`${id}, ${way}: ${kind === 'clear' ? 'a second edge keeps a panel\'s words off it' : 'no second edge, it has a background'}`, (getComputedStyle(host).filter !== 'none') === (kind === 'clear'));
     check(`${id}, ${way}: every word reads, 4.5:1 ${kind === 'clear' ? 'from its own solid edge' : 'over white and over black'}`, !low.length, low.join(' | '));
   }
   rows.push(`${id.padEnd(12)} worst word ${worst.toFixed(2)}`);
