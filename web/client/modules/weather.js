@@ -296,8 +296,8 @@ export function hourGraph(model, kind, hours, units) {
   const marks = list.map((h, i) => ({ i, label: dayLabel(h.time, 2) })).filter(({ i }) => i > 0 && list[i].time.slice(0, 10) !== list[i - 1].time.slice(0, 10));
   const title = `${rain ? 'Chance of rain or snow' : 'Temperature'}, next ${n} hours`;
   if (rain) return { kind, buckets, marks, title, words: hi[0] === 0 ? 'None expected.' : `Most likely at ${when(hi[1])}: ${hi[0]} percent.`, opts: { min: 0, max: 100, ticks: [0, 50, 100], unit: '%', bars: true } };
-  const min = Math.floor(lo[0] / 5) * 5, max = Math.max(Math.ceil(hi[0] / 5) * 5, min + 5);
-  return { kind, buckets, marks, title, words: `High ${hi[0]} at ${when(hi[1])}, low ${lo[0]} at ${when(lo[1])}.`, opts: { min, max, ticks: max - min > 5 ? [min, Math.round((min + max) / 2), max] : [min, max], unit: '°' } };
+  const min = Math.floor(lo[0] / 5) * 5, up = Math.max(Math.ceil(hi[0] / 5) * 5, min + 5), max = up - min > 5 && (up - min) % 10 ? up + 5 : up;   // so the line in the middle is a whole number too
+  return { kind, buckets, marks, title, words: `High ${hi[0]} at ${when(hi[1])}, low ${lo[0]} at ${when(lo[1])}.`, opts: { min, max, ticks: max - min > 5 ? [min, (min + max) / 2, max] : [min, max], unit: '°' } };
 }
 /** One day, as a sentence. */
 export function spokenDay(model, i, units, { lead = '' } = {}) {
@@ -607,10 +607,11 @@ registerModule(
     }
 
     // THE HOURS AS A GRAPH: the shared drawing (chart_line.js), at the size it is shown, and its high and low in words. Pressed, it says them.
+    // About a third of the panel: the weather now is above it, and its words below it are seen without scrolling.
     function graphHtml(m, u) {
       const g = hourGraph(m, graphOf(), graphHours(), u);
       if (!g) return '<p class="wx-graph-none">There are no hours to draw yet.</p>';
-      const w = Math.round(Math.min(Math.max((rootEl?.clientWidth || 640) * 0.93, 260), 1400)), h = Math.round(Math.min(Math.max((rootEl?.clientHeight || 480) * 0.46, 140), w * 0.6));
+      const w = Math.round(Math.min(Math.max((rootEl?.clientWidth || 640) * 0.93, 260), 1400)), h = Math.round(Math.min(Math.max((rootEl?.clientHeight || 480) * 0.34, 140), w * 0.6));
       return `<button type="button" class="wx-graph" data-bar-wakes data-walk data-act="graph" data-weather-graph="${g.kind}" aria-label="${esc(`${g.title}. ${g.words}`)}">
         <span class="wx-graph-title">${esc(g.title)}</span>${lineSvg({ buckets: g.buckets }, { w, h, names: Math.max(3, Math.floor(w / 110)), marks: g.marks, ...g.opts })}<span class="wx-graph-words">${esc(g.words)}</span></button>`;
     }
