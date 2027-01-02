@@ -385,6 +385,8 @@
      turning it back on is instant and its own settings are as they were. On either root (`.view` carries the
      corners on the dashboard path). */
   .kiosk[data-clock-corner="off"] .k-clock,.view[data-clock-corner="off"] .k-clock{display:none}
+  /* IN THE SCENE (scene_clock.js): while the scene shows the time, the corner clock does not. One whose alarm or timer has gone off shows. */
+  :root[data-scene-clock] [data-clock-in="scene"] > .k-clock:not(:has(.clock[data-alerted="1"])){visibility:hidden}
   /* A GAME ALONE ON THE SCREEN IS NOT COVERED (2026-12-25; arrangement.js CLOCK_GAMES_FIELD argues it). The corner clock and
      mirror, and a clock laid over the dashboard, step aside; hidden, not unmounted. A clock whose alarm or timer has gone off
      shows. While something is being edited they show too, so they can be found and moved. */

@@ -51,7 +51,7 @@ export function createClockSection({ root, model, set, onOpen = null }) {
       if (sig !== drawn) {
         drawn = sig;
         const had = mix.contains(doc.activeElement) ? doc.activeElement.dataset.clockSet : null;
-        mix.replaceChildren(row('Small clock', 'corner', m.corners, m.corner), ...(m.corner === 'off' || m.places.length < 2 ? [] : [row('In a corner of', 'on', m.places, m.on)]));
+        mix.replaceChildren(row('Small clock', 'corner', m.corners, m.corner), ...(m.corner === 'off' || m.corner === 'scene' || m.places.length < 2 ? [] : [row('In a corner of', 'on', m.places, m.on)]));
         if (had) [...mix.querySelectorAll('button')].find((b) => b.dataset.clockSet === had)?.focus({ preventScroll: true });
       }
       room.show(true);

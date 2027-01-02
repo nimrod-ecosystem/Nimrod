@@ -84,6 +84,7 @@ import { QUICK_SWAP_TOPIC } from './actions.js';
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
 import { moveKeeping } from './dom_move.js';
 import { createClockPlace, clockOnOf } from './clock_place.js';   // the corner clock on one panel (row 2.954)
+import { wantSceneClock } from './scene_clock.js';   // ...and in the scene itself
 import { drawTabs } from './panel_tabs.js';     // panels that share one place (row 2.878)
 import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
@@ -272,8 +273,9 @@ export const SMALL_CLOCK_FIELD = Object.freeze({
   key: SMALL_CLOCK_KEY, label: 'Show a small clock', kind: 'choice', level: 'standard', default: KDEF.clock.corner,
   options: [
     { value: 'off', label: 'Off' }, { value: 'tl', label: 'Top left' }, { value: 'tr', label: 'Top right' },
-    { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' },
+    { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' }, { value: 'scene', label: 'In the scene' },
   ],
+  hint: 'in the scene: in Winter a snowman writes it in the snow; other themes show the corner clock',
 });
 // *** NOT OVER A GAME THAT FILLS THE SCREEN (Mike, 2026-12-25: "the clock keeps forcing itself on top of the game, so I
 // can't play the game because it's blocking the buttons"). *** A clock no panel holds is the corner clock, bottom left
@@ -295,6 +297,16 @@ export const isGameType = (type) => { const c = MODULE_CATEGORIES[type] || []; r
 export function clockCornerOf(s) {
   const c = s && s.kiosk && s.kiosk.clock && s.kiosk.clock.corner;
   return CLOCK_CORNERS.includes(c) ? c : KDEF.clock.corner;
+}
+/** In the scene (scene_clock.js)? Kept beside the corner, which is where the clock goes in a theme whose scene has no place for it. Pure. */
+export const clockInScene = (s) => s?.kiosk?.clock?.scene === true && clockCornerOf(s) !== 'off';
+/** What "Show a small clock" says, and what choosing one of its values writes. Pure, both. */
+export const clockChoiceOf = (s) => (clockInScene(s) ? 'scene' : clockCornerOf(s));
+export const clockChoices = Object.freeze([...CLOCK_CORNERS, 'scene']);
+export function clockPatchFor(value, s = null) {
+  if (value !== 'scene') return { corner: value, scene: false };
+  const c = clockCornerOf(s);
+  return { corner: c === 'off' ? KDEF.clock.corner : c, scene: true };
 }
 const wrap = (i, n) => ((i % n) + n) % n;
 
@@ -382,7 +394,10 @@ export function createArrangement({
     // ('off' too, 2026-10-03: "Show a small clock: Off" -- kiosk.css hides the corner clock; SMALL_CLOCK_FIELD.)
     kioskEl.dataset.clockCorner = CLOCK_CORNERS.includes(c.corner) ? c.corner : KDEF.clock.corner;
     overGames = clockOverGames(s);
-    clockPlace?.set(clockOnOf(s));
+    const inScene = !!clockEl && clockInScene(s);
+    if (inScene) kioskEl.dataset.clockIn = 'scene'; else delete kioskEl.dataset.clockIn;
+    wantSceneClock(kioskEl, inScene);
+    clockPlace?.set(inScene ? null : clockOnOf(s));
     try { syncGameAlone(); } catch { /* before the promote state exists (boot) */ }
   }
   let overGames = false;
@@ -3445,7 +3460,7 @@ export function createArrangement({
   // Every mounted record, and the links runner. The shell tears down everything else.
   function destroy() {
     wall.destroy();
-    clockPlace?.destroy();
+    clockPlace?.destroy(); wantSceneClock(kioskEl, false);
     dropHandles();
     try { offEditVerb?.(); editMode?.destroy(); } catch { /* already gone */ }
     try { for (const el of bgPressEls) for (const ev of BG_PRESS_EVENTS) el.removeEventListener(ev, onBackgroundPress, true); } catch { /* already gone */ }

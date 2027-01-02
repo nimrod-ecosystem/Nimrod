@@ -32,6 +32,8 @@ import { loopRule, ensurePageMotion } from './page_motion.js';
 import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
+import { createSceneClock } from './scene_clock.js';   // the small clock in the scene (row 2.954)
+import { hour12 as clockHour12 } from './clock_hours.js';
 
 // ---------------------------------------------------------------------------------------------
 // __lsh() — the whole "framework". JSX compiled with pragma `__lsh` lands here. Deliberately NOT
@@ -3685,7 +3687,9 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
         style: { background: `rgba(4,8,24,${((1 - parts.light) * PART_DARK_MAX).toFixed(2)})` } }));
     }
     root.replaceChildren(ng);
+    clock.seat({ scene: cfg.scene, own, time: cfg.sky?.time || null, still: m === 'still' });
   }
+  const clock = createSceneClock(root, { hour12: clockHour12 });
   const onMq = (e) => { systemReduced = e.matches; render(); };
   mq?.addEventListener?.('change', onMq);
   render();
@@ -3717,6 +3721,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     },
     destroy() {
       mq?.removeEventListener?.('change', onMq);
+      clock.destroy();
       root.remove();
     },
   };

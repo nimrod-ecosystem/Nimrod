@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>scene clock</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../kiosk.css">
+<style>body{font:15px system-ui;margin:12px}.b{position:relative;width:90vw;height:80vh;overflow:hidden}.small{width:160px;height:90px}#results{white-space:pre-wrap;font-family:monospace}</style></head>
+<body><h1>The clock in the scene</h1><div id="summary">running</div><div id="results"></div><div id="at"></div>
+<script type="module">
+import { DIGITS, LIGHTS, timeDigits, changedPlaces, createSnowClock } from '../scene_clock_art.js';
+import { sceneHasClock, wantSceneClock, sceneClockWanted } from '../scene_clock.js';
+import { mountScene } from '../livescene.js';
+import { SMALL_CLOCK_FIELD, clockChoiceOf, clockPatchFor, clockInScene, clockCornerOf } from '../arrangement.js';
+import { contrast } from '../theme.js';
+const out = document.getElementById('results'), at = document.getElementById('at');
+let passed = 0, failed = 0;
+const check = (name, ok, extra = '') => { if (ok) passed += 1; else failed += 1; const d = document.createElement('div'); d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : '   ' + extra}`; out.append(d); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 9000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await wait(40); } return false; };
+const T = (h, m, s = 0) => new Date(2027, 0, 2, h, m, s);
+const box = (cls = '') => { const d = document.createElement('div'); d.className = `b ${cls}`; at.append(d); return d; };
+try {
+  check('8:09 is a blank, 8, 0, 9', timeDigits(T(8, 9)).join('|') === '|8|0|9');
+  check('midnight is 12, or 00 in 24-hour time', timeDigits(T(0, 5)).join('') === '1205' && timeDigits(T(0, 5), false).join('') === '0005');
+  check('8:08 to 8:09 is one digit, 8:09 to 8:10 is two', changedPlaces(timeDigits(T(8, 8)), timeDigits(T(8, 9))).join() === '3' && changedPlaces(timeDigits(T(8, 9)), timeDigits(T(8, 10))).join() === '2,3');
+  check('9:59 to 10:00 is all four', changedPlaces(timeDigits(T(9, 59)), timeDigits(T(10, 0))).length === 4);
+  for (const [k, l] of Object.entries(LIGHTS)) check(`${k}: the digits read, 7:1`, contrast(l.line, l.snow) >= 7, contrast(l.line, l.snow).toFixed(2));
+  check('ten digits', DIGITS.length === 10);
+
+  // The drawing: right at once, then only what changed.
+  let now = T(8, 8, 30), still = false;
+  const host = box(), c = createSnowClock(host, { now: () => now, still: () => still });
+  const label = () => host.querySelector('svg').getAttribute('aria-label'), slot = (i) => host.querySelector(`[data-slot="${i}"]`);
+  const line = (i) => slot(i).lastElementChild?.getAttribute('d'), busy = () => !!host.querySelector('[stroke-dashoffset]') || [0, 1, 2, 3].some((i) => slot(i).style.opacity !== '');
+  check('*** the time is there the moment it opens ***', label() === 'Snowman clock: 8:08' && line(1) === DIGITS[8] && line(2) === DIGITS[0] && line(3) === DIGITS[8] && slot(0).childNodes.length === 0);
+  const kept = [slot(1).firstElementChild, slot(2).firstElementChild];
+  now = T(8, 9); c.sync();
+  check('the minute turns: he is at work, and the time it says is the new one', await until(busy, 1500) && label() === 'Snowman clock: 8:09');
+  check('...done soon, with the new digit whole', await until(() => !busy() && line(3) === DIGITS[9]), host.innerHTML.slice(-300));
+  check('*** ...and the digits that did not change were not touched ***', line(1) === DIGITS[8] && line(2) === DIGITS[0], `${kept.length}`);
+  now = T(8, 30); c.sync();
+  check('a jump shows at once', !busy() && line(2) === DIGITS[3] && line(3) === DIGITS[0]);
+  still = true; now = T(8, 31); c.sync();
+  check('*** with movement off, the new digit is simply there ***', !busy() && line(3) === DIGITS[1]);
+  still = false; now = T(8, 32); c.sync(); await until(busy, 1500); now = T(8, 33); c.sync();
+  check('a minute that turns while he is at it: the right time at once', !busy() && line(3) === DIGITS[3]);
+  c.destroy(); check('it leaves nothing behind', !host.childNodes.length); host.remove();
+
+  // The scene, and who wants a clock in it.
+  const up = () => document.documentElement.hasAttribute('data-scene-clock'), me = {};
+  const b = box(), s = mountScene(b, { scene: 'winter', motion: 'still' });
+  await wait(60);
+  check('nobody asked: no clock in Winter', !b.querySelector('.snow-clock') && !up() && !sceneClockWanted());
+  wantSceneClock(me, true);
+  check('*** asked for, he is in Winter, and the page knows ***', await until(() => b.querySelector('.snow-clock') && up(), 3000));
+  check('...behind the falling snow', (() => { const seat = b.querySelector('[data-clock-seat]'), flake = b.querySelector('.ng-seed'); return !flake || !!(seat.compareDocumentPosition(flake) & 4); })());
+  const svg = b.querySelector('.snow-clock');
+  s.set({ sky: { time: 'day', weather: 'clear' } });
+  check('a change of sky keeps him, in the new light', b.querySelector('.snow-clock') === svg && svg.style.getPropertyValue('--sc-snow') === LIGHTS.day.snow);
+  const r = svg.getBoundingClientRect(), w = b.getBoundingClientRect();
+  check('he and his digits are inside the picture', r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom + 1, `${JSON.stringify(r)} ${JSON.stringify(w)}`);
+  s.set({ scene: 'fall' });
+  check('a scene with no place for one: none, so the corner clock shows', !b.querySelector('.snow-clock') && !up());
+  s.set({ scene: 'winter', sceneSettings: { winter: { concert: true } } }); await wait(60);
+  check('a concert in the clearing: none', !b.querySelector('.snow-clock') && !up());
+  s.set({ sceneSettings: null });
+  check('...and after the concert he is back', await until(() => b.querySelector('.snow-clock') && up(), 3000));
+  const small = box('small'), p = mountScene(small, { scene: 'winter', motion: 'still' }); await wait(200);
+  check('a small preview has none', !small.querySelector('.snow-clock')); p.destroy();
+  wantSceneClock(me, false);
+  check('not wanted any more: gone', !b.querySelector('.snow-clock') && !up());
+  s.destroy();
+  check('places: Winter, and no name from Object', sceneHasClock('winter') && !sceneHasClock('fall') && !sceneHasClock('constructor'));
+
+  // The setting, and the corner clock.
+  const doc = (clock) => ({ kiosk: { clock } });
+  check('the row offers it, after the corners', SMALL_CLOCK_FIELD.options.at(-1).value === 'scene');
+  check('choosing it keeps the corner, for a theme with no place', JSON.stringify(clockPatchFor('scene', doc({ corner: 'tr' }))) === '{"corner":"tr","scene":true}');
+  check('from Off it gets a corner to fall back to', clockPatchFor('scene', doc({ corner: 'off' })).corner === clockCornerOf({}));
+  check('a corner or Off takes it out of the scene', clockPatchFor('tl').scene === false && clockChoiceOf(doc({ corner: 'off', scene: true })) === 'off' && clockChoiceOf(doc({ corner: 'tl' })) === 'tl');
+  check('the row says so', clockChoiceOf(doc({ corner: 'tl', scene: true })) === 'scene' && clockInScene(doc({ corner: 'tl', scene: true })));
+  at.innerHTML = '<div class="kiosk" data-clock-in="scene" data-clock-corner="bl"><div class="k-clock"><div class="clock">8:09</div></div></div>';
+  const corner = at.querySelector('.k-clock'), seen = () => getComputedStyle(corner).visibility;
+  check('no clock in the scene: the corner clock shows', seen() === 'visible');
+  document.documentElement.setAttribute('data-scene-clock', '');
+  check('*** one in the scene: the corner clock does not ***', seen() === 'hidden');
+  corner.firstElementChild.dataset.alerted = '1';
+  check('...but a timer that has gone off shows', seen() === 'visible');
+  document.documentElement.removeAttribute('data-scene-clock');
+} catch (err) { check('threw', false, err.stack); }
+at.replaceChildren();
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script></body></html>
