@@ -97,8 +97,8 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, ope
   function came(item) {
     stopWait(); readDone(); settle();
     if (gone()) { pressedAt = null; held = new Map(); askNow(false); return; }
-    if (!dead && !hidden && item?.id && Number(points()) > 0) up = { item, at: clock() };
-    askNow(held.size > 0 && clock() - pressedAt >= ASK_MS);
+    if (!dead && !hidden && item?.id) up = { item, at: clock() };
+    askNow(held.size > 0 && Number(points()) > 0 && clock() - pressedAt >= ASK_MS);
   }
   function there() {
     if (dead) return;

@@ -120,7 +120,7 @@
 
 import { POINTS_DISCLAIMER } from './nimrod_guide_data.js';
 import { forWhoever, personOf, whenPersonKnown } from './person_known.js';
-import { createPointsLedger, allTimeByCurrency, fmtPoints, planSpend,
+import { createPointsLedger, allTimeByCurrency, fmtPoints, planSpend, pointsEvents,
          DEFAULT_CURRENCIES } from './points.js';
 import { PROFILE_SETTINGS_KEY } from './lessons.js';
 import { CATALOG, isOffered } from './modules_catalog.js';
