@@ -19,6 +19,7 @@
 // THE PLAYERS are character_kit.js figures. An AI is in the band only if it said yes; every other spot is a made-up player
 // with no name (BAND below). The instruments, the lights and the stage are drawn here: the site had none.
 
+import { OUTFITS } from './character_kit.js';
 import { onScenePeople } from './scene_people.js';
 import { scenePersonArt, sceneText } from './scene_people_art.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
@@ -100,9 +101,14 @@ const playerArt = (p) => {
 };
 
 /* ---------- THE SINGER, and the picture on the big screen (in the screen's own 496 by 288) ---------- */
-export const SINGER = Object.freeze({ look: Object.freeze({ tone: '#a8714a', hair: 'long', hairColor: '#9e5449' }), outfit: 'lunarJacket', sway: 5 });
+export const SINGER = Object.freeze({ look: Object.freeze({ tone: '#a8714a', hair: 'long', hairColor: '#6e2f3a' }), outfit: 'lunarJacket', sway: 5 });
 const SING = { joints: { shoulderL: { rot: 30 }, elbowL: { rot: -18 }, shoulderR: { rot: -10 }, elbowR: { rot: 136 } }, face: 'sleep' };   // eyes shut, as a singer's are; the mouth is its own piece
 const mic = (tone) => `<path d="M107 128L124 156" stroke="#2c3140" stroke-width="9" stroke-linecap="round"/><circle cx="104" cy="123" r="11" fill="#8f97a8" stroke="#2c3140" stroke-width="3"/><circle cx="118" cy="145" r="10.5" fill="${tone}"/>`;
+/* The kit's long hair has no strands, and up close it read as a hood: so a part, bangs to both sides, and a few strands. Not under a hat. */
+const BANGS = (look, outfit) => (look.hair !== 'long' || OUTFITS[outfit]?.hat ? '' : `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${look.hairColor}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${look.hairColor}"/>`
+  + '<path d="M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>'
+  + '<path d="M104 42C86 42 68 52 62 66" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  + '<path d="M51 98C48 112 47 124 48 136M149 98C152 112 153 124 152 136" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>');
 const MOUTH = { x: 100, y: 105, w: 20, h: 18 };
 /* How close: the figure's 200 wide at this many times its size, with its head near the top. Beside a picture of its own (`over`) the singer moves right. */
 const CLOSE = 1.5;
@@ -137,7 +143,7 @@ const riser = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}
 /* Some of the band, small and dim, behind the singer. */
 const crewArt = (band) => `<defs><radialGradient id="csSpot"><stop offset="0" stop-color="#8d7be0" stop-opacity=".55"/><stop offset="1" stop-color="#8d7be0" stop-opacity="0"/></radialGradient></defs><ellipse cx="262" cy="130" rx="230" ry="170" fill="url(#csSpot)"/>`
   + [[band[1] || band[0], 92], [band.length > 2 ? band[band.length - 1] : null, 424]].filter(([p]) => p).map(([p, x]) => `<g opacity=".5" transform="translate(${x - 72} 62) scale(.72)">${playerArt({ ...p, guest: p.guest && { ...p.guest, over: null, label: '' } })}${PLAY[p.plays].gear || ''}</g>`).join('');
-const singerArt = (now) => { const look = now?.look || SINGER.look; return scenePersonArt({ look, outfit: now?.outfit || SINGER.outfit, short: now?.short }, { poseData: SING, on: mic(look.tone) }); };
+const singerArt = (now) => { const look = now?.look || SINGER.look, outfit = now?.outfit || SINGER.outfit; return scenePersonArt({ look, outfit, short: now?.short }, { poseData: SING, on: BANGS(look, outfit) + mic(look.tone) }); };
 /* What the singer's picture says, large: what is over them, with its number on it, and their label and words. */
 const saysArt = (now) => (now ? `<g transform="translate(14 132) scale(1.06)">${now.over?.behind || ''}${now.over?.front || ''}</g>${now.over?.behind || !now.number ? '' : sceneText(now.number, 120, 130, 84)}${now.label ? sceneText(now.label, 120, 190, 38) : ''}` : '');
 const S = { x: 552, y: 117, w: 496, h: 288 };          // the big screen; STAGE_SCREEN above is this in percent
@@ -346,8 +352,8 @@ const screenHtml = (band, now, slow = 1) => {
 const FRONT = { id: 'singer', x: 800, y: 822, size: 1.06 };
 const STAND = `<path d="M100 138V302M70 306Q100 296 130 306" stroke="#2c3140" stroke-width="6" fill="none" stroke-linecap="round"/>`;
 const frontHtml = (now, slow = 1) => {
-  const own = SINGER.look, look = now?.look || own, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
-  const art = scenePersonArt({ ...now, outfit: now?.outfit || SINGER.outfit }, { own, poseData: SING, on: mic(look.tone) });
+  const own = SINGER.look, look = now?.look || own, outfit = now?.outfit || SINGER.outfit, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
+  const art = scenePersonArt({ ...now, outfit }, { own, poseData: SING, on: BANGS(look, outfit) + mic(look.tone) });
   return `<div class="cs-gear cs-front" style="${boxAt(FRONT)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(FRONT)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
     + `<span class="cs-mouth" style="position:absolute;left:${at(MOUTH.x - MOUTH.w / 2, BOX.x, BOX.w)};top:${at(MOUTH.y - MOUTH.h / 2, BOX.y, BOX.h)};width:${at(MOUTH.w, 0, BOX.w)};height:${at(MOUTH.h, 0, BOX.h)};animation-duration:${1.9 * slow}s"></span></div>`;
 };
