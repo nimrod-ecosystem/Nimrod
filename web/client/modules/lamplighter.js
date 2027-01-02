@@ -82,7 +82,7 @@ const SETTINGS = [
   // The same music rows every game has; very quiet by default, because the lamps play a tune of their own.
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] })
     .map((f) => (f.key === 'musicVolume' ? { ...f, default: DEFAULTS.musicVolume } : f)),
-  { key: 'townPoints', label: 'Play points for each town lit', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'townPoints', label: 'Inside points for each town lit', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means towns pay nothing.' },
 ];
 

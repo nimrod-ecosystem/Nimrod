@@ -318,7 +318,7 @@ const SETTINGS = [
   ...attractFields({ on: true, sound: true }),
   { key: 'stopWhenIdle', label: 'A round with no presses', default: true, level: 'advanced',
     onLabel: 'Stops the beat', offLabel: 'Keeps going' },
-  { key: 'roundPoints', label: 'Play points for a good round', kind: 'number', default: 0, min: 0, max: 10, step: 1,
+  { key: 'roundPoints', label: 'Inside points for a good round', kind: 'number', default: 0, min: 0, max: 10, step: 1,
     level: 'advanced', note: '0 means rounds pay nothing.' },
   { key: 'goodRoundPct', label: 'A good round is at least', kind: 'choice', default: 75, level: 'advanced',
     options: [50, 75, 90, 100].map((v) => ({ value: v, label: `${v}% on the beat` })) },

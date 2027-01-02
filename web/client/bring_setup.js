@@ -106,21 +106,22 @@ export function addUpPoints(events) {
     if (e?.kind !== POINTS_KIND) { if (e?.kind) rest.push({ kind: e.kind, data: d }); continue; }
     const amount = Number(d.amount);
     if (!Number.isFinite(amount)) continue;
-    const k = JSON.stringify([amount < 0, ...POINT_FIELDS.map((f) => d[f] ?? null)]);
+    const k = JSON.stringify([amount < 0, d.inside == null, ...POINT_FIELDS.map((f) => d[f] ?? null)]);
     let g = groups.get(k);
     if (!g) {
-      g = { amount: 0, minutes: 0, tags: new Set(), data: Object.fromEntries(POINT_FIELDS.filter((f) => d[f] != null).map((f) => [f, d[f]])) };
+      g = { amount: 0, minutes: 0, inside: d.inside == null ? null : 0, tags: new Set(), data: Object.fromEntries(POINT_FIELDS.filter((f) => d[f] != null).map((f) => [f, d[f]])) };
       groups.set(k, g);
     }
     g.amount += amount;
     g.minutes += Math.max(0, Number(d.minutes) || 0);
+    if (g.inside != null) g.inside += Math.max(0, Number(d.inside) || 0);      // one that does not say is an old one (points.js)
     for (const t of Array.isArray(d.tags) ? d.tags : []) g.tags.add(String(t));
   }
   const out = [];
   for (const g of groups.values()) {
     const tags = [...g.tags];
     out.push({ kind: POINTS_KIND, data: { ...g.data, amount: g.amount, note: 'from this device, before it was in your account',
-      ...(g.minutes ? { minutes: g.minutes } : {}), tags: tags.slice(0, TAGS_EACH) } });
+      ...(g.minutes ? { minutes: g.minutes } : {}), ...(g.inside != null ? { inside: g.inside } : {}), tags: tags.slice(0, TAGS_EACH) } });
     // More tags than one entry holds: entries worth nothing that only carry the rest.
     for (let i = TAGS_EACH; i < tags.length; i += TAGS_EACH) {
       out.push({ kind: POINTS_KIND, data: { ...g.data, amount: 0, tags: tags.slice(i, i + TAGS_EACH) } });

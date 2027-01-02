@@ -30,7 +30,7 @@ export const GOALS = Object.freeze([
   { id: 'trivia', key: 'questTrivia', sources: ['trivia'], need: 5, steps: [3, 5, 10, 20],
     label: 'Trivia: right answers', say: (n) => `Get ${n} Trivia questions right`, how: '' },
   { id: 'facts', key: 'questFacts', sources: ['didyouknow'], need: 5, steps: [1, 3, 5, 10],
-    label: 'Did you know: cards to open', say: (n) => `Open ${n} “Did you know” ${n === 1 ? 'card' : 'cards'}`, how: 'Press Next or Read it, and give it a few seconds. New ones only.' },
+    label: 'Did you know: cards to open', say: (n) => `Open ${n} “Did you know” ${n === 1 ? 'card' : 'cards'}`, how: 'Press Next or Read it. New ones only.' },
 ]);
 export const BONUS_KEY = 'questBonus';
 // Five each: about five right answers, so finishing is worth something and playing on is worth more.
