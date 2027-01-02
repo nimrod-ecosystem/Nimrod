@@ -91,12 +91,15 @@ export function mountComposer(root, {
     if (now) { current = now; list = list.map((x) => (x.id === p.id ? now : x)); }
   }
   const UNREAD = 'Added on another device';
+  // The list to pick from goes by NAME (Mike, 2027-01-01: "I would rather see them in alphabetical order"); it was the order they were
+  // added in. Two with one name keep that order. Only the list: nothing that has a place moves.
+  const byName = () => [...modules()].sort((a, b) => String(titleOf(a.type)).localeCompare(String(titleOf(b.type)), undefined, { sensitivity: 'base' }));
 
   function slotCell(id, i) {
     const mod = modules().find((m) => m.id === id);
     const other = !mod && id && unread;
     const options = [`<option value="">— empty —</option>`, ...(other ? [`<option value="${esc(id)}" selected>${UNREAD}</option>`] : [])].concat(
-      modules().map((m) =>
+      byName().map((m) =>
         `<option value="${esc(m.id)}" ${m.id === id ? 'selected' : ''}>${esc(titleOf(m.type))}</option>`),
     ).join('');
     return `

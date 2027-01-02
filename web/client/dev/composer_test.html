@@ -257,7 +257,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     section('the composer');
     const profile = await profiles.create('Composed');
     const added = {};
-    for (const t of ['clock', 'photos', 'quests', 'wordforge']) {
+    for (const t of ['wordforge', 'quests', 'clock', 'photos']) {   // not in alphabetical order, for the check below
       added[t] = await profiles.addModule(profile.id, t);
     }
 
@@ -285,6 +285,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     q('[data-preset="quad"]').click();
     await sleep(120);
     check('choosing a preset redraws the slots', slots().length === 4, String(slots().length));
+    { const shown = [...q('[data-assign="0"]').options].slice(1).map((o) => o.textContent);
+      const byName = [...shown].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      const title = (t) => listManifests().find((m) => m.type === t)?.title || t;
+      const asAdded = Object.values(added).map((m) => title(m.type));
+      check('*** the modules to pick from are in alphabetical order, whatever order they were added in ***',
+        shown.length === asAdded.length && shown.join('|') === byName.join('|') && shown.join('|') !== asAdded.join('|'), JSON.stringify([shown, asAdded])); }
     check('the preview grid uses the shared style', /grid-template-columns/.test(q('.c-grid').getAttribute('style')));
 
     assign(0, added.quests.id);
