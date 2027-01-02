@@ -107,6 +107,36 @@ class Register(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace')[-300:])
         self.assertIn('scoreboard', r.stdout.decode('utf-8'))
 
+    def test_several_things_in_one_run(self):
+        self.assertEqual(register.searches(['lamp,', 'arm', 'chair']), [['lamp'], ['arm', 'chair']])
+        self.assertEqual(register.searches(['full', 'screen']), [['full', 'screen']], 'no comma: one search, as before')
+        self.assertEqual(register.searches([',']), [])
+        r = subprocess.run([sys.executable, register.__file__, '--find', 'street lamp, zzqqx'], capture_output=True)
+        out = r.stdout.decode('utf-8')
+        self.assertIn('=== street lamp:', out)
+        self.assertIn('=== zzqqx: nothing', out)
+
+    def test_what_is_kept_is_made_again_when_a_file_changes(self):
+        """In a small made-up copy: a kept answer that is out of date is worse than a slow one."""
+        with tempfile.TemporaryDirectory() as d:
+            web, place = Path(d) / 'web', Path(d) / 'kept'
+            (web / 'client' / 'modules').mkdir(parents=True)
+            (web / 'server').mkdir()
+            place.mkdir()
+            art = web / 'client' / 'props3d.js'
+            art.write_text('export function raft(o = {}) {\n}\n', encoding='utf-8')
+            with mock.patch.multiple(register, WEB=web, CLIENT=web / 'client', APP=web / 'server' / 'app.py'):
+                ids = lambda: [p['id'] for p in register.kept(place)['pieces']]
+                self.assertEqual(ids(), ['raft'])
+                with mock.patch.object(register, 'build', side_effect=AssertionError('read again for nothing')):
+                    self.assertEqual(ids(), ['raft'])
+                art.write_text('export function raft(o = {}) {\n}\nexport function oar(o = {}) {\n}\n', encoding='utf-8')
+                self.assertEqual(ids(), ['raft', 'oar'], 'a changed file')
+                (web / 'client' / 'props3d_sea.js').write_text('export function buoy(o = {}) {\n}\n', encoding='utf-8')
+                self.assertEqual(ids(), ['raft', 'oar', 'buoy'], 'a new file')
+                next(place.iterdir()).write_text('{ half', encoding='utf-8')
+                self.assertEqual(ids(), ['raft', 'oar', 'buoy'], 'a broken kept file is made again')
+
     def test_bus_words_and_routes(self):
         self.assertTrue(any(w['name'] == 'ACTIVATION_TOPIC' for w in self.reg['bus_words']))
         [r] = [r for r in self.reg['routes'] if r['path'] == '/api/register']
