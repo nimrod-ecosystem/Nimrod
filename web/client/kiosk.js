@@ -51,6 +51,7 @@ import { createCameraOwner } from './camera_owner.js';
 import { defaultChannels } from './output_channels.js';
 import { createLocalVoice, withLocalVoice, localVoiceFrom } from './local_voice.js';
 import { switchURL, switchesByReload, writeTrail, takeTrail } from './screen_switch.js';   // row 2.89
+import { rememberScreen, forgetScreen } from './way_back.js';
 import { keptNow, keepFor, dashboardFor, rememberDashboard, offeredHere, createScreenPerson, PERSON_PATH } from './screen_person.js';   // row 2.923
 import { writeLastPerson } from './people.js';
 import { REMOTE_STREAM } from './output_remote.js';
@@ -673,7 +674,7 @@ export async function mountKiosk(root, {
   // (note GS, 2026-11-26) Why `siteOwner` is what it is ('owner' / 'none-set' / 'screen-key' / 'not-listed'), said by the editor.
   ownerWhy = '',
   // ROW 2.172 (2026-11-01): let in by this screen's own key (/api/me `screen`, which kiosk.html already reads), not a
-  // person's sign-in. ⌂ Home then goes to the screen's first dashboard: a screen has no Home page of its own (goHomePage).
+  // person's sign-in. ⌂ Home asks the site first, then, and the page it opens comes back by itself (goHomePage).
   screenKey = false,
   personPost = null,   // (row 2.923) a suite's stand-in for POST /api/device/person
   // (2026-12-10, screen_sent.js) Seams for a suite: how the site is asked what was sent here (absent: POST
@@ -681,6 +682,8 @@ export async function mountKiosk(root, {
   sentPost = null, sentEveryMs = null,
   // Where ⌂ Home's page is opened (a seam, so a suite can see it asked without leaving the page).
   openPage = (url) => { if (typeof location !== 'undefined') location.href = url; },
+  // Does the site answer? Asked before a paired screen leaves its dashboard (goHomePage). A seam.
+  siteAnswers = async () => (await fetch('/api/version', { cache: 'no-store', signal: AbortSignal.timeout(4000) })).ok,      // it answers in about 0.14 s, so four is a site in trouble. A guess
   // RECOVERY SEAMS. All three exist so the test can walk the whole ladder without anything
   // actually happening - a suite that reloads the page cannot report its own results, and
   // one that reboots a machine is not a suite anybody will run twice.
@@ -905,7 +908,7 @@ export async function mountKiosk(root, {
                picker keeps its act, home, which the menu, the tray and the suites call it by. See goHomePage. -->
           <!-- THE PERSON BUTTON (ruling 34): who this screen is for, one press from changing it. See whoBarState. -->
           <button data-act="who" title="who this screen is for" hidden>Who?</button>
-          <button data-act="gohome" title="your Home page">⌂ Home</button>
+          <button data-act="gohome" title="leaves this dashboard for your Home page, where dashboards are made and changed">⌂ Home</button>
           <button data-act="home" title="your dashboards, and the way out (S)">▦ Dashboards</button>
           <!-- BACK. The reverse of Next, and until now there was nothing here — see
                prevInPrimary below for why this waited on nothing new: photos, personal,
@@ -4737,17 +4740,39 @@ export async function mountKiosk(root, {
     return switchScreen(homeProfileId, { remember: false, home: true });
   }
   /** ⌂ HOME ON THE BAR (row 2.172): "your home page". Signed in in a browser: the Home page (/home), where signing in
-   *  lands. A screen let in by its own key, signed out, or a preview on another page: this screen's first dashboard, the
-   *  Home the breadcrumb, the tray and "go home" already mean. ARGUED: FOR one destination everywhere (simpler to learn).
-   *  AGAINST, and it decides it: a paired screen and a signed-out visitor have no Home page (it asks them to sign in), and
-   *  a care screen sent off its dashboards strands whoever is at it. [Guess, on Mike's list: he said "home page".] */
-  function homePageUrl() { return !embedded && user && !screenKey ? '/home' : null; }
-  function goHomePage() {
+   *  lands. Signed out, or a preview on another page: this screen's first dashboard, the Home the breadcrumb, the tray and
+   *  "go home" already mean.
+   *  A PAIRED SCREEN GOES TO THE HOME PAGE TOO (Mike, 2027-01-01, at one: "it just says home ... It doesn't actually take
+   *  me to my home page, which is what it should be doing"). It used to stay, for two reasons. That a screen has no Home
+   *  page (it asks for a sign-in) is not so: the page is let in by the screen's own key, as this one is. That a screen
+   *  sent off its dashboards strands whoever is at it still holds, and way_back.js answers it: one press back, and back by
+   *  itself when nobody does anything. The site is asked first, as a page that does not open has no way back on it. A
+   *  locked screen still refuses, and so does one in a call: leaving the page would end the call. */
+  function homePageUrl() { return !embedded && user ? '/home' : null; }
+  let goingHome = false;
+  async function goHomePage() {
     const url = homePageUrl();
     if (!url) { goHomeScreen().catch(() => {}); return; }
-    if (lockRefuses('leaving for your Home page')) return;
+    if (lockRefuses('leaving for your Home page') || goingHome) return;
+    if (['call', 'intercom'].includes(liveSession())) { sayNote('You are on a call. Hang up first, then press Home.'); return; }
+    if (screenKey) {
+      goingHome = true;
+      let ok = false;
+      try { ok = await siteAnswers(); } catch { ok = false; }
+      goingHome = false;
+      if (torn) return;
+      if (!ok) { sayNote('The site is not answering, so Home cannot open now. This dashboard stays here.'); return; }
+    }
+    rememberHere();
     try { openPage(url); } catch (err) { console.error('kiosk: home page', err); }
   }
+  /** The page that opens next has a way back to this dashboard. */
+  function rememberHere() {
+    let href = '';
+    try { href = new URL(switchURL(profileId, location.search), location.href).href; } catch { return; }
+    rememberScreen({ href, name: crumbName(profileId, screenNames) || arr.profile?.()?.name || '', screen: screenKey });
+  }
+  if (!embedded) forgetScreen();
   async function goHomeInPlace() {
     const got = await showScreen(homeProfileId, { remember: false });
     if (got) { screenStack.length = 0; drawCrumbs(); }
@@ -4948,7 +4973,7 @@ export async function mountKiosk(root, {
   const screensEl = root.querySelector('[data-screens]');
   screensEl.setAttribute('aria-label', 'your dashboards');
   // (2026-10-05, screen_lock.js: locked, the way out to the composer is refused -- and the tray does not draw it.)
-  const goHome = () => { if (lockRefuses('setting up dashboards')) return; location.href = '/home.html'; };
+  const goHome = () => { if (lockRefuses('setting up dashboards')) return; rememberHere(); location.href = '/home.html'; };
   let screensOpen = false;
   let editScanHeld = false;        // row 2.38: the edit windows or the map hold the scan (see openEditView)
   let hostScanHeld = false;        // 2026-10-02: the host page's own controls hold it (see syncHostScan)

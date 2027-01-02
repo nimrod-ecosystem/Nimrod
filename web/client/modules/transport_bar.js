@@ -74,7 +74,7 @@ const BUTTONS = [
   // ⌂ Home and ▦ Dashboards (row 2.172, Mike 2026-11-01: the old Home "should be renamed 'Dashboards'. There should be a
   // new home button that actually takes you to your home page"). The picker keeps its act, 'home', which the menu, the
   // tray and every suite already call it by; only its words changed.
-  { act: 'gohome', verb: SHELL_GO_HOME, label: '⌂ Home', title: 'your Home page', embed: false },
+  { act: 'gohome', verb: SHELL_GO_HOME, label: '⌂ Home', title: 'leaves this dashboard for your Home page, where dashboards are made and changed', embed: false },
   { act: 'home', verb: SHELL_HOME, label: '▦ Dashboards', title: 'your dashboards', embed: false },
   { act: 'back', verb: SHELL_PREV, label: '◂ Back', title: 'back — the one before this' },
   // Pause / Play (2026-10-02): the selected panel's, between Back and Next where a transport has it. The

@@ -102,6 +102,8 @@ import { authHeaders, isAuthError } from './auth.js';
 import { listManifests } from './module.js';
 import { mountHome } from './home.js';
 import { mountPageSwitch } from './page_switch.js';
+import { mountWayBack } from './way_back.js';
+mountWayBack();     // opened from a dashboard: the way back to it
 import { INPUTS_KEY } from './input_runtime.js';
 import { loadAlpha } from './alpha.js';
 

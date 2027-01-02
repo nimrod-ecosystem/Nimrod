@@ -22,10 +22,13 @@
 //     by mistake is kept, so the way back stays there after the tab is closed. No little pictures here: a wall of scenes is slow to draw on a
 //     small computer, and the screen behind is the picture. The settings' list has them, one press away.
 //   EIGHT is how many hardware buttons somebody may have (bar_numbers.js), and two rows of four on a phone.
-//   ALWAYS THERE: who this screen is for, Mute, Settings, Pin (bar_toggle.js), Full screen, Hide, and Hang up during a call, whichever tab is open.
+//   ALWAYS THERE, in a row of their own along the bottom: Home, who this screen is for, Mute, Settings, Pin (bar_toggle.js), Full screen, Hide, and Hang up during a call, whichever tab is open.
 //     WHO was the last of Dashboards' buttons, behind More, and nobody found it (Mike, 2027-01-01: "I can't see where I can change users on the
-//     transport bar anymore ... one of the things that's like always up there"). Room for it came from the tabs, the gear, and Hide, each a little
-//     narrower. A PHONE HAS SIX A FINGERTIP WIDE AND NOT SEVEN, so during a call Hang up has its place there and it is in Dashboards until the
+//     transport bar anymore ... one of the things that's like always up there").
+//     HOME was there too, and on a paired screen it went nowhere (Mike, later that day: "I can't get out of this dashboard at all ... put a home
+//     button down with the where you choose what user and the settings and stuff, and move all that stuff to the bottom"). They were at the right
+//     of the tabs' row. AGAINST a row of their own: the bar is a row taller. FOR: eight of a full width, under the eight places, and the bottom of
+//     the bar is the same whatever is open above it. A PHONE HAS SEVEN A FINGERTIP WIDE AND NOT EIGHT, so during a call Hang up has its place there and it is in Dashboards until the
 //     call ends. FOR it being the one to go: changing person opens the page again, which would end the call. AGAINST: it is not where it was.
 //   MORE ONLY WHERE IT LEADS SOMEWHERE (Mike, 2027-01-01: "there shouldn't be a more button unless there's somewhere to go to"). What is left
 //     over goes in the empty places at the end, and in More's own, when it fits. Where nothing behind it can act now, its place is empty.
@@ -118,20 +121,22 @@ function ensureCss(doc) {
   const place = Array.from({ length: PLACES }, (_, i) => `${W} [data-place="${i + 1}"]{grid-column:${i * 6 + 1}/span 6;grid-row:5}`
     + `${N} [data-place="${i + 1}"]{grid-column:${(i % 4) * 15 + 1}/span 15;grid-row:${i < 4 ? 5 : 6}}`).join('');
   // The tabs share their row by the length of their words: Dashboards is long and Ask is short.
-  const tab = `${W} .bt-tabs{display:flex;gap:0 4px;min-width:0;grid-column:1/span 22;grid-row:4}${W} .bt-tabs [data-tab]{flex:1 1 auto;min-width:44px!important;padding-inline:2px}`
-    + `${N} .bt-tabs{grid-column:1/-1;grid-row:8;gap:0 2px}`
+  const tab = `${W} .bt-tabs{display:flex;gap:0 4px;min-width:0;grid-column:1/-1;grid-row:4}${W} .bt-tabs [data-tab]{flex:1 1 auto;min-width:44px!important;padding-inline:2px}`
+    + `${N} .bt-tabs{grid-column:1/-1;grid-row:7;gap:0 2px}`
     // Something on that tab is waiting to be saved. In the corner, so the words, and the tabs beside it, stay where they are.
     + `${W} [data-tab]{position:relative}${W} [data-tab][data-waiting]::after{content:"•";position:absolute;right:3px;top:0;font-size:1.3em;line-height:1}`;
-  // Wide: Hang up has the room after the tabs, kept for it, so a call that starts moves nothing. A phone's Hang up has the place of Who.
-  const always = [['hang', 23, 4], ['who', 27, 5], ['hush', 32, 4], ['settings', 36, 3], ['pin', 39, 4], ['fs', 43, 3], ['hidebar', 46, 3]]
-    .map(([k, at, n]) => `${W} [data-always="${k}"]{grid-column:${at}/span ${n};grid-row:4}`).join('')
-    + [['hush', 1, 12, 13, 10], ['settings', 13, 12, 23, 9], ['pin', 25, 12, 32, 10], ['fs', 37, 12, 42, 9], ['hidebar', 49, 12, 51, 10]]      // a phone's: where, and where with Who or Hang up before them
-      .map(([k, a, n, b, m]) => `${N} [data-always="${k}"]{grid-column:${a}/span ${n};grid-row:7}${N}:is([data-hang],[data-who]) [data-always="${k}"]{grid-column:${b}/span ${m}}`).join('')
-    + `${N} :is([data-always="hang"],[data-always="who"]){grid-column:1/span 12;grid-row:7}`;
+  // The last row, in eight places under the eight above. Hang up's is kept for it, so a call that starts moves nothing.
+  const always = ['gohome', 'who', 'hush', 'settings', 'pin', 'fs', 'hidebar', 'hang']
+    .map((k, i) => `${W} [data-always="${k}"]{grid-column:${i * 6 + 1}/span 6;grid-row:7}`).join('')
+    // A phone: who it is for has a name in it, so that one is wider. Hang up has its place during a call.
+    + [['gohome', 1, 8], ['who', 9, 12], ['hang', 9, 12], ['hush', 21, 8], ['settings', 29, 8], ['pin', 37, 8], ['fs', 45, 8], ['hidebar', 53, 8]]
+      .map(([k, a, n]) => `${N} [data-always="${k}"]{grid-column:${a}/span ${n};grid-row:8}`).join('');
   st.textContent = `.k-controls${W},.tb-bar${W}{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:0 6px;align-items:stretch;box-sizing:border-box;padding:6px 10px;width:min(74rem,100%);margin-inline:auto}`
     + `.kiosk>.k-controls${W}{width:min(74rem,calc((100% - 4.4vmin)/var(--bar-zoom,1)));max-height:calc(66vh/var(--bar-zoom,1))}`
     + `.kiosk.k-embed>.k-controls${W}{margin-inline:auto}`
-    + `.k-controls${N},.tb-bar${N}{grid-template-columns:repeat(60,minmax(0,1fr));gap:0 4px;padding:6px}`
+    // Seven in a phone's last row, each a fingertip: the bar has all of the width but a line of it on each side.
+    + `.kiosk>.k-controls${N}{width:calc((100% - 4px)/var(--bar-zoom,1));max-width:none}`
+    + `.k-controls${N},.tb-bar${N}{grid-template-columns:repeat(60,minmax(0,1fr));gap:0 3px;padding:6px 3px}`
     + `.v-dock-bottom>.v-chrome:has(>${W}){width:100%}`
     + `${W} :is(.k-actions,.tb-actions:not(.tb-game),.k-mods,.tb-mods,.k-call,.tb-call,[data-picked-bar]){display:contents!important}`
     // Every panel, on the Modules tab: small buttons, in rows of their own. 44 pixels tall, a fingertip.
@@ -156,7 +161,7 @@ function ensureCss(doc) {
     + `${W} [data-tab]:hover{background:var(--bar-hover,rgba(255,255,255,.10))}`
     + `${W} [data-tab][aria-pressed="true"]{background:var(--bar-pick,#F7F4D5);color:var(--bar-on-pick,#0A3323);border-bottom-color:var(--bar-mark,#ffd36e)}`
     + `${W} [data-always="pin"][aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--bar-text,#f3f7f4)}`
-    + `${W} [data-always]{font-weight:600}${W} [data-always]:not([data-on="1"]){color:var(--bar-soft,#cfe0d6)}`
+    + `${W} [data-always]:not([data-on="1"]){background:var(--bar-btn,#12241b)}${W} [data-always]{font-weight:600}${W} [data-always]:not([data-on="1"]){color:var(--bar-soft,#cfe0d6)}`
     + `${W} .bt-line{grid-column:1/-1;grid-row:6;margin-top:6px;padding:4px 4px 0;border-top:1px solid var(--bar-line,#35463d);color:var(--bar-text,#f3f7f4);font-size:.95rem;line-height:1.35;height:calc(1.35em + 5px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}`
     + `${W} .bt-line[hidden]{display:none}${W} .bt-line b{color:var(--bar-mark,#ffd36e)}`
     + `${N} .bt-line{grid-row:4;margin-top:0;padding:0 4px;border:0;font-size:.88rem;white-space:normal;height:2.7em}`
@@ -164,7 +169,7 @@ function ensureCss(doc) {
     // The longest word a button has is "notifications": smaller on a phone, so it is not broken in two.
     + `${N} [data-act="notifyspace"]{font-size:.7rem;padding-inline:1px}`
     // ...and "Pinned", and Hide with its arrow, and a name, which takes a line under "Who:".
-    + `${W} [data-always="who"]{font-size:.84rem}${N} [data-always="who"]{font-size:.7rem;padding-inline:1px}${N} :is([data-always="pin"],[data-always="hidebar"]){font-size:.72rem;padding-inline:1px}`
+    + `${W} [data-always="who"]{font-size:.84rem}${N} [data-always="who"]{font-size:.7rem;padding-inline:1px}${N} :is([data-always="pin"],[data-always="hidebar"],[data-always="gohome"]){font-size:.68rem;padding-inline:0}${N} [data-always="pin"]{font-size:.62rem}`
     // There is a line to read here, and gray words: what is behind the bar showed through both.
     + `.k-controls${W},.tb-bar${W}{background:var(--bar-bg,rgba(10,22,16,.94))}`
     + `${W}[data-what]{outline:3px dashed var(--bar-mark,#ffd36e);outline-offset:2px}`
@@ -178,8 +183,8 @@ function ensureCss(doc) {
 
 // The order the keyboard goes through the bar's buttons: as they are placed. Anything not named here keeps its turn after these.
 const ORDER = ['mediatrackprev', 'back', 'playpause', 'mediatracknext', 'next', '@call', '@picked', 'mediarewind', 'mediaforward', 'mediastop', 'pageprev', 'pagenext',
-  'shuffle', 'shufflekeep0', 'shufflekeep1', 'shufflekeep2', 'panel', 'switch', 'bigger', 'smaller', 'editpanel', 'swap', 'notifyspace', 'save', 'pdf', '+editdash', 'gohome', '+boards'];
-const LAST = ['+more', 'who', 'hush', 'settings', '+pin', 'fs', 'hidebar'];
+  'shuffle', 'shufflekeep0', 'shufflekeep1', 'shufflekeep2', 'panel', 'switch', 'bigger', 'smaller', 'editpanel', 'swap', 'notifyspace', 'save', 'pdf', '+editdash', '+boards'];
+const LAST = ['+more', 'gohome', 'who', 'hush', 'settings', '+pin', 'fs', 'hidebar'];
 
 /**
  * The tabs, for one bar (the plain one, and a placed one, each have theirs).
@@ -327,7 +332,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     },
     dashboards() {
       const all = hostButtons().filter((b) => b.dataset.host !== 'switch'), save = all.find((b) => b.dataset.host === 'save');
-      const rest = [up(act('gohome')), ...all.filter((b) => b !== save), ...boardEls, whoStays() ? null : up(act('who'))].filter(Boolean);
+      const rest = [...all.filter((b) => b !== save), ...boardEls, whoStays() ? null : up(act('who'))].filter(Boolean);
       return [[save || up(act('save')), up(act('pdf')), has('editDashboard') ? E.editdash : null, ...Array.from({ length: 4 }, (_, i) => rest[i] || null)], rest.slice(4)];
     },
     sound: () => [[sec().music?.only ? E.lists : null, sec().music?.only ? E.moods : null, E.down, E.up, E.mute, E.solo, E.every], []],
@@ -354,7 +359,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     put(E.pin, pinned ? 'Pinned' : 'Pin'); attr(E.pin, 'aria-pressed', String(pinned));
     E.pin.title = pinned ? 'the bar stays up. Press to let it go away by itself again' : 'keeps the bar up, and the panels make room for it. Press it again, or Hide, to undo it';
     const editing = has('editing') && !!safe(() => shell.editing());
-    put(E.editdash, editing ? 'Stop editing' : 'Edit dashboard'); E.editdash.title = editing ? 'put the editing windows away' : 'move and size the panels, and change what is on this dashboard';
+    put(E.editdash, editing ? 'Stop editing' : 'Edit dashboard'); E.editdash.title = editing ? 'put the editing windows away' : 'move and size the panels on this dashboard. Set up dashboards is where its modules are chosen';
     attr(E.editdash, 'aria-pressed', String(editing));
     const flag = doc.documentElement.dataset[COMMENT_FLAG], can = flag === 'on' || flag === 'ask';
     off(E.ai, !can || who === false);
@@ -400,7 +405,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     put(more, pages > 1 && page > 0 ? `More (${page + 1} of ${pages})` : 'More');
     more.title = page + 1 < pages ? (tab === 'modules' ? 'more of the panels on this dashboard' : tab === 'themes' ? 'more themes' : 'more buttons for this tab') : tab === 'modules' ? 'back to the first panels' : tab === 'themes' ? 'back to the first themes' : 'back to the first buttons';
     order();
-    const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...[...(whoStays() ? ['who'] : []), 'hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k]), [has('pin') ? E.pin : null, 'pin']]);
+    const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...[...(whoStays() ? ['gohome', 'who'] : ['gohome']), 'hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k]), [has('pin') ? E.pin : null, 'pin']]);
     attr(root, 'data-hang', !!hang); attr(root, 'data-who', whoStays() && !!up(act('who'))); attr(root, 'data-tab-now', tab);
     const all = [...actions.children, ...mods.children, ...looks.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
     for (const el of all) {
@@ -442,10 +447,10 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
       boardEls.push(b);
     };
     if (m.back) go('back', m.back.id, `← ${m.back.name || 'The last one'}`, 'one dashboard back');
-    if (m.home && m.home.id !== m.back?.id) go('home', m.home.id, `⌂ ${m.home.name || 'First one'}`, 'the dashboard this screen started on');
+    if (m.home && m.home.id !== m.back?.id) go('home', m.home.id, `⇤ ${m.home.name || 'First one'}`, 'the dashboard this screen started on');
+    if (m.leave) go('leave', '', 'Set up dashboards', 'opens the page where you choose which modules a dashboard has, and make new ones. It has a way back to this one');
     for (const d of m.list || []) go('board', d.id, d.name || 'Dashboard', d.id === m.current ? 'the dashboard you are on' : `shows your ${d.name || 'other'} dashboard`, d.id === m.current);
     for (const o of m.offers || []) go('offer', o.key, `+ ${o.label}`, `a ready-made one you do not have yet. ${o.blurb || ''}`.trim());
-    if (m.leave) go('leave', '', 'Set up dashboards', 'opens the page where you set up dashboards. That leaves this screen, and full screen with it');
     actions.append(...boardEls);
   }
   async function readBoards() {
