@@ -338,6 +338,37 @@ try {
     check(`${which}*** a screen that keeps it dark: no theme color on it ***`, BAR_VARS.every((v) => !k.style.getPropertyValue(v)), ground());
     st.destroy(); t.close(); document.documentElement.setAttribute('style', was || '');
   }
+  // A starter set of modules, and starter dashboards (Mike, 2027-01-02).
+  for (const [placed, width] of [[false, 1100], [true, 1100], [false, 390]]) {
+    const which = `${placed ? 'the placed bar' : 'the plain bar'} ${width}: `;
+    const t = await open(['calculator', 'clock'], { placed, width });
+    await t.go('modules');
+    const handy = () => [...t.bar().querySelectorAll('.bt-handy')].filter(seen), words = () => handy().map((b) => b.textContent), types = async () => (await profiles.get(t.id)).modules.map((m) => m.type).join();
+    const had = await types();
+    check(`${which}*** the starter set is after the panels, but for the clock this dashboard has ***`, handy().length === 3 && handy().every((b) => b.textContent.startsWith('+ ')) && !t.key('handy-clock') && !!t.key('handy-weather') && !!t.key('handy-didyouknow') && !!t.key('handy-music')
+      && Math.max(...[...t.bar().querySelectorAll('.k-dot')].map((b) => Number(b.dataset.list))) < Number(handy()[0].dataset.list), words().join('|'));
+    check(`${which}nothing outside the bar, over another, or cut off`, !inside(t).length && !laid(t) && !spill(t).length, `${laid(t)} ${spill(t)}`);
+    t.bar().querySelector(`.k-dot[data-id="${t.ids[0]}"]`).click(); await sleep(150);
+    t.key('handy-weather').click();
+    check(`${which}*** one goes in the panel that was picked, and the way back stands first ***`, await until(() => t.bar().querySelector(`.k-dot[data-id="${t.ids[0]}"]`)?.textContent.trim() !== 'Calculator' && handy()[0] === t.key('handy-back'), 8000) && /Calculator/.test(words()[0]) && !t.key('handy-weather'), words().join('|'));
+    check(`${which}...and nothing was added to the dashboard`, await types() === had, await types());
+    t.key('handy-back').click();
+    check(`${which}*** ...and back it goes ***`, await until(() => t.bar().querySelector(`.k-dot[data-id="${t.ids[0]}"]`)?.textContent.trim() === 'Calculator' && !t.key('handy-back') && !!t.key('handy-weather'), 8000), words().join('|'));
+    await t.go('dashboards'); await until(() => seen(t.key('starters')), 6000);
+    const tabsAt = () => Math.round(t.bar().querySelector('.bt-tabs').getBoundingClientRect().bottom - t.bar().getBoundingClientRect().bottom), rows = () => [...t.bar().querySelectorAll('.bt-starts button')].filter(seen), low = tabsAt();
+    check(`${which}*** Starters is one button, and its dashboards are put away ***`, t.at(4) === t.key('starters') && !rows().length, t.places().join('|'));
+    t.key('starters').click(); await sleep(80);
+    check(`${which}*** pressed: a health one, a timeline one, and the rest, above the tabs, and nothing else moves ***`, rows().length >= 10 && seen(t.key('board-offer-meds')) && seen(t.key('board-offer-history')) && tabsAt() === low && t.key('starters').getAttribute('aria-expanded') === 'true', `${rows().length} ${tabsAt()} ${low}`);
+    check(`${which}...nothing outside the bar, over another, or cut off`, !inside(t).length && !laid(t) && !spill(t).length, `${laid(t)} ${spill(t)}`);
+    t.key('starters').click(); await sleep(60); check(`${which}pressed again, they are put away`, !rows().length);
+    t.key('starters').click(); await t.go('modules'); await t.go('dashboards'); check(`${which}another tab puts them away too`, !rows().length);
+    if (!placed && width > 400) {
+      t.key('starters').click(); await sleep(60); t.key('board-offer-facts').click();
+      check(`${which}*** one pressed is made and opened, and then it has no + ***`, await until(() => t.bar().querySelectorAll('[data-now]').length && !t.key('board-offer-facts')?.textContent.startsWith('+'), 15000), t.key('board-offer-facts')?.textContent);
+    }
+    t.close();
+  }
+
   // The Themes tab (Mike, 2027-01-01).
   for (const [placed, width] of [[false, 1100], [true, 1100], [true, 380]]) {
     const which = `${placed ? 'the placed bar' : 'the plain bar'}, ${width} wide: `, html = document.documentElement.getAttribute('style');

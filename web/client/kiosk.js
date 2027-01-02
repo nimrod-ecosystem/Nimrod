@@ -313,7 +313,7 @@ import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // 
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, sayChooseMode, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
-import { isOffered, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
+import { isOffered, HANDY_MODULES, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
 import { stageWords } from './alpha.js';
 // The person's usual starting level for question games, on the People tab (2026-10-06, adaptive_play.js openUsualStart).
 import { openUsualStart } from './adaptive_play.js';
@@ -5578,7 +5578,7 @@ export async function mountKiosk(root, {
       boards: async () => {
         const got = await listDashboards(), list = got || [], prev = screenStack[screenStack.length - 1], maker = got && offersOn(settings.get()) ? dashboardMaker() : null;
         let offers = [];
-        try { if (maker) offers = (await maker.offered(list)).map((key) => ({ key, label: PREBUILT_DASHBOARDS[key].label, blurb: PREBUILT_DASHBOARDS[key].blurb })); } catch (err) { console.error('kiosk: ready-made dashboards', err); }
+        try { if (maker) offers = await maker.starters(list); } catch (err) { console.error('kiosk: ready-made dashboards', err); }
         for (const d of list) nameScreen(d?.id, d?.name);
         if (got) applyDashboards(list);
         return { list: list.map((d) => ({ id: d.id, name: d.name })), current: profileId, offers, leave: !screenLocked(),
@@ -5598,6 +5598,16 @@ export async function mountKiosk(root, {
     ...(makeState ? {} : { askMore: () => askMore() }),
     askWho: async () => { const m = await import('./ask_about.js'), found = await m.whoCanAnswer({ user }); return m.setUpHere(found) ? found[0].label : false; },
     help: () => explainHelp(),
+    // The Modules tab's starter set (modules_catalog.js HANDY_MODULES): the ones not here, for the panel somebody picked. A switch of module, as
+    // Switch module's is, so the panel keeps its place, a locked one says so, and what was there keeps its settings and can come back.
+    handy: () => {
+      const rec = panelSubject(), mods = arr.profile()?.modules || [], def = rec && mods.find((m) => m.id === rec.id);
+      if (!def || voiceOpen.isOpen()) return null;
+      const titled = (type) => getManifest(type)?.title || type, here = new Set(mods.map((m) => m.type));
+      return { on: rec.title || titled(rec.type), back: def.switchedFrom ? { type: def.switchedFrom, label: titled(def.switchedFrom) } : null,
+        list: HANDY_MODULES.filter((type) => !here.has(type) && type !== def.switchedFrom && isOffered(type) && getManifest(type)).map((type) => ({ type, label: titled(type) })) };
+    },
+    useHandy: (type) => { const rec = panelSubject(); return rec ? doSwitch(rec.id, type) : false; },
     // The Themes tab: the settings' own list, and written where its Theme row writes (`lookWrite`), which says so the same way too.
     themes: () => ({ list: listThemes().map((t) => ({ id: t.id, label: t.label })), now: shownTheme() ?? pageTheme() }),
     pickTheme: (id) => {
