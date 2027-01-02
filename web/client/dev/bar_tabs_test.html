@@ -292,14 +292,14 @@ try {
     const t = await open(Array.from({ length: count }, (_, i) => ['clock', 'weather', 'photos'][i % 3]), { placed, width });
     await t.go('modules');
     const dots = () => [...t.bar().querySelectorAll('.k-dot')].filter(seen), first = dots().length;
-    if (want) check(`${which}*** every one is shown at once, with no More ***`, first === want && !seen(t.key('more')), `${first} ${t.places().join('|')}`);
+    if (want) check(`${which}*** every one is shown at once, and More is there only for the starter set after them ***`, first === want && (!seen(t.key('more')) || ![...t.bar().querySelectorAll('.bt-handy')].every(seen)), `${first} ${t.places().join('|')}`);
     else {
       const got = new Set(dots().map((b) => b.dataset.id)); for (let i = 0; i < 6; i++) { t.key('more').click(); await sleep(60); for (const b of dots()) got.add(b.dataset.id); }
       check(`${which}*** as many as fit, and More has the rest ***`, first >= LEAST_PANELS && got.size === count, `${first} ${got.size}`);
     }
     check(`${which}nothing outside the bar or on top of another`, !inside(t).length && !laid(t), `${inside(t).map((b) => b.textContent)} ${laid(t)}`);
     const g = barGroups(t.bar()).find((x) => x.key === 'places').stops;
-    check(`${which}a switch goes through the panels in their order, then the buttons`, g[0] === dots()[0] && g.slice(0, dots().length).every((b) => b.dataset.list) && g.slice(dots().length).every((b) => b.dataset.place), g.map((b) => b.textContent).join());
+    check(`${which}a switch goes through the panels in their order, then the starter set, then the buttons`, g[0] === dots()[0] && g.slice(0, dots().length).every((b) => b.matches('.k-dot[data-list]')) && g.slice(dots().length).every((b, i, a) => (b.matches('.bt-handy') ? !a.slice(0, i).some((x) => x.dataset.place) : b.dataset.place)), g.map((b) => b.textContent).join());
     t.close();
   }
   // The order of the panels (Mike, 2027-01-02: "alphabetical would be easier to scan and find what you're looking for").
