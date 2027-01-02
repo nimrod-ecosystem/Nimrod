@@ -552,7 +552,6 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   const step = (d) => choose(selIndex() + d, { pressed: true });
   function sayPressed() { const i = selIndex(); if (i >= 0) read(entries[i].item); sayNow(); }
   const onClick = (ev) => {
-    facts?.there?.();
     const mark = ev.target?.closest?.('[data-tl-id]');
     if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false, pressed: true }); return; }
     const b = ev.target?.closest?.('[data-tl-act]');
