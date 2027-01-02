@@ -10,13 +10,16 @@
 //   own                 the scenes that are this set already, so it is not offered there
 //
 // WHAT A SET ASKS OF A THEME: a spot, for now. `spots[scene]` is where it stands, in percent of the screen: { left, width, top, bottom }. What is in
-// front of it there is the scene's own business (livescene.js puts Winter's near trees over the band). A theme with no spot does not offer that set.
-// A ROOM (`room: true`) asks for no spot: it has walls of its own, fills the screen in every theme but its `own`, and takes the theme's colors. Its windows
-// show the theme's scene, so that Winter and Cyberpunk are not one room in two colors.
+// front of it there is the scene's own business (`within: true`: the scene's render puts the set among its own things, as Winter's snow falls before and behind the
+// band). Without that, livescene.js stands it in front of the whole scene. A theme with no spot does not offer that set.
+// A ROOM (`room: true`) asks for no spot: it has walls of its own, fills the screen in every theme but its `own`, and takes the theme's colors
+// and materials (scene_inside.js). Its windows show the theme's scene, so that Winter and Cyberpunk are not one room in two colors.
 //
 // TO ADD ONE: an entry here, and the drawing in livescene.js where the scene draws its set.
 
 const set = (o) => Object.freeze({ picture: null, places: null, own: [], spots: {}, room: false, ...o });
+// Out of doors in most scenes the ground begins about two thirds of the way down, and the boards stand on it. The same place for each until one is seen to need its own.
+const OUT = Object.freeze({ left: 13, width: 74, top: 12, bottom: 4 }), all = (spot, ...scenes) => Object.fromEntries(scenes.map((s) => [s, spot]));
 const WHOLE = Object.freeze({ left: 0, width: 100, top: 0, bottom: 0 });
 export const NO_SET = 'none';
 export const SETS = Object.freeze([
@@ -24,7 +27,9 @@ export const SETS = Object.freeze([
   set({ id: 'concert', label: 'A concert', what: 'A band, a singer, lights, and two signs', places: Object.freeze({ most: 5, now: true }), own: ['concert'],
     picture: () => import('./concert_stage.js').then((m) => m.stageStillSvg()),
     // Winter: the clearing between its trees. Cyberpunk: the street, short of its two nearest walls.
-    spots: Object.freeze({ winter: Object.freeze({ left: 13, width: 72, top: 12, bottom: 5 }), cyberpunk: Object.freeze({ left: 9, width: 82, top: 10, bottom: 3 }) }) }),
+    // Not indoors (Steampunk, Cozy), under water, or in Nimrod's own, which has no ground.
+    spots: Object.freeze({ winter: Object.freeze({ left: 13, width: 72, top: 12, bottom: 5, within: true }), cyberpunk: Object.freeze({ left: 9, width: 82, top: 10, bottom: 3, within: true }),
+      ...all(OUT, 'fall', 'night', 'spring', 'summer', 'halloween', 'harvest', 'christmas', 'hanukkah', 'newYear', 'valentines', 'stPatricks', 'easter', 'july4', 'lunarNewYear', 'diwali', 'medieval') }) }),
 ]);
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

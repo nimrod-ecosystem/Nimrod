@@ -3660,6 +3660,9 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     if (cfg.parts?.snow !== undefined && cfg.parts.snow <= 0) snow.falling = false;
     const ng = __lsh('div', { className: 'ng' }, s.render({ date: dateNow(), time: cfg.sky?.time || null, weather: cfg.sky?.weather || null,
       settings: own, snow, motion: m }));
+    // (row 2.841) What somebody chose to stand in the scene, where the scene does not place it among its own things.
+    const spot = setSpot(own?.set, cfg.scene);
+    if (own?.set === 'concert' && spot && !spot.within) ng.append(concertBox(m, spot));
     // The shared layer's weather overlays join the scene's own, once each (a theme already wearing
     // rain does not get a second rain).
     const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky, undefined, own);

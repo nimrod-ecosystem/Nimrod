@@ -460,11 +460,14 @@ if (!motionOn) {
       && K.sceneSettingsFrom({ villageLook: 'nonsense' }).medieval.frame === true);
     const SETS = await import('../scene_sets.js');
     check('*** every set has a name and says what it is; None is first, and a theme with no spot offers nothing ***', SETS.SETS[0].id === 'none' && SETS.SETS.every((s) => s.label && s.what)
-      && SETS.setsFor('winter').map((s) => s.id).join() === 'none,concert' && SETS.setsFor('medieval').length === 0 && SETS.setsFor('concert').length === 0 && SETS.setField('medieval') === null && SETS.setsFor('toString').length === 0);
+      && SETS.setsFor('winter').map((s) => s.id).join() === 'none,concert' && SETS.setsFor('steampunk').length === 0 && SETS.setsFor('concert').length === 0 && SETS.setField('steampunk') === null && SETS.setsFor('toString').length === 0);
     check('...a picked set is kept by its id, an earlier yes still counts, and None said since wins over it', SETS.setIn({ sceneSet: 'concert' }, 'winter') === 'concert' && SETS.setIn({ sceneConcert: true }, 'winter') === 'concert'
-      && SETS.setIn({ sceneConcert: true, sceneSet: 'none' }, 'winter') === 'none' && SETS.setIn({ sceneSet: 'concert' }, 'medieval') === 'none' && SETS.setIn({ sceneSet: 'nonsense' }, 'winter') === 'none' && SETS.setIn(null, 'winter') === 'none');
+      && SETS.setIn({ sceneConcert: true, sceneSet: 'none' }, 'winter') === 'none' && SETS.setIn({ sceneSet: 'concert' }, 'steampunk') === 'none' && SETS.setIn({ sceneSet: 'nonsense' }, 'winter') === 'none' && SETS.setIn(null, 'winter') === 'none');
     const { stageHtml, bandOf } = await import('../concert_stage.js'), two = stageHtml() + stageHtml({ hall: false, band: bandOf(5) }), ids = [...two.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]), asked = [...two.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
     check('*** two stages on one page share no id, and each light finds its own ***', ids.length > 0 && new Set(ids).size === ids.length && asked.every((x) => ids.includes(x)));
+    const IN = await import('../scene_inside.js'), { materialNames } = await import('../materials.js'), names = new Set(materialNames()), all = Object.keys(SCENES);
+    check('every scene says what a room in it is made of, in materials there are', all.every((s) => IN.INSIDE[s]) && Object.values(IN.INSIDE).every((r) => ['wall', 'skirt', 'floor', 'trim', 'cloth'].every((k) => names.has(r[k].mat)) && /^#[0-9a-f]{6}$/.test(r.lamp)), all.filter((s) => !IN.INSIDE[s]).join());
+    check('a set only stands in scenes there are', SETS.SETS.every((s) => Object.keys(s.spots).every((x) => all.includes(x))));
     const hall = { own: ['cozy'], spots: {}, room: true };
     check('...a set that is a room fills every theme but the ones that are it already', SETS.spotOf(hall, 'night')?.width === 100 && SETS.spotOf(hall, 'cozy') === null && SETS.spotOf(hall, '') === null);
     check('...each set draws its own small picture', await Promise.all(SETS.SETS.filter((s) => s.picture).map(async (s) => /^<svg/.test(await s.picture()))).then((l) => l.length > 0 && l.every(Boolean)));
