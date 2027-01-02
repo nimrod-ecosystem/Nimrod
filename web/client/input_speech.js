@@ -549,6 +549,18 @@ export const ROUTES = {
   // too easily said in passing.
   'photos-remove': { action: 'photos/remove-picture', label: 'Photos: remove this picture',
     phrases: ['remove this picture', 'remove this one', 'remove this photo', 'remove the picture', 'remove that picture'] },
+  // "Computer, please tell me the weather" (Mike, 2027-01-01): the weather people walk on, in front of what is showing, with the day, the
+  // week, or one and then the other. Opening the panel is still "show me the weather". These are the shortest ways; spoken_meaning.js reads
+  // the same words in any order, so "what's the weather like for today" is here too. ALL OF THEM only when said to the screen (people, and
+  // televisions, talk about the weather), and `question`: to a chat that is listening, they are words for the chat.
+  ...Object.fromEntries([
+    ['weather-tell', {}, 'Tell me the weather', ['tell me the weather', 'tell about the weather', 'give me the weather', 'what is the weather', 'what s the weather', 'how is the weather', 'how s the weather',
+      'weather report', 'weather forecast', 'tell me the forecast', 'give me the forecast', 'what is the forecast', 'what s the forecast']],
+    ['weather-today', { show: 'day' }, 'Tell me today’s weather', ['the weather today', 'tell me weather today', 'tell about weather today', 'give me weather today', 'what is weather today', 'how is weather today',
+      'the forecast today', 'tell me forecast today', 'what is forecast today', 'weather forecast today']],
+    ['weather-week', { show: 'week' }, 'Tell me the week’s weather', ['the weather this week', 'tell weather this week', 'tell about week weather', 'give weather this week', 'what weather this week', 'how weather this week',
+      'the forecast this week', 'tell forecast this week', 'what forecast this week', 'weather forecast this week', 'weekly forecast', 'weekly weather', 'weekly weather forecast', 'tell me weekly forecast', 'what is weekly forecast']],
+  ].map(([id, payload, label, phrases]) => [id, { topic: 'weather/walk', payload, label, phrases, wakeOnly: phrases, question: true }])),
 };
 
 // Every spoken phrase, verbs and routes, as one table keyed by what it presses. Route keys are the
@@ -2846,6 +2858,9 @@ export function attachSpeech(input, {
     // A route phrase marked `wakeOnly` (row 2.88: a dashboard's bare name, dashboards.js) counts only when said to the
     // screen - the wake phrase or the command window - even with the wake gate off. Otherwise it is talk.
     if (route && !(w.woke || inWindow) && wakeOnlyPhrase(routes?.[route], rest)) route = null;
+    // A question a listening chat can answer (`question`, the weather) is the chat's.
+    const chatting = !!convo || currentGame()?.dictation === true;
+    if (route && chatting && routes?.[route]?.question) route = null;
     // An unrecognised phrase does nothing - and does not close an open window, so somebody who
     // is mis-heard once can simply say it again. It is logged ONLY when it followed a wake
     // phrase (in the same breath, or inside the window): with the gate turned off, a bare
@@ -2977,7 +2992,7 @@ export function attachSpeech(input, {
       const gs = toScreen ? currentGame() : null;
       const gsaid = gs ? (w.woke ? rawRest(text, w) : text) : '';
       if (gs && gameTakes(gs, gsaid, true)) { closeWindow('command'); answer(gs, gsaid, detail, w.woke, text); return; }
-      const nm = toScreen && asking ? nearMiss(rest, spoken) : null;
+      const near = toScreen && asking ? nearMiss(rest, spoken) : null, nm = near && chatting && routes?.[near.id]?.question ? null : near;
       if (!nm && gs && gameTakes(gs, gsaid, false)) { closeWindow('command'); answer(gs, gsaid, detail, w.woke, text); return; }
       // Conversation mode: somebody who says the wake phrase out of habit is still talking to it, not mis-heard.
       if (!nm && toScreen && convo) { closeWindow('command'); talk(w.woke ? rawRest(text, w) : text, detail, w.woke, text); return; }
