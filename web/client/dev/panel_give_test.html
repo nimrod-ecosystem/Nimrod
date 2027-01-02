@@ -71,7 +71,7 @@ async function writeRow(pid, key, patch) {
 async function open(types, W, H, { preset = 'main', layout = {}, rows = {} } = {}) {
   const p = await profiles.create('give'), ids = [];
   for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
-  // One card, the same in every check: a random one is now and then too long for its panel, and then nobody beside it gives (GitHub, twice on 2027-01-02).
+  // One card, the same in every check: a random one is now and then too long for its panel, and then it takes width of its own (GitHub, twice on 2027-01-02). The long one has checks of its own.
   const own = { weather: { place: '40.7,-74', units: 'f' }, didyouknow: { sameOrder: true }, ...rows };
   for (const [i, t] of types.entries()) if (own[t]) await writeRow(p.id, ids[i], own[t]);
   await writeRow(p.id, 'settings', { kiosk: { layout: { preset, slots: ids, ...layout } } });
@@ -125,6 +125,17 @@ if (look) {
     const part = (was) => ({ rows }) => ({ ok: rows[0] >= 30, need: (80 - rows[1]) / 80, brake: 0, scrolls: rows[1] < was ? 1 : 0 });
     check('*** it would still not fit: nothing moves for half a gain ***', J(shareOut(own, [edges[0]], part(0))) === J(own));
     check('...but it does when that stops it scrolling', shareOut(own, [edges[0]], part(65)).rows[1] === 70, J(shareOut(own, [edges[0]], part(65))));
+    // The large one is a little too long whatever it gets, and the two beside it are as in like60.
+    const stuck = (s) => ({ ...like60(s), ok: s.cols[0] >= own.cols[0], need: 0.04 });
+    const d = shareOut(own, edges, stuck);
+    check('*** one that cannot be made to fit does not stop the others: the spare height still goes to the one that would use it ***', J(d) === J({ cols: own.cols, rows: [45, 55] }), J(d));
+    // It fits with a little more width: that first, and then the same.
+    const wide = (s) => ({ ok: true, need: Math.max(0, own.cols[0] + 5 - s.cols[0]) / 100, brake: 0, want: Math.max(0, 60 - s.rows[1]) / 60, spare: s.rows[0] >= 45 });
+    const w = shareOut(own, edges, wide);
+    check('*** one that fits with a little width gets that, and the spare height goes where it is used too ***', Math.abs(w.cols[0] - own.cols[0] - 5) < 0.1 && J(w.rows) === J([45, 55]), J(w));
+    // The height is spare, but taking it makes the one that does not fit worse.
+    const worse = (s) => ({ ...stuck(s), need: 0.04 + Math.max(0, own.rows[0] - s.rows[0]) / 100 });
+    check('...and not when the one that does not fit would be worse for it', J(shareOut(own, edges, worse)) === J(own), J(shareOut(own, edges, worse)));
     const J2 = J(shareOut(own, edges, both));
     check('the same again is the same answer', J2 === J(b));
   }
@@ -163,6 +174,29 @@ if (look) {
     const now = k.sizes();
     check(`*** equal portions ${had ? 'show' : 'hide'} its days; the clock gives what it has to spare, and they show, with no scrolling *** (${J(was)} to ${J(now)})`,
       daysShow(k) && !k.scrolls(2) && now[2][1] > was[2][1] && now[1][1] >= 320 - 2 && Math.abs(now[0][0] - was[0][0]) <= 1, J(now));
+    k.done();
+  }
+  section('*** the same, and the card in the large panel is a little too long ***');
+  {
+    const rows = { weather: { place: '40.7,-74', units: 'f', show: 'both' } }, daysShow = (k) => !!k.cell(2).querySelector('.wx-days')?.getClientRects().length;
+    weatherAfter = 1500;      // the card is made too long first, so the weather comes to a dashboard that has one
+    const k = await open(['didyouknow', 'clock', 'weather'], 1280, 720, { rows });
+    const boxOf = () => [...k.cell(0).querySelectorAll('.mod-host, .mod-host *')].filter((el) => el.clientHeight > 100 && /auto|scroll/.test(getComputedStyle(el).overflowY)).pop();
+    await until(() => boxOf()?.innerText.trim().length > 20); await sleep(300);
+    const card = boxOf(), more = document.createElement('div');
+    more.style.cssText = 'flex:none;width:1px;height:0'; card.append(more);
+    // 4% over at full size, as the one seen was, whatever letter shapes this computer has.
+    const goal = card.clientHeight * 1.04;
+    for (let h = 1; h < 2000 && card.scrollHeight < goal; h += 2) more.style.height = `${h}px`;
+    const over = Math.round((card.scrollHeight / card.clientHeight - 1) * 100);
+    performance.clearMeasures(TIMED);
+    await k.weatherHere(); await sleep(1500); weatherAfter = 0;
+    const last = performance.getEntriesByName(TIMED).pop(), now = k.sizes();
+    check(`the card is still there, and ran over when it was worked out (${over}% made, ${J(last?.detail.over)})`, more.isConnected && last?.detail.over[0] > 0, J(last?.detail));
+    check(`*** the clock still gives what it has to spare, and the days of the weather show *** (${J(now)})`, daysShow(k) && !k.scrolls(2) && now[2][1] > now[1][1] && now[1][1] >= 320 - 2, J(now));
+    check(`...and it is found in a few looks (${last?.detail.looks}, ${Math.round(last?.duration)} ms)`, last?.detail.looks <= 40, J(last?.detail));      // 24 when it was written, 23 before the others shared: room for another computer's letters, and not for twice as many
+    window.dispatchEvent(new Event('resize')); await sleep(600);
+    check('nothing jumps after that', J(k.sizes()) === J(now), J(k.sizes()));
     k.done();
   }
   section('*** it does not work for nothing: a clock that shows its seconds, as it opens ***');
