@@ -723,7 +723,7 @@ try {
       left = x; stand(now); t.inst.impl.onResize(); check(`*** ${why}: the panel keeps its days and the weather now, as big as before ***`, row(t) === 3 && seen('.wx-temp') && !lows().length, String(row(t)));
     }
     left = 50; stand(now); t.inst.impl.onResize();
-    { const w = t.host.style.width; t.host.style.width = '250px'; t.inst.impl.onResize(); stage.querySelectorAll('i').forEach((e, i) => { e.style.left = `${5 + i * 50}px`; }); t.inst.impl.onResize();
+    { const w = t.host.style.width; t.host.style.width = '180px'; t.inst.impl.onResize(); stage.querySelectorAll('i').forEach((e, i) => { e.style.width = '20px'; e.style.left = `${5 + i * 40}px`; }); t.inst.impl.onResize();
       check('*** a narrow panel over them says all three lows, where its row had room for fewer ***', lows().length === 4 && t.qa('.wx-day').length < 3, `${lows().length} ${t.qa('.wx-day').length}`); t.host.style.width = w; stand(now); t.inst.impl.onResize(); }
     {
       // The corner clock of the whole dashboard, over the bottom left of a full screen panel (2027-01-02, at 1280 by 720).
