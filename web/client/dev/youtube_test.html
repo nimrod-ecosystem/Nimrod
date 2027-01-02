@@ -51,6 +51,9 @@ import { pressControls, checkHiddenHides } from './press_controls.js';
 import { parseVideoId, parsePlaylistId, pickDaypart, searchVideos, SETTINGS, createYtPlayer, LIST_POLL_MS, YT_LOAD_MS, YT_RETRY_MS, forgetIframeApiForTest } from '../modules/youtube.js';   // registers 'youtube' + exports the parsers
 import { createPresetLibrary } from '../presets.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
+import { createVideoLearning } from '../video_learning.js';
+import { dayConfig, schoolDay } from '../school_day.js';
+import { dayKey } from '../points.js';
 
 const params = new URLSearchParams(location.search);
 const USER = params.get('user') || 'youtube-test-user';
@@ -774,6 +777,38 @@ const channelOf = Object.fromEntries(PLAYLIST.map((v) => [v.id, v.channel]));
         check('"Never": Back always goes to the video before, however far in', never.seeks.length === 0 && never.loads.length === m + 1, JSON.stringify(never));
         never.done();
         check('a setting, 3 s by default', SETTINGS.find((f) => f.key === 'backRestartSec')?.default === 3);
+      }
+
+      // A PANEL FOR LEARNING COUNTS ITSELF (video_learning.js, 2027-01-02).
+      {
+        let t = 1e12; const paid = [];
+        const makeEvents = () => ({ load: async () => ({ events: [] }), get: () => ({ events: [] }), append: async (kind, data) => { paid.push(data); }, subscribe: () => () => {}, startPolling() {}, destroy() {} });
+        let yes = true;
+        const v = createVideoLearning({ on: () => yes, makeEvents, clock: () => t });
+        const go = (secs, from = 0) => { for (let s = 0; s <= secs; s += 5) { v.moved(from + s); t += 5000; } };
+        go(130); await sleep(5);
+        check('*** two minutes of a video are two minutes of learning, by themselves ***', paid.length === 1 && paid[0].minutes === 2 && paid[0].type === 'School' && paid[0].source === 'youtube' && paid[0].inside === paid[0].amount, JSON.stringify(paid));
+        const day = schoolDay([{ id: 1, kind: 'points', created_at: new Date().toISOString(), data: paid[0] }], dayConfig(), dayKey(new Date().toISOString()));
+        check('*** ...in the school day, under its own name ***', day.minutes === 2 && day.parts[0].name === 'Learning videos', JSON.stringify(day));
+        v.stopped(); t += 3600000; v.moved(900); v.moved(900); t += 5000; v.moved(5000); v.stopped(); await sleep(5);
+        check('a pause, a frozen picture and a skip ahead add no time of their own', paid.length === 1, JSON.stringify(paid));
+        yes = false; go(600); v.stopped(); await sleep(5);
+        check('*** switched off, nothing counts ***', paid.length === 1, JSON.stringify(paid));
+        yes = true; go(70); await v.destroy();
+        check('closing the panel writes the whole minutes', paid.length === 2 && paid[1].minutes === 1, JSON.stringify(paid));
+        check('it is a setting, off until somebody turns it on', SETTINGS.find((f) => f.key === 'countsLearning')?.default === false);
+
+        // The real panel, playing. Its own clock, and a player that moves with it.
+        const h = document.createElement('div'); document.body.append(h); const got = []; let cb = null; let now = Date.now(); const t0 = now;
+        const d = { playlist: PLAYLIST.slice(0, 2), shuffle: false, countsLearning: true };
+        const s = { load: async () => d, get: () => d, set: () => Promise.resolve(), subscribe: (f) => { f(d); return () => {}; }, flush: () => Promise.resolve(), startPolling() {}, destroy() {} };
+        const real = mountModule('youtube', { mount: h, bus: createBus(), state: s, events: sev, user: USER, instanceId: 'yt-learn', progressMs: 20, now: () => (now += 15000),
+          makeEvents: () => ({ ...makeEvents(), append: async (kind, data) => { got.push(data); } }),
+          playerFactory: (_m, handlers) => { cb = handlers; return { ...quiet(), currentTime: () => (now - t0) / 1000 }; } });
+        real.init(); await sleep(50); cb?.onReady?.(); await sleep(20); cb?.onPlaying?.();
+        for (let i = 0; i < 100 && !got.length; i++) await sleep(50);
+        check('*** the panel itself counts while it plays ***', got.length > 0 && got[0].source === 'youtube' && got[0].minutes >= 1, `${JSON.stringify(got)} ${Object.keys(cb || {})}`);
+        real.destroy(); h.remove();
       }
 
       check('*** YouTube’s own controls are asked for OFF by default (row 2.156) ***', (await asked({})) === false);

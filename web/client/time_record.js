@@ -15,7 +15,7 @@
 // WHAT IS NOT COUNTED: pictures and live cameras, which are on with nobody watching; a paused game; the wait at the end for somebody who left.
 
 import { SCHOOL_TYPE, dayKey, pointsEvents, undoneIds, weekStart } from './points.js';
-import { GAMES, FACT_SOURCE } from './point_rates.js';
+import { GAMES, FACT_SOURCE, VIDEO_SOURCE } from './point_rates.js';
 import { PLAY_STATE_TOPIC } from './game_start.js';
 import { onPlayed } from './play_clock.js';
 
@@ -109,7 +109,7 @@ export function timeRows(days, events = []) {
     const d = e.data || {}, day = dayKey(e.created_at);
     if (gone.has(e.id) || d.source === FACT_SOURCE) continue;
     if (Number(d.played) > 0) up(paid, `${day} ${d.source}`, Number(d.played));
-    else if (d.type === SCHOOL_TYPE && Number(d.minutes) > 0 && ['sprint', 'lessons', 'marked'].includes(d.source)) {
+    else if (d.type === SCHOOL_TYPE && Number(d.minutes) > 0 && ['sprint', 'lessons', 'marked', VIDEO_SOURCE].includes(d.source)) {
       up(paid, `${day} ${d.source === 'marked' ? `marked.${d.subject || d.note}` : d.source === 'lessons' ? 'lesson_player' : d.source}`, Number(d.minutes));
     }
   }
