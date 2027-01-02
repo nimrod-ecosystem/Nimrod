@@ -60,6 +60,37 @@ export const offerLabel = (key) => offerOf(key)?.label || '';
 /** A stop's words as they are said aloud. PURE. */
 export const offerSaid = (stop) => stop?.spoken || stop?.label || '';
 
+/**
+ * WALKING THE OFFERS BY SWITCH, for a game whose Next goes on at any verb but Back (quiz_view.js, word_games.js): Back goes along them, from the
+ * one beside Next, and round to Next; Select presses the lit one. `stops()`: what is offered now; `hold()` stops the game's own clock.
+ */
+export function walkOffers(offer, { stops = () => offer.stops(), hold = () => {}, render = () => {}, say = () => {}, nextLabel = () => '' } = {}) {
+  let lit = -1;                                   // -1: Next
+  const api = {
+    stops, lit: () => lit,
+    reset() { lit = -1; offer.close(); },
+    press(key) {
+      hold();
+      const was = offer.open();
+      offer.press(key);
+      if (was !== offer.open()) { lit = -1; render(); }      // a page of its own: Next is lit again
+    },
+    /** True when it moved: there was something to walk. */
+    back() {
+      const n = stops().length;
+      if (!n) return false;
+      hold();
+      lit = lit + 1 < n ? lit + 1 : -1;
+      render();
+      say(lit < 0 ? nextLabel() : offerSaid(stops()[lit]));
+      return true;
+    },
+    /** True when one was lit, and is pressed. */
+    select() { const s = lit >= 0 ? stops()[lit] : null; if (s) api.press(s.key); return !!s; },
+  };
+  return api;
+}
+
 export function createFactOffer(ctx, { source, on = () => true, topic = () => '', say = null, aloud = () => false, changed = () => {}, start = null,
   wordsAllowed = null, cls = '', getIndex = sharedResearch, loadCard = () => import('./modules/didyouknow.js') } = {}) {
   let up = null;             // { kind, el, card, seen }

@@ -89,6 +89,7 @@ import {
 } from '../word_games_words.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, personOfPlayer } from '../adaptive_play.js';
 import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
+import { createFactOffer, walkOffers, OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import {
   createPlayWatch, autostartFields, START_VOICE, startOrWait, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
@@ -195,7 +196,7 @@ export const DEFAULTS = Object.freeze({
   // the moment it opened, to whoever was in the room: the "Brain games just starts talking" game_start.js was written to
   // stop, in the one answer game that is not built on quiz_view.js and so never got the Start button. The same rows and
   // defaults as every quiz game (game_start.js argues them). No demo row: there is no demo here yet.
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   // The ladder's own defaults (adaptive_play.js argues each): one player, the screen's person, starting
   // at the easiest level and moving by their answers.
@@ -229,6 +230,7 @@ const SETTINGS = [
   ASK_FIELD,
   STAR_FIELD,
   PANEL_BUTTONS_FIELD,
+  { ...OFFER_FIELD },
   { key: 'showScore', label: 'Score', default: true, level: 'standard',
     onLabel: 'Show how many are right so far', offLabel: 'No score on screen' },
   { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
@@ -938,6 +940,8 @@ export function createEngine({
 
   return {
     start: () => setGame(c().game),
+    // Somebody is reading a card (between_rounds.js): the wait after an answer stops, and Next goes on.
+    hold: () => { if (phase === 'celebrate' || phase === 'answer') stopTimer(); },
     // The question again, as it was (going on after a pause): said, nothing else changed.
     repeat: () => { if (!dead && item && phase === 'asking') speak(askLine(), c().sayChoice ? candLine() : ''); },
     setGame, hear, press, stops, grammar, select, answer,
@@ -1160,6 +1164,11 @@ registerModule(
         cfg: () => cfg, defaultMode: 'off' });
       unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
     } catch (err) { musicHost = null; console.error('word games: music', err); }
+    // "DID YOU KNOW?" AND "HISTORY" AFTER AN ANSWER, as quiz_view.js has them.
+    const offer = createFactOffer(ctx, { source: GAME, on: () => cfg.dyk !== false, topic: () => 'words', say: (t) => say([t]), aloud: () => !!cfg.speak, changed: () => redraw() });
+    const walk = walkOffers(offer, { hold: () => engine.hold(), render: redraw, say: (t) => { if (cfg.sayChoice) say([t]); }, nextLabel: () => NEXT_LABEL,
+      stops: () => (begun && ['celebrate', 'answer'].includes(engine.snapshot().phase) ? offer.stops() : []) });
+    let drawn = '';            // the question and phase last drawn: another one puts a card away
     const plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !dead); } });
     const pressCounts = () => !dead && engine.snapshot().phase !== 'done';
 
@@ -1220,6 +1229,7 @@ registerModule(
       if (s.phase === 'done') plays.rest();     // the sitting ended: nobody is playing it now, until Play again
       const it = s.item;
       if (!it) { mount.innerHTML = '<div class="wg" data-state="idle"></div>'; return; }
+      if (drawn !== `${s.serial}:${s.phase}`) { drawn = `${s.serial}:${s.phase}`; walk.reset(); }
       const stops = engine.stops();
       const motion = reducedMotion() ? 'reduce' : 'full';
       const q = (w) => `<q>${esc(w)}</q>`;
@@ -1275,11 +1285,12 @@ registerModule(
         // A right answer or a revealed one: the same parts in the same order as every answer game, and the
         // Next button (quiz_view.js afterAnswerHtml, row 2.66); the next question follows by itself after
         // quiz_flow.js's one wait, or on Next.
-        ask = esc(verdictLine(s.phase, cfg));
-        mid = `<div class="wg-st" aria-live="polite">${afterAnswerHtml({ phase: s.phase, question: askHtml,
-          answer: pairHtml(s), explain: explainHtml(s), points: score, next: stops[0]?.label || NEXT_LABEL,
+        const fact = offer.open(), more = { others: offer.html('wg-btn', walk.lit()), lit: walk.lit() < 0, next: stops[0]?.label || NEXT_LABEL };
+        ask = fact ? '' : esc(verdictLine(s.phase, cfg));
+        mid = fact ? `<div class="wg-st">${afterAnswerHtml({ phase: 'fact', answer: '<div data-between></div>', ...more })}</div>` : `<div class="wg-st" aria-live="polite">${afterAnswerHtml({ ...more, phase: s.phase, question: askHtml,
+          answer: pairHtml(s), explain: explainHtml(s), points: score,
           waits: !!s.waitsForNext })}</div>`;
-        if (s.phase === 'celebrate') {
+        if (s.phase === 'celebrate' && !fact) {
           extra = STARS.map(([l, t], i) => `<span class="wg-star" style="left:${l}%;top:${t}%;animation-delay:${i * 60}ms"></span>`).join('')
             + `<img class="wg-cat" src="${CAT_URL}" alt="">`;
         }
@@ -1300,7 +1311,8 @@ registerModule(
         paused ? ' data-paused="1"' : ''}>
         <h2 class="wg-ask">${turn}${ask}</h2>
         <div class="wg-mid${left && (s.phase === 'asking' || s.phase === 'unsure' || s.phase === 'twoMiss') ? '' : ' wg-one'}">${mid}</div>
-        ${foot}${starHtml()}${extra}${goOn}</div>`;
+        ${foot}${offer.open() ? '' : starHtml()}${extra}${goOn}</div>`;      // an open card has a star of its own
+      offer.draw(mount);
     }
 
     // The same sentence that was spoken, with the words in capitals as they are everywhere else
@@ -1335,8 +1347,8 @@ registerModule(
         try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }) : null; }
         catch (err) { ledger = null; console.error('word_games: no points ledger', err); }
         bus.subscribe(`${GAME}/next`, () => { if (!gateInput()) engine.next(); });
-        bus.subscribe(`${GAME}/prev`, () => { if (!gateInput()) engine.prev(); });
-        bus.subscribe(`${GAME}/select`, () => { if (!gateInput()) engine.select(); });
+        bus.subscribe(`${GAME}/prev`, () => { if (!gateInput() && !walk.back()) engine.prev(); });
+        bus.subscribe(`${GAME}/select`, () => { if (!gateInput() && !walk.select()) engine.select(); });
         bus.subscribe(`${GAME}/skip`, () => { if (!gateInput()) engine.skip(); });
         // Pause / Play (the bar's button, Space, "pause" / "start"): actions.js sends the play verb to /resume, because
         // /play already names a game ("play rhyming").
@@ -1357,6 +1369,8 @@ registerModule(
           if ((!begun || paused) && mount.contains(e.target)) { gateInput(); return; }
           const rate = e.target.closest?.('button[data-rate]');
           if (rate) { own.impl.barPress(rate.dataset.rate); return; }
+          const o = e.target.closest?.('button[data-between-act]');
+          if (o) { walk.press(o.dataset.betweenAct); return; }
           const t = e.target.closest?.('button[data-act]');
           if (t) { engine.press(t.dataset.act); return; }
           const p = e.target.closest?.('button[data-pick]');
@@ -1391,12 +1405,13 @@ registerModule(
         if (!opened) open();
       },
       onResize() {},
-      onHide() { hidden = true; plays.rest(); musicHost?.follow(false); reannounce(); state?.flush?.(); },
+      onHide() { hidden = true; offer.away(); plays.rest(); musicHost?.follow(false); reannounce(); state?.flush?.(); },
       onShow() { hidden = false; reannounce(); },
       // Row 2.107: the live "Music from", "Music folder" and "Which favorite" choices (game_music_host.js).
       settingsChoices: () => { try { return musicHost?.settingsChoices?.() || {}; } catch { return {}; } },
       destroy() {
         dead = true;
+        offer.destroy();
         plays.destroy();
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;

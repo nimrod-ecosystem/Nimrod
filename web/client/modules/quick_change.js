@@ -34,6 +34,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, answerByField, fill, esc, normalize, shuffle } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '../game_start.js';
 import { roundOf, ROUND_STARS } from '../mini_games.js';
@@ -214,7 +215,7 @@ export const DEFAULTS = Object.freeze({
   lookMs: 5000,          // long enough to look from head to foot; a press goes on sooner
   play: 'memory',
   lightMoves: 'auto', sayChoice: 'auto', scanMs: 4000,          // one short word a choice, as in Sort the bricks
-  autostart: false, autostartAlone: 'same',
+  dyk: true, autostart: false, autostartAlone: 'same',
   ...ATTRACT_DEFAULTS, ...ADAPTIVE_DEFAULTS, ...LINES,
 });
 
@@ -222,6 +223,7 @@ const SETTINGS = [
   ...autostartFields({ on: false }),
   ...attractFields({ on: true }),
   answerByField({ on: 'choices', example: 'Is it the hat?' }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   { key: 'lookMs', label: 'Time to look before the curtain', kind: 'choice', default: 5000, level: 'standard',
     options: [...[3000, 5000, 8000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
@@ -492,7 +494,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: TITLE, scoreLabel: 'Quick change: right answers',
-      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: round ? true : DEFAULTS.autostart })(ctx);
+      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: round ? true : DEFAULTS.autostart })(ctx);
     inner.__session = session;
     inner.__state = () => ({ stage: show.stage, looks: show.looks, light: { running: lightTimer != null, steps, stepMs: stepMs() } });
     return inner;

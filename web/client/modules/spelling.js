@@ -27,6 +27,7 @@ import { hasPicture } from '../word_games_words.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { loadSharedWords, sharedWordsNow } from '../shared_words.js';
 import { allowedWords } from '../word_filter.js';
@@ -89,7 +90,7 @@ export const DEFAULTS = Object.freeze({
   // IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "add Start to spelling and simple math too"). It used to say
   // its first word aloud the moment it opened, to whoever was in the room. Same defaults as every other quiz game;
   // game_start.js argues them. No demo row: there is no demo word yet, and a setting that does nothing is a lie.
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   ...PLAY_DEFAULTS,
   ...LINES,
@@ -97,6 +98,7 @@ export const DEFAULTS = Object.freeze({
 
 const SETTINGS = [
   ...autostartFields({ on: false }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right. A Scoreboard on the same screen can show it instead.' }),
   ...PLAY_FIELDS,
   { key: 'wordLength', label: 'Words', kind: 'choice', default: 'short', level: 'essential', appliesWhen: (v) => v.play !== 'word',
@@ -167,6 +169,7 @@ const adapter = {
 const showsWord = (c) => !!c.showWord || c.speak === false;
 
 const view = {
+  topic: () => 'words',
   askHtml(s, c) {
     return showsWord(c) ? `Spell <em>${esc(up(s.item.word))}</em>` : 'Spell the word you hear.';
   },
@@ -201,7 +204,7 @@ registerModule(
   (ctx) => {
     const play = createWordPlay({ adapter, view, ctx, ...(ctx.kindsOf ? { kindsOf: ctx.kindsOf } : {}) });
     const inner = quizModule({ type: GAME, title: 'Spelling', scoreLabel: 'Spelling: right answers',
-      games: { spelling: play.adapter }, defaults: DEFAULTS, view: play.view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      games: { spelling: play.adapter }, defaults: DEFAULTS, view: play.view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     inner.__play = play.probe;
     return inner;
   },

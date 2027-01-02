@@ -13,6 +13,7 @@
 
 import { registerModule } from '../module.js';
 import { GAME, beginnerMath, beginnerSettings } from '../math_beginner.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { START_VOICE } from '../game_start.js';
 
 export {
@@ -31,6 +32,6 @@ registerModule(
     // its first sum aloud the moment it opened, to whoever was in the room. Same defaults as every other quiz game
     // (game_start.js argues them); no demo row, since there is no demo sum yet.
     dependsOn: 'local', importance: 'optional', foldedInto: FOLDED_INTO, voice: START_VOICE,
-    settings: beginnerSettings({ levelDefault: 'fixed', withStart: true }) },
-  beginnerMath({ type: GAME, startGate: true }),
+    settings: [...beginnerSettings({ levelDefault: 'fixed', withStart: true }), { ...OFFER_FIELD, level: 'advanced' }] },
+  beginnerMath({ type: GAME, startGate: true, facts: true }),
 );

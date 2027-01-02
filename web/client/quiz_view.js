@@ -45,7 +45,7 @@ import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusicHost } from './game_music_host.js';
 import { followPanelSpeaker } from './speakers.js';
 import { shortSoundLevel } from './audio_bus.js';
-import { createFactOffer, offerSaid } from './between_rounds.js';
+import { createFactOffer, walkOffers } from './between_rounds.js';
 
 // How often the computer makes a move in a quiz demo: long enough to read the answer it has lit, quick
 // enough that the panel looks alive. Argued, not a setting (nobody's play changes with it).
@@ -210,7 +210,8 @@ export function ensureQuizStyle(doc = (typeof document !== 'undefined' ? documen
  *   spec.extraTopics { next: [...], prev: [...], select: [...], skip: [...] } — more bus topics that
  *                    drive the same moves (Math keeps `algebra/submit` answering as select)
  *   spec.facts       true: "Did you know?" and "History" after an answer (between_rounds.js; its row is OFFER_FIELD). `view.topic(s, cfg)`:
- *                    what the question was about, when it has a subject
+ *                    what the question was about, when it has a subject. `view.factsNow(s, cfg)` false: not after this one (a puzzle that
+ *                    is not finished, a game other screens are waiting in). Played for a round of another game (mini_games.js), never.
  *   spec.startGate   true: open waiting for Start (the header). Absent = starts at once, as before.
  *   spec.autostart   the module's default for the `autostart` setting (false for a game)
  *
@@ -452,24 +453,16 @@ export function quizModule(spec) {
     const onNext = () => { if (viewMove('next')) return; if (gateInput()) return; if (boardActive()) { board.next(); render(); } else engine.next(); };
     // "DID YOU KNOW?" AND "HISTORY" AFTER AN ANSWER (between_rounds.js), for a game whose spec says `facts: true`. Next goes on, as it did;
     // Back goes along these, from the one beside Next, and round to Next; Select presses the lit one: Trivia's way (Mike, 2026-09-29). Walking or opening one stops the clock.
-    const offer = spec.facts ? createFactOffer(ctx, { source: type, on: () => cfg.dyk !== false, topic: () => view.topic?.(engine.snapshot(), cfg) || '',
+    const offer = spec.facts && !ctx.round ? createFactOffer(ctx, { source: type, on: () => cfg.dyk !== false, topic: () => view.topic?.(engine.snapshot(), cfg) || '',
       say: (t) => say([t]), aloud: () => !!cfg.speak, changed: () => render() }) : null;
-    let offerLit = -1;            // which of them the switch is on; -1: Next
-    const offered = () => (offer && begun && ['celebrate', 'answer'].includes(engine.snapshot().phase) ? offer.stops() : []);
-    function pressOffer(key) {
-      engine.hold();
-      const was = offer.open();
-      offer.press(key);
-      if (was !== offer.open()) { offerLit = -1; render(); }
-    }
-    const onPrev = () => { if (viewMove('prev')) return; if (gateInput()) return;
-      const n = offered().length;
-      if (n) { engine.hold(); offerLit = offerLit + 1 < n ? offerLit + 1 : -1; render(); if (cfg.sayChoice) say([offerSaid(offered()[offerLit]) || engine.stops()[0]?.label]); return; }
-      if (boardActive()) { board.prev(); render(); } else engine.prev(); };
+    const walk = offer && walkOffers(offer, { hold: () => engine.hold(), render: () => render(), say: (t) => { if (cfg.sayChoice) say([t]); }, nextLabel: () => engine.stops()[0]?.label,
+      stops: () => { const s = engine.snapshot(); return begun && ['celebrate', 'answer'].includes(s.phase) && (offer.open() || view.factsNow?.(s, cfg) !== false) ? offer.stops() : []; } });
+    const offered = () => walk?.stops() || [];
+    const onPrev = () => { if (viewMove('prev')) return; if (gateInput()) return; if (walk?.back()) return; if (boardActive()) { board.prev(); render(); } else engine.prev(); };
     const onSelect = () => {
       if (viewMove('select')) return;
       if (gateInput()) return;
-      if (offerLit >= 0 && offered()[offerLit]) { pressOffer(offered()[offerLit].key); return; }
+      if (walk?.select()) return;
       if (!boardActive()) { engine.select(); return; }
       const k = board.select();
       if (k) handleKey(k); else render();
@@ -571,7 +564,7 @@ export function quizModule(spec) {
       }
       // A new question or a new phase starts the board over, at the top.
       const key = `${s.serial}:${s.phase}`;
-      if (key !== lastKey) { lastKey = key; board.reset(); offerLit = -1; offer?.close(); }
+      if (key !== lastKey) { lastKey = key; board.reset(); walk?.reset(); }
 
       const root = mount.querySelector('[data-quiz-root]');
       const askEl = root.querySelector('[data-ask]');
@@ -665,14 +658,14 @@ export function quizModule(spec) {
       } else if (offered().length && offer.open()) {
         // A fact is up, in the answer's place, with the same Next.
         st = afterAnswerHtml({ phase: 'fact', answer: '<div data-between></div>', next: stops[0]?.label || s.nextLabel,
-          others: offer.html('wg-btn', offerLit), lit: offerLit < 0 });
+          others: offer.html('wg-btn', walk.lit()), lit: walk.lit() < 0 });
       } else if (s.phase === 'celebrate' || s.phase === 'answer') {
         // A right answer, or a revealed one: the same parts in the same order (`afterAnswerHtml`), and the Next
         // button. The next question follows by itself after THE WAIT AFTER AN ANSWER (quiz_flow.js), or on Next.
         ask = esc(verdictLine(s.phase, cfg));
         st = afterAnswerHtml({ phase: s.phase, question: askedHtml(s), answer: pairHtml(s), explain: explainHtml(s),
           more: viewPart('moreHtml', s), source: viewPart('sourceHtml', s), points: viewPart('pointsHtml', s) + scoreHtml(s),
-          next: stops[0]?.label || s.nextLabel, waits: !!s.waitsForNext, others: offered().length ? offer.html('wg-btn', offerLit) : '', lit: offerLit < 0 });
+          next: stops[0]?.label || s.nextLabel, waits: !!s.waitsForNext, others: offered().length ? offer.html('wg-btn', walk.lit()) : '', lit: !walk || walk.lit() < 0 });
         if (s.phase === 'celebrate') {
           extra = STARS.map(([l, t], i) => `<span class="wg-star" style="left:${l}%;top:${t}%;animation-delay:${i * 60}ms"></span>`).join('')
             + `<img class="wg-cat" src="${CAT_URL}" alt="">`;
@@ -784,7 +777,7 @@ export function quizModule(spec) {
           const a = e.target.closest?.('button[data-act]');
           if (a) { engine.press(a.dataset.act); return; }
           const o = e.target.closest?.('button[data-between-act]');
-          if (o && offer) { pressOffer(o.dataset.betweenAct); return; }
+          if (o && walk) { walk.press(o.dataset.betweenAct); return; }
           const p = e.target.closest?.('button[data-pick]');
           if (p) { engine.answer(p.dataset.pick, 'touch'); return; }
           const k = e.target.closest?.('button[data-k]');
