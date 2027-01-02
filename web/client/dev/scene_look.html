@@ -14,7 +14,7 @@ const ask = new URLSearchParams(location.search), scene = ask.get('scene') || 'n
 const stage = document.getElementById('stage'), time = ask.get('time'), weather = ask.get('weather');
 if (n) setScenePeople('look', { list: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, label: `Day ${i + 1}` })), now: { id: 'now', label: 'Now', number: '48°' } });
 window.look = mountScene(stage, { scene, overlays: [], motion: ask.get('motion') || 'gentle',
-  sky: time || weather ? { time: time || 'day', weather: weather || 'clear' } : null, sceneSettings: ask.get('concert') ? { [scene]: { concert: true } } : null });
+  sky: time || weather ? { time: time || 'day', weather: weather || 'clear' } : null, sceneSettings: ask.get('concert') ? { [scene]: { set: 'concert', concert: true } } : null });
 if (ask.get('dnd')) wearDnd(stage, ask.get('dnd'));
 const at = ask.get('at');
 if (at !== null) setTimeout(() => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = Number(at) * 1000; } }, 1500);      // after the picture has been put together
