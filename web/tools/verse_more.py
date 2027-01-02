@@ -147,8 +147,27 @@ MORE = {
 
 NEW_TESTAMENT = 'MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV'.split()
 
-# (verse, work): a comparison somebody other than its writer has checked, and who.
-CHECKED: dict[tuple[str, str], str] = {}
+# (verse, work): a comparison somebody other than its writer has checked: the day, what was compared, and the page it was compared with.
+# All by the fact checker (Plumb, row 2.972), who also read its date, its place, and what it says about how the two differ.
+CHECKED: dict[tuple[str, str], str] = {
+    ('MAT 7:12', 'Analects 15.23'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/3330',
+    ('MAT 7:12', 'Babylonian Talmud, Shabbat 31a'): '2027-01-02, our own words, against the page: https://www.sefaria.org/Shabbat.31a',
+    ('MAT 5:44', 'Dhammapada, verse 5'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/2017',
+    ('MAT 6:34', 'Meditations 7.8'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/15877',
+    ('MAT 6:34', 'Babylonian Talmud, Berakhot 9b'): '2027-01-02, our own words, against the page: https://www.sefaria.org/Berakhot.9b',
+    ('ROM 12:21', 'Dhammapada, verse 223'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/2017',
+    ('ROM 12:21', 'Quran 41:34'): '2027-01-02, our own words, against the page: https://quran.com/41/34',
+    ('PRO 16:32', 'Dhammapada, verse 103'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/2017',
+    ('PRO 16:32', 'Tao Te Ching, chapter 33'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/216',
+    ('PRO 16:32', 'Pirkei Avot 4:1'): '2027-01-02, our own words, against the page: https://www.sefaria.org/Pirkei_Avot.4.1',
+    ('PHI 4:11', 'Enchiridion 8'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/10661',
+    ('PHI 4:11', 'Tao Te Ching, chapter 46'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/216',
+    ('JAM 1:19', 'Diogenes Laertius, Lives, book 7'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/57342',
+    ('JAM 1:19', 'Analects 4.24'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/3330',
+    ('ECC 3:1', 'Meditations 4.23'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/15877',
+    ('PSA 103:24', 'Great Hymn to the Aten'): '2027-01-02, our own words, against the page: https://www.thetorah.com/article/psalm-104-and-its-parallels-in-pharaoh-akhenatens-hymn',
+    ('JOH 1:1', 'Diogenes Laertius, Lives, book 7'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/57342',
+}
 
 
 def _when(w) -> dict:
