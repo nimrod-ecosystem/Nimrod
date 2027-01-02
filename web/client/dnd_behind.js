@@ -8,6 +8,10 @@
 //
 // A SCENE SAYS "I HAVE A SIGN HERE" ONCE, with `signSpot(kind, style)` in its markup. It is empty and takes no room until the mark is there.
 //   screen   a whole screen in the picture (the concert stage's): the dungeon (dnd_dungeon.js), or the words alone
+//   scene    the whole scene: the dungeon takes its place (Mike, 2027-01-02: "if it was a medieval one, I would just have that be the
+//            scene"). Never with words: the sign in front has them, and a picture this size would say them right behind it
+//   tall     a narrow sign down a wall, a letter to a line (Cyberpunk's street)
+// A theme's scene in livescene.js lists them as `dndSigns: [[kind, style], ...]`, and its mount puts them in and fills them.
 // A sign of light tiles runs DND_RUN instead (concert_stage.js runSign).
 //
 // IN STEP, BY THE CLOCK AND NOT BY A START. The tiles' words stand where the time of day puts them (`startAt: 0`), and every color that
@@ -22,8 +26,8 @@ export const DND_SAYS = 'Do not disturb';
  *  `short`: what fits across one that stands still (five letters at most). */
 export const DND_RUN = Object.freeze({ words: 'DO NOT DISTURB', short: 'DND', color: '#ff8c00', startAt: 0, clockSeconds: 0 });
 export const DND_BEHIND_KEY = 'dndBehind';
-const HOW = ['dungeon', 'words', 'off'];
-/** What a screen's settings row says the background does: 'dungeon' | 'words' | 'off'. PURE. */
+const HOW = ['dungeon', 'dragon', 'words', 'off'];
+/** What a screen's settings row says the background does: 'dungeon' | 'dragon' (the same with no words on it) | 'words' | 'off'. PURE. */
 export const dndBehindOf = (row) => (HOW.includes(row?.[DND_BEHIND_KEY]) ? row[DND_BEHIND_KEY] : 'dungeon');
 
 /** A sign in a scene, as markup. `style`: where it is, the scene's own words and never a person's. */
@@ -68,11 +72,13 @@ export function dressSigns(root) {
   const spots = root?.querySelectorAll?.('[data-dnd-spot]') || [];
   let drawn = false;
   for (const el of spots) {
-    const how = wornBy(el)?.dataset.dndBehind || '';
+    const how = wornBy(el)?.dataset.dndBehind || '', kind = el.dataset.dndSpot;
     if ((el.dataset.of || '') === how) continue;
-    const kit = how === 'dungeon' ? dungeonNow(() => dressSigns(root)) : null;
-    if (how === 'dungeon' && !kit) continue;                                    // drawn when it is here
-    el.innerHTML = !how ? '' : kit ? kit.dungeonHtml(DND_SAYS) : `<span class="dnd-spot-words">${signLetters(DND_SAYS)}</span>`;
+    const pictured = kind !== 'tall' && (how === 'dungeon' || how === 'dragon');
+    const kit = pictured ? dungeonNow(() => dressSigns(root)) : null;
+    if (pictured && !kit) continue;                                             // drawn when it is here
+    // A whole scene has no sign to put words on, so "in words" leaves it as it is.
+    el.innerHTML = !how || (kind === 'scene' && !kit) ? '' : kit ? kit.dungeonHtml(kind === 'scene' || how === 'dragon' ? '' : DND_SAYS) : `<span class="dnd-spot-words">${signLetters(DND_SAYS)}</span>`;
     if (how) el.dataset.of = how; else delete el.dataset.of;
     drawn = true;
   }

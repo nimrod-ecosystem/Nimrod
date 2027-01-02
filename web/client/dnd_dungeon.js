@@ -71,9 +71,9 @@ const dragonSvg = () => `<svg viewBox="0 0 340 210" aria-hidden="true" focusable
   + `<path d="M58 136q10 9 22 0" fill="none" stroke-width="4.5"/><circle cx="24" cy="146" r="2.6" fill="${INK}" stroke="none"/><circle cx="86" cy="152" r="6" fill="#f08a7a" opacity=".55" stroke="none"/>`
   + `<path d="M120 196q-6 -16 12 -18q20 0 24 18Z" fill="${SKIN}"/></g></svg>`;
 
-/** The whole picture as markup: it fills its (positioned) parent. `words` are put in letter by letter, and nothing else in it is typed. */
+/** The whole picture as markup: it fills its (positioned) parent. `words` are put in letter by letter, and nothing else in it is typed; '' for none. */
 export function dungeonHtml(words) {
   const u = `dd${++seq}`;
   return `<span class="dd" aria-hidden="true">${backSvg(u)}<span class="dd-dragon">${dragonSvg()}</span>`
-    + `<span class="dd-z">z</span><span class="dd-z">z</span><span class="dd-z">z</span><span class="dd-words">${signLetters(words)}</span></span>`;
+    + `<span class="dd-z">z</span><span class="dd-z">z</span><span class="dd-z">z</span>${words ? `<span class="dd-words">${signLetters(words)}</span>` : ''}</span>`;
 }

@@ -32,6 +32,7 @@ import { loopRule, ensurePageMotion } from './page_motion.js';
 import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
+import { dressSigns, signSpot } from './dnd_behind.js';
 
 // ---------------------------------------------------------------------------------------------
 // __lsh() — the whole "framework". JSX compiled with pragma `__lsh` lands here. Deliberately NOT
@@ -3248,6 +3249,7 @@ if (!GROUND_THEMES.medieval) {
     halo: 'dark',
     // (row 2.930) Drawn after it loads, by its own kit, and about two cores of a Pi 400 moving: under 'light' it stands still.
     lightStill: true,
+    dndSigns: [['scene']],                             // Do not disturb: the dragon asleep in the castle's dungeon, in the village's place
     // *** THE VILLAGE KEEPS THE REAL DAY (big idea 3, Mike 2026-11-02: yes; Design's villageDay.js). *** The cast are
     // placed by their routines for this minute (the baker opens at six, the market on market days, the children after
     // lessons, Nimrod naps after lunch) and the light follows the clock. REDRAWN ON THE MINUTE, never per frame (cheap on
@@ -3300,6 +3302,9 @@ if (!GROUND_THEMES.medieval) {
     },
   };
 }
+// Cyberpunk's street says it on two tall signs, the near one on the left wall and a further one on the right. Its own signs are bars of
+// color a few pixels wide, with no room for a word, so these stand in front of them. Named here because its scene above is generated.
+if (GROUND_THEMES.cyberpunk) GROUND_THEMES.cyberpunk.dndSigns = [['tall', 'left:7%;top:18%;width:8cqh;height:58%'], ['tall', 'left:82%;top:27%;width:6cqh;height:43%']];
 // CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open. Loaded only when it shows, like
 // Medieval, so "calm" has to be put on here: render()'s own pass over the lengths runs before the stage has arrived.
 if (!GROUND_THEMES.concert) {
@@ -3650,7 +3655,10 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
       ng.append(__lsh('span', { className: 'ls-tint', 'data-tint': 'part-light',
         style: { background: `rgba(4,8,24,${((1 - parts.light) * PART_DARK_MAX).toFixed(2)})` } }));
     }
+    // (2027-01-02) The signs this scene says it has, for Do not disturb (dnd_behind.js). Last, so they are above the scene's own things.
+    if (s.dndSigns) ng.insertAdjacentHTML('beforeend', s.dndSigns.map(([kind, style]) => signSpot(kind, style)).join(''));
     root.replaceChildren(ng);
+    if (s.dndSigns) dressSigns(root);
   }
   const onMq = (e) => { systemReduced = e.matches; render(); };
   mq?.addEventListener?.('change', onMq);
