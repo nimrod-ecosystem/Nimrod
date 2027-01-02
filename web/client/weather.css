@@ -41,7 +41,7 @@
 .wx[data-in-scene-now] .wx-now{display:var(--see-twice,flex)}
 .wx-instead{display:none}
 .wx[data-in-scene] .wx-instead{display:var(--see-instead,none);flex-wrap:wrap;justify-content:space-around;gap:2px clamp(4px, 1cqmin, 24px);flex:1 0 auto;align-content:flex-end;align-items:center}   /* the bottom, where the feet are: no faces or numbers. One line each, so they stay low */
-.wx[data-in-scene] > :is(.wx-instead,.wx-nav,.wx-credit){margin-inline:var(--wx-clock-l,0) var(--wx-clock-r,0)}   /* weather.js besideClock */
+.wx > .wx-credit,.wx[data-in-scene] > :is(.wx-instead,.wx-nav){margin-inline:var(--wx-clock-l,0) var(--wx-clock-r,0)}   /* weather.js besideClock */
 .wx-low{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:0 .45em;min-width:44px;min-height:44px;padding:2px 4px;border:0;border-radius:10px;background:transparent;color:var(--text);
   font:inherit;font-weight:600;font-size:clamp(13px, 2.2cqmin, 24px);line-height:1.2;text-shadow:var(--see-words,none)}
 .wx[data-in-scene-now] .wx-low{flex-flow:column;justify-content:flex-start}   /* one more of them, so each is a short column, under the one it is about on the stage */
@@ -133,6 +133,9 @@ button.wx-low[data-on="1"]{outline:max(3px, .6cqmin) solid var(--scan-ring,var(-
   background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer;text-align:left}
 .wx-btn-small{min-height:36px;font-size:clamp(12px, 3cqmin, 22px)}
 .wx-nopeople{margin:0;font-size:clamp(13px, 3.2cqmin, 22px);color:var(--text)}
+.wx > .wx-credit{margin-bottom:var(--wx-clock-b,0)}
+.wx[data-row="low"] > .wx-now{margin-bottom:auto}   /* weather.js clearOfFaces */
+.wx[data-row="low"] > .wx-credit{margin-top:0}
 .wx-credit{margin:auto 0 0;font-size:clamp(10px, 2.2cqmin, 16px);color:var(--text-muted)}
 
 /* THE SWITCH CURSOR: an outline AND a marker, so the lit item reads without colour. The theme's --scan-ring

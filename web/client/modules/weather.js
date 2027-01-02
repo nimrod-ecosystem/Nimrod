@@ -63,7 +63,7 @@ import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
 import { dayPersonSvg, personForScene, DAY_PEOPLE } from '../weather_people.js';
-import { scenePlaces, setScenePeople, peopleStand, onPeopleDrawn, peopleSpots } from '../scene_people.js';
+import { scenePlaces, setScenePeople, peopleStand, onPeopleDrawn, peopleSpots, peopleFaces } from '../scene_people.js';
 import { shownScene, shownSceneOwn, FADE_MS } from '../livescene.js';
 import { dayHouseSvg } from '../weather_houses.js';
 import { lineSvg } from '../chart_line.js';
@@ -534,7 +534,8 @@ registerModule(
     // A scene came up, however long it took, or went, or has other places now.
     let placesWas = '';
     function lookAgain() {
-      if (dead || asking || look() !== 'scene') return;
+      if (dead || asking) return;
+      if (look() !== 'scene') { markStanding(); return; }
       if (JSON.stringify(places()) !== placesWas) { render(); return; }
       try { toScene(); } catch (e) { console.error('weather: in the scene', e); }
       markStanding();
@@ -542,7 +543,8 @@ registerModule(
     const overThem = () => { const r = mount.getBoundingClientRect(), at = peopleSpots(mount.ownerDocument);
       return sentMany > 0 && at.length >= sentMany && at.every((p) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom); };
     /* THE CORNER CLOCK over the whole dashboard (kiosk.css `.k-clock`) lies over a panel's corner. A panel the clock is put on gives up a strip for it
-       (clock_place.js); for the whole dashboard's there is nothing shared, so the words along the bottom start beside it: `--wx-clock-l` and `-r`. */
+       (clock_place.js); for the whole dashboard's there is nothing shared, so the words along the bottom start beside it: `--wx-clock-l` and `-r`.
+       Where it leaves them less than half the panel, as on a phone, they go above it: `--wx-clock-b`. The credit does this in every look, since it is owed. */
     let clockSize = null, clockMoves = null;
     function besideClock(wx) {
       const screen = mount.closest('.kiosk'), clock = screen?.querySelector('.k-clock'), win = mount.ownerDocument.defaultView;
@@ -556,7 +558,9 @@ registerModule(
       const over = c && c.width > 0 && win.getComputedStyle(clock).visibility !== 'hidden' && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top;
       const left = over && c.left + c.width / 2 < r.left + r.width / 2;
       const high = over && c.top + c.height / 2 <= r.top + r.height / 2;      // at the top, for the words when they are there: `--wx-clock-tl` and `-tr`
-      for (const [edge, here] of [['', over && !high], ['t', high]]) {
+      const above = over && !high && (left ? r.right - c.right : c.left - r.left) < r.width / 2;
+      wx.style.setProperty('--wx-clock-b', above ? `${Math.round((r.bottom - c.top) / zoom)}px` : '0px');
+      for (const [edge, here] of [['', over && !high && !above], ['t', high]]) {
         wx.style.setProperty(`--wx-clock-${edge}l`, here && left ? `${Math.round((c.right - r.left) / zoom)}px` : '0px');
         wx.style.setProperty(`--wx-clock-${edge}r`, here && !left ? `${Math.round((r.right - c.left) / zoom)}px` : '0px');
       }
@@ -570,6 +574,18 @@ registerModule(
       return at.every((r) => Math.abs(r.bottom - at[0].bottom) < 2 || Math.abs(r.top - at[0].top) < 2)
         && !peopleSpots(mount.ownerDocument).some((p) => words.some((r) => r.top < p.y + 2 * p.h && r.bottom > p.y - p.h / 2 && r.left < p.x + p.w / 2 && r.right > p.x - p.w / 2));
     }
+    /* The days drawn by the panel, over somebody in the scene: at the bottom of the panel instead, if nobody's face is there (the Concert stage on a
+       phone, where its screen with the singer is high up and most of the band is off the sides). Only on a see-through panel: a solid one hides them. */
+    function clearOfFaces(wx, mine) {
+      delete wx.dataset.row;
+      if (!mine || mount.ownerDocument.defaultView?.getComputedStyle(wx).getPropertyValue('--see-twice').trim() !== 'none') return;
+      const faces = peopleFaces(mount.ownerDocument), crossed = () => [...wx.querySelectorAll(':is(.wx-days,.wx-hours) > li, .wx-graph')].map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0 && faces.some((f) => r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top)).length;
+      const was = faces.length ? crossed() : 0;
+      if (!was) return;
+      wx.dataset.row = 'low';
+      if (crossed() >= was) delete wx.dataset.row;
+    }
     function markStanding() {
       const wx = rootEl?.querySelector('.wx');
       if (!wx || asking) return;
@@ -578,7 +594,9 @@ registerModule(
       wx.toggleAttribute('data-in-scene-now', !!is && !!places()?.now);
       // Along the bottom; where there is no clear row for them there, at the top; and where there is none there either, not at all.
       delete wx.dataset.words;
-      if (is) { besideClock(wx); for (const where of ['top', 'none']) { if (roomForWords(wx)) break; wx.dataset.words = where; } }
+      besideClock(wx);
+      if (is) { for (const where of ['top', 'none']) { if (roomForWords(wx)) break; wx.dataset.words = where; } }
+      clearOfFaces(wx, !is);
       if (is !== was) paintLit();                       // a switch is not left on a day that has just gone
     }
     const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);

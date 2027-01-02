@@ -728,6 +728,21 @@ try {
       t.host.classList.add('kiosk'); const clock = document.createElement('div'); clock.className = 'k-clock'; clock.style.cssText = 'position:absolute;left:12px;bottom:12px;width:150px;height:60px'; t.host.append(clock);
       const clear = () => { t.inst.impl.onResize(); const c = clock.getBoundingClientRect(); return [...lows(), t.q('.wx-credit')].every((e) => { const r = e.getBoundingClientRect(); return r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom; }); };
       check('*** the small words and the credit are clear of the corner clock, at the left and at the right ***', clear() && (clock.style.left = 'auto', clock.style.right = '12px', clear()));
+      const apart = (e) => { const r = e.getBoundingClientRect(), c = clock.getBoundingClientRect(); return r.width > 0 && (r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom); };
+      clock.style.width = '500px'; t.inst.impl.onResize();
+      check('*** a clock as wide as a phone: the credit is above it, and not in a narrow column ***', apart(t.q('.wx-credit')) && getComputedStyle(t.q('.wx-credit')).marginRight === '0px');
+      for (const as of ['boxes', 'people', 'graph-temp']) {
+        t.state.set({ daysAs: as }); await flush(); clock.style.width = '150px'; t.inst.impl.onResize(); const a = apart(t.q('.wx-credit')); clock.style.width = '500px'; t.inst.impl.onResize();
+        check(`*** ${as}: the credit makes room for the clock too ***`, a && apart(t.q('.wx-credit')));
+      }
+      t.state.set({ daysAs: 'boxes' }); await flush(); clock.style.width = '0'; clock.style.height = '0';
+      // Somebody in the scene behind the row: it goes to the bottom, unless there is somebody there as well, or the panel is solid.
+      const li = () => t.q('.wx-days > li').getBoundingClientRect(), y0 = li().top, body = (top, x = 0) => `<i data-stands style="position:fixed;left:${x}px;top:${top}px;width:400px;height:150px"></i>`;
+      stage.innerHTML = body(y0 + 5); t.inst.impl.onResize(); const y1 = li().top;
+      check('*** somebody’s face behind the days: they go low in the panel, clear of it ***', y1 > y0 + 72 && y1 + li().height <= 480, `${y0} ${y1}`);
+      stage.innerHTML = body(y0 + 5) + body(y1 + 5); t.inst.impl.onResize(); check('...not where somebody is down there too', Math.abs(li().top - y0) < 1);
+      stage.innerHTML = body(y0 + 5); t.host.style.setProperty('--see-twice', 'initial'); t.inst.impl.onResize(); check('...and a solid panel’s stay where they are', Math.abs(li().top - y0) < 1);
+      t.host.style.setProperty('--see-twice', 'none'); t.state.set({ daysAs: 'scene' }); await flush();
       clock.remove(); t.host.classList.remove('kiosk'); t.inst.impl.onResize();
       check('...and have the whole width back without it', getComputedStyle(t.q('.wx-credit')).marginRight === '0px');
     }

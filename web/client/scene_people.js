@@ -68,6 +68,11 @@ export function peopleSpots(doc = document) {
 /** Where each of them is, and each number over them, on a page: [DOMRect]. Not the rain or snow falling beside them. For what floats over the scene. */
 export const peopleStanding = (doc = document) => [...doc.querySelectorAll('.ls :is([data-stands],[data-print])')].filter((e) => !e.closest('.ls-ghost')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 
+/** Their faces, near enough, for words that have to cross somebody: [DOMRect-like]. A figure's head is the top two fifths of it or so (character_kit.js
+    draws them big), and the quarter at each side is arms and what they hold. */
+export const peopleFaces = (doc = document) => [...doc.querySelectorAll('.ls [data-stands]')].filter((e) => !e.closest('.ls-ghost')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+  .map((r) => ({ left: r.left + r.width / 4, right: r.right - r.width / 4, top: r.top, bottom: r.top + r.height * 0.45 }));
+
 /** fn(people or null) at once, and again at each change. Gives back what stops it. */
 export function onScenePeople(fn) {
   listening.add(fn); tell(fn); drawnSoon();
