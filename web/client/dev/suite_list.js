@@ -359,6 +359,8 @@ export const SUITES = [
   'cards_in_messages',
   'spell_it_out',
   'hello_window',
+  'ask_picture',
+  'ask_picture_screen',
   // Row 2.771 (2026-12-24): Indoor weather - its six sounds as numbers, the looped player, the fade at the end, the panel.
   'indoor_weather',
   // brick games (2026-10-10): Stack to the line (one press drops a sliding brick; build to the line), and Brick mosaic

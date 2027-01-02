@@ -157,6 +157,7 @@ export const HEALTH_EXPECT = {
   the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
   greeting_card: { idle: true },   // row 2.772: a card on the screen, still until somebody changes it
   spell_it_out: { idle: true },   // row 2.772: letters on a page, waiting for the next press
+  ask_picture: { idle: true },   // waits to be asked
   hello_window: { idle: true },   // row 2.772: left alone it is a window, and it moves on by itself
   indoor_weather: { idle: true },   // row 2.771: quiet until somebody presses Play, and quiet again when its time is up
   buildit:     { idle: true },

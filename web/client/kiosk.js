@@ -219,6 +219,7 @@ import {
 // (note IB 2) asking for the intercom, screen to screen
 import { spokenComeAsk, COME_ASK_TOPIC } from './come_ask.js';
 import { createWeatherWalk, WEATHER_WALK_TOPIC, WEATHER_WALK_FIELDS } from './weather_walk.js';   // row 2.950
+import { PICTURE_ASK_TOPIC, pictureAskFor, noSuchTown } from './geo_answer.js';
 import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
 import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
@@ -480,6 +481,7 @@ import './modules/the_pass.js';   // row 2.772: The Pass
 import './modules/greeting_card.js';   // row 2.772: Make a Card
 import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
+import './modules/ask_picture.js';   // a question answered with a picture: how far one town is from another, on a map
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)
 import './modules/buildpieces.js';   // row 2.898: Build from pieces, a real thing from so many pieces
@@ -2632,7 +2634,9 @@ export async function mountKiosk(root, {
   }
   const voiceQuietFor = (type) => {
     const ms = Number(voicePresetLib()?.defaultFor?.(type)?.settings?.voiceOpenMs);
-    return Number.isFinite(ms) && ms > 0 ? ms : null;
+    // An answer with a picture (modules/ask_picture.js) was glanced at, not opened to be used: a minute, half the usual two. Long enough to hear
+    // it and look; AGAINST less: the other distance is a press away on it. Its preset, above, says otherwise for whoever wants it.
+    return Number.isFinite(ms) && ms > 0 ? ms : type === 'ask_picture' ? 60000 : null;
   };
   setTimeout(() => { try { voicePresetLib(); } catch { /* the first voice open loads it */ } }, 3000);
   const voiceOpen = createVoiceOpen({
@@ -12707,6 +12711,20 @@ export async function mountKiosk(root, {
     offsShell.push(() => comeAsk.stop());
     offsShell.push(bus.subscribe(COME_ASK_TOPIC, (m) => {
       comeAsk({ name: m?.name || '' }).catch((err) => console.error('kiosk: asking somebody to come', err));
+    }));
+    // "How far south is San Francisco of Cleveland?" (geo_answer.js): answered aloud, with the map over most of the screen, so what was showing
+    // is still there round it and is not stopped. It goes by itself, and every other way anything opened by voice does.
+    offsShell.push(bus.subscribe(PICTURE_ASK_TOPIC, async (m) => {
+      const text = String(m?.text || '').trim();
+      if (!text) return;
+      try {
+        // Looked up before the map opens over an AI that will be the one to answer. The towns found are kept, so nothing is asked for twice.
+        if (typeof m.toAI === 'function' && await noSuchTown(pictureAskFor(text)) && m.toAI()) return;
+        const up = voiceOpen.current()?.type === 'ask_picture' ? voiceOpen.rec() : null;
+        if (up) voiceOpen.poke();
+        const rec = up || await voiceOpen.open('ask_picture', { place: { left: 8, top: 6, width: 84, height: 82 }, quiet: true }).ready;
+        await rec?.instance?.impl?.ask?.(text);
+      } catch (err) { console.error('kiosk: a question with a picture', err); }
     }));
     offsShell.push(bus.subscribe(INTERCOM_CALLER_END_TOPIC, () => {
       try { intercomCaller?.end('stopped'); } catch (err) { console.error('kiosk: ending the intercom', err); }

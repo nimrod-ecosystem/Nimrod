@@ -1785,6 +1785,17 @@ export const CATALOG = [
     why: 'One switch can play, and it cannot be lost: a bumped hurdle just falls over. At the easy levels an early press '
       + 'still counts, or the runner can stop at each hurdle and wait. Running earns a baton and a piece of track for a room.',
   },
+  // A question answered with a picture (2027-01-02). Mike: "if it could visualize it on the screen".
+  {
+    type: 'ask_picture',
+    stage: 'beta',
+    title: 'Ask and see',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Ask how far south one town is of another, and see the line drawn on a map.',
+    needs: 'The internet, to find the towns. No AI.',
+    why: 'It says which distance it means, straight south or between the two, and has the other one ready.',
+  },
   // row 2.772 (2026-12-24): a window onto one town at a time, anywhere in the world.
   {
     type: 'hello_window',

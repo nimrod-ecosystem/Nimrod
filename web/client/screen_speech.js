@@ -147,13 +147,17 @@ export function createScreenSpeech({ now = () => Date.now(), tailMs = SCREEN_SPE
 // every word: a recogniser mishears a synthetic voice now and then (row 2.28's bench wrote "pass" for
 // "pause"), and "every word" would let a lightly misheard echo through. Three in four, so a person's
 // own command - whose verb the screen did not just say - stays under the line. [A guess; on Mike's list.]
+// A QUESTION ABOUT WHAT THE SCREEN IS SAYING goes over that line (2027-01-02): while it answered "San Francisco is about 257 miles south of
+// Cleveland", "computer please how far south is San Francisco of Cleveland" was eight of its words in ten, and nothing happened. The screen
+// had not said "computer" or "please", so the line was not its own. So with `wake` (the wake phrase that was heard), the screen has to have
+// said one of ITS words too. One and not all, since a recogniser may mishear one. AGAINST: its voice misheard as the whole phrase gets through.
 export const ECHO_SHARE = 0.75;
 
 /**
  * { echo, overlapped } for one heard utterance. `woke`: it began with a wake phrase (the caller knows
  * its phrases; this file does not). No tracker, or no overlap: not an echo.
  */
-export function heardOverScreen(tracker, { text = '', from = null, to = null, woke = false, share = ECHO_SHARE } = {}) {
+export function heardOverScreen(tracker, { text = '', from = null, to = null, woke = false, wake = '', share = ECHO_SHARE } = {}) {
   if (!tracker || typeof tracker.overlaps !== 'function') return { echo: false, overlapped: false };
   const a = Number.isFinite(Number(from)) && from !== null ? Number(from) : null;
   const b = Number.isFinite(Number(to)) && to !== null ? Number(to) : null;
@@ -173,6 +177,8 @@ export function heardOverScreen(tracker, { text = '', from = null, to = null, wo
   let said = [];
   try { said = tracker.saidBetween(t0, t1) || []; } catch { said = []; }
   const pool = new Set(said.flatMap(words));
+  const called = words(wake);
+  if (called.length && !called.some((w) => pool.has(w))) return { echo: false, overlapped: true };
   const inPool = heard.filter((w) => pool.has(w)).length;
   const s = Number.isFinite(Number(share)) ? Number(share) : ECHO_SHARE;
   return { echo: inPool / heard.length >= s, overlapped: true };

@@ -72,6 +72,7 @@ import { dndFor, dndMaybe, DND_COMMAND_TOPIC } from './dnd.js';
 import { settingAskFor } from './settings_index.js';
 import { signAskFor, SIGN_SAY_TOPIC } from './sign_words.js';
 import { comeAskFor, COME_ASK_TOPIC } from './come_ask.js';
+import { pictureAskFor, PICTURE_ASK_TOPIC } from './geo_answer.js';
 import { otherReadings } from './spoken_meaning.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
@@ -2654,7 +2655,7 @@ export function attachSpeech(input, {
     if (h && h.woke && !h.echo) {
       // Every kind of thing a sentence can have done. Mike, 2027-01-01: "ask ... to come" was sent, and the screen wrote "not a command":
       // asking, the intercom, the sign, a settings page, and "switch to" had each been added below and not here.
-      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.comeAsk || h.intercom || h.sign || h.settings || h.switchTo
+      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.comeAsk || h.intercom || h.sign || h.settings || h.switchTo || h.picture
         || h.nearMiss || h.conversation || (h.answer && h.sent));
       publish(HEARD_TOPIC, { text: splitWake(h.text, wakes).rest, acted });
     }
@@ -2697,7 +2698,7 @@ export function attachSpeech(input, {
   // WOULD THESE WORDS, SAID TO THE SCREEN, DO SOMETHING EXACTLY? The same matchers as `heard`, in no order: only yes or no.
   function isCommand(t) {
     if (!t) return false;
-    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t, othersNow()) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t)) return true;
+    if (scopedVerb(t) || verbFor(t, table) || routeFor(t, routes) || askFor(t, askNow()) || dndFor(t, othersNow()) || signAskFor(t) || intercomAskFor(t) || comeAskFor(t) || pictureAskFor(t)) return true;
     if (settingAskFor(t) !== null) return true;
     const pv = playVocabNow();
     if (!pv) return false;
@@ -2749,7 +2750,7 @@ export function attachSpeech(input, {
     // THE SCREEN HEARING ITSELF (screen_speech.js): before anything else, the near-miss answer included. Not for
     // a wake detector's own event (it heard the wake phrase, not a transcript of the screen).
     if (screenSpeech && !rawDetail?.wake && !held) {
-      const r = heardOverScreen(screenSpeech, { text, woke: w.woke, from: rawDetail?.voiceFrom, to: rawDetail?.voiceTo });
+      const r = heardOverScreen(screenSpeech, { text, woke: w.woke, wake: w.woke ? normalize(text).slice(0, w.rest ? -w.rest.length : undefined) : '', from: rawDetail?.voiceFrom, to: rawDetail?.voiceTo });
       if (r.echo) { report({ text, verb: null, woke: w.woke, echo: true, screen: true }); return; }
     }
     // A QUESTION IS UP: this may be its answer, and the answer comes before anything else.
@@ -2931,6 +2932,23 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, comeAsk: { ...ca } });
         confirmed('come-ask');
         publish(COME_ASK_TOPIC, { ...ca, text });
+        return;
+      }
+      // "HOW FAR SOUTH IS SAN FRANCISCO OF CLEVELAND?" (geo_answer.js): answered with a map, no AI. Free words, so a sentence like those above,
+      // and only when said to the screen. While a chat is listening, the question is the chat's.
+      const far = toScreen && !chatting && rawRest(text, w);
+      if (far && pictureAskFor(far)) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, picture: true });
+        confirmed('picture-ask');
+        // A place the lookup does not know ("how far is heaven") is a question for the AI on this screen: `toAI` sends it there, and is not
+        // in the message when there is none. Whoever shows the map finds out which it is, since this does no looking up.
+        const toAI = () => {
+          const ai = talkTarget();      // who is there now: it may have closed while the place was looked up
+          if (ai) asked({ kind: 'ask', name: ai.names[0] || null, text: normalize(far) }, text, true, detail);
+          return !!ai;
+        };
+        publish(PICTURE_ASK_TOPIC, { text: far, ...(talkTarget() ? { toAI } : {}) });
         return;
       }
       // "play <game> as <person>" (row 2.80): once no command and no ask prefix matched. Exact and fully known, it is a

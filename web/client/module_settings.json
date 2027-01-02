@@ -117,6 +117,12 @@
   {"key":"often_joke","label":"How often: A joke","kind":"choice","default":2,"options":[{"value":0,"label":"Never"},{"value":1,"label":"Less often"},{"value":2,"label":"Normal"},{"value":4,"label":"More often"}]},
   {"key":"often_sarcasm","label":"How often: Sarcasm","kind":"choice","default":2,"options":[{"value":0,"label":"Never"},{"value":1,"label":"Less often"},{"value":2,"label":"Normal"},{"value":4,"label":"More often"}]}
  ],
+ "ask_picture": [
+  {"key":"sayIt","label":"Says the answer aloud","kind":"toggle","default":true,"on":"Yes","off":"No, only when I press Say it"},
+  {"key":"units","label":"Distances in","kind":"choice","default":"auto","options":[{"value":"auto","label":"What is usual for this screen’s language"},{"value":"miles","label":"Miles"},{"value":"km","label":"Kilometers"}]},
+  {"key":"mapStyle","label":"How the map is drawn","kind":"choice","default":"plain","options":[{"value":"plain","label":"Plain"},{"value":"craft","label":"Craft paper"},{"value":"atlas","label":"Old atlas, with a grid"},{"value":"outline","label":"Just the outline"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
+ ],
  "avatar": [
   {"key":"animate","label":"Gentle movement","kind":"toggle","default":true,"on":"Blinks and breathes","off":"Still"},
   {"key":"allowChange","label":"Change the avatar from this panel","kind":"toggle","default":true,"on":"Allowed","off":"Only shows it"},

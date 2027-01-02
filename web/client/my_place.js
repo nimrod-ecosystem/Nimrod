@@ -46,9 +46,9 @@ export function typedPosition(text) {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat: roundCoord(lat), lon: roundCoord(lon) } : null;
 }
 
-export function geocodeUrl(query, lang = 'en') {
+export function geocodeUrl(query, lang = 'en', count = MATCHES) {
   const l = /^[a-z]{2}/i.exec(String(lang || 'en'))?.[0]?.toLowerCase() || 'en';
-  return `${OPEN_METEO_GEOCODE}?name=${encodeURIComponent(String(query).trim())}&count=${MATCHES}&language=${l}&format=json`;
+  return `${OPEN_METEO_GEOCODE}?name=${encodeURIComponent(String(query).trim())}&count=${count}&language=${l}&format=json`;
 }
 
 /** Geocoder answer -> up to MATCHES places. Nothing found is an empty list, never a throw. */
@@ -97,11 +97,13 @@ export async function lookUpPlace(text, { lang = 'en', ...net } = {}) {
   } catch (err) { return { kind: 'failed', trouble: reachTrouble(err) }; }
 }
 
+/** The lookup did not answer: what to say. `err`: what getJson threw, or its trouble already read. PURE. */
+export const cantFind = (text, err) => `Could not look up “${text}” just now. ${cantReachWords('The weather service', { host: OPEN_METEO_HOST, trouble: err instanceof Error ? reachTrouble(err) : err })}`;
 /** Why what was typed gave no place, in words. PURE. */
 export function lookUpWords(found, text) {
   if (found.kind === 'short') return 'Type a little more: a zip code, or a town.';
   if (found.kind === 'none') return `No place called “${text}” was found. Check the spelling, or try the town’s name.`;
-  if (found.kind === 'failed') return `Could not look up “${text}” just now. ${cantReachWords('The weather service', { host: OPEN_METEO_HOST, trouble: found.trouble })}`;
+  if (found.kind === 'failed') return cantFind(text, found.trouble);
   return '';
 }
 

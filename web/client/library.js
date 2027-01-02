@@ -173,6 +173,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   the_pass: ['games'],   // row 2.772: The Pass
   greeting_card: ['people', 'visual'],   // row 2.772: Make a Card
   spell_it_out: ['people', 'tools'],   // row 2.772: Spell It Out
+  ask_picture: ['learning', 'visual'],   // a question answered with a picture
   hello_window: ['learning', 'visual'],   // row 2.772: a window onto a town somewhere in the world
   indoor_weather: ['visual', 'tools'],   // row 2.771: Indoor weather, rain and other sounds made here
   stackline: ['games'], fill_plate: ['games', 'learning'], brickmosaic: ['games', 'visual'],   // brick games (2026-10-10): Stack to the line; Brick mosaic
