@@ -405,7 +405,7 @@ const PLAIN = {
       const titleOf = (t) => getManifest(t)?.title || t;
       check('*** it draws the SAME chips the plain bar draws (transport_bar.js): the panel is named (its title) and lit ***',
         bar?.querySelector('.tb-mods .k-dot.on')?.dataset.i === '0'
-        && [...(bar?.querySelectorAll('.tb-mods .k-dot') || [])].map((b) => b.textContent).join() === `${titleOf('wordforge')},${titleOf('photos')}`,
+        && [...(bar?.querySelectorAll('.tb-mods .k-dot') || [])].map((b) => b.textContent).join() === [titleOf('wordforge'), titleOf('photos')].sort().join(),
         [...(bar?.querySelectorAll('.tb-mods .k-dot') || [])].map((b) => `${b.dataset.i}=${b.textContent}`).join());
       check('*** the bar and the menu are not panels: no chip, not in the focus ring, not in modules() ***',
         !impl.focusRing().some((m) => /^cv-(bar|menu)$/.test(m.id))
@@ -416,7 +416,7 @@ const PLAIN = {
         check(`its ${act} button SAYS what was pressed, for the shell to do (${topic})`, heard.includes(topic),
           JSON.stringify(heard));
       }
-      bar?.querySelectorAll('.tb-mods .k-dot')[1]?.click();
+      bar?.querySelector('.tb-mods .k-dot[data-i="1"]')?.click();      // (2027-01-02: the list is alphabetical, so by its own number)
       await sleep(150);
       check('*** pressing a chip on the placed bar moves the dashboard’s own stage to that panel ***',
         impl.focused()?.id === 'cv-photos' && !!r.host.querySelector('.view .k-stage .photos'),

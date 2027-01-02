@@ -575,6 +575,7 @@ export const SUITES = [
   'control_walk',
   // 2026-11-30 (note HI 2): Do not disturb with a warning first, its sentence, and the screen's notice and frame.
   'dnd',
+  'dnd_behind',
   // 2026-11-30 (the pages plan step 2): the settings page's Devices tab as a module, walked, its binder's keys off.
   'settings_pages', 'settings_index',
   // 2026-11-30 (note HI 3): notifications step 1, "come here when you have a minute".

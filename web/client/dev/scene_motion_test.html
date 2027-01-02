@@ -245,13 +245,37 @@ if (!motionOn) {
     const ends = (a) => { const { delay, duration } = a.effect.getComputedTiming(), later = 2 * duration * Math.ceil(Math.max(0, -delay) / (2 * duration));
       a.pause(); return [0, duration].map((t) => { a.currentTime = delay + later + t; return new DOMMatrix(getComputedStyle(a.effect.target).transform); }); };
     const say = (a, want, got) => ({ ok: got.every((n, i) => near(n, want[i])), text: `${a.animationName} wanted ${want.map((n) => n.toFixed(2)).join(' to ')}, was ${got.map((n) => n.toFixed(2)).join(' to ')}` });
-    const bars = of('cs-bar').map((a) => { const h = Number(a.effect.target.style.getPropertyValue('--h')), [x, y] = ends(a); return say(a, [h * 0.45, h], [x.d, y.d]); });
+    const mouths = of('cs-mouth').map((a) => { const [x, y] = ends(a); return say(a, [0.8, 0.35, 1, 1], [x.a, x.d, y.a, y.d]); });
     const hazes = of('cs-haze').map((a) => { const w = parseFloat(getComputedStyle(a.effect.target).width), [x, y] = ends(a); return say(a, [-0.07 * w, 0.07 * w], [x.e, y.e]); });
-    const off = [...bars, ...hazes].filter((m) => !m.ok).map((m) => m.text);
-    check('*** a bar goes from under half its height to all of it, and the haze a little to each side ***', bars.length > 0 && hazes.length === 2 && !off.length, `${bars.length} bars, ${hazes.length} hazes; ${off.slice(0, 5).join('; ')}`);
-    check('...by the shared swell and drift', of('cs-bar').every((a) => a.animationName === 'pl-swell') && of('cs-haze').every((a) => a.animationName === 'pl-drift'));
+    const off = [...mouths, ...hazes].filter((m) => !m.ok).map((m) => m.text);
+    check('*** the singer on the screen sings: the mouth opens and shuts, and the haze goes a little to each side ***', mouths.length === 1 && hazes.length === 2 && !off.length, `${mouths.length} mouths, ${hazes.length} hazes; ${off.slice(0, 5).join('; ')}`);
+    check('...by the shared swell and drift', of('cs-mouth').every((a) => a.animationName === 'pl-swell') && of('cs-haze').every((a) => a.animationName === 'pl-drift'));
     const goes = (a) => a.effect.getKeyframes().some((kf) => 'translate' in kf);
     check('*** only the beams are marked to be moved more often in a room ***', of('cs-beam').every(goes) && g.anims.filter(goes).length === S.LIGHTS.length);
+    // (2027-01-02) PEOPLE A PANEL SENDS (scene_people.js) are the band, and its `now` is the singer.
+    {
+      const P = await import('../scene_people.js'), who = (n) => ({ id: `p${n}`, look: { tone: '#e8b48a', hair: 'short', hairColor: '#3a2414' }, outfit: 'fallSweater', label: `Day${n} <b>`, number: `${n}°`, over: { behind: `<circle class="over${n}" cx="100" cy="-50" r="20"/>`, front: '' } });
+      const plays = () => [...g.el.querySelectorAll('.cs-player')].map((x) => x.dataset.player).join(), ours = plays(), mark = g.el.querySelector('.cs-beam');
+      check('a scene says whether it has places for people, without loading', P.scenePlaces('concert')?.most === S.BAND_MOST && P.scenePlaces('concert').now === true && P.scenePlaces('fall') === null && P.scenePlaces('toString') === null);
+      const got = {};
+      for (const n of [1, 2, 3, 4, 5, 7]) { P.setScenePeople('a', { list: Array.from({ length: n }, (_, i) => who(i)) }); got[n] = plays(); }
+      check('*** a band of as many as are sent: three is guitar, drums, and bass, and five adds a second guitar and keyboard ***', got[3] === 'guitar,drums,bass' && got[5] === 'guitar,drums,guitar2,keys,bass' && got[1] === 'guitar' && got[2] === 'guitar,drums' && got[4] === ours && got[7] === got[5], JSON.stringify(got));
+      check('*** the people stand left to right in the order they were sent ***', (() => { const x = [...g.el.querySelectorAll('.cs-player')].map((e) => e.getBoundingClientRect().left); return x.every((v, i) => !i || v > x[i - 1]); })());
+      check('each has their label and what is over them, and a label is only words', [0, 1, 2, 3, 4].every((i) => g.el.querySelectorAll(`.over${i}`).length === 1) && /Day0 <b>/.test(g.el.querySelector('.cs-player').textContent) && !g.el.querySelector('.cs-player b'));
+      P.setScenePeople('a', { list: [who(0)], now: { ...who(9), look: null } });
+      check('the singer is today: what is over them is beside them on the screen', !!g.el.querySelector('.cs-led .cs-says .over9') && /Day9/.test(g.el.querySelector('.cs-says').textContent) && g.el.querySelectorAll('.cs-singer').length === 1);
+      P.setScenePeople('b', { list: [who(0), who(1), who(2)] });
+      const two = plays(); P.setScenePeople('a', { list: [who(0)], now: { ...who(9), look: null } });
+      check('the last panel to send is shown, and the same people again do not take it back', two === 'guitar,drums,bass' && plays() === two);
+      P.setScenePeople('b', null); check('when it goes, the one before it is back', plays() === 'guitar');
+      P.setScenePeople('a', null);
+      check('*** and with none, our own band and singer ***', plays() === ours && !g.el.querySelector('.cs-says') && g.el.querySelectorAll('.cs-singer').length === 1);
+      const out = S.concertStage(document, { hall: false }), on = () => [...out.querySelectorAll('.cs-player')].map((x) => x.dataset.player).join();
+      box.append(out); const alone = on(); P.setScenePeople('a', { list: [who(0), who(1), who(2)], now: { ...who(9), look: null } });
+      check('*** in another scene: no hall and no big screen, and the singer stands in front of the band ***', !out.querySelector('.cs-led') && alone === `${ours},singer` && on() === 'guitar,drums,bass,singer' && out.querySelectorAll('.cs-front .over9').length === 1 && out.querySelectorAll('.cs-sign').length === 2);
+      P.setScenePeople('a', null); out.stageSign.stop(); out.remove();
+      check('the lights were not drawn again', g.el.querySelector('.cs-beam') === mark);
+    }
     const secs = (el) => parseFloat(el.querySelector('.cs-beam').style.animationDuration);
     const usual = secs(g.el);
     g.el.stageSign.frame([['#ffffff']]);
@@ -434,6 +458,24 @@ if (!motionOn) {
         === JSON.stringify({ look: 'crafted', frame: false, cast: false })
       && K.sceneSettingsFrom({ villageLook: 'toon' }).medieval.look === 'toon'
       && K.sceneSettingsFrom({ villageLook: 'nonsense' }).medieval.frame === true);
+    check('*** a concert in Winter is off until asked, and asking keeps Winter\'s own choices ***', K.SCENE_CONCERT_FIELD.default === false
+      && K.sceneSettingsFrom({}).winter.concert === undefined && K.sceneSettingsFrom({ sceneConcert: true }).winter.concert === true
+      && K.sceneSettingsFrom({ sceneConcert: true }).winter.weather === K.sceneSettingsFrom({}).winter.weather && K.sceneSettingsFrom({ sceneConcert: true }).medieval.concert === undefined);
+    {
+      const { mountScene, shownSceneOwn } = await import('../livescene.js'), P = await import('../scene_people.js');
+      const host = document.createElement('div'); host.style.cssText = 'position:relative;width:1280px;height:720px;overflow:hidden'; document.body.append(host);
+      const scene = mountScene(host, { scene: 'winter', motion: 'gentle', sceneSettings: K.sceneSettingsFrom({}) }), ng = () => host.querySelector('.ng');
+      const plain = ng().children.length, flakes = ng().querySelectorAll(':scope > .ng-seed').length, bare = !host.querySelector('.ls-concert');
+      scene.set({ sceneSettings: K.sceneSettingsFrom({ sceneConcert: true }) });
+      for (let i = 0; i < 60 && !host.querySelector('.cs-front'); i++) await new Promise((r) => setTimeout(r, 50));
+      const box = host.querySelector('.ls-concert'), a = host.getBoundingClientRect(), on = [...host.querySelectorAll('.cs-player')].map((e) => { const r = e.getBoundingClientRect(); return (r.left + r.width / 2 - a.left) / a.width; });
+      check('*** Winter with a concert: the same woods and as many flakes, and one band in them ***', bare && ng().children.length === plain + 1 && ng().querySelectorAll(':scope > .ng-seed').length === flakes && host.querySelectorAll('.cs-set').length === 1, `${plain} ${ng().children.length} ${flakes}`);
+      check('...some flakes fall behind the band and some in front', [2, 4].every((bit) => [...ng().querySelectorAll(':scope > .ng-seed')].some((f) => box?.compareDocumentPosition(f) & bit)));
+      check('...everybody stands between the near trees', on.length === 5 && on.every((x) => x > 0.18 && x < 0.8), on.map((x) => x.toFixed(2)).join(' '));
+      check('...and Winter has places for people only then', P.scenePlaces('winter') === null && P.scenePlaces('winter', K.sceneSettingsFrom({ sceneConcert: true }).winter)?.most === 5);
+      check('...which a panel can ask of the scene that shows', shownSceneOwn({ querySelectorAll: () => host.querySelectorAll('.ls') })?.concert === true);
+      scene.destroy(); host.remove();
+    }
     check('...both rows default to Design\'s choice', K.VILLAGE_LOOK_FIELD.default === 'framed' && K.VILLAGE_PEOPLE_FIELD.default === true);
   }
 }

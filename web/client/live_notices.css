@@ -164,7 +164,7 @@
 @keyframes dnd-ask-round { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(1turn); } }
 @keyframes dnd-ask-breathe { from { opacity: .2; } to { opacity: 1; } }
 
-/* THE SIGN WHILE IT IS ON (Mike, 2027-01-01; dnd_sign.js): `data-sign` = words | hotel | theme | own. */
+/* THE SIGN WHILE IT IS ON (Mike, 2027-01-01; dnd_sign.js): `data-sign` = words | hotel | theme | dungeon | own. */
 .dnd-letters[hidden], .dnd-knob { display: none; }
 .dnd-live:is([data-sign="words"], [data-sign="hotel"]) .ml-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .dnd-letters { color: var(--words-fill, var(--text)); font-weight: 800; line-height: .92; }
@@ -240,6 +240,36 @@
   .dnd-live[data-sign="hotel"]:not([data-motion="still"]) .dnd-sheet { animation: dnd-sway 3.6s ease-in-out infinite alternate; }
   .dnd-live[data-sign="hotel"]:not([data-motion="still"]) .dnd-sheet::before { animation: dnd-ask-round 9.6s linear infinite; }
 }
+/* A SIGN IN THE BACKGROUND (dnd_behind.js), and THE DUNGEON (dnd_dungeon.js), which is also one of the signs above. */
+.dnd-spot { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.dnd-spot:empty { display: none; }
+.dnd-spot-words { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff3d6; font: 800 30cqh/.98 system-ui, sans-serif; --words-edge-big: 0 .05em .16em #07090f; --accent: #8d7be0; --accent-warm: #e8a34c; }
+:is(.dnd-spot-words, .dd-words) .dnd-line { display: block; }
+.dd { position: absolute; inset: 0; display: block; overflow: hidden; container-type: size; }
+.dd > svg, .dd-dragon > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dd-dragon { position: absolute; left: 47%; top: 41%; width: 52%; height: 55%; transform-origin: 55% 94%; }
+.dd-z { position: absolute; left: 50%; top: 53%; color: #f6ecc4; font: 800 9cqh/1 Georgia, "Times New Roman", serif; text-shadow: 0 0 .2em #150f1c; }
+.dd-z + .dd-z { left: 53.5%; top: 45%; font-size: 7.4cqh; }
+.dd-z + .dd-z + .dd-z { left: 56%; top: 39%; font-size: 6cqh; }
+.dd-words { position: absolute; left: 4%; top: 7%; color: #fff0c8; font: 800 20cqh/1.12 Georgia, "Times New Roman", serif; text-align: left;
+  --words-edge-big: .05em .05em 0 #150f1c, -.03em .03em 0 #150f1c, 0 -.03em 0 #150f1c, 0 .1em .2em #150f1c; --accent: #ff7a3c; --accent-warm: #ffb54a; }
+.dd-words .dnd-l:first-child { font-size: 1.34em; line-height: .84; color: #ffbe3d; }
+.dnd-live[data-sign="dungeon"] .ml-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dnd-live[data-sign="dungeon"] .dd { position: relative; inset: auto; height: clamp(170px, 38vmin, 440px); aspect-ratio: 31 / 18; border-radius: .4em; }
+.live-notices .dnd-live[data-sign="dungeon"] .dnd-art .dd svg, .dnd-on-in-space.dnd-live[data-sign="dungeon"] .dnd-art .dd svg { width: 100%; height: 100%; }
+.dnd-live.dnd-on-in-space[data-sign="dungeon"] .dd { height: min(80cqh, 55cqw); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-dnd-behind]:not([data-dnd-still]) .dnd-spot .dnd-l::after,
+  .dnd-live[data-sign="dungeon"]:not([data-motion="still"]) .dd .dnd-l::after { animation: dnd-swirl 4.8s linear calc(var(--at) * 4.8s - 7.2s) infinite; }
+  [data-dnd-behind]:not([data-dnd-still]) .dnd-spot .dd-dragon, .dnd-live[data-sign="dungeon"]:not([data-motion="still"]) .dd-dragon { animation: dnd-breath 2.4s ease-in-out infinite alternate; }
+  [data-dnd-behind]:not([data-dnd-still]) .dnd-spot .dd-z, .dnd-live[data-sign="dungeon"]:not([data-motion="still"]) .dd-z { animation: dnd-zed 4.8s ease-in-out infinite; }
+  .dd-z + .dd-z { animation-delay: .7s !important; } .dd-z + .dd-z + .dd-z { animation-delay: 1.4s !important; }
+}
+/* One letter's color only (::after): a Pi draws a stage behind this. */
+.dnd-spot .dnd-l::before, .dd .dnd-l::before { content: none; }
+.ls-still .dnd-spot *, .ls-still .dnd-spot .dnd-l::after { animation: none !important; }
+@keyframes dnd-breath { from { transform: none; } to { transform: scale(1.012, 1.035); } }
+@keyframes dnd-zed { 0%, 100% { opacity: .15; transform: translateY(12%); } 45%, 60% { opacity: 1; transform: none; } }
 @keyframes dnd-swirl { 0%, 60%, 100% { opacity: 0; } 30% { opacity: 1; } }
 @keyframes dnd-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and

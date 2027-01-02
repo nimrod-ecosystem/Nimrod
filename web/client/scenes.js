@@ -29,7 +29,16 @@
 // only while it stays open (it works at once, and the scene's value is back the next time); for good it is changed on
 // the Scenes page, which says so. Every other setting is the screen's, as before.
 //
-// NOT YET (each on Mike's list): several screens; lights and the thermostat; a schedule.
+// SEVERAL SCREENS AT ONCE, MUSIC, AND LIGHTS (2027-01-02, beta; Mike: "if I wanted a scene where I set, for example, the pies in the
+// living room to this dashboard and that dashboard, and I set my desktop to something else ... and maybe even different music"). A scene
+// may also have, beside its items:
+//   screens: [{ screen, link, name, dash, play, stop, anyway }]   screen: the site's id for it (web/server/screen_updates.py); link: '' for
+//       this login's own, else the connection whose screen it is; dash: what it shows ('' leaves that alone); play: a playlist's name;
+//       stop: the music stops; anyway: also while it is in use or playing something
+//   lights: [{ id, name, do: 'on' | 'off' }]                       Home Assistant's lights, plugs, fans, and its own scenes
+// MUSIC IS OFF UNTIL SOMEBODY PICKS IT, for each screen. What starting one does is web/server/scene_start.py and scene_run.js.
+//
+// NOT YET (each on Mike's list): the thermostat; a schedule.
 
 export const SCENES_KEY = 'scenes';
 export const SCENE_KINDS = Object.freeze(['dashboard', 'module']);
@@ -47,6 +56,13 @@ export const SCENE_NAME_MAX = 40;
 // making Mike's five. Not a setting for the same reason as above.
 export const SCENE_ITEMS_MAX = 24;
 export const SCENES_MAX = 40;
+
+// As many as the site asks at once (web/server/scene_start.py SCREENS_MAX, LIGHTS_MAX; test_scene_start.py checks). More than a house has.
+export const SCENE_SCREENS_MAX = 24;
+export const SCENE_LIGHTS_MAX = 24;
+/** "Start this scene": { id }, the screen's person's. kiosk.js answers it; the Dial sends it. */
+export const SCENE_START_TOPIC = 'scene/start';
+const SCREEN_ID = /^[a-z]:[A-Za-z0-9_-]{4,40}$/, LIGHT_ID = /^(light|switch|fan|scene)\.[a-z0-9_]{1,120}$/;
 
 const str = (v) => (typeof v === 'string' ? v : '');
 const clip = (v) => str(v).replace(/\s+/g, ' ').trim().slice(0, SCENE_NAME_MAX);
@@ -92,6 +108,27 @@ export function cleanItem(raw) {
   return null;
 }
 
+/** One screen of a scene, checked; null when it is not one. Somebody else's gets a dashboard and nothing else. PURE. */
+export function cleanPart(raw) {
+  if (!raw || typeof raw !== 'object' || !SCREEN_ID.test(str(raw.screen))) return null;
+  const link = idOk(raw.link) ? raw.link : '', stop = !link && raw.stop === true;
+  return { screen: raw.screen, link, name: str(raw.name).slice(0, 60), dash: idOk(raw.dash) ? raw.dash : '',
+    play: link || stop ? '' : str(raw.play).trim().slice(0, 60), stop, anyway: !link && raw.anyway === true };
+}
+/** One light of a scene, checked; null when it is not one. Home Assistant's own scene can only be turned on. PURE. */
+export function cleanLight(raw) {
+  if (!raw || typeof raw !== 'object' || !LIGHT_ID.test(str(raw.id)) || !['on', 'off'].includes(raw.do)) return null;
+  return { id: raw.id, name: str(raw.name).slice(0, 60), do: raw.id.startsWith('scene.') ? 'on' : raw.do };
+}
+export const partKey = (p) => `${p.link || ''}/${p.screen}`;
+const unique = (list, clean, keyOf, max) => {
+  const seen = new Map();
+  for (const raw of Array.isArray(list) ? list : []) { const c = clean(raw); if (c && !seen.has(keyOf(c)) && seen.size < max) seen.set(keyOf(c), c); }
+  return [...seen.values()];
+};
+/** Has it anything to start? */
+export const startable = (scene) => !!(scene?.screens?.length || scene?.lights?.length);
+
 /** One scene, checked; null when it is not one. Its items deduplicated by id. PURE. */
 export function cleanScene(raw) {
   if (!raw || typeof raw !== 'object' || !idOk(raw.id)) return null;
@@ -106,7 +143,9 @@ export function cleanScene(raw) {
     items.push(c);
     if (items.length >= SCENE_ITEMS_MAX) break;
   }
-  return { id: raw.id, name, items };
+  const screens = unique(raw.screens, cleanPart, partKey, SCENE_SCREENS_MAX);
+  const lights = unique(raw.lights, cleanLight, (l) => l.id, SCENE_LIGHTS_MAX);
+  return { id: raw.id, name, items, ...(screens.length ? { screens } : {}), ...(lights.length ? { lights } : {}) };
 }
 
 /** The row's whole value, checked: `{ list }`. Anything unreadable is left out, never guessed at. PURE. */
@@ -166,6 +205,26 @@ export function removeItem(value, sceneIdOf, itemId) {
 }
 export function renameItem(value, sceneIdOf, itemId, name) {
   return onScene(value, sceneIdOf, (items) => items.map((it) => (it.id === itemId ? { ...it, name: clip(name) } : it)));
+}
+/** One screen of a scene put in, or changed (`part` has the same screen and link), or taken out (`part` null, by its key). PURE. */
+export function setPart(value, id, key, part) {
+  const v = cleanScenes(value);
+  return { list: v.list.map((s) => {
+    if (s.id !== id) return s;
+    const had = s.screens || [], c = part ? cleanPart(part) : null;
+    const next = part && !had.some((p) => partKey(p) === key) ? [...had, c] : had.map((p) => (partKey(p) === key ? c : p));
+    return cleanScene({ ...s, screens: next });
+  }) };
+}
+/** The same for a light, by its id. PURE. */
+export function setLight(value, id, lightId, light) {
+  const v = cleanScenes(value);
+  return { list: v.list.map((s) => {
+    if (s.id !== id) return s;
+    const had = s.lights || [];
+    const next = light && !had.some((l) => l.id === lightId) ? [...had, light] : had.map((l) => (l.id === lightId ? light : l));
+    return cleanScene({ ...s, lights: next });
+  }) };
 }
 /** One of a module item's own settings set (`v`), or handed back to the screen (`v` null). PURE. */
 export function setItemSetting(value, sceneIdOf, itemId, key, v) {

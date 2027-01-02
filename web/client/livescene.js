@@ -257,6 +257,11 @@ const haze = (key, color, top, height, blur = 9) => __lsh("span", {
   }
 });
 
+/* A soft light, and a sun in one: Design's, from the seasons below, and every scene's since Winter got a day (row 2.959). */
+const glow = (key, l, t, w, h, c, dur = 22) => __lsh("span", { key: key, className: "ng-glow", style: { left: l + '%', top: t + '%', width: w + '%', height: h + '%', background: c, animationDuration: dur + 's' } });
+const sun = (key, l, t, d, c, halo) => [glow(key + 'h', l - d * 1.2, t - d * 1.6, d * 3.4, d * 5, halo, 24),
+  __lsh("span", { key: key, style: { left: l + '%', top: t + '%', width: d + '%', aspectRatio: '1', borderRadius: '50%', background: c } })];
+
 /* A GEAR THAT READS AS A GEAR. Stacked backgrounds, painted front to back: hub, rim highlight,
    opaque body, and one repeating-conic wedge underneath them all. The body covers the conic out to
    80% of the radius so only the outer fifth survives as teeth.
@@ -468,6 +473,53 @@ const WINTER_GROUNDS = Object.freeze({
   bare: 'linear-gradient(180deg,#6f7d6a 0%,#86906c 34%,#a3a07a 100%)',
 });
 const AS_DRAWN = Object.freeze({ falling: true, ground: 'snow' });
+/* WINTER BY THE HOUR (row 2.959). Mike could not tell if Winter was showing night or day: it was drawn at dusk, and only
+   night changed it (a darker wash). `dusk` is that drawing, unchanged, and is what shows with no time known, and under the
+   night wash. `day` and `dawn` are the same woods in another light, so nothing moves when the hour turns.
+   THE WORDS DECIDE HOW BRIGHT. Winter's words are light ones. So a day sky is a middling gray-blue and not a white one, and
+   the brightest snow stays #dfe7ec or under, which --ab-veil was measured against. By eye, for Design to better.
+   `far` / `mid` / `near` are each band of trees: [wood, its shaded side, the snow on it]; the far band carries none. */
+const WINTER_HOURS = Object.freeze({
+  dusk: {
+    sky: 'linear-gradient(176deg,#23263a 0%,#3b4a68 26%,#5b6f8c 46%,#8fa9bd 66%,#c9d4dd 100%)',
+    snow: 'linear-gradient(180deg,#8fa9bd 0%,#b2c3cf 34%,#dfe7ec 100%)', drift: 'linear-gradient(180deg,#f2f6f8,#cdd8e0)',
+    haze: 'rgba(143,169,189,.42)', far: ['#5e6c82', '#4c5a70'], mid: ['#4a5568', '#3c4759', '#9fb0be'], near: ['#242c3a', '#18202c', '#e6eef3'],
+    edge: 'rgba(20,26,40,.55)',
+  },
+  day: {
+    sky: 'linear-gradient(176deg,#5c7690 0%,#7690a6 26%,#9db1c0 46%,#b4c3ce 66%,#c9d4dd 100%)',
+    snow: 'linear-gradient(180deg,#b3c2cd 0%,#c9d5dd 34%,#dfe7ec 100%)', drift: 'linear-gradient(180deg,#f2f6f8,#d3dde4)',
+    haze: 'rgba(188,203,214,.45)', far: ['#7f8f9e', '#6d7d8d'], mid: ['#64676c', '#515459', '#d3dde4'], near: ['#3d3a3a', '#2b2929', '#eef3f6'],
+    edge: 'rgba(40,54,72,.30)', sun: [70, 19, 5, '#fff4d8', 'rgba(255,240,206,.62)'],
+  },
+  dawn: {
+    sky: 'linear-gradient(176deg,#454d70 0%,#7d7391 26%,#cf9f92 46%,#d9b6a6 66%,#d6cfd4 100%)',
+    snow: 'linear-gradient(180deg,#b7a3ae 0%,#cbbfc9 34%,#dcdfe6 100%)', drift: 'linear-gradient(180deg,#f1e8ea,#cfc8d3)',
+    haze: 'rgba(226,178,160,.42)', far: ['#7b6e85', '#685d75'], mid: ['#57505f', '#45404f', '#c3b3bd'], near: ['#2c2834', '#1f1c27', '#ecdfe2'],
+    edge: 'rgba(34,26,44,.45)', sun: [68, 34, 6, '#ffe2b8', 'rgba(255,196,142,.66)'],
+  },
+});
+const winterHour = (time) => WINTER_HOURS[time === 'day' || time === 'dawn' ? time : 'dusk'];
+
+/* THE CONCERT (concert_stage.js, row 2.841), loaded only when it shows. Returned at once as an empty box and drawn into it when it
+   arrives, so "calm" has to be put on here: mountScene's own pass over the lengths runs before that.
+   `at`: where another scene stands it, { left, width, top, bottom } in percent; then it has no hall and no big screen. */
+function concertBox(motion, at = null) {
+  const box = __lsh('div', { className: 'ls-concert' });
+  box.style.cssText = at ? `position:absolute;left:${at.left}%;width:${at.width}%;top:${at.top}%;bottom:${at.bottom}%` : 'position:absolute;inset:0;overflow:hidden';
+  import('./concert_stage.js').then((m) => {
+    if (!box.isConnected) return;                 // taken down, or drawn again, while it loaded
+    const stage = m.concertStage(box.ownerDocument, at ? { hall: false } : {});
+    if (motion === 'calm') {
+      for (const el of stage.querySelectorAll('[style]')) {
+        const d = parseFloat(el.style.animationDuration);
+        if (d > 0) el.style.animationDuration = (d * CALM_STRETCH) + 's';
+      }
+    }
+    box.append(stage);
+  }).catch((err) => console.error('livescene: concert', err));
+  return box;
+}
 
 const GROUND_THEMES = {
   /* THE BOARD'S OWN DARK SURFACE. The black cat that used to live here is now the `cat` OVERLAY,
@@ -1322,7 +1374,8 @@ const GROUND_THEMES = {
      and everything else silhouettes against it, which is the opposite of `fall`. */
   winter: {
     label: 'Winter',
-    ground: 'linear-gradient(176deg,#23263a 0%,#3b4a68 26%,#5b6f8c 46%,#8fa9bd 66%,#c9d4dd 100%)',
+    ground: WINTER_HOURS.dusk.sky,
+    groundAt: (time) => winterHour(time).sky,
     tokens: {
       '--ab-bg': '#1b2130',
       '--ab-card': '#232a3a',
@@ -1342,85 +1395,16 @@ const GROUND_THEMES = {
     base: 'winter',
     /* (row 2.781) `snow`: is it falling, and what lies on the ground (seasons.js snowLook; Design's winterRecipe).
        Omitted, the scene as drawn. The flakes come off; the drifts and the trees' snow go with the ground. */
-    render: ({ snow = AS_DRAWN } = {}) => {
+    render: ({ snow = AS_DRAWN, time = null, weather = null, settings = null, motion } = {}) => {
       const white = snow.ground === 'snow';
+      const hour = winterHour(time);
+      // The sun is out on a clear day, while it snows here by the season's own choice too. Under real cloud it is only a glow.
+      const clear = !weather || weather === 'clear';
       const H = 44;
       const wfar = [[7, 5, 20], [19, 6, 22], [31, 4, 23], [43, 5, 21], [55, 5, 22], [67, 4, 23], [79, 6, 20], [92, 5, 22]];
       const wmid = [[5, 13, 12, 84], [21, 10, 15, 68], [34, 9, 18, 56], [68, 9, 17, 52], [82, 12, 14, 70], [96, 10, 12, 86]];
       const wnear = [[-3, 16, -10, 116], [13, 11, -6, 112], [84, 12, -8, 114], [99, 17, -10, 116]];
-      return [__lsh("span", {
-        key: "moon",
-        className: "ng-glow",
-        style: {
-          left: '62%',
-          top: '4%',
-          width: '20%',
-          height: '26%',
-          background: 'rgba(201,212,221,.7)',
-          animationDuration: '27s'
-        }
-      }), /* the snowfield: a plane, brightest at the viewer's feet */
-      __lsh("span", {
-        key: "snow",
-        className: "ng-plane",
-        style: {
-          left: 0,
-          right: 0,
-          top: H + '%',
-          bottom: 0,
-          background: WINTER_GROUNDS[snow.ground] || 'linear-gradient(180deg,#8fa9bd 0%,#b2c3cf 34%,#dfe7ec 100%)'
-        }
-      }), ...(white ? [[-4, 62, 150], [26, 74, 190], [62, 68, 170], [92, 80, 160]] : []).map(([l, t, w], i) => __lsh("span", {
-        key: 'dr' + i,
-        style: {
-          left: l + '%',
-          top: t + '%',
-          width: w,
-          height: w * 0.3,
-          marginLeft: -w / 2,
-          borderRadius: '50% 50% 0 0 / 100% 100% 0 0',
-          background: 'linear-gradient(180deg,#f2f6f8,#cdd8e0)',
-          opacity: .9
-        }
-      })), ...wfar.flatMap(([l, w, t], i) => tree({
-        key: 'wf' + i,
-        l,
-        w,
-        top: t,
-        base: H,
-        /* NO SNOW on the far band: it would be the brightest thing in the frame, riding a limb
-           that is ~1.05:1 against the sky. Distant snow must read as LESS than near snow. */
-        color: '#5e6c82',
-        dark: '#4c5a70',
-        blur: .8,
-        opacity: .85,
-        branches: 2,
-        seed: i
-      })), haze('hz-wf', 'rgba(143,169,189,.42)', '26%', '26%', 9), ...wmid.flatMap(([l, w, t, b], i) => tree({
-        key: 'wm' + i,
-        l,
-        w,
-        top: t,
-        base: b,
-        color: '#4a5568',
-        dark: '#3c4759',
-        branches: 4,
-        lean: (i % 2 ? 1 : -1) * 1.5,
-        seed: i,
-        snow: white && '#9fb0be' /* mid band: dimmer than the near band's snow */
-      })), ...wnear.flatMap(([l, w, t, h], i) => tree({
-        key: 'wn' + i,
-        l,
-        w,
-        top: t,
-        base: t + h,
-        color: '#242c3a',
-        dark: '#18202c',
-        blur: 1.2,
-        branches: 3,
-        seed: i + 1,
-        snow: white && '#e6eef3'
-      })), ...Array.from({
+      const flakes = Array.from({
         length: snow.falling ? 26 : 0
       }, (_, i) => {
         const band = i % 3;
@@ -1442,7 +1426,84 @@ const GROUND_THEMES = {
             animationDelay: -(i * 0.9) + 's'
           }
         });
-      }), vignette('transparent', 'rgba(20,26,40,.55)')];
+      });
+      return [...(!hour.sun ? [__lsh("span", {
+        key: "moon",
+        className: "ng-glow",
+        style: {
+          left: '62%',
+          top: '4%',
+          width: '20%',
+          height: '26%',
+          background: 'rgba(201,212,221,.7)',
+          animationDuration: '27s'
+        }
+      })] : sun('sun', ...hour.sun).slice(0, clear ? 2 : 1)), /* the snowfield: a plane, brightest at the viewer's feet */
+      __lsh("span", {
+        key: "snow",
+        className: "ng-plane",
+        style: {
+          left: 0,
+          right: 0,
+          top: H + '%',
+          bottom: 0,
+          background: WINTER_GROUNDS[snow.ground] || hour.snow
+        }
+      }), ...(white ? [[-4, 62, 150], [26, 74, 190], [62, 68, 170], [92, 80, 160]] : []).map(([l, t, w], i) => __lsh("span", {
+        key: 'dr' + i,
+        style: {
+          left: l + '%',
+          top: t + '%',
+          width: w,
+          height: w * 0.3,
+          marginLeft: -w / 2,
+          borderRadius: '50% 50% 0 0 / 100% 100% 0 0',
+          background: hour.drift,
+          opacity: .9
+        }
+      })), ...wfar.flatMap(([l, w, t], i) => tree({
+        key: 'wf' + i,
+        l,
+        w,
+        top: t,
+        base: H,
+        /* NO SNOW on the far band: it would be the brightest thing in the frame, riding a limb
+           that is ~1.05:1 against the sky. Distant snow must read as LESS than near snow. */
+        color: hour.far[0],
+        dark: hour.far[1],
+        blur: .8,
+        opacity: .85,
+        branches: 2,
+        seed: i
+      })), haze('hz-wf', hour.haze, '26%', '26%', 9), ...wmid.flatMap(([l, w, t, b], i) => tree({
+        key: 'wm' + i,
+        l,
+        w,
+        top: t,
+        base: b,
+        color: hour.mid[0],
+        dark: hour.mid[1],
+        branches: 4,
+        lean: (i % 2 ? 1 : -1) * 1.5,
+        seed: i,
+        snow: white && hour.mid[2] /* mid band: dimmer than the near band's snow */
+      })), /* (row 2.841) a concert in the clearing, when the screen asks for one: behind the near trees, its players between the
+               two that stand in view (about 21 to 77 percent across), and its front edge on the snow. The small, far flakes fall
+               behind the band and the big, near ones in front of it, so the faces stay clear. Without it, the order is as it was. */
+      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, { left: 13, width: 72, top: 12, bottom: 5 })] : []),
+      ...wnear.flatMap(([l, w, t, h], i) => tree({
+        key: 'wn' + i,
+        l,
+        w,
+        top: t,
+        base: t + h,
+        color: hour.near[0],
+        dark: hour.near[1],
+        blur: 1.2,
+        branches: 3,
+        seed: i + 1,
+        snow: white && hour.near[2]
+      })), ...flakes.filter((_, i) => !settings?.concert || i % 3 === 2), vignette('transparent', hour.edge)];
     }
   },
   /* AQUARIUM — seen from OUTSIDE the glass, which is what makes it a tank rather than open water:
@@ -2195,9 +2256,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     __lsh("span", { key: key + 'r', style: { left: '-4%', right: '-4%', top: `calc(${top}% - 3px)`, bottom: 0, clipPath: clip, background: rim, filter: blur ? `blur(${blur}px)` : undefined } }),
     __lsh("span", { key: key + 'f', style: { left: '-4%', right: '-4%', top: top + '%', bottom: 0, clipPath: clip, background: fill, filter: blur ? `blur(${blur}px)` : undefined } }),
   ];
-  const glow = (key, l, t, w, h, c, dur = 22) => __lsh("span", { key: key, className: "ng-glow", style: { left: l + '%', top: t + '%', width: w + '%', height: h + '%', background: c, animationDuration: dur + 's' } });
-  const sun = (key, l, t, d, c, halo) => [glow(key + 'h', l - d * 1.2, t - d * 1.6, d * 3.4, d * 5, halo, 24),
-    __lsh("span", { key: key, style: { left: l + '%', top: t + '%', width: d + '%', aspectRatio: '1', borderRadius: '50%', background: c } })];
+  /* `glow` and `sun` are the file's own now (above GROUND_THEMES): Winter's day wears the same sun. */
   const cloud = (key, t, w, delay, dur, op = 0.9, c = '#ffffff') => (
     __lsh("span", { key: key, className: "ngs-cloud", style: {
       top: t + '%', width: w + '%', aspectRatio: '3.2', left: -30 + (140 * ((delay % dur) / dur)) + '%', opacity: op,
@@ -3300,8 +3359,7 @@ if (!GROUND_THEMES.medieval) {
     },
   };
 }
-// CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open. Loaded only when it shows, like
-// Medieval, so "calm" has to be put on here: render()'s own pass over the lengths runs before the stage has arrived.
+// CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open (concertBox, above).
 if (!GROUND_THEMES.concert) {
   GROUND_THEMES.concert = {
     label: 'Concert stage (beta)',
@@ -3317,22 +3375,7 @@ if (!GROUND_THEMES.concert) {
     lights: { colors: ['#8d7be0', '#e8a34c', '#5f8fe0'], everyMs: 18000 },
     halo: 'dark',
     lightStill: true,                                  // (row 2.930) its beams cross the whole screen: still under 'light'
-    render: ({ motion } = {}) => {
-      const box = __lsh('div', { className: 'ls-concert' });
-      box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
-      import('./concert_stage.js').then((m) => {
-        if (!box.isConnected) return;                 // taken down, or drawn again, while it loaded
-        const stage = m.concertStage(box.ownerDocument);
-        if (motion === 'calm') {
-          for (const el of stage.querySelectorAll('[style]')) {
-            const d = parseFloat(el.style.animationDuration);
-            if (d > 0) el.style.animationDuration = (d * CALM_STRETCH) + 's';
-          }
-        }
-        box.append(stage);
-      }).catch((err) => console.error('livescene: concert', err));
-      return [box];
-    },
+    render: ({ motion } = {}) => [concertBox(motion)],
   };
 }
 // NO WORLD (2026-10-18, row 2.104, modules/overlays.js): only the inhabitants and the weather, on a clear ground, for
@@ -3359,11 +3402,15 @@ export function sceneLights(id) {
   return s.lights || (lit ? { color: lit } : null);
 }
 /** The scene showing on this page: the largest one drawn (a small preview is not it), the last of equals (a room's is inside). */
-export function shownScene(doc = document) {
+export const shownScene = (doc = document) => shownRoot(doc)?.dataset.scene || null;
+/** That scene's own choices ({ concert, weather, ... }; kiosk.js sceneSettingsFrom), or null. For scene_people.js scenePlaces. */
+export const shownSceneOwn = (doc = document) => OWN_CHOICES.get(shownRoot(doc)) || null;
+const OWN_CHOICES = new WeakMap();      // a drawn scene -> its own choices
+function shownRoot(doc) {
   let best = null, most = 0;
   for (const el of doc.querySelectorAll('.ls[data-scene]')) {
     const r = el.getBoundingClientRect(), a = r.width * r.height;
-    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el.dataset.scene; most = a; }
+    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el; most = a; }
   }
   return best;
 }
@@ -3590,7 +3637,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     const s = sceneOf(cfg.scene);
     let m = motionOf(cfg.motion, systemReduced);
     if (m === 'light' && s.lightStill) m = 'still';
-    root.style.background = s.ground;
+    root.style.background = s.groundAt?.(cfg.sky?.time || null) || s.ground;   // (row 2.959) a scene may have a sky for each hour
     root.classList.toggle('ls-still', m === 'still');
     root.classList.toggle('ls-light', m === 'light');
     root.dataset.scene = cfg.scene;
@@ -3601,6 +3648,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     // (seasons) Photosafe while the screen has any flash limit; see above.
     root.toggleAttribute('data-photosafe', Number.isFinite(limitNow()));
     const own = cfg.sceneSettings?.[cfg.scene] || null;
+    OWN_CHOICES.set(root, own);
     // (row 2.781) A scene that snows by itself is told whether it does now, and what lies on its ground. A wired snow
     // part at 0 takes the scene's own flakes too, as SCENE_PARTS says it does.
     const snow = snowLook(cfg.scene, cfg.sky, own);
@@ -3642,8 +3690,10 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     scheduleFlicker(ng, limitNow());
     // The washes (dawn, dusk, night, cloud, storm), above everything in the scene and still behind every
     // panel. Static: no animation, so nothing for motion or the flash limit to govern.
+    // A concert standing in the scene has its own lights, so the night is behind it (row 2.841).
+    const lit = own?.concert ? ng.querySelector(':scope > .ls-concert') : null;
     for (const t of look.tints) {
-      if (TINTS[t]) ng.append(__lsh('span', { className: 'ls-tint', 'data-tint': t, style: { background: TINTS[t] } }));
+      if (TINTS[t]) ng.insertBefore(__lsh('span', { className: 'ls-tint', 'data-tint': t, style: { background: TINTS[t] } }), lit);
     }
     // (2026-11-28, note HD 2) the light part: a still wash, darker as it goes to 0. Static, like the washes above.
     if (parts && parts.light !== undefined && parts.light < 1) {

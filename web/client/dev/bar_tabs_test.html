@@ -24,7 +24,7 @@ import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { mountKiosk } from '../kiosk.js';
 import { createState } from '../state.js';
-import { barGroups, createBarScan } from '../transport_bar.js';
+import { barGroups, createBarScan, panelsInOrder, barOrderFrom } from '../transport_bar.js';
 import { verbTopic } from '../actions.js';
 import { registerModule } from '../module.js';
 import { createPanelButtons } from '../panel_buttons.js';
@@ -246,7 +246,7 @@ try {
   // Music's seven fill the first page, and its Back and Next only move the light on the panel: no second page (Mike, 2027-01-01).
   for (const [placed, width] of [[false, 1100], [true, 1100], [false, 860], [false, 360]]) {
     const t = await open(['music', 'clock'], { placed, width }), which = `Music, ${placed ? 'the placed bar' : 'the plain bar'}, ${width} wide: `;
-    await t.go('modules'); [...t.bar().querySelectorAll('.k-dot')].filter(seen)[0].click(); await sleep(200); await t.go('control');
+    await t.go('modules'); t.bar().querySelector(`.k-dot[data-id="${t.ids[0]}"]`).click(); await sleep(200); await t.go('control');
     await until(() => seen(t.act('mediatrackprev')) && seen(t.act('who')));
     check(`${which}*** its buttons and Next panel, no Back or Next, and so no More ***`, ['mediatrackprev', 'playpause', 'mediatracknext', 'mediarewind', 'mediaforward', 'mediastop', 'panel'].every((a, i) => t.at(i + 1) === t.act(a))
       && !seen(t.key('more')) && !seen(t.act('back')) && !seen(t.act('next')), t.places().join('|'));
@@ -302,6 +302,30 @@ try {
     check(`${which}a switch goes through the panels in their order, then the buttons`, g[0] === dots()[0] && g.slice(0, dots().length).every((b) => b.dataset.list) && g.slice(dots().length).every((b) => b.dataset.place), g.map((b) => b.textContent).join());
     t.close();
   }
+  // The order of the panels (Mike, 2027-01-02: "alphabetical would be easier to scan and find what you're looking for").
+  {
+    const P = ['b', 'C', 'a', 'B', 'a 10', 'a 2'].map((name, i) => ({ id: `p${i}`, name })), ids = (o, layout = null) => panelsInOrder(P, o, { nameOf: (d) => d.name, layout }).map((d) => d.id).join();
+    check('*** by name: capitals make no difference, 2 is before 10, and two with one name stay as they were added ***', ids('name') === 'p2,p5,p4,p0,p3,p1', ids('name'));
+    check('the order they were added', ids('added') === 'p0,p1,p2,p3,p4,p5' && ids('place') === ids('added'));
+    const layout = { slots: ['p3', null], placed: [{ id: 'p1', x: 60, y: 10, w: 30, h: 40 }, { id: 'p2', x: 5, y: 60, w: 30, h: 30 }, { id: 'p0', x: 5, y: 13, w: 30, h: 40 }] };
+    check('*** as arranged: across, then down, not fussy about a few percent, and what is not showing last ***', ids('place', layout) === 'p3,p0,p1,p2,p4,p5', ids('place', layout));
+    check('the setting: alphabetical unless somebody chose', barOrderFrom({}) === 'name' && barOrderFrom(null) === 'name' && barOrderFrom({ barOrder: 'x' }) === 'name' && barOrderFrom({ barOrder: 'added' }) === 'added');
+  }
+  for (const placed of [false, true]) {
+    const which = placed ? 'the placed bar: ' : 'the plain bar: ', types = ['weather', 'photos', 'clock', 'trivia'];
+    const t = await open(types, { placed }), dots = () => [...t.bar().querySelectorAll('.k-dot')].filter(seen), words = () => dots().map((b) => b.textContent.trim()).join();
+    await t.go('modules');
+    const was = words(), abc = was.split(',').sort((a, b) => a.localeCompare(b)).join();
+    check(`${which}*** the Modules tab is alphabetical ***`, was === abc && dots().length === types.length && dots()[0].dataset.id !== t.ids[0], was);
+    const g = () => barGroups(t.bar()).find((x) => x.key === 'places').stops.slice(0, types.length);
+    check(`${which}*** and a switch goes through them in the same order ***`, g().every((b, i) => b === dots()[i]), g().map((b) => b.textContent).join());
+    dots().find((b) => b.classList.contains('k-off')).click(); await sleep(400);
+    check(`${which}*** bringing one onto the screen moves none of them ***`, words() === was, words());
+    const st = createState({ url: profiles.stateURL(t.id, 'settings'), user: USER }); await st.load(); st.set({ barOrder: 'added' }); await st.flush();
+    await until(() => dots().map((b) => b.dataset.id).join() === t.ids.join(), 8000);
+    check(`${which}*** the setting changes it while it is showing, and the switch goes with it ***`, dots().map((b) => b.dataset.id).join() === t.ids.join() && g().every((b, i) => b === dots()[i]), words());
+    st.destroy(); t.close();
+  }
   // The theme, on both bars.
   for (const placed of [false, true]) {
     const which = placed ? 'the placed bar: ' : 'the plain bar: ', was = document.documentElement.getAttribute('style');
@@ -341,6 +365,23 @@ try {
     t.key('pictures').click(); await sleep(500);
     check(`${which}With pictures opens the settings on Theme`, [...t.box.querySelectorAll('.st-panel')].some((e) => seen(e) && /Theme/.test(e.textContent)));
     t.close(); document.documentElement.setAttribute('style', html || '');
+  }
+  // A panel's own button that goes away when it is pressed (Through history's Auto scroll), and one whose words change (Pause).
+  for (const placed of [false, true]) for (const mode of ['one', 'rows']) {
+    const which = `${placed ? 'the placed bar' : 'the plain bar'}, ${mode}: `, t = await open(['history', 'clock'], { placed, row: { barScan: mode } }), own = (k) => t.bar().querySelector(`[data-picked="${k}"]`);
+    for (let n = 0; n < 4 && !/history/i.test(t.bar().querySelector('.k-dot.on')?.textContent || ''); n++) { t.bus.publish('shell/panel', {}); await sleep(150); }      // which panel is picked at the start is not the same on both bars
+    await t.go('control'); await until(() => own('scroll') && !own('scroll').disabled, 15000);
+    if (!seen(own('scroll'))) { t.key('more')?.click(); await sleep(80); }
+    t.bus.publish('shell/bar-scan', {}); await sleep(120);      // the screen's own walk: it holds the bar up, and the panels still
+    const lit = () => t.bar().querySelector('[data-bar-scan="item"]'), press = async (v) => { t.bus.publish(verbTopic(v), {}); await sleep(40); };
+    // By group: into the one that holds what is looked for. The laps are counted, so this stops in time.
+    const to = async (el) => { for (let n = 0; n < 40 && lit() !== el(); n++) await press(!lit() && el()?.dataset.barScan === 'group' ? 'select' : 'next'); return !!lit() && lit() === el(); };
+    const there = await to(() => own('scroll')); await press('select');
+    check(`${which}*** Auto scroll pressed with a switch: the light is on Slower, which came in its place ***`, there && await until(() => !own('scroll') && lit() === own('slower') && !!lit(), 2000), `${there} ${lit()?.textContent}`);
+    const pp = () => t.act('playpause'); if (!seen(pp())) { t.key('more')?.click(); await sleep(80); }
+    const at = await to(pp), was = t.line(); await press('select');
+    check(`${which}*** Pause pressed: the line says what the button says now ***`, at && /^.{0,3}Pause/.test(was) && await until(() => /Play/.test(pp().textContent) && /Play/.test(t.line()) && !/Pause/.test(t.line()), 2000), `${at} ${was} / ${pp()?.textContent} / ${t.line()}`);
+    t.close();
   }
   // Away and back: the last tab, its page, and its rows; and a switch still gets to Control.
   for (const placed of [false, true]) {
