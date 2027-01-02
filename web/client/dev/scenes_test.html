@@ -209,6 +209,97 @@ const kept = async (backend, pid, ok) => { const end = Date.now() + 6000; for (;
     check('with no person: it says to choose one, and Create is off', /Choose a person/.test(host.textContent) && host.querySelector('[data-new] button').disabled);
     tab.destroy();
 
+    // ---- several screens at once (2027-01-02) ------------------------------------------------------------------------
+    {
+      const raw = { id: 'sN', name: 'Night', items: [], screens: [{ screen: 'b:aaaa1111', dash: 'd1', play: 'Sleepy', anyway: true }, { screen: 'b:aaaa1111', dash: 'd2' }, { screen: 'junk' },
+        { screen: 'k:bbbb2222', link: 'L1', dash: 'd9', play: 'Loud', stop: true, anyway: true }], lights: [{ id: 'light.den', do: 'off' }, { id: 'lock.front', do: 'on' }, { id: 'light.den', do: 'toggle' }] };
+      const c = S.cleanScene(raw);
+      check('*** a screen twice counts once; a screen on somebody else\'s login gets a dashboard and no music ***', c.screens.length === 2 && c.screens[0].play === 'Sleepy' && !c.screens[1].play && !c.screens[1].stop && !c.screens[1].anyway, J(c.screens));
+      check('lights only: no lock, and on or off', J(c.lights) === J([{ id: 'light.den', name: '', do: 'off' }]), J(c.lights));
+      check('a scene with neither keeps the shape it had', J(S.cleanScene({ id: 'x', name: 'X', items: [] })) === J({ id: 'x', name: 'X', items: [] }));
+      const { createSceneRun, heldBy, runLights } = await import('../scene_run.js');
+      check('*** a call is never interrupted, whatever the scene says ***', heldBy({ hold: 'call' }, { anyway: true }) === 'call' && heldBy({ hold: 'intercom' }, { own: true, anyway: true }) === 'call');
+      check('in use, playing, or a talking board: left alone, unless the scene says anyway', heldBy({ hold: 'game' }) === 'use' && heldBy({ playing: true }) === 'playing' && heldBy({ board: true }) === 'board'
+        && heldBy({ hold: 'game', playing: true, board: true }, { anyway: true }) === '');
+      check('*** the press itself does not count as using that screen, and music on it still does ***', heldBy({ hold: 'input' }) === 'use' && heldBy({ hold: 'input', board: true }, { own: true }) === '' && heldBy({ hold: 'input', playing: true }, { own: true }) === 'playing');
+
+      // One screen, asked. `load`: changing dashboard loads the page again, so a second one goes on from the note.
+      const stash = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, x) => m.set(k, x), removeItem: (k) => m.delete(k) }; };
+      const ask1 = { n: 'n1', scene: 'Night', dash: 'd2', play: 'Sleepy', stop: false, anyway: false, own: false };
+      function rig({ part = ask1, st = {}, at = 'd1', session = stash(), local = stash(), panel = ['Sleepy'], plays = true, sound = true, load = false, mayGo } = {}) {
+        const bus = createBus(), told = [], heard = [];
+        let showing = at, t = 0;
+        bus.subscribe('music/who', () => { if (panel) bus.publish('music/here', { names: panel }); });
+        bus.subscribe('music/play', (p) => { heard.push(['play', p.name]); bus.publish('music/now', plays ? { playing: true } : { playing: false, message: 'no' }); });
+        bus.subscribe('music/stop', () => heard.push(['stop']));
+        const run = createSceneRun({ bus, session, local, ask: async () => (part ? { screen: part } : {}), tell: async (b) => { told.push(b); }, state: () => st, board: () => showing, mayGo,
+          go: async (id) => { heard.push(['go', id]); if (!load) showing = id; return true; }, canSound: async () => sound, wait: async (ms) => { t += ms; }, now: () => t });
+        return { run, told, heard, session, local };
+      }
+      let g = rig(); await g.run.look();
+      check('*** its dashboard, then its music, and it says both ***', J(g.heard) === J([['go', 'd2'], ['play', 'Sleepy']]) && J(g.told.map((x) => [x.did, x.music])) === J([['shown', ''], ['shown', 'playing']]), J([g.heard, g.told]));
+      await g.run.look();
+      check('asked again about the same press: nothing twice', g.heard.length === 2);
+      g = rig({ st: { playing: true } }); await g.run.look();
+      check('*** playing something: nothing changes, and it says why ***', !g.heard.length && J(g.told) === J([{ n: 'n1', did: 'playing' }]), J(g));
+      g = rig({ part: { ...ask1, play: '' } }); await g.run.look();
+      check('*** no music picked: none is started, and none is stopped ***', J(g.heard) === J([['go', 'd2']]));
+      g = rig({ load: true }); await g.run.look();
+      check('the page loads again: nothing is said yet', J(g.heard) === J([['go', 'd2']]) && !g.told.length, J(g.told));
+      const g2 = rig({ at: 'd2', session: g.session, local: g.local }); await g2.run.look();
+      check('*** ...and the page that opens starts the music and answers ***', J(g2.heard) === J([['play', 'Sleepy']]) && g2.told.at(-1).music === 'playing' && g2.told[0].did === 'shown', J([g2.heard, g2.told]));
+      g = rig({ panel: null }); await g.run.look();
+      check('no Music panel there: it says so', g.told.at(-1).music === 'none' && !g.heard.some((x) => x[0] === 'play'));
+      g = rig({ panel: ['Other'] }); await g.run.look();
+      check('not on that list: it says so', g.told.at(-1).music === 'missing');
+      g = rig({ sound: false }); await g.run.look();
+      check('a browser that wants a press before sound: it says so', g.told.at(-1).music === 'blocked');
+      g = rig({ mayGo: () => 'locked' }); await g.run.look();
+      check('a locked screen stays', !g.heard.length && g.told[0].did === 'locked');
+      g = rig({ part: { ...ask1, dash: '', play: '', stop: true } }); await g.run.look();
+      check('only the music stopped: the dashboard stays', J(g.heard) === J([['stop']]) && g.told[0].did === 'same' && g.told[0].music === 'stopped');
+      const calls = [], client = { usable: true, states: async () => ({ ok: true, states: [{ entity_id: 'light.den', actions: ['on', 'off'] }] }), call: async (...a) => { calls.push(a); return { ok: true }; } };
+      check('*** lights: only what this screen may use, and how many of them ***', J(await runLights(client, [{ id: 'light.den', do: 'off' }, { id: 'light.hall', do: 'off' }])) === J({ ok: 1, of: 2 }) && J(calls) === J([['light.den', 'off']]));
+      check('no Home Assistant here: no answer, so another screen may', await runLights(null, [{ id: 'light.den', do: 'off' }]) === null);
+
+      // The page.
+      const sent = [], own = backend.makePersonState(pid, 'scenes');
+      await own.load(); const keep = own.get().list; own.set({ list: [{ id: 'sN', name: 'Night', items: [] }] }); await own.flush?.();
+      let answers = { screens: [{ key: '/b:aaaa1111', name: 'Den', did: 'playing', music: '' }], lights: null };
+      const fetchImpl = async (u, o = {}) => {
+        sent.push([o.method, u.replace('/api/me/scene-start', ''), o.body ? JSON.parse(o.body) : null]);
+        const body = u.endsWith('/screens') ? { screens: [{ id: 'b:aaaa1111', name: 'Den' }], dashboards: [{ id: 'd1', name: 'Stars' }], can_change: true, people: [{ link: 'L1', name: 'Sam', on: false }],
+          others: [{ link: 'L1', name: 'Sam', screens: [{ id: 'b:cccc3333', name: 'Desk' }], dashboards: [{ id: 'd9', name: 'Waves' }] }] }
+          : u.includes('/result') ? answers : o.method === 'POST' ? { n: 'n7', asked: 1, refused: [], lights: 0 } : { ok: true };
+        return { ok: true, status: 200, json: async () => body };
+      };
+      tab = mountScenes(host, { state: own, profiles: backend.profiles, personId: pid, manifests: listManifests(), several: { fetchImpl, ha: client, here: () => 'me000001', setTimer: (f) => setTimeout(f, 20),
+        favourites: () => ({ load: async () => {}, get: () => ({ favourites: [{ id: 'f1', name: 'Sleepy', source: { kind: 'youtube', videoId: 'dQw4w9WgXcQ' } }] }) }) } });
+      await tab.refresh();
+      const q = (s) => host.querySelector(s), at = '|sN|/b:aaaa1111';
+      check('*** nothing picked: Start is off, and every screen starts as "leave it alone" ***', q('[data-sp-start]').disabled && q(`[data-sp="dash${at}"]`).value === '' && q(`[data-sp="music${at}"]`).value === '');
+      check('*** somebody else\'s screen: their dashboards, and no music to pick ***', /Waves/.test(q('[data-sp="dash|sN|L1/b:cccc3333"]').textContent) && !q('[data-sp="music|sN|L1/b:cccc3333"]'));
+      q('.sp details').open = true;
+      const pick = async (sel, v) => { const x = q(sel); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); await sleep(30); };
+      await pick(`[data-sp="dash${at}"]`, 'd1');
+      check('the playlists are the person\'s own', [...q(`[data-sp="music${at}"]`).options].map((o) => o.value).join() === ',stop,p:Sleepy', q(`[data-sp="music${at}"]`).innerHTML);
+      await pick(`[data-sp="music${at}"]`, 'p:Sleepy');
+      await pick('[data-sp="light|sN|light.den"]', 'off');
+      check('*** what was picked is in the scene, and the fold stays open ***', J(tab.value().list[0].screens) === J([{ screen: 'b:aaaa1111', link: '', name: 'Den', dash: 'd1', play: 'Sleepy', stop: false, anyway: false }])
+        && J(tab.value().list[0].lights) === J([{ id: 'light.den', name: 'light.den', do: 'off' }]) && q('.sp details').open, J(tab.value().list[0]));
+      q('[data-sp-start]').click();
+      check('*** Start asks the site, and says how it went ***', await until(() => /playing something/.test(q('[data-sp-result]')?.textContent || '')) && J(sent.find((x) => x[0] === 'POST')[2]) === J({ person_id: pid, scene_id: 'sN', from_id: 'me000001', only: '' }), J(sent));
+      answers = { screens: [{ key: '/b:aaaa1111', name: 'Den', did: 'shown', music: 'playing' }], lights: null };
+      q('[data-sp-again]').click();
+      check('*** Change it anyway: that one screen ***', await until(() => /Done\. The music is playing/.test(q('[data-sp-result]')?.textContent || '')) && sent.filter((x) => x[0] === 'POST').at(-1)[2].only === '/b:aaaa1111', q('[data-sp-result]')?.textContent);
+      const let1 = q('[data-sp-let]'); let1.checked = true; let1.dispatchEvent(new Event('change', { bubbles: true }));
+      check('letting somebody\'s scenes in is its own yes', await until(() => sent.some((x) => x[0] === 'PUT' && x[1] === '/let' && x[2].on === true)));
+      await pick(`[data-sp="dash${at}"]`, ''); await pick(`[data-sp="music${at}"]`, ''); await pick('[data-sp="light|sN|light.den"]', '');
+      check('everything put back: nothing is left of it', J(tab.value().list[0]) === J({ id: 'sN', name: 'Night', items: [] }), J(tab.value().list[0]));
+      tab.destroy();
+      { const back = backend.makePersonState(pid, 'scenes'); await back.load(); back.set({ list: keep }); await back.flush?.(); }
+    }
+
     // ---- as a panel on a screen: Show goes to the screen -----------------------------------------------------------
     check('*** the Scenes page is a module (page_scenes), needing a person ***', getManifest('page_scenes')?.title === 'Scenes page');
     const panel = document.getElementById('panel');

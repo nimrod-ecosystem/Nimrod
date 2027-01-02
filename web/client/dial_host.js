@@ -17,7 +17,7 @@
 
 import { mountDial, musicHere } from './modules/dial.js';
 import { DIAL_ASK_TOPIC, DIAL_FACE_TOPIC, DIAL_CONFIG_TOPIC, DIAL_WORDS } from './dial_menu.js';
-import { cleanScenes, itemName, itemAction, itemMissing } from './scenes.js';
+import { cleanScenes, itemName, itemAction, itemMissing, startable, SCENE_START_TOPIC } from './scenes.js';
 import { VOICE_OPEN_ID_PREFIX } from './voice_open.js';
 import { offerKnob } from './knob_lend.js';
 import { DND_STATE_TOPIC, DND_ASK_TOPIC } from './dnd.js';
@@ -43,7 +43,8 @@ export function resolveScenes(value, { dashboards = [], modulesOf = () => null, 
   return cleanScenes(value).list.map((s) => ({
     id: s.id,
     name: s.name,
-    items: s.items.filter((it) => !itemMissing(it, { dashboards })).map((it) => {
+    // One that sets several screens, music, or lights starts with that; then its own dashboards and modules, for this screen.
+    items: [...(startable(s) ? [{ name: 'Start it', action: { topic: SCENE_START_TOPIC, payload: { id: s.id, name: s.name, source: 'dial' } }, modules: null }] : []), ...s.items.filter((it) => !itemMissing(it, { dashboards })).map((it) => {
       const name = itemName(it, { dashboards, titleOf });
       const action = itemAction(it, { source: 'dial', dashboards, titleOf });
       let modules = null;
@@ -54,7 +55,7 @@ export function resolveScenes(value, { dashboards = [], modulesOf = () => null, 
           .map((m) => ({ id: String(m.id), type: String(m.type), name: String(titleOf(m.type) || m.type) })) : null;
       }
       return { name, action, modules };
-    }),
+    })],
   }));
 }
 

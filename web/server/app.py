@@ -86,6 +86,7 @@ import pack_reviews
 import page_visits
 import last_changes  # what a page that is closing had changed and not yet saved (state.js)
 import recommend
+import scene_start  # (2027-01-02) one press of a scene, and what each screen is asked to show
 import screen_updates  # (2026-12-31) which screens have the site's new version, and whose turn it is to reload
 import device_updates  # (2026-12-27) a controller's new program over Wi-Fi: asked for by the controller, chosen by a person
 import device_pass  # one person's game results between their own devices (row 2.767)
@@ -3890,6 +3891,167 @@ def put_reload_auto(body: ReloadAuto, request: Request, user: str = Depends(curr
     now = time.time()
     change = {"auto": body.auto, "hour": body.hour}
     return _reload_change(user, lambda row: ({**screen_updates.clean(row), **change}, screen_updates.view({**row, **change}, now)))
+
+
+# ONE PRESS OF A SCENE, SEVERAL SCREENS (scene_start.py says what may cross and why). Any screen on the login may start one, as with "Reload
+# all"; letting somebody else's scenes reach this login's screens needs a person signed in.
+class SceneStart(BaseModel):
+    person_id: str = ""
+    scene_id: str = ""
+    from_id: str = ""     # the browser it was pressed in: that screen is not "in use" because of this press
+    only: str = ""        # one screen again, as the page names it: "Change it anyway"
+
+
+class SceneDid(BaseModel):
+    id: str = ""
+    n: str = ""
+    did: str = ""
+    music: str = ""
+    lights_ok: int = -1
+    lights_of: int = 0
+
+
+class SceneLet(BaseModel):
+    link: str = ""
+    on: bool = False
+
+
+_scene_others_limit = notes.RateLimit(limit=scene_start.OTHERS_LIMIT, window=scene_start.OTHERS_WINDOW_S)
+SCENE_NOW = "/api/me/scene-start"
+
+
+def _scene_row(user: str):
+    return store.get_state(user, ACCOUNT_SCOPE, scene_start.ROW).get("data") or {}
+
+
+def _scene_change(user: str, change) -> dict:
+    for _ in range(6):      # as _reload_change: a household's screens answering one press together
+        got = store.get_state(user, ACCOUNT_SCOPE, scene_start.ROW)
+        row = change(got.get("data") or {})
+        status, _result = store.put_state(user, ACCOUNT_SCOPE, scene_start.ROW, row, got.get("version", 0))
+        if status != "conflict":
+            return row
+    raise HTTPException(status_code=503, detail="busy, ask again")
+
+
+def _scene_people(user: str) -> list[dict]:
+    """Everybody connected: `mine`, their scenes may change my screens; `theirs`, mine may change theirs."""
+    out = []
+    for link in store.list_links(user):
+        other, pairs = link["other"], store.cap_pairs(link["id"], scene_start.CAP)
+        out.append({"link": link["id"], "other": other, "name": _inviter_name(other) or "Somebody you are connected with",
+                    "mine": (user, other) in pairs, "theirs": (other, user) in pairs})
+    return out
+
+
+def _scene_screens(login: str) -> list[dict]:
+    return [{"id": s["id"], "name": s["name"], "quiet": s["quiet"] is not None}
+            for s in _reload_listing(login, _reload_row(login).get("data"), time.time())]
+
+
+@app.get(SCENE_NOW + "/screens")
+def get_scene_screens(request: Request, user: str = Depends(current_user)):
+    """What a scene can be made of: the screens, the dashboards, and who else's. Another login's only with their yes."""
+    out = {"screens": _scene_screens(user), "dashboards": [{"id": d["id"], "name": d["name"], "person_id": d["person_id"]} for d in _dashboards.listed(user, None)],
+           "others": [], "people": [], "can_change": _screen_may_change(request, user)}
+    if not via_device_key(request):      # who somebody is connected with is not for a screen in a room
+        people = _scene_people(user)
+        out["people"] = [{"link": p["link"], "name": p["name"], "on": p["mine"]} for p in people]
+        out["others"] = [{"link": p["link"], "name": p["name"], "screens": _scene_screens(p["other"]),
+                          "dashboards": [{"id": d["id"], "name": d["name"]} for d in store.list_profiles(p["other"])]} for p in people if p["theirs"]]
+    return out
+
+
+@app.put(SCENE_NOW + "/let")
+def put_scene_let(body: SceneLet, request: Request, user: str = Depends(current_user)):
+    """May this one connected login's scenes change MY screens. Mine to say, and not from a screen in a room."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    p = next((p for p in _scene_people(user) if p["link"] == body.link), None)
+    mine = store.shared_people(p["link"], user, p["other"]) if p else []
+    if not mine:
+        raise HTTPException(status_code=404, detail="nobody connected like that")
+    for person in mine:
+        store.set_link_switch(p["link"], person, scene_start.CAP, p["other"], body.on)
+    return {"ok": True, "on": body.on}
+
+
+@app.post(SCENE_NOW)
+def post_scene_start(body: SceneStart, request: Request, user: str = Depends(current_user)):
+    """Start a saved scene. It is read from the person's own row, so what is asked of a screen is what was saved."""
+    named_or_same_login(request)
+    _check(body.person_id, ID_RE, "person id")
+    _check(body.scene_id, ID_RE, "scene id")
+    rows = (get_person_state(body.person_id, "scenes", request, user).get("data") or {}).get("list")
+    scene = next((s for s in rows if isinstance(s, dict) and s.get("id") == body.scene_id), None) if isinstance(rows, list) else None
+    if not scene:
+        raise HTTPException(status_code=404, detail="no such scene")
+    screens, lights = scene_start.parts(scene)
+    if body.only:
+        screens, lights = [{**s, "anyway": not s["link"]} for s in screens if f"{s['link']}/{s['screen']}" == body.only], []
+    if not screens and not lights:
+        raise HTTPException(status_code=409, detail="This scene has no screens or lights yet.")
+    own = _which_screen(request, user, body.from_id)[0] if via_device_key(request) or body.from_id else ""
+    n, now, name = secrets.token_hex(6), time.time(), scene_start._words(scene.get("name"), 40)
+    people = {p["link"]: p for p in _scene_people(user) if p["theirs"]} if any(s["link"] for s in screens) else {}
+    to, refused = {}, []
+    for link in {s["link"]: None for s in screens}:
+        login = user if not link else (people.get(link) or {}).get("other")
+        asked = [s for s in screens if s["link"] == link]
+        known = {s["id"]: s["name"] for s in _scene_screens(login)} if login else {}
+        boards = {d["id"] for d in (_dashboards.listed(user, None) if not link else store.list_profiles(login))} if login else set()
+        good = []
+        for s in asked:
+            why = ("not allowed" if not login else "gone" if s["screen"] not in known else
+                   "no dashboard" if (s["dash"] and s["dash"] not in boards) or (link and not s["dash"]) else "")
+            if why:
+                refused.append({"key": f"{link}/{s['screen']}", "name": known.get(s["screen"]) or s["name"], "why": why})
+            else:
+                good.append(s)
+        if link and good and not _scene_others_limit.hit(f"{user}|{login}"):
+            refused += [{"key": f"{link}/{s['screen']}", "name": known[s["screen"]], "why": "too often"} for s in good]
+            good = []
+        if good:
+            to[link] = {"login": login, "names": {s["screen"]: known[s["screen"]] for s in good}}
+            if link:
+                _scene_change(login, lambda row, good=good: scene_start.ask(row, n, name, good, [], now))
+                _push.publish(login, SCENE_NOW)
+    mine = [s for s in screens if not s["link"] and s["screen"] in (to.get("") or {}).get("names", {})]
+    _scene_change(user, lambda row: {**scene_start.ask(row, n, name, mine, lights, now, own), "sent": {"n": n, "at": now, "to": to}})
+    _push.publish(user, SCENE_NOW)
+    return {"n": n, "asked": sum(len(t["names"]) for t in to.values()), "refused": refused, "lights": len(lights)}
+
+
+@app.get(SCENE_NOW)
+def get_scene_now(request: Request, id: str = "", user: str = Depends(current_user)):
+    return scene_start.view(_scene_row(user), _which_screen(request, user, id)[0], time.time())
+
+
+@app.post(SCENE_NOW + "/did")
+def post_scene_did(body: SceneDid, request: Request, user: str = Depends(current_user)):
+    named_or_same_login(request)
+    sid = _which_screen(request, user, body.id)[0]
+    _scene_change(user, lambda row: scene_start.lit(row, body.n, body.lights_ok, body.lights_of) if body.lights_ok >= 0
+                  else scene_start.answer(row, sid, body.n, body.did, body.music))
+    return {"ok": True}
+
+
+@app.get(SCENE_NOW + "/result")
+def get_scene_result(n: str, user: str = Depends(current_user)):
+    """How the last press went, screen by screen. Only this login's own last press, and another login's part only while its yes stands."""
+    row = scene_start.clean(_scene_row(user))
+    sent = row["sent"]
+    if not sent or sent.get("n") != n:
+        raise HTTPException(status_code=404, detail="no such press")
+    people = {p["link"]: p for p in _scene_people(user) if p["theirs"]} if any(sent["to"]) else {}
+    out = []
+    for link, t in sent["to"].items():
+        if link and (people.get(link) or {}).get("other") != t["login"]:
+            continue
+        for s in scene_start.result(row if not link else _scene_row(t["login"]), n, t["names"], not link):
+            out.append({"key": f"{link}/{s.pop('id')}", **s, **({"who": people[link]["name"]} if link else {})})
+    lights = row["lights"]
+    return {"screens": out, "lights": {"did": lights.get("did"), "of": len(lights["items"])} if lights and lights["n"] == n else None}
 
 
 @app.get("/api/me/look")
