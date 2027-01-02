@@ -970,7 +970,7 @@ import { PREBUILT_DASHBOARDS, prebuiltRecord, layoutFor as exampleLayout,
 import { EDIT_PANEL_TOPIC } from './edit_mode.js';
 // 2026-10-03: over the dashboard -- the corner clock / mirror (HUD_TYPES) and "Show a small clock".
 import { HUD_TYPES } from './layout.js';
-import { CLOCK_CORNERS, SMALL_CLOCK_FIELD, clockCornerOf } from './arrangement.js';
+import { SMALL_CLOCK_FIELD, clockCornerOf, clockChoices, clockPatchFor } from './arrangement.js';
 import { CLOCK_ON_ALL } from './clock_place.js';
 import { createGame, kioskURL } from './game/game.js';
 import { CAT_STEPS, HOME_PAGE as CAT_HOME, CAT_BAR_SELECTOR, catGoThere, rememberCatProfile } from './game/cat_steps.js';
@@ -2513,13 +2513,13 @@ async function readHomeKiosk() {
 }
 /** The corner clock's corner, written beside the layout (saved as it is made, like the layout: it is WHERE a
  *  thing is, not a setting waiting for Save). */
-const writeHomeClockCorner = (corner) => writeHomeClock({ corner });
+const writeHomeClockCorner = (corner) => writeHomeClock((s) => clockPatchFor(corner, s));
 async function writeHomeClock(patch) {
   const h = createSettingsRow({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user, onLost: (lost) => { lostNow.push(...lost); } });
   try {
     const cur = (await h.load().catch(() => ({}))) || {};
     const k = cur.kiosk || {};
-    h.set({ kiosk: { ...k, clock: { ...(k.clock || {}), ...patch } } });
+    h.set({ kiosk: { ...k, clock: { ...(k.clock || {}), ...(typeof patch === 'function' ? patch(cur) : patch) } } });
     await h.flush();
   } finally { h.destroy(); }
 }
@@ -2580,13 +2580,13 @@ function addOverThing(key) {
 }
 
 /** "Show a small clock" from the ⚙ menu on Home (kiosk.js asks the host page: Home's settings are drafted, and
- *  where a thing is saves as it is made). `corner`: one of CLOCK_CORNERS. A corner with no clock adds one. */
+ *  where a thing is saves as it is made). `corner`: one of clockChoices. A corner with no clock adds one. */
 function smallClockTo(corner) {
-  if (!CLOCK_CORNERS.includes(corner)) return Promise.resolve();
+  if (!clockChoices.includes(corner)) return Promise.resolve();
   if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then its clock can be set.'); return Promise.resolve(); }
   const words = SMALL_CLOCK_FIELD.options.find((o) => o.value === corner)?.label.toLowerCase() || 'a corner';
   const said = corner === 'off' ? 'The small clock is off. Its settings are kept for when it is turned back on.'
-    : `The small clock is in the ${words} corner.`;
+    : corner === 'scene' ? 'The small clock is in the scene, in a theme that has a place for it. Winter has one.' : `The small clock is in the ${words} corner.`;
   return (async () => {
     const have = corner === 'off' ? true : !!(await hudOf('clock', await readHomeLayout()));
     // A clock ADDED is a step Undo takes back (the module comes off); only the corner moving is not one.

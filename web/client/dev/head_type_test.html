@@ -20,7 +20,7 @@
 <div class="stagebox" id="at"></div>
 <script type="module">
 import { THEMES, applyTheme, refreshUserFont } from '../theme.js';
-import { HEAD_THEMES, TYPE_VOICE, headVars, headWide } from '../type_voice.js';
+import { HEAD_THEMES, TYPE_VOICE, headVars, headFace, headWide } from '../type_voice.js';
 import { chooseUserFont, chosenUserFont } from '../user_fonts.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -44,7 +44,7 @@ try {
   for (const id of Object.keys(THEMES)) {
     applyTheme(kiosk, id);
     if (HEAD_THEMES.includes(id)) {
-      const v = TYPE_VOICE[id], off = big.filter((e) => first(face(e)) !== first(v.family));
+      const v = TYPE_VOICE[id], want = headFace(v) ? first(v.family) : first(face(a)), off = big.filter((e) => first(face(e)) !== want);
       check(`*** ${id}: every heading and big word has the theme's typeface ***`, !off.length, off.map((e) => `${e.tagName}.${e.className} ${face(e)}`).join(' / '));
       check(`${id}: ...its small capitals or none, no capitals put on, and a taught word as it is spelled`, big.every((e) => getComputedStyle(e).fontVariantCaps === (v.smallCaps && !e.matches('.dyk-word,.wf-word') ? 'small-caps' : 'normal') && getComputedStyle(e).textTransform === 'none'));
       check(`${id}: ...at the size and weight it had (a taught word in a wide one is a little smaller, to fit)`, big.every((e, i) => (headWide(v) && e.matches('.dyk-word')) || like(e).split('|').slice(3).join() === plain[i].split('|').slice(3).join()));
@@ -61,6 +61,10 @@ try {
   chooseUserFont(''); refreshUserFont();
   check('...and taken away again, the theme\'s is back', big.every((e) => first(face(e)) === 'Georgia'));
   check('a theme somebody made with a font of its own keeps it', headVars('steampunk', 'Papyrus', 'usual')['--head-face'] === 'initial');
+  for (const [name, stack] of [['Gelasio', TYPE_VOICE.steampunk.family], ['JetBrains Mono', TYPE_VOICE.cyberpunk.family]]) {
+    const got = await document.fonts.load(`700 20px "${name}"`).catch((err) => [err]);
+    check(`*** the site has ${name}, for a computer without the theme's own face, and the theme asks for it ***`, got[0]?.status === 'loaded' && stack.includes(name), String(got[0]));
+  }
   // The widest of the three, in a small panel as tall as it is wide or taller (the words are sized by the shorter side).
   b.remove();
   const over = {};

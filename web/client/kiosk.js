@@ -58,7 +58,7 @@ import { REMOTE_STREAM } from './output_remote.js';
 // (Row 2.38: `classifyLayoutChange` is layout.js's `layoutChange` plus doors -- a change that only moves a
 // room object's door is applied in place, like a move, never a reload. room_doors.js argues it.)
 import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID, ROOM_PIECE_PREFIX, BACKGROUND_PANEL_ID, BACKGROUND_KEY,
-  PLACE_REQUEST_TOPIC, SMALL_CLOCK_FIELD, SMALL_CLOCK_KEY, CLOCK_CORNERS, clockCornerOf,
+  PLACE_REQUEST_TOPIC, SMALL_CLOCK_FIELD, SMALL_CLOCK_KEY, clockCornerOf, clockChoices, clockChoiceOf, clockPatchFor,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
 import { CLOCK_ON_KEY, CLOCK_ON_ALL, CLOCK_ON_FIELD, clockOnOf, clockOnOptions } from './clock_place.js';
 import {
@@ -6917,7 +6917,7 @@ export async function mountKiosk(root, {
     ...(realRow ? DND_FIELDS.map((f) => ({ ...f, ...(f.kind === 'picture' ? { sources: listedSources(screenPersonNow()) } : {}) })) : []),
     // "Show a small clock" (2026-10-03; arrangement.js SMALL_CLOCK_FIELD argues it): off or a corner. Only where
     // it can act (`canOverlayHere`: Home, or a screen whose arrangement this menu may change).
-    ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }, ...(clockPlaces().length > 1 && smallClockNow() !== 'off' ? [{ ...CLOCK_ON_FIELD, options: clockPlaces() }] : []), { ...CLOCK_GAMES_FIELD }] : []),
+    ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }, ...(clockPlaces().length > 1 && !['off', 'scene'].includes(smallClockNow()) ? [{ ...CLOCK_ON_FIELD, options: clockPlaces() }] : []), { ...CLOCK_GAMES_FIELD }] : []),
     // 2026-10-02 (room_lod.js): how much detail 3D rooms draw on THIS device -- measured, or chosen by somebody
     // who knows better (a fast Pi 5, a slow laptop on battery). `advanced`, as room_lod.js declares it.
     { ...DETAIL_FIELD },
@@ -8220,9 +8220,9 @@ export async function mountKiosk(root, {
     try { on = clockOnOf(layoutDoc().get?.()); } catch { on = null; }
     return clockPlaces().some((o) => o.value === on) ? on : CLOCK_ON_ALL;
   }
-  /** "Show a small clock": `corner` is one of CLOCK_CORNERS. A corner with no corner clock adds one. */
+  /** "Show a small clock": `corner` is one of clockChoices. A corner with no corner clock adds one. */
   async function smallClockHere(corner) {
-    if (torn || !CLOCK_CORNERS.includes(corner)) return false;
+    if (torn || !clockChoices.includes(corner)) return false;
     if (hostHandles('smallclock')) {
       try { hostPage.press('smallclock', { corner, from: 'menu' }); return true; }
       catch (err) { console.error('kiosk: host small clock', err); return false; }
@@ -8231,7 +8231,7 @@ export async function mountKiosk(root, {
     const doc = layoutDoc();
     const cur = (doc.get?.() || {}).kiosk || {};
     const have = hudHere('clock', cur.layout);
-    const next = { ...cur, clock: { ...(cur.clock || {}), corner } };
+    const next = { ...cur, clock: { ...(cur.clock || {}), ...clockPatchFor(corner, { kiosk: cur }) } };
     if (have || corner === 'off') {
       // Only the corner: applied by the settings subscribe (arrangement.js applyLayout), nothing remounts.
       doc.set({ kiosk: next });
@@ -8369,7 +8369,7 @@ export async function mountKiosk(root, {
     let cur = {};
     try { cur = (layoutDoc().get?.() || {}).kiosk || {}; } catch { cur = {}; }
     if (!hudHere('clock', arr.layout() || cur.layout)) return 'off';
-    return clockCornerOf({ kiosk: cur });
+    return clockChoiceOf({ kiosk: cur });
   }
   async function pickInPlace(lo, item) {
     if (libOpen !== lo || lo.picking || !item || !item.type) return false;

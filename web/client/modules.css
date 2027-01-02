@@ -19,6 +19,12 @@
  * the URL is identical and the browser fetches it once. */
 @import url('./settings.css');
 
+/* TWO FREE TYPEFACES FOR THE THEMES' HEADINGS AND CLOCK (type_voice.js, row 2.954; credited in ATTRIBUTIONS.md, licenses beside the files).
+   A browser fetches one only when words on the page need it, and every weight is in the one file. `swap`: words show at once in what the
+   computer has, and change when the file is here. */
+@font-face{font-family:Gelasio;src:url('./fonts/gelasio.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('./fonts/jetbrains_mono.woff2') format('woff2');font-weight:100 800;font-display:swap}
+
 /* *** `hidden` MUST ACTUALLY HIDE. ***
  *
  * The browser hides `[hidden]` with `display:none` from its OWN stylesheet, which any rule
