@@ -149,7 +149,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
     const full = scene.items.length >= SCENE_ITEMS_MAX;
     const items = scene.items.length
       ? `<ol class="sc-items">${scene.items.map((it, j) => itemRow(scene, it, j)).join('')}</ol>`
-      : '<p class="h-none">Nothing in it yet. Add a dashboard or a module below.</p>';
+      : `<p class="h-none">${scene.screens || scene.lights ? 'Nothing to step through on one screen with the Dial. Add a dashboard or a module below for that.' : 'Nothing in it yet. Add a dashboard or a module below.'}</p>`;
     const dashOpts = dashboards.map((d) => `<option value="d:${esc(d.id)}">${esc(d.name)}</option>`).join('');
     const modOpts = modules.map((m) => `<option value="m:${esc(m.type)}">${esc(m.title)}</option>`).join('');
     return `
