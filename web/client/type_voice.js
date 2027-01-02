@@ -3,12 +3,14 @@
 // No imports, on purpose: theme.js loads this.
 //
 /* ---------- type voice per theme ----------
-   No webfonts: these are system stacks, so the voice comes from family, weight, case, tracking and
-   the key-word treatment. */
+   System stacks, so the voice comes from family, weight, case, tracking and the key-word treatment.
+   Two free typefaces are kept on the site (modules.css @font-face, row 2.954) for a computer that has neither of a stack's first ones, a
+   Raspberry Pi for one: Gelasio, drawn to Georgia's widths, and JetBrains Mono. They stand after the computer's own, so Windows, a Mac, and
+   an iPhone fetch nothing and look as they did. */
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-export const SERIF = "Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif";
+export const SERIF = "Georgia,Gelasio,'Iowan Old Style','Palatino Linotype','Times New Roman',serif";
 const ROUND = "ui-rounded,'SF Pro Rounded','Nunito','Segoe UI',system-ui,sans-serif";
-const MONO = "ui-monospace,Menlo,Consolas,monospace";
+const MONO = "ui-monospace,Menlo,Consolas,'JetBrains Mono',monospace";
 const V = (family, o = {}) => ({ family, titleWeight: 800, upper: false, track: -0.01, smallCaps: false, quoteItalic: true, key: 'mark', rule: 'line', ...o });
 export const TYPE_VOICE = {
   nimrod: V(SANS),
@@ -50,8 +52,8 @@ export function voiceVars(id, font, usual) {
 
 /**
  * *** THE SAME VOICE ON A PANEL'S HEADINGS AND BIG WORDS (row 2.954, 2027-01-01, beta). *** Mike: "I wouldn't mind each theme having sort
- * of its own little flavor". Three themes first, as different as the voices get, and a picture of them before the rest: a name added here
- * is all another one takes.
+ * of its own little flavor". Three themes first (2027-01-01), then every theme with a voice. One whose voice is the plain face (Winter,
+ * Night, Ocean, and the 4th of July) keeps the page's own, and its headings get only the spacing.
  *   HEADINGS AND BIG WORDS ONLY (kiosk.css has the list). Small text stays in the plain face: it is what is hardest to read in another.
  *   NO ALL-CAPITALS, where the corner clock has them: a heading can be a word somebody is learning to spell. A taught word has no small
  *   capitals either (kiosk.css), since they look like all capitals. It keeps the smaller size below: its wider spacing stays.
@@ -63,8 +65,10 @@ export function voiceVars(id, font, usual) {
 const WIDE_FIT = 0.88;
 /** Does this voice need a taught word a little smaller, to fit? PURE. */
 export const headWide = (v) => !!v && (v.smallCaps || v.family === MONO);
-export const HEAD_THEMES = Object.freeze(['newYear', 'steampunk', 'cyberpunk']);
+export const HEAD_THEMES = Object.freeze(Object.keys(TYPE_VOICE).filter((id) => id !== 'nimrod'));
+/** Does this voice have a typeface of its own, other than the plain one? PURE. */
+export const headFace = (v) => !!v && v.family !== SANS;
 export function headVars(id, font, usual, chosen = '') {
   const v = HEAD_THEMES.includes(id) && font === usual && !chosen ? TYPE_VOICE[id] : null;
-  return { '--head-face': v ? v.family : 'initial', '--head-track': v?.track ? `${v.track}em` : 'initial', '--head-caps': v?.smallCaps ? 'small-caps' : 'initial', '--head-fit': headWide(v) ? String(WIDE_FIT) : 'initial' };
+  return { '--head-face': headFace(v) ? v.family : 'initial', '--head-track': v?.track ? `${v.track}em` : 'initial', '--head-caps': v?.smallCaps ? 'small-caps' : 'initial', '--head-fit': headWide(v) ? String(WIDE_FIT) : 'initial' };
 }

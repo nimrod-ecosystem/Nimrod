@@ -333,6 +333,20 @@ the same shape as the one above, **before** it is committed.
 
 ---
 
+## The themes' typefaces - Gelasio and JetBrains Mono
+
+`web/client/fonts/gelasio.woff2`, `web/client/fonts/jetbrains_mono.woff2`
+
+| | Gelasio | JetBrains Mono |
+|---|---|---|
+| **Used for** | Headings and the clock in themes with a book-like face, on a computer without Georgia | The same in Cyberpunk, on a computer without Menlo or Consolas |
+| **Author** | The Gelasio Project Authors, 2022 | The JetBrains Mono Project Authors, 2020 |
+| **Source** | [SorkinType/Gelasio](https://github.com/SorkinType/Gelasio), `fonts/webfonts/Gelasio[wght].woff2`, 2027-01-02 | [JetBrains/JetBrainsMono](https://github.com/JetBrains/JetBrainsMono), `fonts/webfonts/JetBrainsMono[wght].woff2`, 2027-01-02 |
+| **License** | SIL Open Font License 1.1, `gelasio_OFL.txt` beside it | SIL Open Font License 1.1, `jetbrains_mono_OFL.txt` beside it |
+| **Changed** | No, only the file's name | No, only the file's name |
+
+---
+
 ## The dot letters on the concert stage's light sign
 
 `web/client/concert_stage.js` (`FONT`)
