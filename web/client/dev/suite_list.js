@@ -584,6 +584,7 @@ export const SUITES = [
   'ask_by_name', 'spoken_meaning', 'ask_fit', 'ask_light',
   'head_type',     // row 2.954 (2027-01-01): a panel's headings in the theme's typeface, three themes first (type_voice.js headVars)
   'clock_place',   // row 2.954 (2027-01-01): the small clock in a corner of one panel, and its rows on the bar (clock_place.js)
+  'screens_together',   // row 2.951 (2027-01-01): ask one screen, and the others in its group do it with it (screens_together.js)
   'weather_walk', 'weather_ask',   // row 2.950 (2027-01-01): the weather's people walk on over the screen when it is asked for (weather_walk.js)
   // 2026-12-02 (notes GA and GG): the patient brief, one record read and written as a file (health_brief.js).
   'health_brief',

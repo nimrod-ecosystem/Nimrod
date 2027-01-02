@@ -121,7 +121,8 @@ export const DEFAULTS = Object.freeze(Object.fromEntries(SETTINGS.map((s) => [s.
 
 // WHAT THE BAR OFFERS. Short words: the bar says which panel it is for. Three, five, seven or all of them, and the menu has the rest: each one more
 // is one more stop for a switch.
-const LOOKS = Object.freeze([['boxes', 'Standard'], ['people', 'People'], ['houses', 'Houses'], ['graph-temp', 'Temperature graph'], ['graph-rain', 'Rain or snow graph']]);
+const LOOKS = Object.freeze([['boxes', 'Standard'], ['people', 'People'], ['houses', 'Houses'], ['graph-temp', 'Temp graph', 'a graph of the temperature, hour by hour'],
+  ['graph-rain', 'Rain graph', 'a graph of the chance of rain or snow, hour by hour']]);   // short: on a phone's bar a long word is cut in two
 const AMOUNTS = Object.freeze([3, 5, 7, 0]);
 
 const esc = (s) => String(s == null ? '' : s)
@@ -370,10 +371,14 @@ registerModule(
       return mine ? { kind: 'chosen', lat: mine.lat, lon: mine.lon, name: mine.name, key: `${mine.lat},${mine.lon}` } : own;
     };
     // A place typed here before there was one for the whole site becomes that one, and this panel then follows it. The same place in
-    // two rows would be two answers the day one of them is changed.
+    // two rows would be two answers the day one of them is changed. ONCE for each place: a panel that follows the shared settings saves to
+    // that row, so its own keeps the place, and clearing it again at every change went round until the browser stopped it.
+    let carried = '';
     function carryOver() {
       const own = resolvePlace(cfg.place, chosen);
-      if (!myPlace || (own.kind !== 'chosen' && own.kind !== 'coords') || !myPlace.offer(own)) return;
+      if (!myPlace || (own.kind !== 'chosen' && own.kind !== 'coords') || own.key === carried) return;
+      carried = own.key;      // before it is offered: taking it tells this panel, which would offer it again
+      if (!myPlace.offer(own)) { carried = ''; return; }
       try { state?.set?.({ place: '', chosenPlace: null }); } catch { /* kept here as well, which does no harm */ }
     }
     async function askWhere(button) {
@@ -517,7 +522,7 @@ registerModule(
         much: [graph ? `Hours: ${many}` : `How many: ${all(many)}`, graph ? 'how many hours the graph shows' : `how many ${what} at a time`] };
       const opener = (k) => ({ key: k, label: open === k ? `◂ ${list[k][0].split(':')[0]}` : `${list[k][0]} ▸`, title: open === k ? 'back to the other buttons' : list[k][1], expanded: open === k });
       const pick = (key, label, on, title) => ({ key, label: `${on ? '✓ ' : ''}${label}`, title, chosen: on });
-      if (open === 'look') return [opener('look'), ...LOOKS.map(([v, words]) => pick(`look:${v}`, words, v === look(), 'show the weather like this'))];
+      if (open === 'look') return [opener('look'), ...LOOKS.map(([v, words, title]) => pick(`look:${v}`, words, v === look(), title || 'show the weather like this'))];
       if (open === 'much') return [opener('much'), ...(graph ? GRAPH_HOURS : AMOUNTS).map((n) => pick(`much:${n}`, graph ? `${n} hours` : n ? `${n} ${what}` : all(n), n === many, graph ? 'on the graph' : 'at a time, or as many as there is room for'))];
       return [
         ...(more ? [{ key: 'prev', label: `◂ Previous ${what}`, short: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),

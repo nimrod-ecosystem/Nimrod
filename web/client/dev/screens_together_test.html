@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>screens_together: ask one screen, and the others in its group do it with it</title>
+<link rel="stylesheet" href="../layers.css">
+<style>
+  :root{--surface:#fffdf5;--text:#0A3323;--text-muted:#5d7064;--accent:#839958;--link:#105666}
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>screens_together.js: ask one screen, and the others in its group do it with it</h1>
+<p>Two screens on this page, joined by a stand-in for the server. The server's own rules are in server/test_screens_together.py, and two whole screens with the real server are in weather_ask_test.html.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { createBus } from '../bus.js';
+import { EDGE_TOPIC } from '../input.js';
+import { actsWith, setActsWith, openScreensTogether } from '../screens_together.js';
+import { createWeatherWalk, planWeather, readPlan } from '../weather_walk.js';
+import { normalizeForecast } from '../modules/weather.js';
+
+const { check, section, finish } = harness();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(f, ms = 6000) { const t = performance.now(); while (performance.now() - t < ms) { const v = f(); if (v) return v; await sleep(4); } return null; }
+const hours = Array.from({ length: 48 }, (_, h) => h);
+const SAMPLE = {
+  current: { time: '2026-09-30T14:15', temperature_2m: 20, apparent_temperature: 18, weather_code: 2, is_day: 1, wind_speed_10m: 16 },
+  hourly: { time: hours.map((h) => `${h < 24 ? '2026-09-30' : '2026-10-01'}T${String(h % 24).padStart(2, '0')}:00`), temperature_2m: hours.map(() => 20), weather_code: hours.map((h) => (h === 17 ? 63 : 2)), precipitation_probability: hours.map(() => 10), is_day: hours.map(() => 1) },
+  daily: { time: ['2026-09-30', '2026-10-01', '2026-10-02'], weather_code: [2, 63, 73], temperature_2m_max: [22, 18, 1], temperature_2m_min: [12, 10, -3], precipitation_probability_max: [10, 80, 90] },
+};
+
+// What the server does (screens_together.py), for the screens of one group: the first to claim wins until it ends, and the rest goes to the others.
+function hub() {
+  const links = []; let won = null;
+  return { log: [], deaf: false, asleep: null, wake() { const q = this.asleep || []; this.asleep = null; for (const f of q) f(); }, link() {
+    const subs = new Set(), me = { got: (m) => { for (const f of subs) f(m); } }; links.push(me);
+    const H = this;
+    return { onTogether: (f) => { subs.add(f); return () => subs.delete(f); }, sendTogether(m) {
+      H.log.push(m); if (H.deaf) return true;
+      const msg = JSON.parse(JSON.stringify(m));
+      setTimeout(() => {
+        if (msg.op === 'claim') { const yes = !won || won.me === me; if (yes) won = { me, run: msg.run }; me.got({ type: 'together', op: 'claimed', what: msg.what, run: msg.run, yes }); return; }
+        if (msg.op === 'end' && won?.run === msg.run) won = null;
+        for (const l of links) if (l !== me) { const f = () => l.got({ ...msg, type: 'together' }); if (H.asleep) H.asleep.push(f); else f(); }
+      }, 1);
+      return true;
+    } };
+  } };
+}
+const GROUP = { groups: [{ screens: [{ id: 'screen-a', name: 'A' }, { id: 'screen-b', name: 'B' }] }] };
+function screen(h, id, { groups = GROUP, row = {}, place = { lat: 39.8, lon: -89.6, name: 'Springfield' }, pace = 40 } = {}) {
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:960px;height:540px;opacity:0;pointer-events:none;overflow:hidden'; document.body.append(host);
+  const bus = createBus(), said = [], told = [];
+  const out = { reports: true, getRouting: () => ({ say: ['speech'] }), cancel() {}, say: (t, o) => { said.push(t); setTimeout(() => o?.onReport?.({ channel: 'speech', delivered: true }), 480 / pace); return `o${said.length}`; } };
+  const T = openScreensTogether({ state: { get: () => groups }, me: { id, name: id } });
+  const W = createWeatherWalk({ host, bus, output: () => out, row: () => row, place: () => place, tell: (w) => told.push(w), together: T, lang: 'en-US',
+    fetchImpl: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(SAMPLE) }), setTimeout: (f, ms) => setTimeout(f, ms / pace) });
+  T.connect(h.link());
+  return { host, bus, said, told, W, T, up: () => !!host.querySelector('.ww'), ones: () => [...host.querySelectorAll('.ww-one')], on: () => host.querySelector('.ww-one[data-on] b')?.textContent || '',
+    words: () => [...host.querySelectorAll('.ww-words')].map((e) => e.textContent).join('|'), done() { W.destroy(); T.destroy(); host.remove(); } };
+}
+
+Object.assign(window, { hub, screen2: screen });      // for looking at two of them by hand, and for a picture
+async function screenAlone() { const s = screen(hub(), 'screen-z', { groups: {} }); await s.W.ask('day'); s.done(); }
+
+try {
+  section('who acts with whom');
+  {
+    const A = { id: 'aaaaaa', name: 'A' }, B = { id: 'bbbbbb', name: 'B' }, C = { id: 'cccccc', name: 'C' }, D = { id: 'dddddd', name: 'D' };
+    const ab = setActsWith({}, A, B, true);
+    check('two screens', actsWith(ab, A.id).map((s) => s.id).join() === B.id && actsWith(ab, B.id)[0].name === 'A' && !actsWith(ab, C.id).length);
+    const abc = setActsWith(ab, B, C, true);
+    check('a third joins them, from either', actsWith(abc, A.id).map((s) => s.id).sort().join() === [B.id, C.id].join());
+    check('one leaves, and the others stay', actsWith(setActsWith(abc, A, C, false), A.id).map((s) => s.id).join() === B.id);
+    check('the last one leaves, and there is no group', setActsWith(ab, A, B, false).groups.length === 0);
+    const two = setActsWith({ groups: [...ab.groups, { screens: [C, D] }] }, A, C, true);
+    check('a screen is in one group: it leaves the one it was in', two.groups.length === 1 && actsWith(two, C.id).length === 2 && !actsWith(two, D.id).length, JSON.stringify(two));
+    check('rubbish reads as no group', !actsWith(null, A.id).length && !actsWith({ groups: 4 }, A.id).length && !actsWith({ groups: [null, {}] }, A.id).length);
+  }
+
+  section('what another screen sent is made safe');
+  {
+    const plan = planWeather(normalizeForecast(SAMPLE), { units: 'f' }), sent = JSON.parse(JSON.stringify({ acts: plan }));
+    const back = readPlan(sent);
+    check('the same people, in the same order', back.map((a) => a.people.map((p) => p.label).join()).join('/') === plan.map((a) => a.people.map((p) => p.label).join()).join('/'));
+    check('...dressed the same', JSON.stringify(back.map((a) => a.people.map((p) => [p.svg[1].who, p.svg[1].icon, p.svg[1].number, p.svg[0].maxC]))) === JSON.stringify(sent.acts.map((a) => a.people.map((p) => [p.svg[1].who, p.svg[1].icon, p.svg[1].number, p.svg[0].maxC]))));
+    const bad = readPlan({ acts: [{ act: 'x', people: [{ label: 'a'.repeat(900), words: 5, svg: [{ maxC: '9"><b>' }, { icon: '"><script>', number: '<b>', who: '__proto__', i: 1e99 }] }, null, 7] }, null] })[0];
+    check('*** nothing in it is ever markup ***', bad.people.length === 3 && bad.people[0].label.length === 40 && bad.people[0].svg[1].icon === '' && bad.people[0].svg[1].number === '' && !bad.people[0].svg[1].who && bad.people[0].svg[0].maxC === null, JSON.stringify(bad.people[0]));
+    check('nothing sent is nothing shown', readPlan(null) === null && readPlan({ acts: [] }) === null && readPlan({ acts: 'x' }) === null);
+  }
+
+  section('*** ask one, and it is on both ***');
+  {
+    const h = hub(), a = screen(h, 'screen-a'), b = screen(h, 'screen-b', { place: null });
+    const over = a.W.ask('both');
+    check('*** the other shows it too, though nobody told it where it is ***', !!(await until(() => a.ones().length && b.ones().length === a.ones().length)) && b.words() === a.words(), b.words());
+    let worst = 0, last = '', since = 0;
+    for (const t0 = performance.now(); a.up() && performance.now() - t0 < 8000;) { const same = a.on() === b.on(); if (same) { since = performance.now(); } else worst = Math.max(worst, performance.now() - since); last = a.on() || last; await sleep(3); }
+    await over;
+    check('they keep in step', worst < 250 && last !== '', `${Math.round(worst)} ms apart at most, ${last}`);
+    check('*** only the one that was asked talks ***', a.said.length > 5 && b.said.length === 0, `${a.said.length} ${b.said.length}`);
+    check('*** and nothing is left on either ***', !!(await until(() => !a.up() && !b.up())));
+    a.done(); b.done();
+  }
+
+  section('both hear it');
+  {
+    const h = hub(), a = screen(h, 'screen-a'), b = screen(h, 'screen-b');
+    const one = a.W.ask(), two = b.W.ask(); await until(() => a.up() && b.up());
+    await sleep(40);
+    check('*** one answers, and the other shows it ***', a.said.length > 0 && b.said.length === 0 && a.up() && b.up(), `${a.said.length} ${b.said.length}`);
+    await two;
+    b.bus.publish(EDGE_TOPIC, { phase: 'down' });
+    check('*** a press on either ends it on both ***', !b.up() && !!(await until(() => !a.up(), 300))); await one;
+    const again = b.W.ask('day'); check('and the other may be asked straight away', !!(await until(() => a.up() && b.said.length)));
+    b.bus.publish(EDGE_TOPIC, { phase: 'down' }); await again;
+    check('a press on the one that was asked ends it on the other', !!(await until(() => !a.up(), 300)));
+    const first = a.W.ask('week'); await until(() => b.up());
+    const second = a.W.ask('day'); await first; await until(() => /Now/.test(a.words()) && /Now/.test(b.words()));
+    check('asked for something else meanwhile, both change to it', /Now/.test(a.words()) && a.words() === b.words() && b.host.querySelectorAll('.ww').length === 1, b.words());
+    a.W.stop(); await second; a.done(); b.done();
+  }
+
+  section('the other one is asleep, or slow');
+  {
+    const h = hub(), a = screen(h, 'screen-a'), b = screen(h, 'screen-b'); h.asleep = [];
+    const t0 = performance.now(); await a.W.ask('day'); const took = performance.now() - t0;
+    check('*** the one that was asked carries on alone, to the end ***', a.said.length === 5 && !a.up() && !b.up() && h.asleep.length > 5, `${a.said.length} ${h.asleep.length}`);
+    h.wake(); await sleep(60);
+    check('*** and when the other wakes, it does not show what is over ***', !b.up());
+    const u0 = performance.now(); await screenAlone(); const alone = performance.now() - u0;
+    check('it waited for nobody', took < alone + 250, `${Math.round(took)} ms, and ${Math.round(alone)} ms on its own`);
+    h.asleep = []; const over = a.W.ask('day'); await until(() => a.said.length > 7); h.wake();
+    check('*** waking halfway, it joins in, and ends with the other ***', !!(await until(() => b.up(), 400))); await over;
+    check('...with nothing left on it', !!(await until(() => !b.up(), 1500))); a.done(); b.done();
+  }
+
+  section('on its own');
+  {
+    const h = hub(), a = screen(h, 'screen-a', { groups: {} }), b = screen(h, 'screen-b', { groups: {} });
+    const over = a.W.ask('day'); await until(() => a.up()); await sleep(30);
+    check('*** in no group, nothing is sent and nobody else shows it ***', a.up() && !b.up() && h.log.length === 0, JSON.stringify(h.log)); a.W.stop(); await over; a.done(); b.done();
+    const q = hub(); q.deaf = true;
+    const c = screen(q, 'screen-a'), t0 = performance.now(), o = c.W.ask('day');
+    check('no answer from the server: it answers by itself, in under a second', !!(await until(() => c.up(), 1500)), `${Math.round(performance.now() - t0)} ms`); c.W.stop(); await o; c.done();
+    const v = hub(), d = screen(v, 'screen-a'), e = screen(v, 'screen-b', { row: { weatherAsk: 'voice' } });
+    const p = d.W.ask('day'); await until(() => d.ones().length); await sleep(30);
+    check('a screen set to only read it aloud shows nobody', d.up() && !e.up() && !e.said.length); d.W.stop(); await p; d.done(); e.done();
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>
