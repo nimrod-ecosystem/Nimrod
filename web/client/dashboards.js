@@ -529,6 +529,9 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // 2026-12-27: the Concert stage joins the rooms, last of them.
 // 2026-12-30: Did you know, on a map and a timeline, joins the Still group, after Through history.
 // 2027-01-01: Med tracker joins it, after Your data.
+// 2027-01-02: and the bar's Starters button has the same ones, in this order, with the tutorial last (bar_tabs.js). Mike: "a starter button and it
+// kicks over to those ... we have like a timeline one and like a health tracker one". FOR all of them over a few: they are behind one button, so
+// they cost a switch one stop until it is pressed. That was why the picker has four (PREBUILT_ORDER), and it still has.
 export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'meds', 'quests', 'history', 'facts', 'classic', 'room', 'study', 'fireside', 'stage', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
@@ -858,7 +861,7 @@ export function recordProblems(rec, { knownTypes = null } = {}) {
  *   makeSettings(pid)         a screen's settings doc
  *   makeInstanceState(pid, id) one module instance's state
  *   personId(), personName()  whose they are (read when used; a kiosk learns them after it boots)
- * Returns { made(list), offered(list), ensure(key), stampOf(pid) }.
+ * Returns { made(list), offered(list), starters(list), ensure(key), stampOf(pid) }.
  */
 export function createDashboardMaker({ profiles, makeSettings, makeInstanceState,
                                        personId = () => '', personName = () => '', dashboardsBy = () => 'person' } = {}) {
@@ -904,6 +907,11 @@ export function createDashboardMaker({ profiles, makeSettings, makeInstanceState
       if (st && !out[st.key]) out[st.key] = { id: s.id, name: s.name, done: st.done };
     }
     return out;
+  }
+  /** Every one to start from, for the bar: [{ key, label, blurb, have }], `have` when this person has made it. Reads; never makes anything. */
+  async function starters(list) {
+    const m = await made(list);
+    return [...EXAMPLE_ORDER, 'tutorial'].map((key) => ({ key, label: PREBUILT_DASHBOARDS[key].label, blurb: PREBUILT_DASHBOARDS[key].blurb, have: !!m[key] }));
   }
   /** The keys still to offer, in PREBUILT_ORDER. Reads; never makes anything. */
   async function offered(list) {
@@ -960,7 +968,7 @@ export function createDashboardMaker({ profiles, makeSettings, makeInstanceState
     return p;
   }
 
-  return { made, offered, ensure, stampOf, forget: (pid) => stamps.delete(pid) };
+  return { made, offered, starters, ensure, stampOf, forget: (pid) => stamps.delete(pid) };
 }
 
 // =====================================================================================================
