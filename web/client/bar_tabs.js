@@ -559,13 +559,15 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     eye = new win.MutationObserver((list) => {
       let lit = null, redraw = false;
       for (const m of list) {
-        if (m.attributeName === 'data-cursor') { if (m.target.hasAttribute('data-cursor')) lit = m.target; } else if (!info.contains(m.target)) redraw = true;
+        if (m.attributeName === 'data-cursor') { if (m.target.hasAttribute('data-cursor')) lit = m.target; } else if (m.attributeName === 'title') continue; else if (!info.contains(m.target)) redraw = true;
       }
       if (lit) tell(lit, 'scan');
+      // The button the line is about changed its words (Pause is Play now): so does the line.
+      else if (told && !what && root.contains(told) && list.some((m) => m.attributeName !== 'data-cursor' && told.contains(m.target))) tell(told, 'again');
       if (redraw) soon();
     });
     doc.addEventListener(THEME_PAINTED_EVENT, soon);       // picked in the settings, or on another screen
-    eye.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'data-cursor', 'data-picked-nav'] });
+    eye.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'title', 'data-cursor', 'data-picked-nav'] });
     idle();
   }
   function stop() {
