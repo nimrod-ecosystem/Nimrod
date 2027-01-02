@@ -110,7 +110,8 @@
 //      * Game points are the inside points. Every game pays them, a learning game beside its outside ones, so what decision 8(a) feared (learning on,
 //        and nothing to unlock with) does not happen, and `schoolUnlocks` starts OFF. Turned on, it does what 8 says.
 //      * The tour pays inside points, whichever switch is on: it is about the site.
-//      * With learning off the outside points are kept and not shown on the card. Nobody's earlier points moved.
+//      * With learning off the outside points are kept and not shown on the card. What was earned before that day counts as both, so no number
+//        got smaller and nothing locked again (points.js `saysNoInside`).
 //
 // 9. THINGS EARNED BY PLAYING (2026-12-24, row 2.754): unlockables.js lists them (a baton to hold, a piece of track for a
 //    room). The same question (`check`), the same switch (game off is sandbox, all open) and the same free unlock; they

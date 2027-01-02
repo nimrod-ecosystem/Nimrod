@@ -87,8 +87,6 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, kin
       pay(item);
     },
     closed,
-    // Through history still calls these until its own change is in: one that came by itself only ends the one before it.
-    came: closed, there() {}, away(on) { if (on) closed(); }, asking: () => false,
     destroy() { if (!dead) closed(); dead = true; try { ledger?.destroy(); } catch { /* gone */ } ledger = null; },
   };
 }

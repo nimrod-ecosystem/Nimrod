@@ -53,6 +53,8 @@ const put = async (s, data) => { await s.load(); s.set(data); await s.flush(); s
     const sum = addUpPoints([pts(5, { tags: ['a'] }), pts(7, { tags: ['b'] }), pts(-3, { type: 'Reward', currency: 'gems' }), { kind: 'other', data: { x: 1 } }]);
     check('*** points: added up by kind, the total the same ***', sum.filter((e) => e.kind === 'points').reduce((n, e) => n + e.data.amount, 0) === 9 && sum.length === 3, J(sum));
     check('...every tag kept, so nothing is paid twice', J(sum[0].data.tags) === J(['a', 'b']), J(sum[0]));
+    const two2 = addUpPoints([pts(5), pts(2, { inside: 2 }), pts(3, { inside: 0 })]);
+    check('*** inside points come too, and old entries stay apart from those that say 0 (points.js) ***', J(two2.map((e) => [e.data.amount, e.data.inside ?? null])) === J([[5, null], [5, 2]]), J(two2));
     const many = addUpPoints(Array.from({ length: 450 }, (_, i) => pts(1, { tags: [`t${i}`] })));
     check('...more tags than one entry holds go on entries worth nothing', many.length === 3 && many.reduce((n, e) => n + e.data.amount, 0) === 450
       && new Set(many.flatMap((e) => e.data.tags)).size === 450, J(many.map((e) => [e.data.amount, e.data.tags.length])));
