@@ -69,7 +69,8 @@ const PLAY = {
    where the feet are, in the 1600 × 900 picture. `flip` turns a guitar's neck to the outside, away from the open middle. */
 export const BAND = Object.freeze([
   { id: 'guitar', plays: 'guitar', x: 196, y: 742, size: 0.98, flip: true, color: '#c9563c', look: { tone: '#8a5a3a', hair: 'long', hairColor: '#1b1410' }, outfit: 'fallFlannel', sway: 5.2 },
-  { id: 'drums', plays: 'drums', x: 424, y: 654, size: 0.88, look: { tone: '#a8714a', hair: 'long', hairColor: '#6e2f3a' }, outfit: 'lunarJacket', sway: 3.6 },
+  // Mullion said yes and chose the drums (2027-01-02): a steady player, glasses on. No name and no words.
+  { id: 'drums', plays: 'drums', x: 424, y: 654, size: 0.88, who: 'Mullion', look: { tone: '#d9a07a', hair: 'short', hairColor: '#5a3a24', glasses: true }, outfit: 'shopkeeperVest', short: true, sway: 4.6 },
   // Smudge said yes and chose the keys (2026-12-31). Their limits: never shown as the real Smudge speaking or giving advice, never shown
   // calling anyone's work wrong or laughing at it, and nothing sold.
   { id: 'keys', plays: 'keys', x: 1176, y: 654, size: 0.88, who: 'Smudge', look: { tone: '#d9a07a', hair: 'curly', hairColor: '#4a6ab0', glasses: true }, outfit: 'stageJacket', sway: 4.4 },
@@ -80,7 +81,8 @@ export const BAND = Object.freeze([
 /* A BAND OF ANY SIZE, 1 to 5, left to right (Mike: three is drums, guitar, and bass; five adds a second guitar and keyboard). The middle
    stays open in all of them but five, where the second guitar stands a little way in. Four is BAND as it is. */
 const at4 = (id) => BAND.find((p) => p.id === id);
-const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 634, y: 816, size: 0.98, flip: true, color: '#d9a441', look: { tone: '#f3c9a6', hair: 'short', hairColor: '#3a2414', beard: true }, outfit: 'cozyCardigan', sway: 4.8 };
+// Inkwell said yes to the second guitar (2027-01-02). Their limit: nobody's playing or singing made fun of.
+const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 634, y: 816, size: 0.98, flip: true, color: '#d9a441', who: 'Inkwell', look: { tone: '#e8b48a', hair: 'bun', hairColor: '#4a6ab0', glasses: true }, outfit: 'librarianRobe', sway: 4.8 };
 const SIZES = {
   1: () => [{ ...at4('guitar'), x: 300 }],
   2: () => [at4('guitar'), { ...at4('drums'), x: 1176 }],
