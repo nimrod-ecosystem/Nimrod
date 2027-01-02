@@ -4050,6 +4050,11 @@ const toTab = (m, id) => {
       check('*** listening, but no sound reaches it: said ***',
         await settled(() => /, but no sound is reaching it from the microphone$/.test(item('voice-status')?.label || ''), 4000),
         JSON.stringify(item('voice-status')));
+      // 2027-01-01: heard, but answered too late for a command to act.
+      rk.setStatus({ state: 'listening', hearing: 'sound', late: 10, engines: [{ slot: 'local', name: 'This screen', state: 'ready' }], skipped: [], ears: ['room'] });
+      check('*** listening, but the speech program answers late: said, with what to do ***',
+        await settled(() => /, but the speech program is slow: its answers come 10 seconds late or more$/.test(item('voice-status')?.label || ''), 4000)
+        && /power supply/.test(item('voice-status')?.hint || ''), JSON.stringify(item('voice-status')));
       // Chat note HO (2026-12-03): which microphone, by name; and a silent virtual one passed over, said under it.
       rk.setStatus({ state: 'listening', hearing: 'silent', opened: 'Steam Streaming Microphone',
         engines: [{ slot: 'local', name: 'This screen', state: 'ready' }], skipped: [], ears: ['room'] });

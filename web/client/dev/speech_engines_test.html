@@ -28,7 +28,7 @@ import {
   SPEECH_PASS_FIELDS, ENGINE_DEFAULTS, QUIET_BOOST, createQuietBoost, SEGMENT_DEFAULTS, LOCAL_URL, PASS_CHOICES, RETRY_MS,
   MIC_CHOICES, findMic, micStatusHint,
   addressRefusal, addressHost, skippedSays, cautionSays, pageProtocol, fallbackSays,
-  hearingFrom, HEARING_DEFAULTS, looksVirtual, micName,
+  hearingFrom, HEARING_DEFAULTS, lateFrom, LATE_DEFAULTS, GIVE_UP_MS, looksVirtual, micName,
   withAccountChecker, checkerFrom, ACCOUNT_CHECKER_NAME,
 } from '../speech_engines.js';
 import { createDownsampler, CAPTURE_RATE, FRAME_MS } from '../speech_capture.js';
@@ -682,6 +682,33 @@ try {
       check('a quiet room’s frame: sound', hr.status().hearing === 'sound', hr.status().hearing);
       hr.stop();
       check('stopped: no check left running, and no status', hr.status().hearing === null);
+    }
+
+    // *** ANSWERS THAT COME TOO LATE (2027-01-01): "Listening" while every command is answered seconds after it was said. ***
+    {
+      const L = LATE_DEFAULTS, a = (...ms) => ms.map((x, i) => ({ at: i, ms: x }));
+      check('lateFrom: nothing yet, or quick answers: not late', lateFrom([], 0) === null && lateFrom(a(900, 2000, 4999), 9) === null);
+      check('one slow answer is a hiccup; two of three are not', lateFrom(a(900, 9000, 900), 9) === null && lateFrom(a(6000, 900, 7000), 9) === 5);
+      check('it says the least of them, in fives, 15 at most', lateFrom(a(11000, 14000), 9) === 10 && lateFrom(a(40000, 50000), 9) === 15);
+      check('an old slow spell is forgotten', lateFrom(a(9000, 9000), L.forgetMs + 2) === null);
+      const srv = server(LOCAL_URL, { answer: () => ({ text: 'hello', confidence: 0.9 }), hold: true });
+      const lr = await make({});
+      const sayOne = () => { for (let i = 0; i < 30; i += 1) { lr.feed('room', frame(QUIET), c.now()); c.advance(20); }
+        for (let i = 0; i < 40; i += 1) { lr.feed('room', frame(LOUD), c.now()); c.advance(20); }
+        for (let i = 0; i < 80; i += 1) { lr.feed('room', frame(QUIET), c.now()); c.advance(20); } };
+      const said = async (wait) => { const n = srv.ended.length; sayOne(); c.advance(wait); srv.flush(); await settle(); await settle(); return srv.ended.length - n; };
+      check('a sentence answered quickly: not late', await said(100) === 1 && lr.status().late === null, JSON.stringify(lr.status()));
+      await said(L.lateMs + 1000);
+      check('one late answer: not said yet', lr.status().late === null);
+      await said(L.lateMs + 1000);
+      check('*** two late answers: the status says so ***', lr.status().late === 5, JSON.stringify(lr.status().late));
+      await said(100); await said(100);
+      check('quick again: no longer said', lr.status().late === null);
+      sayOne(); c.advance(GIVE_UP_MS); sayOne(); c.advance(GIVE_UP_MS);
+      check('*** never answered at all counts too ***', lr.status().late === 15, JSON.stringify(lr.status().late));
+      lr.stop();
+      check('stopped: nothing is late', lr.status().late === null);
+      server(LOCAL_URL, { engine: 'vosk:small', answer: () => ({ text: 'hi', confidence: 0.9 }) });   // the quick one back, for what follows
     }
 
     // *** CHAT NOTE HO (row 2.406, 2026-12-03): WHICH MICROPHONE, BY NAME; AND A SILENT VIRTUAL USUAL ONE PASSED OVER. ***

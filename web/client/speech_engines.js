@@ -709,6 +709,25 @@ export function hearingFrom({ openedAt = null, firstFrameAt = null, lastFrameAt 
   return lastSoundAt == null ? null : 'sound';
 }
 
+/**
+ * ANSWERS THAT COME TOO LATE (2027-01-01). Two small computers sat under "Listening" while a spoken command did nothing: on one, the
+ * speech program took 4 to 16 s to answer one short sentence, because the computer was short of power and had slowed itself to a third
+ * of its speed. Past GIVE_UP_MS the answer is thrown away, and nothing on the screen said why. So how long answers take is kept (times
+ * only, never words), and the status says when they are late.
+ *   lateMs 5000     counted from the end of the sentence. A small computer that keeps up answers in a second or so and a desktop in
+ *                   about two, so 5 s is not ordinary waiting; it is about when a person says it again.
+ *   of 3, need 2    one slow answer is a hiccup (another program starting); two of the last three is how the computer is now.
+ *   forgetMs 120000 an old slow spell says nothing about now, and a quiet room gives no newer answer to replace it.
+ */
+export const LATE_DEFAULTS = Object.freeze({ lateMs: 5000, of: 3, need: 2, forgetMs: 120000 });
+
+/** `answers`: [{ at, ms }], oldest first. Seconds late, rounded down to 5, 10, or 15 (so a menu is not redrawn for every sentence), or null. PURE. */
+export function lateFrom(answers, now, o = LATE_DEFAULTS) {
+  const last = (answers || []).filter((a) => now - a.at <= o.forgetMs).slice(-o.of);
+  const late = last.filter((a) => a.ms >= o.lateMs).map((a) => a.ms);
+  return late.length >= o.need ? Math.min(15, Math.floor(Math.min(...late) / 5000) * 5) : null;
+}
+
 // ---------------------------------------------------------------------------------------
 // ONE ENGINE: a WebSocket to a speech service (web/speech_service), reconnecting on its own.
 // ---------------------------------------------------------------------------------------
@@ -1272,6 +1291,19 @@ export function rankedRecognizer({
   let micInfo = null;              // what plan.mic came to: { use, name, found, label, second, same } (status().mics)
   let micLabel = '';               // the name of the microphone speech opened (status().opened), as the browser gives it
   let skipTried = false;           // a silent virtual usual microphone was passed over once already (`skipSilentVirtual`)
+  const unanswered = new Map();    // uid -> when this screen's own microphone's sentence ended (LATE_DEFAULTS)
+  let answers = [];                // the last few answers: { at, ms }
+  function answered(uid, ms = null) {
+    const ended = unanswered.get(uid);
+    if (ended == null) return;
+    unanswered.delete(uid);
+    answers = [...answers, { at: now(), ms: ms ?? now() - ended }].slice(-LATE_DEFAULTS.of);
+  }
+  function lateNow() {
+    // One never answered counts once the screen has stopped waiting for it.
+    for (const [uid, ended] of [...unanswered]) if (now() - ended >= GIVE_UP_MS) answered(uid, GIVE_UP_MS);
+    return running ? lateFrom(answers, now()) : null;
+  }
   let lastHearing = null;          // the microphone check as status() last worked it out
   let micState = 'closed';         // closed | opening | open | failed
   let micError = null;             // why it failed, by the browser's name for it (mic_choice.js micProblem has the words)
@@ -1326,7 +1358,7 @@ export function rankedRecognizer({
                       lastSoundAt: room?.lastSoundAt ?? null, now: now() }, hearingOpts)
       : null;
     lastHearing = hearing;
-    return { state, hearing, engines: es, skipped: (plan.skipped || []).map((s) => ({ slot: s.slot, name: s.name, why: s.why })),
+    return { state, hearing, late: lateNow(), engines: es, skipped: (plan.skipped || []).map((s) => ({ slot: s.slot, name: s.name, why: s.why })),
              ears: [...ears.keys()], wake: plan.wake ? { state: w ? w.state() : 'closed' } : null,
              mics: micInfo ? { ...micInfo } : null, fallback,
              // (chat note HO) which microphone speech opened, by name, so "sends only silence" can say which.
@@ -1382,7 +1414,10 @@ export function rankedRecognizer({
           for (const en of e.open.asked) en.audio(uid, pcm);
         }
       } else if (ev.type === 'end') {
-        if (e.open?.uid === uid) for (const en of e.open.asked) en.end(uid);
+        if (e.open?.uid === uid) {
+          for (const en of e.open.asked) en.end(uid);
+          if (ear === firstEar && e.open.asked.length) unanswered.set(uid, now());
+        }
         e.open = null;
         ranker.end(ear, uid, ev.t, ev.voiceEnd, ev.clarity);
       } else if (ev.type === 'cancel') {
@@ -1409,7 +1444,7 @@ export function rankedRecognizer({
                                 setTimer, clearTimer,
                                 speakers: plan.speakers || null, hints: sentHints(),
                                 onControl: (m) => emit(voiceFns, { ...m, ear }),
-                                onResult: (r) => ranker?.result(ear, r),
+                                onResult: (r) => { if (r.kind === 'final') answered(r.utteranceId); ranker?.result(ear, r); },
                                 onState: (s) => engineState(p.slot, ear, s) });
       conns.set(key, c);
       if (mode) c.setMode(mode);
@@ -1700,7 +1735,8 @@ export function rankedRecognizer({
 
   // ---- engines ---------------------------------------------------------------------------
   function engineState(slot, ear, s) {
-    if (s !== 'ready') ranker?.lost(slot, ear);
+    // A speech program that went away is not a slow one, and a new connection starts its own count.
+    if (s !== 'ready') { ranker?.lost(slot, ear); if (!anyReady()) { unanswered.clear(); answers = []; } }
     if (s === 'ready' && running && micState === 'closed') openMic();
     tellStatus();
   }
@@ -1726,6 +1762,8 @@ export function rankedRecognizer({
       for (const ear of [...ears.keys()]) detachEar(ear);
       for (const c of conns.values()) { try { c.close(); } catch { /* gone */ } }
       conns.clear();
+      unanswered.clear();
+      answers = [];
       ranker?.destroy();
       ranker = null;
       releaseMic();

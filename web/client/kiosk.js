@@ -2015,7 +2015,7 @@ export async function mountKiosk(root, {
       let shownSig = '';
       const up = (s) => (s === 'ready' ? 'ready' : 'away');
       const sigOf = (st) => { try { return JSON.stringify([(st?.engines || []).map((e) => [e.slot, up(e.state)]),
-        (st?.skipped || []).map((s) => [s.slot, s.why]), st?.mics || null, st?.hearing || null,
+        (st?.skipped || []).map((s) => [s.slot, s.why]), st?.mics || null, st?.hearing || null, st?.late || null,
         st?.fallback ? [up(st.fallback.state), !!st.fallback.used] : null]); } catch { return ''; } };
       speechOffs.push(rec.onStatus((st) => {
         if (speechRec !== rec) return;
@@ -7327,7 +7327,10 @@ export async function mountKiosk(root, {
       ? { line: `no sound is reaching it from the microphone${which}`, hint: 'choose another one with “Test the microphones” in Settings, Devices, or reload the page' }
       : st?.hearing === 'silent'
         ? { line: `the microphone sends only silence${which}`, hint: 'it may be muted in this computer’s sound settings or on the microphone itself; “Test the microphones” in Settings, Devices, shows which one hears you' }
-        : null;
+        // (2027-01-01) Heard, and answered too late to act on: a command then does nothing, or does it long after (speech_engines.js `lateFrom`).
+        : st?.late
+          ? { line: `the speech program is slow: its answers come ${st.late} seconds late or more`, hint: 'the computer running it is busy or short of power: use the power supply made for it, and close other tabs and programs' }
+          : null;
     // WORDS IN THE WAKE PROGRAM'S ADDRESS BOX (HL addendum 3): ignored by the plan (not ws:// or wss://), so said here.
     const wakeAddr = String(r.speechWakeUrl || '').trim();
     const wakeWords = wakeAddr && !/^wss?:\/\//i.test(wakeAddr)
