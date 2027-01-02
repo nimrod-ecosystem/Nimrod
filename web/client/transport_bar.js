@@ -1047,6 +1047,7 @@ export function createBarScan({
   let gk = null, gAt = 0;         // the lit group: its key, and where it was
   let sk = null, sAt = 0;         // the lit button: its key, and where it was
   let laps = 0;
+  let gone = null;                // { key, had }: a panel's own button that was pressed, and those of that panel that were there then
   let rootEl = null;
   let mo = null;
   let idleT = null, checkT = null;
@@ -1072,6 +1073,12 @@ export function createBarScan({
     }
     const list = rows ? gs[gi].stops : gs.flatMap((g) => g.stops);
     let si = list.findIndex((el) => stopKey(el) === sk);
+    // A panel's own button that went away when it was pressed (Auto scroll): the light goes to the first of those that came in its place
+    // (Slower), not to whatever stands where it stood. They come a moment after the press, so this is asked again until the next press.
+    if (gone && !list.some((el) => stopKey(el) === gone.key)) {
+      const to = list.findIndex((el) => el.dataset.picked && !gone.had.has(stopKey(el)));
+      if (to >= 0) { si = to; gone = null; }
+    }
     if (si < 0) si = Math.min(sAt, list.length - 1);
     sk = stopKey(list[si]); sAt = si;
     return { gs, rows, gi, list, si };
@@ -1167,7 +1174,7 @@ export function createBarScan({
     if (held) return true;
     if (safe(othersHold, false) || !rootNow()) return false;
     held = true;
-    level = null; gk = null; gAt = 0; sk = null; sAt = 0; laps = 0;
+    level = null; gk = null; gAt = 0; sk = null; sAt = 0; laps = 0; gone = null;
     safe(() => pause(true));
     safe(() => show(true));
     watch(true);
@@ -1184,6 +1191,7 @@ export function createBarScan({
 
   function press(el) {
     laps = 0;
+    gone = el.dataset.picked ? { key: stopKey(el), had: new Set([...(rootNow()?.querySelectorAll('[data-picked]') || [])].map(stopKey)) } : null;
     try { el.click(); } catch (err) { console.error('transport bar: switch press', err); }
     if (held && rootNow()?.dataset?.tabs) follow(el);
   }
@@ -1200,6 +1208,7 @@ export function createBarScan({
 
   function step(v) {
     const w = where();
+    gone = null;
     if (!w.gs.length) { if (v === 'back') leave(); return; }
     const d = v === 'prev' ? -1 : 1;
     if (level === null) {
