@@ -277,7 +277,7 @@ export const SMALL_CLOCK_FIELD = Object.freeze({
     { value: 'off', label: 'Off' }, { value: 'tl', label: 'Top left' }, { value: 'tr', label: 'Top right' },
     { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' }, { value: 'scene', label: 'In the scene' },
   ],
-  hint: 'in the scene: in Winter a snowman writes it in the snow; other themes show the corner clock',
+  hint: 'in the scene: in Winter a snowman writes it in the snow, and in Cyberpunk a man on the street has it on his sign; other themes show the corner clock',
 });
 // *** NOT OVER A GAME THAT FILLS THE SCREEN (Mike, 2026-12-25: "the clock keeps forcing itself on top of the game, so I
 // can't play the game because it's blocking the buttons"). *** A clock no panel holds is the corner clock, bottom left
