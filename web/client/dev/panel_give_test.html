@@ -215,10 +215,11 @@ if (look) {
     k.done();
   }
   section('every ready-made layout: no panel is squeezed');
+  const rows = { didyouknow: { sameOrder: true } };      // the same card both times: a longer one scrolled in the same space, and that looked like a squeeze (GitHub, 2027-01-02)
   for (const preset of ['side', 'stack', 'quad', 'three', 'twoone', 'onethree', 'strip']) {
     const n = { side: 2, stack: 2, three: 3, twoone: 3 }[preset] || 4, types = ['weather', 'clock', 'music', 'didyouknow'].slice(0, n);
-    const e = await open(types, 1280, 720, { preset, layout: { share: 'equal' } }); await e.weatherHere(); await sleep(600); const was = e.sizes(), barsWas = types.filter((t, i) => e.scrolls(i)); e.done();
-    const k = await open(types, 1280, 720, { preset }); await k.weatherHere(); await sleep(900);
+    const e = await open(types, 1280, 720, { preset, rows, layout: { share: 'equal' } }); await e.weatherHere(); await sleep(600); const was = e.sizes(), barsWas = types.filter((t, i) => e.scrolls(i)); e.done();
+    const k = await open(types, 1280, 720, { preset, rows }); await k.weatherHere(); await sleep(900);
     const now = k.sizes(), bars = types.filter((t, i) => k.scrolls(i));
     check(`${preset}: ${J(was)} to ${J(now)}; scrolling before: ${barsWas.join(', ') || 'none'}, now: ${bars.join(', ') || 'none'}`, bars.length <= barsWas.length && now.every(([w, h], i) => w >= Math.min(was[i][0] * (1 - GIVE), 318) - 3 && h >= Math.min(was[i][1] * (1 - GIVE), 198) - 3), bars.join());
     k.done();
