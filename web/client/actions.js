@@ -1018,6 +1018,7 @@ export const MODULE_VERBS = {
   spell_it_out:  { next: 'spell_it_out/next', prev: 'spell_it_out/prev', select: 'spell_it_out/select',
                    right: 'spell_it_out/letter', left: 'spell_it_out/back_letter', up: 'spell_it_out/again', back: 'spell_it_out/close' },
   // row 2.772: next, prev and select walk every button; the rest go straight to the common ones.
+  ask_picture:   { next: 'ask_picture/next', prev: 'ask_picture/prev', select: 'ask_picture/select' },
   hello_window:  { next: 'hello_window/next', prev: 'hello_window/prev', select: 'hello_window/select',
                    right: 'hello_window/east', left: 'hello_window/west', up: 'hello_window/breakfast', down: 'hello_window/midnight',
                    launch: 'hello_window/hello' },
