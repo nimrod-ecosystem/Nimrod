@@ -1,7 +1,7 @@
 // scene_window.js — WHAT IS OUTSIDE AN INDOOR SCENE'S WINDOW: the hour, and real cloud, rain and snow (row 2.967, beta).
 //
 // Mike, 2027-01-02: *"I would want that for everything to show time of day and weather."* An indoor scene shows it here, and nothing is laid over
-// the room itself (seasons.js `window: true`)..
+// the room itself (seasons.js `window: true`).
 //
 // LOOKED FIRST: livescene.js has rain and snow for a whole screen, drawn drop by drop, and scene_hours.js has skies for scenes with dark words.
 // This is one still picture that slides, which costs a Pi one layer, and skies for dark rooms with light words.
