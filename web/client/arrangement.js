@@ -305,6 +305,8 @@ export function createArrangement({
   // per-instance state handles and the health watch, which stay in the shell), and how the bar is
   // redrawn once the arrangement has changed what it lists.
   mountInstance, destroyRec, watchRec = (rec) => rec, renderMods: renderModsHost = () => {},
+  // One module at a time: the one asked for is up (showPrimary), so what was opened while it loaded can name it.
+  stageUp = () => {},
   // GETTERS, NOT VALUES. Each is built or changed by the shell AFTER this factory exists -- the input
   // runtime, the health watch, the screen id a swap changes -- so a value captured here would be null
   // (or the boot screen's) forever. The same reason kiosk.js's `childCtx` hands modules getters.
@@ -756,8 +758,12 @@ export function createArrangement({
   // ---- the stage: one module at a time, mounted lazily --------------------
   let primary = 0;
   let stageRec = null;
+  // Counted, as a module takes a while to load on a slow computer (2027-01-01): after two quick presses on Next the first one's module could
+  // come last, and the bar then drove one nobody could see, while the other was never put away.
+  let stageTurn = 0;
   async function showPrimary(i) {
     if (!stageDefs.length) { renderMods(); return; }
+    const turn = ++stageTurn;
     primary = wrap(i, stageDefs.length);
     destroyRec(stageRec); stageRec = null;
     stageEl.innerHTML = '';
@@ -769,8 +775,11 @@ export function createArrangement({
     // display gone. Now the panel says so and the controls below still work, so somebody can
     // press Screens and get out.
     try {
-      stageRec = watchRec(await mountInstance(stageDefs[primary], host));
+      const rec = await mountInstance(stageDefs[primary], host);
+      if (turn !== stageTurn) { destroyRec(rec); return; }       // another was asked for meanwhile
+      stageRec = watchRec(rec);
     } catch (err) {
+      if (turn !== stageTurn) return;
       const def = stageDefs[primary];
       console.error(`kiosk: ${def.type} failed to start`, err);
       stageRec = null;
@@ -791,6 +800,7 @@ export function createArrangement({
     // turning "pick up where she left off" on later does not start by forgetting.
     writePosition(user, profileId(), primary, storage);
     renderMods();
+    try { stageUp(); } catch { /* the module is up all the same */ }
   }
   // *** WHAT THE BAR IS ABOUT: THE FOCUSED INSTANCE. ***
   //
@@ -1982,6 +1992,7 @@ export function createArrangement({
     // those are per-instance and the incoming screen has its own.
     // (A panel made bigger is made ordinary first: what fills the dashboard next is a new arrangement.)
     if (promoted) { delete kioskEl.dataset.promotedPanel; promoted = null; }
+    stageTurn += 1;                         // one still loading is put away when it comes
     destroyRec(stageRec); stageRec = null;
     destroyRec(cameraRec); cameraRec = null;
     destroyRec(clockRec); clockRec = null;

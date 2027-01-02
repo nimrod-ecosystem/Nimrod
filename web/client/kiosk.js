@@ -3599,6 +3599,8 @@ export async function mountKiosk(root, {
     bus, user, storage, embedded, settings,
     kioskEl, stageEl, mirrorEl, clockEl, ambientEl,
     mountInstance, destroyRec, watchRec, renderMods,
+    // The settings menu, opened while the next module was still loading, had no panel to be about and said so until it was opened again.
+    stageUp: () => { try { if (menu?.isOpen?.()) menu.refresh(); } catch { /* not built yet */ } },
     runtime: () => runtime,
     health: () => health,
     profileId: () => profileId,

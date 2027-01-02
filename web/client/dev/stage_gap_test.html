@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>one module at a time, and a slow one</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}#results{white-space:pre-wrap;font:13px ui-monospace,Consolas,monospace}#root{position:relative;width:520px;height:300px}</style>
+</head>
+<body>
+<p>A screen that shows one module at a time, while the next module is still loading: the settings menu opened then, and two quick presses on Next.
+The server's answer for one module's settings is held back here, as on a slow computer.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="root"></div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+import { registerModule } from '../module.js';
+import { verbTopic, MODULE_VERBS } from '../actions.js';
+
+const USER = 'stage-gap-' + Math.floor(performance.now() * 1000);
+const out = document.getElementById('results'), root = document.getElementById('root');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  cond ? passed++ : failed++;
+  const line = document.createElement('div');
+  line.className = cond ? 'pass' : 'fail';
+  line.textContent = `${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? '   ' + detail : ''}`;
+  out.append(line);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(20); } return false; };
+const press = (key) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { key })); };
+
+const bus = createBus(), nextPanel = () => bus.publish(verbTopic('focus-next'), {});        // a switch's "next panel"
+
+// Three modules that say when they are made and when they go.
+const alive = new Set();
+for (const [type, title] of [['gapone', 'Gap one'], ['gaptwo', 'Gap two'], ['gapthree', 'Gap three']]) {
+  MODULE_VERBS[type] = { next: `${type}/next` };          // a switch stops on what answers it
+  registerModule({ type, title, description: 'test only', settings: [{ key: 'word', label: `A word for ${title}`, kind: 'text', default: '', level: 'essential' }] },
+    (ctx) => ({ init() { alive.add(type); ctx.mount.innerHTML = `<div class="gap" data-is="${type}">${title}</div>`; }, destroy() { alive.delete(type); ctx.mount.innerHTML = ''; } }));
+}
+// The server's answer about one module's settings, held until `let go`.
+const real = window.fetch.bind(window), held = new Map();
+window.fetch = async (...a) => {
+  const url = String(a[0]?.url || a[0]);
+  for (const [id, h] of held) if (url.includes(id)) { h.asked = true; await h.gate; }
+  return real(...a);
+};
+const hold = (id) => { const h = { asked: false }; h.gate = new Promise((r) => { h.go = r; }); held.set(id, h); return () => { held.delete(id); h.go(); }; };
+
+let kiosk = null;
+try {
+  const profiles = createProfilesClient({ user: USER }), p = await profiles.create('TEST-stage-gap');
+  for (const t of ['gapone', 'gaptwo', 'gapthree']) await profiles.addModule(p.id, t);
+  const ids = Object.fromEntries((await profiles.get(p.id)).modules.map((m) => [m.type, m.id]));
+  kiosk = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus });
+  const shown = () => [...root.querySelectorAll('.k-stage .gap')].map((e) => e.dataset.is).join();
+  const heading = () => kiosk.menu.items().find((i) => i.id === 'subject')?.label, rows = () => kiosk.menu.items().map((i) => i.label).join('|');
+  check('one module at a time, the first one', await until(() => shown() === 'gapone') && kiosk.stageCount() === 3, `${shown()} ${kiosk.stageCount()}`);
+
+  // 1. SETTINGS OPENED WHILE THE NEXT MODULE IS LOADING.
+  {
+    const go = hold(ids.gaptwo);
+    nextPanel();
+    await until(() => kiosk.primaryType() === 'gaptwo'); await sleep(150);
+    press('m');
+    check('the menu opens while the module is loading', await until(() => kiosk.menu.isOpen()));
+    const before = heading();
+    go();
+    await until(() => kiosk.focusedTarget()?.label === 'Gap two');
+    await sleep(150);
+    check('the module is up, and is the picked one', kiosk.focusedTarget()?.label === 'Gap two' && shown() === 'gaptwo', `${kiosk.focusedTarget()?.label} ${shown()}`);
+    check('*** the open menu names it, with its settings ***', heading() === 'This panel — Gap two' && /A word for Gap two/.test(rows()), `before: ${before}; now: ${heading()}; drawn: ${root.querySelector('.st-panel')?.textContent.slice(0, 200)}`);
+    check('...on the screen too', /Gap two/.test(root.querySelector('.st-panel')?.textContent || ''), root.querySelector('.st-panel')?.textContent.slice(0, 200));
+    press('m');
+    await until(() => !kiosk.menu.isOpen());
+  }
+
+  // 2. TWO QUICK PRESSES ON NEXT, AND THE FIRST ONE'S MODULE COMES LAST.
+  {
+    nextPanel(); await until(() => shown() === 'gapthree');
+    nextPanel(); await until(() => shown() === 'gapone'); await sleep(150);
+    const go = hold(ids.gaptwo);
+    nextPanel(); await until(() => kiosk.primaryType() === 'gaptwo'); await sleep(80);
+    nextPanel(); await until(() => kiosk.primaryType() === 'gapthree');
+    const second = await until(() => shown() === 'gapthree' && kiosk.focusedTarget()?.label === 'Gap three');
+    check('the second press shows its module without waiting for the first', second, `${shown()} ${kiosk.focusedTarget()?.label}`);
+    go(); await sleep(400);
+    check('the screen still shows the second', shown() === 'gapthree', shown());
+    check('*** and the bar and the menu are about the one on the screen ***', kiosk.focusedTarget()?.label === 'Gap three', kiosk.focusedTarget()?.label);
+    check('*** and the one nobody sees is not left running ***', [...alive].join() === 'gapthree', [...alive].join());
+    nextPanel();
+    check('...and Next goes on from there', await until(() => shown() === 'gapone' && [...alive].join() === 'gapone'), `${shown()} ${[...alive]}`);
+  }
+} catch (err) { check('no error', false, String(err?.stack || err)); }
+window.fetch = real;
+try { kiosk?.destroy(); } catch { /* gone */ }
+const sum = document.getElementById('summary');
+sum.textContent = `${passed} passed, ${failed} failed`;
+sum.className = failed ? 'fail' : 'pass'; sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+</script>
+</body>
+</html>
