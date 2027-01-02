@@ -31,6 +31,10 @@ def look(text):
     each(r'<(?:linearGradient|radialGradient|clipPath|pattern|mask|symbol)\b[^>]*?\bid="([\w-]+)"', lambda m: f'an id every copy on the page shares: {m.group(1)}')
     if re.search(r'@keyframes|animation:', code) and not re.search(r'prefers-reduced-motion', code):
         out.append((0, 'it moves, and this file does not say "reduced motion" (the guard may be in another file)'))
+    # A drawing written straight into a file and not exported: register.py --find reads tables of pieces, so it can't see these (Mortise, row 2.974).
+    for m in re.finditer(r'(?ms)^(export\s+)?(?:const|function)\s+(\w+)(.*?)(?=^(?:export\s+)?(?:const|function|let|class)\s|\Z)', code):
+        if not m.group(1) and len(SHAPE.findall(m.group(3))) >= SHAPES_IN_A_DRAWING:
+            out.append((code.count('\n', 0, m.start()) + 1, f'a drawing only this file can use: {m.group(2)}'))
     return sorted(out)
 
 
