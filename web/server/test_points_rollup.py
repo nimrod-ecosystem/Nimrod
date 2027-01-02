@@ -43,8 +43,8 @@ def add(data, kind="points", who="pat", to=url):
     return r.json()["id"]
 
 
-first = add({"amount": 2, "mult": 1, "type": "School", "source": "trivia", "note": "one", "minutes": 2, "subject": "Math", "tags": ["a", "step:x"]})
-add({"amount": 3, "mult": 1, "type": "School", "source": "trivia", "note": "a different note", "minutes": 3, "subject": "Math", "tags": ["a", "b", None, {"no": 1}]})
+first = add({"amount": 2, "mult": 1, "type": "School", "source": "trivia", "note": "one", "minutes": 2, "inside": 2, "subject": "Math", "tags": ["a", "step:x"]})
+add({"amount": 3, "mult": 1, "type": "School", "source": "trivia", "note": "a different note", "minutes": 3, "inside": 1.5, "subject": "Math", "tags": ["a", "b", None, {"no": 1}]})
 add({"amount": 2, "mult": 1.5, "type": "School", "source": "trivia", "subject": "Math"})
 add({"amount": 5, "mult": 1, "type": "Play", "source": "rhythm"})
 add({"amount": -4, "mult": 1, "type": "Reward", "source": "quests", "currency": "play"})
@@ -52,13 +52,15 @@ add({"amount": 4, "mult": 1, "type": "Exchange", "source": "quests", "from": "sc
 add({"amount": -9, "mult": 1, "type": "Exchange", "source": "quests", "from": "school", "to": "play", "rate": 2})
 add({"amount": "not a number", "type": "School", "source": "trivia"})
 add({"anything": 1}, kind="note")
+add({"amount": 6, "mult": 1, "type": "Obligatory", "source": "chore"})
+add({"amount": 1, "mult": 1, "type": "Obligatory", "source": "chore", "inside": 0})
 keep = add({"amount": 100, "mult": 1, "type": "School", "source": "trivia"})
 
 r = c.get(f"{url}/rollup", params={"before": keep}, headers=H("pat"))
 check("it answers", r.status_code == 200, r.text)
 got = r.json()
 groups = got["groups"]
-check("every points event older than the id is counted, and only those", got["count"] == 8 and got["before"] == keep, json.dumps(got))
+check("every points event older than the id is counted, and only those", got["count"] == 10 and got["before"] == keep, json.dumps(got))
 check("*** the newest event, at the id, is left out: the client holds it ***", not any(g["data"].get("amount") == 100 for g in groups), json.dumps(groups))
 check("another kind on the stream is left out", all(g["kind"] == "points" for g in groups))
 
@@ -70,6 +72,10 @@ def find(**want):
 school = find(type="School", mult=1)
 check("*** rows with the same fields are added up, whatever else they carry ***", len(school) == 1 and school[0]["data"]["amount"] == 5 and school[0]["n"] == 2, json.dumps(school))
 check("...their minutes too", school[0]["data"]["minutes"] == 5 and school[0]["data"]["subject"] == "Math")
+check("*** the inside points that came with them too, and none where none came ***", school[0]["data"]["inside"] == 3.5 and "inside" not in find(type="Play")[0]["data"], json.dumps(school))
+old = find(type="School", mult=1.5)[0]["data"]
+check("*** an old entry says nothing of inside points, and is not added up with one that says 0 ***", "inside" not in old and [g["data"].get("inside") for g in find(source="chore")] in ([None, 0], [0, None]),
+      json.dumps(find(source="chore")))
 check("a note and the like stay behind", "note" not in school[0]["data"])
 check("*** every tag its events carried stays, once each (\"was this already paid\" reads them) ***",
       school[0]["data"].get("tags") == ["a", "b", "step:x"], json.dumps(school[0]["data"]))
@@ -79,7 +85,7 @@ check("each type is its own group", find(type="Play")[0]["data"]["amount"] == 5 
 xs = find(type="Exchange")
 check("*** a malformed negative exchange never cancels a good one ***", sorted(g["data"]["amount"] for g in xs) == [-9, 4] and all(g["data"]["rate"] == 2 for g in xs), json.dumps(xs))
 check("a field an event did not have is not invented", "minutes" not in find(type="Play")[0]["data"] and "currency" not in find(type="Play")[0]["data"])
-check("an amount that is not a number is worth nothing, as to points.js", sum(g["n"] for g in groups) == 7, sum(g["n"] for g in groups))
+check("an amount that is not a number is worth nothing, as to points.js", sum(g["n"] for g in groups) == 9, sum(g["n"] for g in groups))
 check("nothing older: an empty answer", c.get(f"{url}/rollup", params={"before": first}, headers=H("pat")).json() == {"groups": [], "before": first, "count": 0})
 check("*** somebody else's profile is refused ***", c.get(f"{url}/rollup", params={"before": keep}, headers=H("sam")).status_code in (403, 404))
 check("no id: refused", c.get(f"{url}/rollup", headers=H("pat")).status_code == 422)

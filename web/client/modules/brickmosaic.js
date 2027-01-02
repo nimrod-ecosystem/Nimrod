@@ -137,7 +137,7 @@ const SETTINGS = [
   albumField({ level: 'advanced', appliesWhen: (v) => notSample(v) && !!v.sourceId }),
   subfoldersField({ on: true, what: 'pictures', appliesWhen: (v) => notSample(v) }),
   ...autostartFields({ on: true }),
-  { key: 'finishPoints', label: 'Play points for a picture built a press at a time', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'finishPoints', label: 'Inside points for a picture built a press at a time', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: 'Only when it is built by presses. 0 means it pays nothing.' },
 ];
 

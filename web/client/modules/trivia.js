@@ -668,7 +668,7 @@ const SETTINGS = [
   // round of ten with two of these is still that round. Only in a round dealt by level, as every pack's is.
   { key: 'readEvery', label: 'Questions from facts you have read', kind: 'choice', default: 5, level: 'standard',
     options: [{ value: 0, label: 'None' }, { value: 10, label: '1 in 10' }, { value: 5, label: '1 in 5' }, { value: 3, label: '1 in 3' }],
-    note: 'From the facts, words, and quotes somebody here opened with a press and left up to read. Ones that came by themselves are not asked.' },
+    note: 'From the facts, words, and quotes somebody here opened with a press. Ones that came by themselves are not asked.' },
   // *** NO QUESTION AGAIN UNTIL THE POOL IS USED UP (row 2.173, ../asked_memory.js). *** How many each player's memory
   // keeps. Default 1,000, argued: FOR more (every question, ever): no repeat even after the new packs (about 2,000
   // questions) are all asked. AGAINST, and it decides it: the row is rewritten after every answer (8 bytes a question),

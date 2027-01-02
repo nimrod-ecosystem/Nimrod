@@ -115,6 +115,7 @@
 .wx-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--see-line,var(--border));border-radius:12px;
   background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer;text-align:left}
 .wx-btn-small{min-height:36px;font-size:clamp(12px, 3cqmin, 22px)}
+.wx-nopeople{margin:0;font-size:clamp(13px, 3.2cqmin, 22px);color:var(--text)}
 .wx-credit{margin:auto 0 0;font-size:clamp(10px, 2.2cqmin, 16px);color:var(--text-muted)}
 
 /* THE SWITCH CURSOR: an outline AND a marker, so the lit item reads without colour. The theme's --scan-ring

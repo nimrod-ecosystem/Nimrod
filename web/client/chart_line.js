@@ -6,6 +6,26 @@ import { esc } from './esc.js';
 
 export const pc = (i) => `var(--pc-${i + 1}, var(${SERIES_TOKENS[i % SERIES_TOKENS.length]}))`;
 
+const clip = (s, n = 42) => { const t = String(s || ''); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };      // the whole name is in the table beside it
+
+/** Bars, longest is full width. `numbered: false`: a comparison, not a ranking - no numbers, a 0 has its row, and `on` marks one.
+ *  `say`: a row's value in words, with `valW` the room for it. */
+export function barSvg(rows, { numbered = true, valW = 64 } = {}) {
+  const list = (rows || []).filter((r) => r && (r.value > 0 || !numbered));
+  if (!list.length) return '';
+  const W = 640, rowH = 68, pad = 6;
+  const max = Math.max(1, ...list.map((r) => r.value));
+  const H = list.length * rowH + pad;
+  const body = list.map((r, i) => {
+    const y = pad + i * rowH;
+    const w = Math.max(4, ((W - valW - 4) * r.value) / max);
+    return `<text x="0" y="${y + 22}" class="pc-svg-label">${esc(clip(numbered ? `${i + 1}. ${r.label}` : r.label))}</text>`
+      + `<rect x="0" y="${y + 32}" width="${w.toFixed(1)}" height="26" rx="4" ${numbered || r.on ? `fill="${pc(0)}"` : `fill="none" stroke="${pc(0)}" stroke-width="3"`} class="pc-bar"/>`
+      + `<text x="${(w + 8).toFixed(1)}" y="${y + 54}" class="pc-svg-value">${esc(r.say ?? r.value)}</text>`;
+  }).join('');
+  return `<svg class="pc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+
 /**
  * `series.buckets`: [{ label, value }]; a null value is a gap. With nothing else said: 640 x 280, from 0 to the highest.
  * `w`, `h`: the size in px it will be shown at, so its words are not shrunk with it. `min`, `max`, `ticks`: the scale. `unit`: after each number

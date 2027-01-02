@@ -11,7 +11,8 @@
  *
  * Everything here is a setting with a starting value, never a fixed rule. */
 import { fitStageSvg, STAGE_FIT_DEFAULTS } from './stage_fit.js';
-import { sceneSvg, VILLAGE_SCENES } from './village_kit.js';
+import { sceneSvg, VILLAGE_SCENES, PIECES } from './village_kit.js';
+import { scenePersonArt } from './scene_people_art.js';
 
 /* What each setting starts at. A person or a dashboard can change any of them. */
 export const MEDIEVAL_DEFAULTS = {
@@ -68,11 +69,28 @@ export const MEDIEVAL_THEME = {
   },
 };
 
-export function medievalBackdropSvg(settings = {}, { castSvg, assetBase, date = new Date(), aspect, detail } = {}) {
+/* PEOPLE A PANEL SENDS (scene_people.js), such as the weather's days. Mike, 2027-01-02: "have the weather people be like shop owners, like having
+   carts out front in little tents or whatever, and just have the weather above them ... or they could all be working on a farm". Each stands by
+   something of the village's own, along the front, left to right, and their sky is over them. The village's own people are at home meanwhile, so
+   the front is not crowded. They keep the clothes they came in: those are what the weather has to say. */
+const TRADES = [[['marketStall', 0, -8, 0.95]], [['cart', 74, 0, 0.8]], [['tent', 0, -10, 1.05]], [['haystack', 76, -2, 0.8]], [['sacks', 70, 4, 0.62]]];
+const FRONT = 866, TALL = 0.74, LEFT = 190, RIGHT = 1410;     // the foot of the picture is 900 and its frame 28 wide; five across leaves each about 300
+export function peoplePieces(people) {
+  const list = (people?.list || []).slice(0, TRADES.length), n = list.length, gap = Math.min(400, (RIGHT - LEFT) / Math.max(1, n - 1));
+  return list.flatMap((p, i) => {
+    const x = 800 + (i - (n - 1) / 2) * gap, { over, label, ...body } = p;
+    return [...TRADES[i].map(([piece, dx, dy, scale]) => ({ piece, x: x + dx, y: FRONT + dy, scale, ground: FRONT - 2 })),
+      { art: scenePersonArt(body, { label: false }), top: scenePersonArt({ over, label }, { body: false }), x, y: FRONT, scale: TALL, ground: FRONT }];
+  });
+}
+
+export function medievalBackdropSvg(settings = {}, { people = null, castSvg, assetBase, date = new Date(), aspect, detail } = {}) {
   const s = { ...MEDIEVAL_DEFAULTS, ...settings };
   const base = typeof s.recipe === 'string' ? (VILLAGE_SCENES[s.recipe] || VILLAGE_SCENES.village).recipe : s.recipe;
   const time = s.time === 'auto' ? lightAt(date, s.hours) : s.time;
-  const pieces = s.cast ? base.pieces : base.pieces.filter((x) => !x.cast);
+  /* with guests, what stands at the very front (trees, a fence, the signpost) makes way for them; the ground and the sky stay */
+  const guests = peoplePieces(people), front = (x) => guests.length && x.y > FRONT - 20 && !PIECES[x.piece]?.ground && !PIECES[x.piece]?.sky;
+  const pieces = [...(s.cast && !guests.length ? base.pieces : base.pieces.filter((x) => !x.cast && !front(x))), ...guests];
   const svg = sceneSvg({ ...base, pieces, look: s.look, time, frame: s.frame, label: 'Medieval village' }, { castSvg, assetBase });
   /* A screen that is not 16:9 (Mike, 2026-11-02): with the diorama frame on, the frame's card fills the
      extra space, like a box around a diorama; with it off, the village's edges are mirrored outward. */
