@@ -609,6 +609,7 @@
   },
   {
    "question": "Pangolins are the only mammals covered in scales. What are those scales made of?",
+   "about": "facts__animals__144",
    "answers": [
     "Chitin",
     "Keratin",
@@ -618,7 +619,7 @@
    "correct": "Keratin",
    "difficulty": "medium",
    "category": "Nature",
-   "explain": "Pangolins are the only mammals with scales covering the whole body, and the scales are made of keratin, the same protein as human fingernails.",
+   "explain": "Pangolins are the only mammals with scales, and the scales are made of keratin, the same protein as human fingernails.",
    "source": {
     "url": "https://www.aaas.org/news/weird-and-wonderful-creatures-pangolin",
     "title": "Weird and Wonderful Creatures: The Pangolin"
@@ -953,6 +954,7 @@
   },
   {
    "question": "The kakapo of New Zealand is the world's heaviest parrot. What else sets it apart from other parrots?",
+   "about": "facts__animals__145",
    "answers": [
     "It cannot fly",
     "It has no tail",

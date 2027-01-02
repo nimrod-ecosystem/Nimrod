@@ -2093,6 +2093,7 @@
   },
   {
    "question": "Tierra del Fuego means Land of Fire. What was the fire that gave these southern islands their name?",
+   "about": "facts__geography__136",
    "answers": [
     "Lava from a coastal volcano",
     "Fires lit by the local people",
@@ -2102,7 +2103,7 @@
    "correct": "Fires lit by the local people",
    "difficulty": "hard",
    "category": "Geography",
-   "explain": "Magellan saw the fires that the Yamana people kept burning against the cold. The strait that bears his name separates the islands from the mainland.",
+   "explain": "Magellan's crew saw the many fires that the people living there kept along the coast. The strait that bears his name separates the islands from the mainland.",
    "source": {
     "url": "https://www.newworldencyclopedia.org/entry/Tierra_del_Fuego",
     "title": "Tierra del Fuego, New World Encyclopedia"
