@@ -23,6 +23,7 @@ import { onScenePeople } from './scene_people.js';
 import { scenePersonArt, sceneText } from './scene_people_art.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
 import { DEFAULT_WORDS, HUE_A_DOT, hueASecond, signLetters } from './sign_words.js';
+import { DND_RUN, dressSigns, signSpot, wornBy } from './dnd_behind.js';
 
 export const STAGE_W = 1600, STAGE_H = 900;
 /** Where the big screen is, in percent of the picture: a panel fits on it. */
@@ -171,6 +172,8 @@ const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" 
      data-sign-shows, on anything around the stage         what a person chose for it (room_scene.js `paintSigns`): 'clock' stands there;
                                                            'words' runs data-sign-words, and data-sign-short is what a still sign shows
      data-sign-colors                                      how the colors go (sign_words.js SIGN_COLORS)
+     data-dnd-behind                                       Do not disturb is on here (dnd_behind.js): both signs say so, by the clock, before
+                                                           anything a person chose for them, which comes back when it ends
      box.stageSign.frame(rows)                             exactly this: 8 rows of 32 colours, null for a dark dot; null ends it */
 export const SIGN = Object.freeze({ cols: 32, rows: 8, words: DEFAULT_WORDS, speed: 10, clockSeconds: 0 });
 const SIGNS = [[300, 664], [1052, 664]], SIGN_W = 248, SIGN_H = 62, DOT = 8;
@@ -235,7 +238,7 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     if (chose?.signShows === 'clock') return clockFrame();
     // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
     const short = quiet() && run.columns.length - 1 > SIGN.cols && chose?.signShort ? wordColumns(chose.signShort) : null;
-    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), rainbow(0));
+    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), run.color || rainbow(0));
     if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
@@ -243,14 +246,15 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     return at.clock ? clockFrame() : wordFrame(run.columns, at.left, run.color || rainbow(safe() ? 0 : ms));
   };
   const tick = () => {
-    if (box.isConnected) seen = true; else if (seen) return;       // taken down: stop
+    if (box.isConnected) { if (!seen) dressSigns(box); seen = true; } else if (seen) return;       // taken down: stop
     // Ten pictures a second is one for each column at the usual speed; a faster cue gets one for each of its columns.
     timer = view.setTimeout(tick, quiet() ? 1000 : 1000 / Math.max(10, run.speed));
     if (box.isConnected) {
       // Read here, so a choice made while the stage is up shows at the next picture. Only a change starts the words again.
-      chose = box.closest('[data-sign-shows], [data-sign-colors]')?.dataset || null;
-      const want = chose?.signShows ? `${chose.signShows}|${chose.signWords || ''}` : '';
-      if (want !== asked) { asked = want; held = null; run = clean({ words: chose?.signWords }); }
+      const dnd = wornBy(box);
+      chose = dnd ? { signShort: DND_RUN.short } : box.closest('[data-sign-shows], [data-sign-colors]')?.dataset || null;
+      const want = dnd ? 'dnd' : chose?.signShows ? `${chose.signShows}|${chose.signWords || ''}` : '';
+      if (want !== asked) { asked = want; held = null; run = clean(dnd ? DND_RUN : { words: chose?.signWords }); }
     }
     if (box.isConnected && !held) draw(picture());
   };
@@ -286,8 +290,10 @@ const CSS = `
 .cs-crew,.cs-says{inset:0}
 .cs-singer{transform-origin:50% 90%}
 .cs-mouth{border-radius:50%;background:#7a2e2a;transform-origin:50% 30%;transform:scale(1,.7)}
+/* Do not disturb (dnd_behind.js) takes the whole big screen from whatever is on it, and gives it back: nothing under it is drawn meanwhile. */
+.cs-led:has(>.dnd-spot:not(:empty))>:not(.dnd-spot){display:none}
 /* A panel on the big screen (room_presets.js, its spot) covers the singer, who is then not drawn. */
-.rs:has(.rs-mount[data-spot] > .rs-slot:not(:empty)) .cs-live{display:none}
+.rs:has(.rs-mount[data-spot] > .rs-slot:not(:empty)) :is(.cs-live,.cs-led>.dnd-spot){display:none}
 .cs-haze{left:-30%;width:160%;height:34%;background:radial-gradient(50% 50% at 30% 50%,rgba(150,160,205,.17),transparent),radial-gradient(42% 50% at 72% 50%,rgba(150,160,205,.13),transparent)}
 @media (prefers-reduced-motion:no-preference){
 .cs-beam{animation:csBeam ease-in-out infinite alternate;will-change:transform}
@@ -326,7 +332,7 @@ const screenHtml = (band, now, slow = 1) => {
 /** The whole stage as markup. Every string in it is this file's own, the character kit's, or a guest's made safe (scene_people.js). */
 export function stageHtml({ people = null, hall = true, band = bandFor(people) } = {}) {
   return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() : '') + setArt(), FULL)}</div>`
-    + `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}</div>`
+    + `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}${signSpot('screen')}</div>`
     + LIGHTS.map((l, i) => `<div class="cs-beam" style="left:${pct(l.x, STAGE_W)};top:${pct(LAMP_Y, STAGE_H)};--lean:${-l.lean}deg;--swing:${l.swing}deg;animation-duration:${l.s}s;animation-delay:${-(i * 4.7).toFixed(1)}s">${svg(beamArt(l, i), `0 0 ${BEAM_W} ${BEAM_H}`)}</div>`).join('')
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
     + SIGNS.map(([x, y]) => `<canvas class="cs-sign" width="${SIGN.cols * DOT}" height="${SIGN.rows * DOT}" style="left:${pct(x, STAGE_W)};top:${pct(y, STAGE_H)};width:${pct(SIGN_W, STAGE_W)};height:${pct(SIGN_H, STAGE_H)}"></canvas>`).join('')

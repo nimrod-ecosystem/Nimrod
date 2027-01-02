@@ -72,6 +72,7 @@ export const DND_FIELDS = Object.freeze([
       { value: 'words', label: 'Large words' },
       { value: 'hotel', label: 'A hotel door sign' },
       { value: 'theme', label: 'The theme’s picture' },
+      { value: 'dungeon', label: 'A dungeon, with a dragon asleep' },
       { value: 'own', label: 'Your own picture' }],
     note: 'It moves slowly, or not at all when movement is turned down.' },
   // (Mike, 2027-01-01) "cut out", with "something moving behind or inside them that fits the theme". Five themes have one so far, and it is on
@@ -80,6 +81,12 @@ export const DND_FIELDS = Object.freeze([
     options: [{ value: 'theme', label: 'What suits the theme' }, { value: 'none', label: 'None: a color goes round them' },
       ...Object.entries(RECIPES).map(([value, r]) => ({ value, label: r.label }))],
     note: 'Display also has “Moving materials…”, which shows how each one is made and lets you change it.' },
+  // (Mike, 2027-01-02, dnd_behind.js) "if there's any sort of sign or anything in the background, you can make it say that too", and the joke
+  // of what the letters D, N, D also stand for. On by default, as he asked for it; the concert stage is the first background with signs.
+  { key: 'dndBehind', label: 'Do not disturb: signs in the background', kind: 'choice', default: 'dungeon', level: 'standard',
+    options: [{ value: 'dungeon', label: 'Say it too, with a dungeon on a big screen' }, { value: 'words', label: 'Say it too, in words' },
+      { value: 'off', label: 'Stay as they are' }],
+    note: 'For a background with signs in it: the concert stage so far.' },
   { key: 'dndOwnPicture', label: 'Do not disturb: your own picture', kind: 'picture', sourceKey: 'dndOwnPictureFrom', default: '', level: 'standard',
     note: 'Shown when the sign above is set to your own picture.' },
   // (2026-12-02, Rule 1: the 6 s that was a fixed number in dnd_host.js) how long "Do not disturb is over" stays. The
@@ -143,7 +150,7 @@ export const askChimes = (row) => row?.dndAskChime !== false;
 /** The sign while it is on: 'words' | 'hotel' | 'theme' | 'own'. `surface`: the background of the panel it is in. PURE. */
 export function dndSignOf(row, surface = '') {
   const v = row?.dndSign;
-  if (v === 'words' || v === 'hotel' || v === 'theme') return v;
+  if (v === 'words' || v === 'hotel' || v === 'theme' || v === 'dungeon') return v;
   if (v === 'own' && row.dndOwnPicture) return v;
   return v !== 'own' && surface === 'solid' && row?.dndPicture !== false ? 'hotel' : 'words';
 }
