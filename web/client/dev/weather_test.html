@@ -729,6 +729,19 @@ try {
     v.inst.destroy();
     check('and with nobody sent, the village is as it was', now === null && nums(art('day', null)) === '' && peoplePieces(null).length === 0 && art('day', null).querySelectorAll('svg').length === art('day', undefined).querySelectorAll('svg').length, `${!!now} ${nums(art('day', null))}`);
     stage.remove();
+    // A scene that comes late, after the panel, with nobody told on the bus: for every scene with places, and back when one without comes.
+    for (const [id, own] of [['concert', null], ['medieval', null], ['medieval', { set: 'concert', concert: true }], ['winter', { set: 'concert', concert: true }]]) {
+      const w = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 3 }, host: scratch(700, 480) }); await flush();
+      const before = !now && !!w.q('[data-weather-noplaces]');
+      const bg = document.createElement('div'); bg.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(bg);
+      const scene = mountScene(bg, { scene: id, motion: 'still', sceneSettings: own ? { [id]: own } : null });
+      const soon = async (f) => { for (let i = 0; i < 100 && !f(); i++) await sleep(50); return f(); };
+      const name = `${id}${own ? ' with a concert' : ''}`;
+      check(`*** ${name}, up after the panel: its people are there, drawn, with no word on the bus ***`, before && await soon(() => now?.list.length === 3 && bg.querySelectorAll('[data-print]').length >= 3) && !w.q('[data-weather-noplaces]'));
+      scene.set({ scene: 'ocean' });
+      check('...and taken back when one with no places comes', await soon(() => !now && !!w.q('[data-weather-noplaces]')));
+      w.inst.destroy(); scene.destroy(); bg.remove();
+    }
     // A concert standing in another scene has the stage's places; that scene alone has none.
     for (const concert of [false, true]) {
       const bg = document.createElement('div'); bg.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(bg);

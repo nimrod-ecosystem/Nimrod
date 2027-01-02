@@ -63,7 +63,7 @@ import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
 import { dayPersonSvg, personForScene, DAY_PEOPLE } from '../weather_people.js';
-import { scenePlaces, setScenePeople } from '../scene_people.js';
+import { scenePlaces, setScenePeople, onPeopleDrawn } from '../scene_people.js';
 import { shownScene, shownSceneOwn, FADE_MS } from '../livescene.js';
 import { dayHouseSvg } from '../weather_houses.js';
 import { lineSvg } from '../chart_line.js';
@@ -506,7 +506,12 @@ registerModule(
     // THE PEOPLE IN THE BACKGROUND (Mike, 2027-01-02: "you could select to drop those into the scene"). The scene says whether it has places and draws
     // them; this says who they are. The panel keeps the words and numbers, since a panel may well stand in front of somebody.
     const places = () => { try { return scenePlaces(shownScene(mount.ownerDocument), shownSceneOwn(mount.ownerDocument)); } catch { return null; } };
-    let sent = '';
+    let sent = '', placesWas = '', offPeople = null;
+    // A scene came up, however long it took, or went, or has other places now.
+    function lookAgain() {
+      if (dead || asking || look() !== 'scene') return;
+      if (JSON.stringify(places()) !== placesWas) render();
+    }
     function toScene() {
       const g = look() === 'scene' && !isStale() ? shown() : null, at = g && places();
       let people = null, key = '';
@@ -711,6 +716,7 @@ registerModule(
       rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}"${cfg.falls === false || calm() ? ' data-still' : ''}${look() === 'people' || look() === 'houses' ? ' data-figures' : ''}>${g ? forecastHtml(g) : setupHtml()}</div>`;
       own.changed();
       paintLit();
+      placesWas = JSON.stringify(places());
       try { toScene(); } catch (e) { console.error('weather: in the scene', e); }
       // Row 2.37: the room's window shows the weather it is told (room_scene.js listens for `weather/now`
       // and asks with `weather/ask`); the room itself never goes to the network. A typed position is not
@@ -810,6 +816,7 @@ registerModule(
         // Another theme, another background: looked at again once it is up (it fades in, livescene.js FADE_MS).
         // The same when the scene's own choices change, such as a concert standing in Winter.
         for (const topic of ['screen/theme-picked', 'screen/scene-changed']) bus.subscribe(topic, () => { if (look() === 'scene') setT(() => { if (!dead) render(); }, FADE_MS + 200); });
+        offPeople = onPeopleDrawn(lookAgain);
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
         carryOver();
         if (place().kind === 'none') myPlace?.want();
@@ -823,6 +830,7 @@ registerModule(
         seq++;
         try { offPlace?.(); } catch { /* gone */ }
         offHours?.();
+        offPeople?.();
         if (sent) { sent = ''; try { setScenePeople(ctx.instanceId || 'weather', null); } catch { /* gone */ } }
         tickTimer = null;
         for (const id of [...liveTimers]) clearT(id);

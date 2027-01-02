@@ -37,6 +37,7 @@ import { hanukkahNight } from './theme_schedule.js';
 import { createSceneClock } from './scene_clock.js';   // the small clock in the scene (row 2.954)
 import { hour12 as clockHour12 } from './clock_hours.js';
 import { setById, setSpot } from './scene_sets.js';
+import { sceneDrawn } from './scene_people.js';
 import { dressSigns, signSpot } from './dnd_behind.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -3755,6 +3756,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     root.replaceChildren(ng);
     clock.seat({ scene: cfg.scene, own, time: cfg.sky?.time || null, still: m === 'still' });
     if (s.dndSigns) dressSigns(root);
+    sceneDrawn();
   }
   const clock = createSceneClock(root, { hour12: clockHour12 });
   const onMq = (e) => { systemReduced = e.matches; render(); };
@@ -3790,6 +3792,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
       mq?.removeEventListener?.('change', onMq);
       clock.destroy();
       root.remove();
+      sceneDrawn();
     },
   };
 }
