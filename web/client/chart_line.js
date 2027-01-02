@@ -37,7 +37,8 @@ export function lineSvg(series, { w: W = 640, h: H = 280, min = 0, max = null, t
     drawn = has.map(([x, i]) => `<rect x="${(xAt(i) - wide / 2).toFixed(1)}" y="${Math.min(yAt(x.value), yAt(min) - 2).toFixed(1)}" width="${wide.toFixed(1)}" height="${Math.max(2, yAt(min) - yAt(x.value)).toFixed(1)}" rx="2" fill="${pc(0)}" class="pc-bar"/>`).join('');
   } else {
     const pts = has.map(([x, i]) => `${xAt(i).toFixed(1)},${yAt(x.value).toFixed(1)}`).join(' ');
-    drawn = `<polyline points="${pts}" fill="none" stroke="${pc(0)}" stroke-width="3" stroke-linejoin="round" class="pc-line"/>`
+    // `pc-edge`: a wider line under it, not drawn unless a stylesheet gives it a color, for a picture with no panel behind it.
+    drawn = `<polyline points="${pts}" fill="none" stroke="none" stroke-width="9" stroke-linejoin="round" class="pc-edge"/><polyline points="${pts}" fill="none" stroke="${pc(0)}" stroke-width="3" stroke-linejoin="round" class="pc-line"/>`
       + has.map(([x, i]) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(x.value).toFixed(1)}" r="${b.length > 30 ? 3 : 5}" fill="${pc(0)}"/>`).join('');
   }
   return `<svg class="pc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${grid}${xl}${drawn}</svg>`;
