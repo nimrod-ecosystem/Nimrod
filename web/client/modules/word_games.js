@@ -1131,8 +1131,8 @@ registerModule(
     const stars = createStars(ctx);
     session.useLean((q, p) => (starMode(cfg) === 'more' && (p?.id === 'player' || personOfPlayer(p, ctx.personId || null) === ctx.personId) ? stars.lean(q) : 1));
     const starred = () => { const s = begun && !paused && starMode(cfg) !== 'off' ? engine?.snapshot() : null; return s?.item?.id && !['idle', 'done', 'another'].includes(s.phase) ? s.item : null; };
-    const own = createPanelButtons(ctx, { items: () => { const it = starred(); return it ? [stars.button(it)] : []; },
-      press: (k) => { const it = starred(); if (k === 'star' && it) stars.toggle(it); }, redraw: () => redraw() });
+    const own = createPanelButtons(ctx, { items: () => { const it = starred(); return it ? [stars.button(it), stars.lessButton(it)] : []; },
+      press: (k) => { const it = starred(); if (k === 'star' && it) stars.toggle(it); else if (k === 'less' && it) stars.toggleLess(it); }, redraw: () => redraw() });
     const offStars = stars.subscribe(() => redraw());
 
     engine = createEngine({
@@ -1207,8 +1207,8 @@ registerModule(
       if (dead) return;
       try { draw(); } finally { own.changed(); }
     }
-    /** The star on the panel itself, where no bar has it. */
-    const starHtml = () => { const it = own.here() ? starred() : null, b = it && stars.button(it); return b ? `<button type="button" class="wg-btn wg-rate" data-rate aria-pressed="${b.on}" title="${esc(b.title)}">${esc(b.label)}</button>` : ''; };
+    /** The star and "Not for me" on the panel itself, where no bar has them. */
+    const starHtml = () => { const it = own.here() ? starred() : null; return it ? `<div class="wg-rates">${[stars.button(it), stars.lessButton(it)].map((b) => `<button type="button" class="wg-btn wg-rate" data-rate="${b.key}" aria-pressed="${b.on}" title="${esc(b.title)}">${esc(b.label)}</button>`).join('')}</div>` : ''; };
     function draw() {
       // Waiting for Start: the game's name and the Start button, nothing else (no question has been dealt).
       if (!begun) {
@@ -1355,7 +1355,8 @@ registerModule(
         mount.addEventListener('click', (e) => {
           // Waiting or paused: a press anywhere on it (Start, Go on) starts or goes on.
           if ((!begun || paused) && mount.contains(e.target)) { gateInput(); return; }
-          if (e.target.closest?.('button[data-rate]')) { own.impl.barPress('star'); return; }
+          const rate = e.target.closest?.('button[data-rate]');
+          if (rate) { own.impl.barPress(rate.dataset.rate); return; }
           const t = e.target.closest?.('button[data-act]');
           if (t) { engine.press(t.dataset.act); return; }
           const p = e.target.closest?.('button[data-pick]');
