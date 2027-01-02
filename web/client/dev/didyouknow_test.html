@@ -64,7 +64,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, factPoints: 1 }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, star: 'more', factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'auto' && dykConfig({ wordLevel: 'all' }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'

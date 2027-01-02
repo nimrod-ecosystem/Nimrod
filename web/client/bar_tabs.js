@@ -381,6 +381,20 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     const want = [...head, ...[...actions.children].filter((c) => !named.has(c)), ...tail];
     if (want.some((c, i) => actions.children[i] !== c)) { const f = doc.activeElement; actions.append(...want); if (f && actions.contains(f) && doc.activeElement !== f) f.focus({ preventScroll: true }); }
   }
+  // A panel's own button that goes away when it is pressed can bring others in its place (Auto scroll: Slower, Faster, Stop). Pressed on a page
+  // behind More, those were on the first page and this one stayed up, so Stop had to be looked for. So the page goes to the first of them.
+  // They come a moment after the press, so it is asked until they do, or something else is pressed. transport_bar.js moves a switch's light the same way.
+  let swap = null;                // { key, had }: the one pressed, and those of that panel that were there then
+  const ownNow = () => [...actions.querySelectorAll(':scope > [data-picked-bar]:not([hidden]) button[data-picked]')];
+  const pressedOwn = (e) => { const b = e.target.closest?.('button'); if (b && root.contains(b)) swap = b.dataset.picked ? { key: b.dataset.picked, had: new Set(ownNow().map((x) => x.dataset.picked)) } : null; };
+  function turned(fixed, rest) {
+    if (!swap || tab !== 'control') return null;
+    const now = ownNow(), came = now.find((b) => !swap.had.has(b.dataset.picked));
+    if (!came || now.some((b) => b.dataset.picked === swap.key)) return null;
+    swap = null;
+    for (let n = 0, p; (p = pageOf(fixed, rest, n)), n < p.pages; n++) if (p.places.includes(came)) return p;
+    return null;
+  }
   /** Draw it all again from what the bar is now. Writes only what differs, so the watch below settles. */
   function sync() {
     if (dead) return;
@@ -398,7 +412,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     attr(root, 'data-tabs', wide ? 'wide' : 'narrow');
     paintOwn();
     const [fixed, rest] = LAYOUT[tab]();
-    const p = pageOf(fixed, rest, page), page0 = page;
+    const p = turned(fixed, rest) || pageOf(fixed, rest, page), page0 = page;
     // Modules and Themes: every one in its own rows, and More in its place when there are more than those rows hold.
     if (tab === 'themes') drawLooks();
     const box = tab === 'modules' ? mods : tab === 'themes' ? looks : null;
@@ -565,22 +579,27 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     root.prepend(strip); root.append(looks, info, ...slots);
     actions.append(...Object.values(E));
     for (const [t, fn] of Object.entries(LISTEN)) root.addEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
+    root.addEventListener('click', pressedOwn, true);
     eye = new win.MutationObserver((list) => {
       let lit = null, redraw = false;
       for (const m of list) {
-        if (m.attributeName === 'data-cursor') { if (m.target.hasAttribute('data-cursor')) lit = m.target; } else if (!info.contains(m.target)) redraw = true;
+        if (m.attributeName === 'data-cursor') { if (m.target.hasAttribute('data-cursor')) lit = m.target; } else if (m.attributeName === 'title') continue; else if (!info.contains(m.target)) redraw = true;
       }
       if (lit) tell(lit, 'scan');
+      // The button the line is about changed its words (Pause is Play now): so does the line. Asked beside the light, not instead of it: a
+      // press draws the light again on the same button, in the same moment as its new words.
+      if (told && !what && root.contains(told) && list.some((m) => m.attributeName !== 'data-cursor' && told.contains(m.target))) tell(told, 'again');
       if (redraw) soon();
     });
     doc.addEventListener(THEME_PAINTED_EVENT, soon);       // picked in the settings, or on another screen
-    eye.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'data-cursor', 'data-picked-nav'] });
+    eye.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'title', 'data-cursor', 'data-picked-nav'] });
     idle();
   }
   function stop() {
     active = false; endWhat(); letGo(); clock?.fold();
     eye?.disconnect(); eye = null; doc.removeEventListener(THEME_PAINTED_EVENT, soon);
     for (const [t, fn] of Object.entries(LISTEN)) root.removeEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
+    root.removeEventListener('click', pressedOwn, true); swap = null;
     looks.replaceChildren(); looks.removeAttribute('data-bar-grown'); lookSig = null;
     for (const el of [strip, looks, info, ...slots, ...Object.values(E), ...boardEls]) el.remove();
     boardEls = []; boards = null; away = null; tab = TABS[0].id; page = 0;
