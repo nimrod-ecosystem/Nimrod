@@ -34,7 +34,7 @@
 // is playing in; and told through `quiet`, the person's own "Worth knowing" row (a sound, unless they chose otherwise), not
 // spoken. One from their parent or guardian also shows during Do not disturb, without the sound.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, comesThrough, SEEN_ANSWER, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, comesThrough, SEEN_ANSWER, DONE_ANSWER, remindersOf, reminderRow, reminderDone, reminderWords, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
 import { askEdge } from './ask_light.js';
 import { symbolSvg } from './aac_symbols.js';
@@ -144,7 +144,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // `null`: nowhere here - the space's own module draws it (a notice, not the summary, and never an urgent one).
   const place = (n = null) => {
     if (typeof stack === 'function') return stack();
-    const urgent = !!(n && (isUrgent(n.kind) || isQuiet(n.kind) || n.other));      // a quiet one goes to the corner too (notify.js TURN_KIND)
+    const urgent = !!(n && (isUrgent(n.kind) || isQuiet(n.kind) || n.other || n.waits));      // a quiet one goes to the corner too (notify.js TURN_KIND), and one that stays for hours
     if (n && !urgent && inSpace()) return null;
     if (popup && !urgent && (how() === 'popup' || how() === 'space')) return popList();
     return noticeStack(host);
@@ -191,6 +191,49 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     return waiting(events, s, now());
   }
 
+  /** Send one letter to another person's mailbox. False: there is no way to send from here. Throws when it did not go. */
+  async function post(letter) {
+    let out = null;
+    try {
+      out = makePersonEvents?.(letter.data.to, NOTIFY_STREAM) || null;
+      if (typeof out?.append !== 'function') return false;
+      await out.append(letter.kind, letter.data);
+      return true;
+    } finally { try { out?.destroy?.(); } catch { /* gone */ } }
+  }
+  const myName = () => { try { return selfName() || ''; } catch { return ''; } };
+
+  // THE REMINDER "In a few minutes" leaves (notify.js argues it): a small line in the corner, with OK. Only the screen's own host draws it
+  // (a panel's list would show it a second time). Shown during their own Do not disturb as well: it is theirs, and makes no sound.
+  const later = new Map();         // id -> element
+  function paintLater() {
+    if (typeof stack === 'function') return 0;
+    const list = remindersOf(seenNow(), now());
+    for (const [id, el] of later) if (!list.some((r) => r.id === id)) { el.remove(); later.delete(id); }
+    for (const r of list) {
+      if (later.has(r.id)) continue;
+      const el = doc.createElement('div');
+      el.className = 'live-note notify-live notify-later';
+      el.dataset.notifyLater = String(r.id);
+      el.setAttribute('role', 'status');
+      el.innerHTML = `<span class="ml-dot" aria-hidden="true"></span><span class="ml-word">${esc(reminderWords(r))}</span><button type="button" class="notify-btn" data-notify-later-ok>OK</button>`;
+      el.querySelector('button').addEventListener('click', () => { laterOk(r.id); });
+      noticeStack(host).append(el);
+      later.set(r.id, el);
+    }
+    return list.length;
+  }
+  /** OK on a reminder: it goes from every screen of theirs, and whoever asked is told. Not told: it still goes, as it is only a reminder. */
+  async function laterOk(id) {
+    const r = remindersOf(seenNow(), now()).find((x) => x.id === Number(id));
+    if (!r || !seen) return false;
+    try { seen.set(reminderDone(seenNow(), r.id, now())); await seen.flush?.(); } catch (err) { console.error('notify: saving OK', err); return false; }
+    paint();
+    const letter = replyLetter(r, DONE_ANSWER, { fromId: pid, fromName: myName() });
+    try { if (letter) await post(letter); } catch (err) { console.error('notify: telling them the reminder is done', err); }
+    return true;
+  }
+
   async function ok(id) {
     if (!seen) return false;
     let events = [];
@@ -203,20 +246,14 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   /** Answer notification `id` with `answer`: the reply goes to the sender's mailbox, then it is seen here. */
   async function answer(id, text) {
     const n = current().find((x) => x.id === Number(id));
-    let name = '';
-    try { name = selfName() || ''; } catch { name = ''; }
-    const letter = n ? replyLetter(n, text, { fromId: pid, fromName: name }) : null;
+    const letter = n ? replyLetter(n, text, { fromId: pid, fromName: myName() }) : null;
     if (!letter) return false;
-    let out = null;
-    try {
-      out = makePersonEvents?.(letter.data.to, NOTIFY_STREAM) || null;
-      if (typeof out?.append !== 'function') return false;
-      await out.append(letter.kind, letter.data);
-    } catch (err) {
+    try { if (!(await post(letter))) return false; } catch (err) {
       console.error('notify: sending the answer', err);
       shown.get(n.id)?.querySelector('[data-notify-err]')?.removeAttribute('hidden');
       return false;
-    } finally { try { out?.destroy?.(); } catch { /* gone */ } }
+    }
+    try { seen?.set(reminderRow(seenNow(), n, text, now())); } catch (err) { console.error('notify: the reminder', err); }   // saved with the OK below
     // TOLD THAT IT WENT (Mike, 2027-01-01), where the question was, and then gone by itself.
     const el = doc.createElement('div');
     el.className = 'live-note notify-sent';
@@ -339,7 +376,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
         continue;
       }
       const el = doc.createElement('div');
-      el.className = 'live-note notify-live';
+      el.className = `live-note notify-live${n.waits ? ' notify-waits' : ''}`;
       el.dataset.notifyId = String(n.id);
       el.setAttribute('role', 'status');
       const answers = n.from ? n.answers || [] : [];   // nobody to send an answer back to: OK only
@@ -363,9 +400,10 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       shown.set(n.id, el);
       sayOnce(n);
     }
+    const ups = list.length + paintLater();
     // A slow tick only while something waits, so a notice nobody answered goes when it is too old.
-    if (list.length && ticker == null) ticker = setI(() => paint(), 30 * 1000);
-    else if (!list.length && ticker != null) { clearI(ticker); ticker = null; }
+    if (ups && ticker == null) ticker = setI(() => paint(), 30 * 1000);
+    else if (!ups && ticker != null) { clearI(ticker); ticker = null; }
     const urgentUp = list.some((n) => isUrgent(n.kind));
     syncChime(urgentUp);
     if (typeof onUrgent === 'function' && urgentUp !== urgentTold) {
@@ -441,6 +479,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     /** (KE 3 b) For the suites: seconds between the emergency's chimes while one is running, else 0. */
     chiming: () => (chimer != null ? chimeEvery : 0),
     answer,
+    /** The reminders up here, for the suites: [id]; and the OK on one. */
+    reminders: () => [...later.keys()],
+    laterOk,
     /** The summary shown since Do not disturb ended, for the suites: [id] (empty: none). */
     missed: () => (missed ? [...missed.ids] : []),
     okMissed,
@@ -459,6 +500,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       try { seen?.destroy?.(); } catch { /* gone */ }
       for (const el of shown.values()) el.remove();
       shown.clear();
+      for (const el of later.values()) el.remove();
+      later.clear();
       missed?.el?.remove(); missed = null;
       try { pop?.ro?.disconnect(); } catch { /* gone */ }
       pop?.el.remove(); pop = null;

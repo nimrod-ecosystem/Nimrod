@@ -41,7 +41,7 @@ export const KEEP_MAX = 24 * 60;
 // `through`: whether the kind comes through Do not disturb when the person has not said.
 export const NOTIFY_KINDS = Object.freeze([
   Object.freeze({ id: 'come-here', label: 'Come here when you have a minute', words: 'come here when you have a minute',
-    answers: Object.freeze(['On my way', 'In a few minutes', 'Not right now']), through: false }),
+    answers: Object.freeze(['On my way', 'In a few minutes', 'Not right now']), later: 'In a few minutes', through: false }),
   Object.freeze({ id: 'hungry', label: 'Are you hungry?', words: 'are you hungry?',
     answers: Object.freeze(['Yes', 'No', 'Later']), through: false }),
   Object.freeze({ id: 'emergency', label: 'Emergency: come now', words: 'emergency: come now',
@@ -149,13 +149,45 @@ export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toNa
 export const SEEN_ANSWER = 'Saw it';
 const isSeen = (n) => n.kind === REPLY_KIND.id && n.words === SEEN_ANSWER;
 
+// "IN A FEW MINUTES" LEAVES A REMINDER (Mike, 2027-01-02: "maybe something stays up as a reminder until he clicks OK, and then maybe it
+// shows on my screen too that like, hey, I'm waiting ... by the time the round finishes, you might have had 1,000 other thoughts and forgot").
+//   WHO ANSWERED  a small line in the corner of every screen of theirs, with OK and no sound. It is on their own notifications row
+//                 (`later`), so a reload or another dashboard still has it.
+//   WHO ASKED     the answer itself stays, in the corner, as "Robin: In a few minutes. Still waiting." It is in their mailbox already.
+// IT ENDS when whoever answered presses OK (the one who asked is told that), or answers a newer "come here" from the same person; each
+// side's OK also clears its own. WITH NOBODY PRESSING ANYTHING both go by themselves after LATER_KEEP_MS, three hours from the answer.
+// FOR shorter: a promise of "a few minutes" is stale by then. AGAINST, and it decides it: a long game is exactly when it is forgotten, and
+// one small line costs little. Longer, and it would still be there the next morning about something long over.
+export const LATER_KEEP_MS = 3 * 60 * 60 * 1000;
+export const DONE_ANSWER = 'Pressed OK on the reminder';
+const isDone = (n) => n.kind === REPLY_KIND.id && n.words === DONE_ANSWER;
+/** Is `answer` to kind `id` one that leaves a reminder? PURE. */
+export const leavesReminder = (id, answer) => !!answer && kindOf(id)?.later === answer;
+/** Is letter `e` an answer that leaves whoever asked waiting ("In a few minutes")? PURE. */
+const isWaits = (e) => e?.kind === REPLY_KIND.id && leavesReminder(e.data?.reKind, e.data?.answer);
+/** How long letter `e` shows, for this person. PURE. */
+const keepOf = (e, seen) => (isWaits(e) ? LATER_KEEP_MS : keepMsOf(kindOf(e?.kind), seen));
+/** The reminders still up on a person's notifications row, oldest first: [{ id, kind, from, fromName, at }]. PURE. */
+export const remindersOf = (seen, now) => (Array.isArray(seen?.later) ? seen.later : [])
+  .filter((r) => r && Number(r.id) > 0 && kindOf(r.kind)?.later && now - r.at < LATER_KEEP_MS && r.at - now < LATER_KEEP_MS);
+/** The row after answering `n` with `answer`: its reminder is there or not, and an older one for the same person and kind is over. PURE. */
+export function reminderRow(seen, n, answer, now) {
+  const later = remindersOf(seen, now).filter((r) => r.from !== n.from || r.kind !== n.kind);
+  if (leavesReminder(n.kind, answer)) later.push({ id: Number(n.id), kind: n.kind, from: n.from, fromName: n.fromName || '', at: now });
+  return { ...(seen || {}), later };
+}
+/** The row after OK on reminder `id`. PURE. */
+export const reminderDone = (seen, id, now) => ({ ...(seen || {}), later: remindersOf(seen, now).filter((r) => r.id !== Number(id)) });
+/** What the reminder says: "Sam is waiting: come here when you have a minute". PURE. */
+export const reminderWords = (r) => `${r.fromName || 'Somebody'} is waiting: ${kindOf(r.kind).words}`;
+
 /**
  * The reply to notification `n` (from `waiting`), with `answer` (one of its kind's answers): `{ kind: 'reply', data }`,
  * for the SENDER's mailbox. Null when there is nobody to send it back to, or the answer is not one of the kind's. PURE.
  */
 export function replyLetter(n, answer, { fromId = '', fromName = '' } = {}) {
   const k = kindOf(n?.kind);
-  if (!k || k === REPLY_KIND || !n.from || !(k.answers.includes(answer) || (answer === SEEN_ANSWER && k.answers.length))) return null;
+  if (!k || k === REPLY_KIND || !n.from || !(k.answers.includes(answer) || (answer === SEEN_ANSWER && k.answers.length) || (answer === DONE_ANSWER && k.later))) return null;
   return { kind: REPLY_KIND.id, data: { re: Number(n.id) || 0, reKind: k.id, answer: String(answer).slice(0, ANSWER_MAX),
     from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: n.from } };
 }
@@ -175,7 +207,8 @@ export function waiting(events, seen, now) {
   for (const e of Array.isArray(events) ? events : []) {
     const k = kindOf(e?.kind);
     if (!k) continue;
-    const keep = alwaysShown(e) ? Math.max(keepMsOf(k, seen), NOTIFY_DEFAULTS.keepMin * 60 * 1000) : keepMsOf(k, seen);
+    const waits = isWaits(e);
+    const keep = waits ? LATER_KEEP_MS : alwaysShown(e) ? Math.max(keepMsOf(k, seen), NOTIFY_DEFAULTS.keepMin * 60 * 1000) : keepMsOf(k, seen);
     const id = Number(e.id);
     if (!Number.isFinite(id) || id <= upTo || done.has(id)) continue;
     const t = when(e);
@@ -187,10 +220,12 @@ export function waiting(events, seen, now) {
     // said yes to, so neither Do not disturb nor a very short wait hides it.
     const other = !isReply && e.data?.login === 'other';   // (an answer that comes back is told as any answer is)
     out.push({ ...(other ? { other } : {}), ...(other && e.data?.always === true ? { always: true } : {}), id, kind: k.id, from: String(e.data?.from || ''), fromName: String(e.data?.fromName || ''), sentAt: t,
-      words, answers: [...k.answers], ...(k === TURN_KIND ? { gid: String(e.data?.gid || '') } : {}), ...(isReply ? { re: Number(e.data?.re) || 0, reKind: String(e.data?.reKind || '') } : {}) });
+      words, answers: [...k.answers], ...(k === TURN_KIND ? { gid: String(e.data?.gid || '') } : {}), ...(isReply ? { re: Number(e.data?.re) || 0, reKind: String(e.data?.reKind || '') } : {}), ...(waits ? { waits } : {}) });
   }
+  // A newer answer from the same person about the same kind (the reminder's OK is one) is the end of the waiting.
+  const over = (n) => n.waits && (events || []).some((e) => e?.kind === REPLY_KIND.id && Number(e.id) > n.id && String(e.data?.from || '') === n.from && e.data?.reKind === n.reKind);
   const newest = new Map(out.filter((n) => n.gid).sort((a, b) => a.id - b.id).map((n) => [n.gid, n.id]));
-  return out.filter((n) => !n.gid || newest.get(n.gid) === n.id).sort((a, b) => a.id - b.id);
+  return out.filter((n) => (!n.gid || newest.get(n.gid) === n.id) && !over(n)).sort((a, b) => a.id - b.id);
 }
 
 /**
@@ -214,7 +249,7 @@ export function seenRow(seen, id, events = [], now = NaN) {
   for (const e of rows) {
     const eid = Number(e.id);
     const t = when(e);
-    const gone = !kindOf(e?.kind) || ids.has(eid) || (Number.isFinite(now) && Number.isFinite(t) && now - t > keepMsOf(kindOf(e.kind), seen));
+    const gone = !kindOf(e?.kind) || ids.has(eid) || (Number.isFinite(now) && Number.isFinite(t) && now - t > keepOf(e, seen));
     if (!gone) break;
     upTo = eid;
   }
@@ -226,12 +261,12 @@ export function seenRow(seen, id, events = [], now = NaN) {
 const seenIds = (seen) => new Set(Array.isArray(seen?.ids) ? seen.ids.map(Number) : []);
 
 /** What a notice says: "Robin: come here when you have a minute." / a reply, "Robin: On my way". PURE. */
-export const noticeWords = (n) => isSeen(n) ? `${n.fromName || 'Somebody'} saw it` : `${n.fromName || 'Somebody'}${n.kind === ENDED_KIND.id ? '' : ':'} ${n.words}`;   // (an ended connection's words carry on from the name)
+export const noticeWords = (n) => isSeen(n) ? `${n.fromName || 'Somebody'} saw it` : isDone(n) ? `${n.fromName || 'Somebody'} pressed OK on the reminder` : n.waits ? `${n.fromName || 'Somebody'}: ${n.words}. Still waiting.` : `${n.fromName || 'Somebody'}${n.kind === ENDED_KIND.id ? '' : ':'} ${n.words}`;   // (an ended connection's words carry on from the name)
 /** What is said out loud: "Robin asks: come here when you have a minute." / "Robin answers: On my way." /
  * an urgent kind: "Emergency from Robin: come now." PURE. */
 export const spokenWords = (n) => {
   if (kindOf(n?.kind)?.urgent) return `Emergency from ${n.fromName || 'somebody'}: come now.`;
-  if (isSeen(n)) return `${noticeWords(n)}.`;
+  if (isSeen(n) || isDone(n)) return `${noticeWords(n)}.`;
   const w = String(n.words || '').replace(/[.?!]+$/, '');
   const end = /\?$/.test(n.words || '') ? '?' : '.';
   return `${n.fromName || 'Somebody'} ${n.kind === REPLY_KIND.id ? 'answers' : 'asks'}: ${w}${end}`;
@@ -278,7 +313,7 @@ export function missedWhile(events, seen, since, now) {
     const id = Number(e?.id);
     const t = when(e);
     if (!k || !Number.isFinite(id) || id <= upTo || done.has(id) || !Number.isFinite(t)) continue;
-    if (t < from || now - t <= keepMsOf(k, seen)) continue;   // before it began, or still fresh enough to show by itself
+    if (t < from || now - t <= keepOf(e, seen)) continue;   // before it began, or still fresh enough to show by itself
     const words = wordsOf(k, e.data);
     if (!words) continue;
     out.push({ id, kind: k.id, fromName: String(e.data?.fromName || ''), sentAt: t, words });

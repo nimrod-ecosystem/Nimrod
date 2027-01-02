@@ -13474,11 +13474,12 @@ export async function mountKiosk(root, {
     const myTurn = async (night) => (vo.askReload ? true : (await askReload('POST', '/turn', { id: myId, night })).go === true);
     const nightly = () => nightNow({ ...account, choice: pickUpChoiceOf(settings.get() || {}) }, vo.clock ? vo.clock() : new Date());
     // A QUESTION WAITING FOR SOMEBODY is not reloaded away, by a press on another screen either.
-    // Not the list of what was missed, which can sit there for days.
+    // Not the list of what was missed, which can sit there for days, and not "in a few minutes" on either side, which can be up for hours
+    // and is there again after the reload (notify.js LATER_KEEP_MS).
     const asking = () => {
       try {
         return (dndHost?.status() || []).some((x) => x.phase === 'warning' || x.phase === 'asking')
-          || [...kioskEl.querySelectorAll('.notify-live:not(.notify-missed) button')].some((b) => b.getClientRects().length > 0);
+          || [...kioskEl.querySelectorAll('.notify-live:not(.notify-missed, .notify-later, .notify-waits) button')].some((b) => b.getClientRects().length > 0);
       } catch { return true; }
     };
     // AT NIGHT, WITH NOBODY THERE TO SEE IT GO WRONG, also never: a screen that shows a talking board (in use or not: it may be somebody's
