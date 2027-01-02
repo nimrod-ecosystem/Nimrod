@@ -371,10 +371,14 @@ registerModule(
       return mine ? { kind: 'chosen', lat: mine.lat, lon: mine.lon, name: mine.name, key: `${mine.lat},${mine.lon}` } : own;
     };
     // A place typed here before there was one for the whole site becomes that one, and this panel then follows it. The same place in
-    // two rows would be two answers the day one of them is changed.
+    // two rows would be two answers the day one of them is changed. ONCE for each place: a panel that follows the shared settings saves to
+    // that row, so its own keeps the place, and clearing it again at every change went round until the browser stopped it.
+    let carried = '';
     function carryOver() {
       const own = resolvePlace(cfg.place, chosen);
-      if (!myPlace || (own.kind !== 'chosen' && own.kind !== 'coords') || !myPlace.offer(own)) return;
+      if (!myPlace || (own.kind !== 'chosen' && own.kind !== 'coords') || own.key === carried) return;
+      carried = own.key;      // before it is offered: taking it tells this panel, which would offer it again
+      if (!myPlace.offer(own)) { carried = ''; return; }
       try { state?.set?.({ place: '', chosenPlace: null }); } catch { /* kept here as well, which does no harm */ }
     }
     async function askWhere(button) {
