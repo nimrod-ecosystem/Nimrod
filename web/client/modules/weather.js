@@ -477,6 +477,7 @@ registerModule(
       return [
         ...(more ? [{ key: 'prev', label: `◂ Previous ${what}`, short: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
         { key: 'view', label: hours ? 'Show days' : 'Show hours', title: hours ? 'the days ahead, in place of the hours' : 'the hours ahead, in place of the days' },
+        ...(cfg.daysAs === 'people' ? [{ key: 'walk', label: 'Watch them walk on', title: 'today, then the week, over the whole screen, read aloud' }] : []),
         ...(more ? [{ key: 'next', label: `Next ${what} ▸`, short: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide(), does: 'next' }] : []),
       ];
     }
@@ -485,6 +486,7 @@ registerModule(
     function press(key) {
       if (dead || asking) return;
       if (key === 'prev' || key === 'next') turn(key === 'next' ? 1 : -1);
+      else if (key === 'walk') { try { bus.publish('weather/walk', {}); } catch (e) { console.error('weather: walking on', e); } }
       else if (key === 'view') {
         from = 0; lit = -1;
         const show = showing() === 'hours' ? 'days' : 'hours';

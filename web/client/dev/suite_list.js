@@ -579,6 +579,7 @@ export const SUITES = [
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
   'one_breath',
   'ask_by_name', 'spoken_meaning', 'ask_fit', 'ask_light',
+  'weather_walk',   // row 2.950 (2027-01-01): the weather's people walk on over the screen when it is asked for (weather_walk.js)
   // 2026-12-02 (notes GA and GG): the patient brief, one record read and written as a file (health_brief.js).
   'health_brief',
   // 2026-12-02 (row 2.304): the one-button game template a builder copies (templates/one_button_game.js).

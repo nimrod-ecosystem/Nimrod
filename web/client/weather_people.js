@@ -12,7 +12,8 @@
 //
 // Pure: strings in, SVG out. The movement is weather.css's, and stops with the device's own "reduce motion".
 
-import { figureBody, OUTFITS, shade } from './character_kit.js';
+import { figureBody, OUTFITS, FIGURE_PIVOTS, shade } from './character_kit.js';
+import { MOTIONS, motionCss } from './motion_kit.js';
 import { CAST } from './cast.js';
 import { outfitIdFor, NONE } from './wardrobe.js';
 import { adviceFor, warmthOfDay, STEPS, UMBRELLA } from './weather_clothes.js';
@@ -103,11 +104,12 @@ export function skyOver(icon) {
 }
 
 /** One day as somebody dressed for it. `day`: { date, minC, maxC, rainPct }; `icon`: its picture's name; `number`: what is on their front;
- *  `label`: the day in words, since the picture is never the only way it is said. */
-export function dayPersonSvg(day, { i = 0, icon = '', number = '', label = '', cls = 'wx-dperson' } = {}) {
-  const w = dressFor({ ...day, icon }), sky = skyOver(icon), who = CAST[personOfDay(day.date, i)];
+ *  `label`: the day in words, since the picture is never the only way it is said. `who`: one of CAST, for an hour and not a day (weather_walk.js).
+ *  `walk`: they can walk, and stand still while the svg has `data-stand`. */
+export function dayPersonSvg(day, { i = 0, icon = '', number = '', label = '', cls = 'wx-dperson', who: id = '', walk = false } = {}) {
+  const w = dressFor({ ...day, icon }), sky = skyOver(icon), who = CAST[id] || CAST[personOfDay(day.date, i)], rig = walk ? `wxw${++clip}` : '';
   const safe = String(label).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  return `<svg class="${cls}" data-step="${w.step}" data-sky="${icon}" viewBox="0 ${TOP} 200 ${320 - TOP}" role="img" aria-label="${safe}" focusable="false">${sky.behind}`
+  return `<svg${walk ? ` id="${rig}" data-stand` : ''} class="${cls}" data-step="${w.step}" data-sky="${icon}" viewBox="0 ${TOP} 200 ${320 - TOP}" role="img" aria-label="${safe}" focusable="false">${walk ? motionCss(rig, MOTIONS.walk, FIGURE_PIVOTS) : ''}${sky.behind}`
     + `${figureBody(who.look, { outfit: w.outfit, pose: 'stand', print: printOn(number, OUTFITS[w.outfit]), ...(w.short ? { sleeves: 'short' } : {}) })}`
     + `${w.umbrella ? UMBRELLA : ''}${sky.front}</svg>`;
 }

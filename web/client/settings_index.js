@@ -78,6 +78,7 @@ const EXTRA_WORDS = Object.freeze({
   who: 'user profile person',
   'set:quietHours': 'bedtime night sleep dim late',
   'who-pick': 'user profile person change switch',
+  'set:weatherAsk': 'weather forecast people walk on tell me the weather voice',
   'set:myPlace': 'location where i live address city postcode postal weather sky sunset home',
   'set:complexity': 'simple advanced more fewer settings everything essentials level',
 });
