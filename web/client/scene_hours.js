@@ -33,8 +33,8 @@ export function colorAt(rgb, hour) {
   for (let k = 0; k < 50 && luminance(c) < least; k++) c = c.map((v) => v + (255 - v) * 0.04);
   return c.map((v) => Math.round(v));
 }
-/** Every rgb() and rgba() in a piece of CSS at an hour; how clear each is stays as it was. PURE. */
-export const cssAt = (css, hour) => css.replace(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/g, (m, r, g, b) => `${m.startsWith('rgba') ? 'rgba' : 'rgb'}(${colorAt([+r, +g, +b], hour).join(', ')}`);
+/** Every rgb() and rgba() in a piece of CSS at an hour, and every color in a drawing inside a url(); how clear each is stays as it was. PURE. */
+export const cssAt = (css, hour) => css.replace(/%23([0-9a-f]{6})/gi, (m, h) => '%23' + colorAt([0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)), hour).map((v) => v.toString(16).padStart(2, '0')).join('')).replace(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/g, (m, r, g, b) => `${m.startsWith('rgba') ? 'rgba' : 'rgb'}(${colorAt([+r, +g, +b], hour).join(', ')}`);
 
 /** What a scene that has hours looks like now: { look, covered }, or null when it is as it was drawn. PURE. */
 export function hourOf(time, weather) {
@@ -58,7 +58,7 @@ export function dressHour(ng, { look, covered }, { low = 30, stars } = {}) {
     for (const el of [disc, halo]) if (el) el.style.top = parseFloat(el.style.top) + down + '%';
     disc.style.background = look.orb; if (halo) halo.style.background = look.halo;
   }
-  if (covered) { disc?.remove(); if (halo) halo.style.opacity = '.5'; }
+  if (covered) { disc?.remove(); halo?.remove(); }      // a glow with no sun in it looked like a mistake
   for (const el of ng.querySelectorAll('[data-by-day]')) el.remove();
   if (look.stars && !covered && stars) ng.prepend(...stars(look.stars));
 }

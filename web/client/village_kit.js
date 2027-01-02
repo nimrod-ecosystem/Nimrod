@@ -45,6 +45,10 @@ const TIME = {
   evening: { sky: ['#e89a6a', '#f6d6a8'], window: '#ffcf7a', veil: 'rgba(255,140,70,.16)', night: false },
   night: { sky: ['#141c3a', '#2a3a64'], window: '#ffd36e', veil: 'rgba(14,22,52,.5)', night: true },
 };
+/* (row 2.967) The same hours under cloud, rain or snow: a duller sky. The sun, the moon and the stars are behind it. */
+const UNDER_CLOUD = {
+  day: { sky: ['#a9b6bf', '#dce1e1'], veil: 'rgba(84,96,108,.14)' }, evening: { sky: ['#b08c84', '#d6c0ae'], veil: 'rgba(150,110,96,.18)' }, night: { sky: ['#171b2b', '#2b3044'] },
+};
 
 /* the paper grain of the crafted look */
 const GRAIN = '<pattern id="vg-grain" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".8" fill="#fff" opacity=".22"/><circle cx="5" cy="4.5" r=".7" fill="#000" opacity=".1"/></pattern>';
@@ -350,7 +354,7 @@ export const LAYERS = [
 ];
 
 export function sceneSvg(recipe = {}, { assetBase = '../../assets/', selected = -1, editable = false, castSvg } = {}) {
-  const look = recipe.look === 'toon' ? 'toon' : 'crafted', t = TIME[recipe.time] || TIME.day, P = BASE[look];
+  const look = recipe.look === 'toon' ? 'toon' : 'crafted', at = TIME[recipe.time] || TIME.day, t = recipe.covered ? { ...at, ...(UNDER_CLOUD[recipe.time] || UNDER_CLOUD.day) } : at, P = BASE[look];
   const items = (recipe.pieces || []).map((it, i) => ({ it, i }));
   /* draw order: sky, then the ground (hills, meadow, river, paths) back to front, then everything
      standing on it back to front */
@@ -360,7 +364,7 @@ export function sceneSvg(recipe = {}, { assetBase = '../../assets/', selected = 
   let handles = '';
   out.push(`<defs><linearGradient id="vg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient>${GRAIN}</defs>`);
   out.push(`<rect width="1600" height="900" fill="url(#vg-sky)"${editable ? ' data-bg="1"' : ''}/>`);
-  if (t.night) out.push(Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 397) % 1600}" cy="${(i * 211) % 420}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity=".8"/>`).join(''));
+  if (t.night && !recipe.covered) out.push(Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 397) % 1600}" cy="${(i * 211) % 420}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity=".8"/>`).join(''));
   if (look === 'crafted') out.push(`<rect width="1600" height="900" fill="url(#vg-grain)" opacity=".6"/>`);
   for (const { it, i } of items) {
     // `art`: a drawing that is not one of the pieces, on the cast's own 200 by 320. `top`: the part of it that the night's dimming leaves bright.

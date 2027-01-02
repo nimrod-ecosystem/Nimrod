@@ -29,8 +29,9 @@ import { normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
 // THE SKY OUTSIDE (2026-10-05): which weather overlays and washes a scene gets for the time of day and the
 // weather. Data and pure functions; see `sky` in mountScene and setSceneSky below.
-import { hourOf, dressHour } from './scene_hours.js';
-import { skyLook, snowLook, weatherShown, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
+import { hourOf, dressHour, COVERED } from './scene_hours.js';
+import { WINDOW_CSS, lightSky, outside, skyCss, windowFall } from './scene_window.js';
+import { SCENE_SKY, skyLook, snowLook, weatherShown, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
 import { createSceneClock } from './scene_clock.js';   // the small clock in the scene (row 2.954)
@@ -1917,7 +1918,9 @@ const GROUND_THEMES = {
     },
     halo: 'light',
     base: 'cozy',
-    render: () => {
+    /* (row 2.967) The window shows the hour and the weather; the lamplit room stays as it is. */
+    render: ({ time, weather, settings } = {}) => {
+      const real = weatherShown('cozy', { weather }, settings), sky = lightSky(time, real), { stars: clear, falls } = outside(time, real, { first: 'day' });
       const spines = ['#6f8676', '#ebc4b2', '#b7c4b4', '#f2e6c9', '#8a9c8a', '#d8a894', '#9aab98', '#c2b79a'];
       const out = [];
       /* --- back wall and the window in it: the brightest thing, straight ahead --- */
@@ -1949,7 +1952,7 @@ const GROUND_THEMES = {
           top: '8%',
           width: '40%',
           height: '40%',
-          background: 'linear-gradient(170deg,#fffdf2,#eef0e2 58%,#dfe6d4)',
+          background: sky || 'linear-gradient(170deg,#fffdf2,#eef0e2 58%,#dfe6d4)',
           boxShadow: '0 0 0 4px #b7c4b4, 0 0 30px 12px rgba(242,230,201,.8)'
         }
       }), /* garden showing through, hazed by the glass */
@@ -1963,7 +1966,8 @@ const GROUND_THEMES = {
           background: 'linear-gradient(180deg,rgba(111,134,118,.5),rgba(111,134,118,.16))',
           filter: 'blur(3px)'
         }
-      }), __lsh("span", {
+      }), clear && __lsh('span', { key: 'winsky', className: 'sw-out', style: { left: '30%', top: '8%', width: '40%', height: '20%' } }, stars(12, 90, 3, 38)),
+      fallsIn('winfall', { left: '30%', top: '8%', width: '40%', height: '40%' }, falls, { rain: '#4f6676', snow: '#ffffff' }), __lsh("span", {
         key: "mullv",
         style: {
           left: '49.4%',
@@ -2245,6 +2249,13 @@ const stars = (n, maxTop, seed = 3, step = 73) => Array.from({ length: n }, (_, 
   } })
 ));
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+/* Rain or snow outside a window (scene_window.js), or nothing. `place`: where the glass is. */
+const fallsIn = (key, place, falls, colors) => {
+  if (!falls) return null;
+  const el = __lsh('span', { key, className: 'sw-out', style: place });
+  el.innerHTML = windowFall(falls, colors);
+  return el;
+};
 const svgUrl = (body, vb = '0 0 20 20') => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${vb}'>${body}</svg>`)}")`;
 const HEART = (c) => svgUrl(`<path d='M10 18C4 13 1 10 1 6a4.5 4.5 0 0 1 9-1.6A4.5 4.5 0 0 1 19 6c0 4-3 7-9 12z' fill='${c}'/>`);
 const CLOVER = (c) => svgUrl(`<g fill='${c}'><circle cx='10' cy='5.5' r='4.2'/><circle cx='5.5' cy='10' r='4.2'/><circle cx='14.5' cy='10' r='4.2'/></g><path d='M10 11q1 5 4 8' stroke='${c}' stroke-width='1.6' fill='none'/>`);
@@ -2497,11 +2508,13 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
       /* THE CANDLES ARE THE REAL NIGHT. On the fourth night of Hanukkah, four candles and the shamash
          are lit. Candles are placed from the right and lit newest first, so night n lights the n
          rightmost. Outside Hanukkah (a preview, or a pin) it shows all eight. */
-      render: ({ date } = {}) => {
+      render: ({ date, time, weather, settings } = {}) => {
+        // (row 2.967) The window shows the hour and the real weather. With no reading, it is a night with snow, as it was drawn.
+        const known = !!weather && settings?.weather !== 'season', out = outside(time, known ? weather : null, { first: 'night' }), night = !time || time === 'night', still = !known || weather === 'snow';
         const n = hanukkahNight(date || new Date()) || 8;
         const slots = [0, 1, 2, 3, 'S', 4, 5, 6, 7];
         return [
-          __lsh("span", { key: "win", style: { left: '22%', right: '22%', top: '8%', height: '58%', background: 'linear-gradient(180deg,#0c1228,#1a2a50 70%,#30466e)', overflow: 'hidden' } }, Array.from({ length: 22 }, (_, i) => __lsh("span", { key: 's' + i, className: "ngs-twinkle", style: { position: 'absolute', left: spread(i, 3) + '%', top: spread(i, 8) * 0.6 + '%', width: 2, height: 2, borderRadius: '50%', background: '#e8eef6', animationDuration: 3 + (i % 4) + 's' } })), __lsh("span", { style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '22%', background: 'linear-gradient(180deg,#b8c8d8,#e6eef4)', borderRadius: '50% 50% 0 0 / 30% 30% 0 0' } }), Array.from({ length: 16 }, (_, i) => __lsh("span", { key: 'f' + i, className: "ng-seed", style: { position: 'absolute', left: spread(i, 4) + '%', width: 3, height: 3, borderRadius: '50%', background: '#f4f8fa', '--spin': '0deg', '--sway': (i % 2 ? 8 : -8) + 'px', animationDuration: 12 + (i % 4) * 3 + 's', animationDelay: -i * 1.4 + 's' } }))),
+          __lsh("span", { key: "win", style: { left: '22%', right: '22%', top: '8%', height: '58%', background: night ? 'linear-gradient(180deg,#0c1228,#1a2a50 70%,#30466e)' : `linear-gradient(rgba(12,18,40,.35),rgba(12,18,40,.35)),${skyCss(out.sky)}`, overflow: 'hidden' } }, night && (!known || out.stars) && Array.from({ length: 22 }, (_, i) => __lsh("span", { key: 's' + i, className: "ngs-twinkle", style: { position: 'absolute', left: spread(i, 3) + '%', top: spread(i, 8) * 0.6 + '%', width: 2, height: 2, borderRadius: '50%', background: '#e8eef6', animationDuration: 3 + (i % 4) + 's' } })), __lsh("span", { style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '22%', background: 'linear-gradient(180deg,#b8c8d8,#e6eef4)', borderRadius: '50% 50% 0 0 / 30% 30% 0 0' } }), out.falls === 'rain' && fallsIn('fall', { inset: 0 }, 'rain'), still && Array.from({ length: 16 }, (_, i) => __lsh("span", { key: 'f' + i, className: "ng-seed", style: { position: 'absolute', left: spread(i, 4) + '%', width: 3, height: 3, borderRadius: '50%', background: '#f4f8fa', '--spin': '0deg', '--sway': (i % 2 ? 8 : -8) + 'px', animationDuration: 12 + (i % 4) * 3 + 's', animationDelay: -i * 1.4 + 's' } }))),
           __lsh("span", { key: "frame", style: { left: '22%', right: '22%', top: '8%', height: '58%', border: '10px solid #e6e2d6', boxSizing: 'border-box' } }),
           __lsh("span", { key: "mv", style: { left: 'calc(50% - 4px)', width: 8, top: '8%', height: '58%', background: '#e6e2d6' } }),
           __lsh("span", { key: "mh", style: { left: '22%', right: '22%', top: '36%', height: 8, background: '#e6e2d6' } }),
@@ -2828,7 +2841,8 @@ const OVERLAYS = {
     label: 'Rain',
     group: 'weather',
     note: 'Soft streaks of rain, some near and some far. No lightning, ever.',
-    render: () => Array.from({
+    // `light`: over a daylight scene, where pale thin drops are not seen: dark ones, and a little larger.
+    render: ({ light = false } = {}) => Array.from({
       length: 34
     }, (_, i) => {
       const band = i % 3;
@@ -2838,9 +2852,9 @@ const OVERLAYS = {
         style: {
           left: spread(i, 4) + '%',
           top: spread(i, 8) + '%',
-          width: [1, 1.5, 2][band],
-          height: [12, 18, 26][band],
-          background: 'linear-gradient(180deg,transparent,rgba(210,225,240,' + [0.35, 0.5, 0.7][band] + '))',
+          width: (light ? [1.5, 2, 3] : [1, 1.5, 2])[band],
+          height: (light ? [16, 24, 34] : [12, 18, 26])[band],
+          background: 'linear-gradient(180deg,transparent,rgba(' + (light ? '44,66,92,' : '210,225,240,') + (light ? [0.4, 0.55, 0.7] : [0.35, 0.5, 0.7])[band] + '))',
           animationDuration: [1.9, 1.4, 1.05][band] + i % 4 * 0.15 + 's',
           animationDelay: -(i * 0.21) + 's'
         }
@@ -2851,7 +2865,8 @@ const OVERLAYS = {
     label: 'Snow',
     group: 'weather',
     note: 'Slow snowflakes, some near and some far. The near ones are bigger and clearer.',
-    render: () => Array.from({
+    // `light`: over a daylight scene, white on white: larger, each with a thin blue-gray edge.
+    render: ({ light = false } = {}) => Array.from({
       length: 28
     }, (_, i) => {
       const band = i % 3;
@@ -2859,8 +2874,9 @@ const OVERLAYS = {
         key: 'sf' + i,
         className: "ng-seed",
         style: {
-          width: [2, 3, 5][band],
-          height: [2, 3, 5][band],
+          width: (light ? [4, 6, 9] : [2, 3, 5])[band],
+          height: (light ? [4, 6, 9] : [2, 3, 5])[band],
+          boxShadow: light ? '0 0 0 1px rgba(70,92,122,.45)' : undefined,
           borderRadius: '50%',
           left: spread(i, 6) + '%',
           top: spread(i, 3) + '%',
@@ -3333,7 +3349,8 @@ if (!GROUND_THEMES.medieval) {
     // (2026-11-03, row 2.184's "not done") THE SCREEN'S CHOICES OF DESIGN'S SETTINGS (medieval_theme.js MEDIEVAL_DEFAULTS:
     // "everything here is a setting"): `look` (crafted or toon), `frame`, `cast`. Only those three are taken, so a stray key
     // cannot reach the kit; anything missing is Design's default.
-    render: ({ date, settings } = {}) => {
+    render: ({ date, weather, settings } = {}) => {
+      const covered = COVERED.includes(weatherShown('medieval', { weather }, settings));
       const picked = {};
       if (settings && (settings.look === 'crafted' || settings.look === 'toon')) picked.look = settings.look;
       if (settings && typeof settings.frame === 'boolean') picked.frame = settings.frame;
@@ -3354,21 +3371,22 @@ if (!GROUND_THEMES.medieval) {
           try { const s = td.readDeviceSignals(); detail = s.detail === 'proxy' ? 'lowest' : s.detail === 'full' ? 'full' : (s.cpu?.slow ? 'reduced' : 'full'); }
           catch { detail = 'full'; }
         }
+        // A set with places of its own (a concert) has the people instead, so nobody is there twice, and the villagers are at home: on an
+        // upright phone they were as tall as the stage.
+        const theirs = !!(setSpot(settings?.set, 'medieval') && setById(settings.set).places);
         let drawnAt = '', people = null;
         const draw = () => {
           const now = pinned || new Date();
           const key = `${now.getHours()}:${now.getMinutes()}`;
           if (key === drawnAt) return;
           drawnAt = key;
-          box.innerHTML = m.medievalBackdropSvg({ ...picked, recipe: v.villageAt(now) },
-            { date: now, aspect, people, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
+          box.innerHTML = m.medievalBackdropSvg({ ...picked, ...(theirs ? { cast: false } : {}), recipe: v.villageAt(now) },
+            { date: now, aspect, covered, people, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
           const svg = box.firstElementChild;
           if (svg) { svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); svg.style.cssText = 'width:100%;height:100%;display:block'; }
           box.dataset.villageAt = key;
           box.dataset.detail = detail;
         };
-        // A set with places of its own (a concert) has them instead, so that nobody is there twice.
-        const theirs = !!(setSpot(settings?.set, 'medieval') && setById(settings.set).places);
         // (2027-01-02) People a panel sends stand along the front, in place of the village's own. Called at once with who is there now.
         const off = sp.onScenePeople((p) => { if (!box.isConnected && box.dataset.villageAt) { off?.(); return; } people = theirs ? null : p; drawnAt = ''; draw(); });
         if (pinned || !view) return;
@@ -3596,7 +3614,7 @@ function injectCss(doc) {
   if (doc.getElementById('livescene-css')) return;
   const el = doc.createElement('style');
   el.id = 'livescene-css';
-  el.textContent = CSS + SEASON_CSS + MOTION_CSS;
+  el.textContent = CSS + SEASON_CSS + WINDOW_CSS + MOTION_CSS;
   doc.head.append(el);
 }
 
@@ -3694,7 +3712,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     for (const entry of entries) {
       const { id, speed, every } = overlaySpec(entry);
       if (!OVERLAYS[id]) continue;
-      let pieces = OVERLAYS[id].render();
+      let pieces = OVERLAYS[id].render({ light: SCENE_SKY[cfg.scene]?.tints === false });
       // A part's amount: that share of the overlay's flakes or drops (spread by index, so any share is spread out too).
       if (parts && parts[id] !== undefined && Array.isArray(pieces)) pieces = pieces.slice(0, Math.max(1, Math.round(pieces.length * parts[id])));
       const box = __lsh('div', null, pieces);

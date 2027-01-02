@@ -266,6 +266,8 @@ const kept = async (backend, pid, ok) => { const end = Date.now() + 6000; for (;
 
       // The page.
       const sent = [], own = backend.makePersonState(pid, 'scenes');
+      // The scene deleted above is written behind the page; landing after the next line's own, it put the old list back (GitHub, 2027-01-02). See `kept`.
+      await kept(backend, pid, (l) => l.length === 1);
       await own.load(); const keep = own.get().list; own.set({ list: [{ id: 'sN', name: 'Night', items: [] }] }); await own.flush?.();
       let answers = { screens: [{ key: '/b:aaaa1111', name: 'Den', did: 'playing', music: '' }], lights: null };
       const fetchImpl = async (u, o = {}) => {

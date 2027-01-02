@@ -57,6 +57,30 @@ export const changedPlaces = (was, now) => now.map((c, i) => (c === was[i] ? -1 
 const minuteOf = (date) => Math.floor(date.getTime() / 60000);
 
 /**
+ * Keeps a scene's clock right, for whoever draws it (this snowman, scene_clock_sign.js). `shown()`: the digits up now; `busy()`: still at the
+ * last change; `setNow(digits)`: put them up at once; `turn(digits)`: change to them with a show of it, asked for only when it is the very
+ * next minute, with movement on, and the page in front. Starts at once. Returns { sync(), stop() }.
+ */
+export function keepMinutes(doc, { now, still, hour12, shown, busy, setNow, turn }) {
+  const win = doc.defaultView;
+  let minute = null, timer = 0, stopped = false;
+  function sync() {
+    if (stopped) return;
+    win.clearTimeout(timer);
+    const d = now(), m = minuteOf(d), next = timeDigits(d, hour12() !== false);
+    // Already changing (two at once), a jump, or nobody there to see it: the right time at once.
+    if (changedPlaces(shown(), next).length) { if (minute !== null && m === minute + 1 && !busy() && !still() && !doc.hidden) turn(next); else setNow(next); }
+    minute = m;
+    // Just after the minute turns, by the clock on the wall, not 60 seconds from now.
+    timer = win.setTimeout(sync, 60000 - (d.getTime() % 60000) + 30);
+  }
+  const back = () => { if (!doc.hidden) sync(); else if (busy()) setNow(shown()); };
+  doc.addEventListener('visibilitychange', back);
+  sync();
+  return { sync, stop() { stopped = true; win.clearTimeout(timer); doc.removeEventListener('visibilitychange', back); } };
+}
+
+/**
  * Puts the snowman and his clock in `host`, which he fills as large as he fits. `still()`: is movement off. `hour12()`: 12-hour time.
  * `now()`: the time, for a test. Returns { setLight(time), sync(), destroy() }.
  */
@@ -79,7 +103,7 @@ export function createSnowClock(host, { time = null, still = () => false, hour12
       <g fill="var(--sc-line)" stroke="none"><circle cx="200" cy="${TOP + 34}" r="7"/><circle cx="200" cy="${TOP + 70}" r="7"/></g></g>
     <g fill="none" stroke="#6b4a2f" stroke-width="5" stroke-linecap="round"><path data-arm="l"/><path data-arm="r"/></g>`;
   const slots = [...svg.querySelectorAll('[data-slot]')], arms = { l: svg.querySelector('[data-arm="l"]'), r: svg.querySelector('[data-arm="r"]') };
-  let shown = ['', '', '', ''], minute = null, timer = 0, frame = 0, dead = false;
+  let shown = ['', '', '', ''], frame = 0, dead = false;
 
   const arm = (side, [x, y]) => { const [sx, sy] = SHOULDER[side]; arms[side].setAttribute('d', `M${sx} ${sy}L${x.toFixed(1)} ${y.toFixed(1)}`); };
   // A digit half rubbed out is put back whole.
@@ -134,28 +158,15 @@ export function createSnowClock(host, { time = null, still = () => false, hour12
     frame = win.requestAnimationFrame(step);
   }
 
-  function sync() {
-    if (dead) return;
-    win.clearTimeout(timer);
-    const d = now(), m = minuteOf(d), next = timeDigits(d, hour12() !== false);
-    if (changedPlaces(shown, next).length) {
-      // Already drawing (two changes at once), a jump, or nobody there to see it: the right time at once.
-      if (minute !== null && m === minute + 1 && !frame && !still() && !doc.hidden) redraw(next); else setNow(next);
-    }
-    minute = m;
-    // Just after the minute turns, by the clock on the wall, not 60 seconds from now.
-    timer = win.setTimeout(sync, 60000 - (d.getTime() % 60000) + 30);
-  }
-  const back = () => { if (!doc.hidden) sync(); else if (frame) setNow(shown); };
-  doc.addEventListener('visibilitychange', back);
-  setLight(time); setNow(shown); sync();
+  setLight(time); setNow(shown);
+  const keeper = keepMinutes(doc, { now, still, hour12, shown: () => shown, busy: () => frame !== 0, setNow, turn: redraw });
   host.append(svg);
   return {
-    setLight, sync,
+    setLight, sync: keeper.sync,
     destroy() {
       if (dead) return;
-      dead = true; win.clearTimeout(timer); if (frame) win.cancelAnimationFrame(frame); frame = 0;
-      doc.removeEventListener('visibilitychange', back); svg.remove();
+      dead = true; keeper.stop(); if (frame) win.cancelAnimationFrame(frame); frame = 0;
+      svg.remove();
     },
   };
 }
