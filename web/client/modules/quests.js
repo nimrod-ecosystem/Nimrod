@@ -44,7 +44,7 @@
 // itself, with its all-time total, and no sum of the two: a point of one cannot do what a point of the other does.
 
 import { shownTime } from '../clock_hours.js';
-import { registerModule } from '../module.js';
+import { registerModule, getManifest } from '../module.js';
 import {
   createPointsLedger, POINTS_TOPIC, pointsValue, fmtPoints,
   weekStart, insideValue, allTimeByCurrency,
@@ -54,6 +54,8 @@ import {
 } from '../points.js';
 import { GOAL_SETTINGS, goalConfig, goalsToday, questTag, QUEST_TAG } from '../quest_goals.js';   // today's quests (2026-12-24)
 import { DAY_SETTINGS, MARK_MINUTES, dayConfig, schoolDay, minutesSince, lastMarked, markAward, unmarkAward, sayMinutes } from '../school_day.js';   // the school day (2026-12-30)
+import { TIME_SPANS, timeDays, timeRows, timeSums } from '../time_record.js';   // time by module (2027-01-02)
+import { barSvg, lineSvg } from '../chart_line.js';
 
 export const SOURCE = 'quests';
 
@@ -337,6 +339,7 @@ registerModule(
 
     const currencies = DEFAULT_CURRENCIES;
     const el = (sel) => mount.querySelector(sel);
+    let timeSpan = 'week';
     const events = () => (ledger ? ledger.events() : []);
     const balances = () => (ledger ? ledger.balances() : Object.fromEntries(currencies.map((c) => [c.id, 0])));
     const exchanges = () => exchangesAt(exchangeRate);
@@ -699,6 +702,23 @@ registerModule(
         ${renderExchange(bal)}`;
     }
 
+    // ---- time (time_record.js): real time, by kind and by module, and each day's ----
+    function renderTime() {
+      const sums = timeSums(timeRows(timeDays(), events()), { span: timeSpan, now: now(), nameOf: (t) => getManifest(t)?.title });
+      const chart = (title, rows) => {
+        const said = rows.map((r) => ({ ...r, say: sayMinutes(r.value) }));
+        return `<h3 class="q-item-name">${esc(title)}</h3>${barSvg(said, { numbered: false, valW: 250 })}
+          <table class="pc-table pc-sr"><caption>${esc(title)}</caption><tbody>${said.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.say)}</td></tr>`).join('')}</tbody></table>`;
+      };
+      const most = Math.max(...sums.days.map((d) => d.value));
+      return `<div class="q-day-btns" role="group" aria-label="Over what time">${TIME_SPANS.map(([id, label]) => `<button type="button" class="q-ask-btn" data-span="${id}" aria-pressed="${id === timeSpan}">${label}</button>`).join('')}</div>
+        ${sums.total < 1 ? '<p class="q-empty">Less than a minute so far. Games, reading and videos on this dashboard count here as they are used.</p>'
+    : `<p class="q-item-name" data-time-total>${esc(sayMinutes(sums.total))} in all</p>${chart('By kind', sums.groups)}${chart('By module', sums.modules)}
+          ${sums.days.length > 1 && most > 0 ? `<h3 class="q-item-name">Minutes each day</h3>${lineSvg({ buckets: sums.days }, { bars: true })}
+          <table class="pc-table pc-sr"><caption>Each day</caption><tbody>${sums.days.map((d) => `<tr><th scope="row">${esc(d.key)}</th><td>${esc(sayMinutes(d.value))}</td></tr>`).join('')}</tbody></table>` : ''}`}
+        <p class="q-item-note">This is time spent, and not points or school minutes. Videos and reading are counted on this device only, from January 2, 2027. Which video or card it was is not kept here.</p>`;
+    }
+
     function renderLog() {
       const evs = [...events()].reverse().slice(0, 40);
       if (!evs.length) return `<p class="q-empty">Nothing logged yet. Finish a sprint on the Focus timer or tap a task.</p>`;
@@ -744,6 +764,7 @@ registerModule(
         tab === 'today' ? renderToday() :
         tab === 'tasks' ? renderTasks() :
         tab === 'rewards' ? renderRewards() :
+        tab === 'time' ? renderTime() :
         renderLog();
 
       renderHeader();
@@ -752,6 +773,9 @@ registerModule(
       if (dbl) dbl.addEventListener('change', (e) => { doubling = e.target.checked; });
       for (const b of mount.querySelectorAll('[data-task]')) {
         b.addEventListener('click', () => logTask(Number(b.dataset.task)));
+      }
+      for (const b of mount.querySelectorAll('[data-span]')) {
+        b.addEventListener('click', () => { timeSpan = b.dataset.span; render(); focusIn(`[data-span="${timeSpan}"]`); });
       }
       for (const b of mount.querySelectorAll('[data-collect]')) {
         b.addEventListener('click', () => collect(b.dataset.collect));
@@ -784,7 +808,7 @@ registerModule(
 
     return {
       init() {
-        mount.innerHTML = `
+        mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../charts.css', import.meta.url).href)}">
           <div class="quests">
             <div class="q-head" data-currencies></div>
             <div class="q-hours">
@@ -798,6 +822,7 @@ registerModule(
               <button class="q-tab on" data-tab="today">Today</button>
               <button class="q-tab" data-tab="tasks">Tasks</button>
               <button class="q-tab" data-tab="rewards">Rewards</button>
+              <button class="q-tab" data-tab="time">Time</button>
               <button class="q-tab" data-tab="log">Log</button>
             </div>
             <div class="q-panel" data-panel></div>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Time record test</title>
+<style>body{font-family:system-ui;padding:16px}.pass{color:#0a0}.fail{color:#c00}</style></head>
+<body>
+<h1>The time record: how long in each module, each day</h1>
+<div id="summary">running…</div>
+<ul id="results"></ul>
+<script type="module">
+import { createTimeRecord, deviceStore, startTimeRecord, timeDays, timeRows, timeSums, spanDays, groupOf, KEEP_DAYS, TIME_KEY } from '../time_record.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
+import { played, stopped, left, takePlayed } from '../play_clock.js';
+import { createFactPoints } from '../fact_points.js';
+import { dayKey } from '../points.js';
+
+let passed = 0, failed = 0;
+function check(name, ok, info = '') {
+  const li = document.createElement('li');
+  li.className = ok ? 'pass' : 'fail';
+  li.textContent = `${ok ? 'PASS' : 'FAIL'}: ${name}${ok || !info ? '' : ` (${info})`}`;
+  document.getElementById('results').append(li);
+  if (ok) passed += 1; else failed += 1;
+}
+const J = JSON.stringify;
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+const fakeBus = () => { const s = []; return { subscribe(t, f) { s.push([t, f]); return () => s.splice(s.findIndex((x) => x[1] === f), 1); }, publish(t, p) { for (const [a, f] of [...s]) if (a === t) f(p); }, s }; };
+(() => {
+  try {
+    let t = new Date(2027, 0, 6, 10, 0, 0).getTime(), tick = null;       // a Wednesday
+    const day = dayKey(new Date(t).toISOString());
+    const types = { a: 'trivia', b: 'brickdrop', y: 'youtube', p: 'photos', l: 'lesson_player' };
+    const mk = (storage, screen = 'one') => { const bus = fakeBus(); return { bus, rec: createTimeRecord({ bus, screen, typeOf: (id) => types[id] || null, store: deviceStore(storage), clock: () => t,
+      every: (f) => { tick = f; return 1; }, stopEvery: () => { tick = null; } }) }; };
+    {
+      const st = memory(), { bus, rec } = mk(st);
+      played('a', t - 90000); played('a', t - 30000); stopped('a', t);
+      check('*** a game’s time is from press to press and up to a pause ***', rec.days()[day].trivia === 90, J(rec.days()));
+      played('a', t); left('a');
+      check('...and the wait after the last press is not in it', rec.days()[day].trivia === 90);
+      check('what the points take for the same play is as it was', takePlayed('a', t) === 90000);
+      bus.publish(PLAY_STATE_TOPIC, { id: 'y', playing: true, kind: 'video' });
+      t += 60000; tick(); t += 60000; tick(); t += 30000;
+      bus.publish(PLAY_STATE_TOPIC, { id: 'y', playing: false, kind: 'video' });
+      check('*** a video counts while it plays ***', rec.days()[day].youtube === 150 && tick === null, J(rec.days()));
+      t += 600000;
+      check('...and not after', rec.days()[day].youtube === 150);
+      bus.publish(PLAY_STATE_TOPIC, { id: 'y', playing: true, kind: 'video' });
+      t += 5 * 3600000; tick();
+      check('*** five hours with the computer asleep are not five hours of video ***', rec.days()[day].youtube === 270, J(rec.days()));
+      bus.publish(PLAY_STATE_TOPIC, { id: 'y', playing: false, kind: 'video' });
+      bus.publish(PLAY_STATE_TOPIC, { id: 'p', playing: true, kind: 'slideshow' });
+      check('pictures going by are not somebody’s time', tick === null && !rec.days()[day].photos);
+      bus.publish(PLAY_STATE_TOPIC, { id: 'l', playing: true, kind: 'slideshow' });
+      check('...and a lesson is', tick !== null);
+      const other = mk(st, 'two');
+      check('*** one screen’s time is not another’s ***', J(other.rec.days()) === '{}');
+      other.rec.destroy();
+      const again = mk(st);
+      check('it is there after a reload', again.rec.days()[day].trivia === 90);
+      again.rec.destroy(); rec.destroy();
+      const before = st.getItem(TIME_KEY);
+      played('a', t); stopped('a', t + 60000); left('a'); takePlayed('a');
+      check('once it is gone it listens to nothing', st.getItem(TIME_KEY) === before && bus.s.length === 0);
+      check('only names and numbers are kept', /^[\w\s{}":,.-]*$/.test(before), before);
+    }
+    {
+      const st = memory();
+      st.setItem(TIME_KEY, J({ one: Object.fromEntries(Array.from({ length: KEEP_DAYS + 20 }, (_, i) => [dayKey(new Date(2025, 0, 1 + i).toISOString()), { trivia: 60 }])) }));
+      const { rec } = mk(st); rec.add('trivia', 60000);
+      check('the oldest days go, and the newest stay', Object.keys(rec.days()).length === KEEP_DAYS && rec.days()[day].trivia === 60);
+      rec.destroy();
+      const broken = { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } };
+      const b = mk(broken); b.rec.add('trivia', 60000);
+      check('a browser that keeps nothing still counts while the page is open', b.rec.days()[day]?.trivia === 60);
+      b.rec.destroy();
+    }
+    {   // what was read
+      let c = 0; const store = deviceStore(memory());
+      const off = startTimeRecord({ screen: 'one', store, clock: () => t });
+      const f = createFactPoints({ points: () => 0, clock: () => c, kindOf: (i) => i.kind || 'facts', setTimer: () => 1, clearTimer: () => {} });
+      f.opened({ id: 1 }); c += 20000; f.opened({ id: 2, kind: 'history' }); c += 300000; f.closed(); c += 50000; f.opened({ id: 3 }); c += 2000; f.closed();
+      check('*** a card counts for the time it was up: a minute at most, and not one flicked past ***', J(timeDays()[day]) === J({ 'read.facts': 20, 'read.history': 60 }), J(timeDays()));
+      f.opened({ id: 4 }); f.closed(); f.came({ id: 5 }); c += 30000; f.came({ id: 6 }); c += 1000;
+      check('one that came by itself waits for a press', timeDays()[day]['read.facts'] === 20);
+      f.there();
+      check('...and then counts', timeDays()[day]['read.facts'] === 50, J(timeDays()));
+      f.destroy(); off();
+      check('with no dashboard, nothing is kept and nothing breaks', J(timeDays()) === '{}');
+    }
+    {   // the sums
+      const at = new Date(t).toISOString(); let id = 0;
+      const ev = (data, created_at = at) => ({ id: ++id, kind: 'points', created_at, data: { amount: 1, mult: 1, type: 'School', ...data } });
+      const events = [ev({ source: 'trivia', played: 2 }), ev({ source: 'algebra', played: 30 }), ev({ source: 'marked', subject: 'Reading', minutes: 30 }), ev({ source: 'sprint', minutes: 25 }), ev({ source: 'didyouknow', tags: ['read:facts'] })];
+      const rows = timeRows({ [day]: { trivia: 300, youtube: 1200, 'read.facts': 120, brickdrop: 60 } }, events);
+      const min = (w) => rows.filter((r) => r.what === w).map((r) => r.minutes);
+      check('*** the same game in both is the larger, never the two added ***', J(min('trivia')) === '[5]' && J(min('algebra')) === '[30]', J(rows));
+      const s = timeSums(rows, { span: 'today', now: t, nameOf: (x) => ({ trivia: 'Trivia' })[x] });
+      check('*** school, reading, YouTube and games apart ***', J(s.groups.map((g) => [g.id, g.value])) === J([['school', 60], ['reading', 32], ['youtube', 20], ['games', 1]]), J(s.groups));
+      check('by module, most first, each with a name', s.modules[0].value === 30 && s.modules.some((m) => m.label === 'Trivia') && s.modules.some((m) => m.label === 'Reading') && s.modules.some((m) => m.label === 'Did you know'), J(s.modules));
+      check('the kinds and the modules add up to the same', Math.abs(s.total - 113) < 1e-9 && Math.abs(s.modules.reduce((n, m) => n + m.value, 0) - s.total) < 1e-9, String(s.total));
+      check('a week starts on Monday and ends today', spanDays('week', t).length === 3 && spanDays('month', t).length === 6 && spanDays('today', t)[0] === day);
+      check('last week is not in this week', timeSums(timeRows({ '2026-12-20': { trivia: 600 } }), { now: t }).total === 0);
+      check('which is which', groupOf('algebra') === 'school' && groupOf('marked.Writing') === 'school' && groupOf('marked.Reading') === 'reading' && groupOf('archive') === 'videos' && groupOf('comet_ambient') === 'games');
+    }
+  } catch (err) { check('unexpected error', false, String(err?.stack || err)); }
+  const s = document.getElementById('summary');
+  s.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+  s.className = failed ? 'fail' : 'pass';
+})();
+</script>
+</body>
+</html>

@@ -27,6 +27,7 @@
 
 import { createPointsLedger, SCHOOL_TYPE } from './points.js';
 import { FACT_SOURCE, READ_TAG } from './point_rates.js';
+import { READ_TIME, tellTime } from './time_record.js';
 
 export { FACT_SOURCE, READ_TAG };
 // Five seconds: about the time a one-sentence fact takes to read (some 20 words, at 240 words a minute). Longer would cost a quick
@@ -77,6 +78,9 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, ope
   let held = new Map();           // id -> { item, ms }: those before it, until a press says somebody read them
   let asked = false;
   let hidden = false;
+  let reading = null;             // { item, at }: the card a press brought, for the time record (not for points: those are once a card)
+  const readFor = (item, ms) => { if (ms >= openMs) tellTime(READ_TIME + kindOf(item), Math.min(CARD_MS, ms)); };
+  const readDone = () => { if (reading) readFor(reading.item, clock() - reading.at); reading = null; };
   const askNow = (on) => { if (asked !== on) { asked = on; try { onAsk(on); } catch (err) { console.error('fact points: ask', err); } } };
   function stopWait() {
     if (timer != null) clearTimer(timer);
@@ -89,9 +93,9 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, ope
     up = null;
   }
   const gone = () => pressedAt == null || clock() - pressedAt >= AWAY_MS;
-  function closed() { stopWait(); settle(); }
+  function closed() { stopWait(); readDone(); settle(); }
   function came(item) {
-    stopWait(); settle();
+    stopWait(); readDone(); settle();
     if (gone()) { pressedAt = null; held = new Map(); askNow(false); return; }
     if (!dead && !hidden && item?.id && Number(points()) > 0) up = { item, at: clock() };
     askNow(held.size > 0 && clock() - pressedAt >= ASK_MS);
@@ -101,6 +105,7 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, ope
     const these = gone() ? [] : [...held.values()];
     if (gone()) up = null;
     held = new Map(); pressedAt = clock(); askNow(false);
+    for (const h of these) readFor(h.item, h.ms);
     if (these.length) payHeld(these);
   }
   async function payHeld(these) {
@@ -149,6 +154,7 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, ope
       // This card pays by itself below, so its time by itself is not counted as well.
       if (up?.item.id === item.id) up = null; else settle();
       there();
+      if (reading?.item.id !== item.id) { readDone(); reading = { item, at: clock() }; }
       if (waiting === item.id) return;
       stopWait();
       if (!(Number(points()) > 0) || paid.has(item.id)) return;
@@ -158,6 +164,6 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, ope
     came, there, closed,
     away(on) { hidden = !!on; if (hidden) closed(); },
     asking: () => asked,
-    destroy() { stopWait(); up = null; held = new Map(); dead = true; try { ledger?.destroy(); } catch { /* gone */ } ledger = null; },
+    destroy() { stopWait(); if (!dead) readDone(); up = null; held = new Map(); dead = true; try { ledger?.destroy(); } catch { /* gone */ } ledger = null; },
   };
 }

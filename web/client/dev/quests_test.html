@@ -856,6 +856,21 @@ const MIN = 60000;
       inst.destroy();
     }
 
+    {   // the Time page: how long, by kind and by module
+      const host = document.createElement('div'); document.body.append(host);
+      const at = new Date().toISOString();
+      const rows = [{ id: 1, kind: 'points', created_at: at, data: { amount: 5, mult: 1, type: 'School', source: 'algebra', played: 25 } }, { id: 2, kind: 'points', created_at: at, data: { amount: 1, mult: 1, type: 'Play', source: 'brickdrop', played: 10 } }];
+      const makeEvents = () => ({ load: async () => ({ events: rows }), value: () => ({ events: rows }), latest: () => rows, subscribe: (f) => { f({ events: rows }); return () => {}; }, append: async () => null, startPolling() {}, stopPolling() {}, destroy() {} });
+      const inst = mountModule('quests', { mount: host, bus: createBus(), makeEvents });
+      await sleep(60);
+      [...host.querySelectorAll('[data-tab]')].find((b) => b.dataset.tab === 'time').click(); await sleep(30);
+      const said = [...host.querySelectorAll('.pc-table')].map((x) => x.textContent.replace(/\s+/g, ' ')).join(' | ');
+      check('*** Time: a graph by kind and by module, with the same in words ***', host.querySelectorAll('.pc-svg').length >= 2 && /35 minutes/.test(host.querySelector('[data-time-total]')?.textContent || '') && /School ?25 minutes/.test(said) && /Games ?10 minutes/.test(said), said);
+      host.querySelector('[data-span="today"]').click(); await sleep(30);
+      check('...and for today, this week or this month', host.querySelector('[data-span="today"]').getAttribute('aria-pressed') === 'true' && /35 minutes/.test(host.querySelector('[data-time-total]')?.textContent || ''));
+      inst.destroy(); host.remove();
+    }
+
     document.getElementById('summary').textContent =
       failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
     document.getElementById('summary').className = failed === 0 ? 'pass' : 'fail';

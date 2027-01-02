@@ -163,6 +163,7 @@ import { BAR_PLACE_FIELD } from './room_bar.js';
 import { LIBRARY_TYPE } from './library.js';
 // 2026-10-02: a game tells the shell whether it is playing, so the bar's Pause / Play follows it.
 import { PLAY_STATE_TOPIC } from './game_start.js';
+import { startTimeRecord } from './time_record.js';
 // 2026-10-02: "3D detail on this device", a screen row (arrangement.js hands it to the 3D room).
 import { DETAIL_FIELD } from './room_lod.js';
 import { attachMixer, MIXER_FIELDS } from './mixer.js';
@@ -12148,6 +12149,8 @@ export async function mountKiosk(root, {
     syncCarried();
     try { syncSceneBehind(); } catch { /* before the theme exists */ }
   }));
+  // How long is spent in each module, kept on this device (time_record.js). A dashboard shown inside another page is not somebody using it.
+  if (!embedded) offsScreen.push(startTimeRecord({ bus, screen: profileId, typeOf: (id) => menuPanelRecs().find((r) => r.id === id)?.type || null }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
     let ids;
