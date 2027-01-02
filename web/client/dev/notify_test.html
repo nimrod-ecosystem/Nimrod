@@ -22,7 +22,7 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
+import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, LATER_KEEP_MS, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
 import { applyTheme, contrast, noticeVeil, THEMES, TEXT_MIN } from '../theme.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
@@ -187,6 +187,47 @@ function fakeState() {
       boxFor('b').push({ id: 21, kind: 'come-here', data: { from: '', fromName: '' }, created_at: iso(T) });
       check('from nobody in particular: OK only (nowhere to send an answer)', J([...host.querySelectorAll('.notify-live button')].map((x) => x.textContent)) === J(['OK']));
       HA.destroy();
+    }
+    // ---- "In a few minutes" leaves a reminder, on both sides (Mike, 2027-01-02) -----------------------------------------
+    {
+      let t = T; const H1 = 60 * MIN;
+      const boxes = new Map(); let no = 100;
+      const boxFor = (pid) => { if (!boxes.has(pid)) { const b = fakeEvents(); b.append = async (kind, data) => { if (b.fail) throw new Error('offline'); b.push({ id: ++no, kind, data, created_at: iso(t) }); }; boxes.set(pid, b); } return boxes.get(pid); };
+      const mine = fakeState(), theirs = fakeState(), said = [];
+      const make = (id, name, st, more = {}) => createNotifyHost({ host, selfId: () => id, selfName: () => name, makePersonEvents: boxFor, makePersonState: () => st, popup: true,
+        now: () => t, setInterval: () => 1, clearInterval: () => {}, ...more });
+      const askNow = () => boxFor('b').push({ id: ++no, kind: 'come-here', data: { from: 'a', fromName: 'Sam' }, created_at: iso(t) });
+      const settle = async () => { for (let i = 0; i < 8; i += 1) await sleep(0); };
+      const rem = () => host.querySelector('[data-notify-later]');
+      const press = async (words) => { [...host.querySelectorAll('[data-notify-answer]')].find((b) => b.textContent === words).click(); await settle(); };
+      let R = make('b', 'Robin', mine, { say: (w) => said.push(w) }); await R.ready;
+      askNow(); const spoken = said.length;
+      await press('In a few minutes');
+      check('*** "In a few minutes": a reminder stays, in the corner, with OK, and with no sound ***', /Sam is waiting: come here when you have a minute/.test(rem()?.textContent || '') && !!rem().closest('.live-notices') && !rem().closest('.notify-pop') && rem().querySelectorAll('button').length === 1 && said.length === spoken && !rem().dataset.askGlow, host.innerHTML.slice(0, 400));
+      R.destroy(); check('...gone with the page', !rem());
+      R = make('b', 'Robin', mine, { dndPhase: () => 'on' }); await R.ready;
+      check('*** ...and there again after a reload, and during their own Do not disturb ***', !!rem());
+      let S = make('a', 'Sam', theirs); await S.ready;
+      const wait = () => host.querySelector('.notify-live[data-kind="reply"]');
+      check('*** Sam sees it is still waiting, in the corner ***', wait()?.querySelector('.ml-word').textContent === 'Robin: In a few minutes. Still waiting.' && !wait().closest('.notify-pop') && ![...host.querySelectorAll('.notify-live:not(.notify-missed, .notify-later, .notify-waits) button')].length, host.innerHTML.slice(0, 400));
+      t += 2 * H1; R.paint(); S.paint();
+      check('two hours on, both are there', !!rem() && !!wait());
+      rem().querySelector('button').click(); await settle();
+      check('*** OK: the reminder goes, the waiting ends, and Sam is told ***', !rem() && wait()?.querySelector('.ml-word').textContent === 'Robin pressed OK on the reminder' && host.querySelectorAll('.notify-live').length === 1, host.textContent);
+      wait().querySelector('button').click(); await settle();
+      askNow(); R.destroy(); R = make('b', 'Robin', mine); await R.ready; await press('In a few minutes');
+      t += 3 * H1 + 1000; R.paint(); S.paint();
+      check('*** nobody pressing anything: both go by themselves after three hours ***', !rem() && !wait() && LATER_KEEP_MS === 3 * H1);
+      askNow(); R.paint(); await press('In a few minutes'); askNow(); R.paint(); await press('On my way');
+      check('*** a newer answer ends it: no reminder left, and nobody is "still waiting" ***', !rem() && !/Still waiting/.test(host.textContent), host.textContent);
+      askNow(); R.paint(); await press('Not right now');
+      check('the other answers leave none', !rem());
+      askNow(); R.paint(); await press('In a few minutes'); boxFor('a').fail = true; rem().querySelector('button').click(); await settle();
+      check('OK with no connection to Sam: the reminder still goes', !rem());
+      const upTo = seenRow({}, 0, [{ id: 1, kind: 'reply', data: { reKind: 'come-here', answer: 'In a few minutes' }, created_at: iso(T) }], T + 4 * H1).upTo;
+      check('one that went by itself is done with', upTo === 1, String(upTo));
+      R.destroy(); S.destroy();
+      check('destroyed: nothing of it left', !host.querySelector('.notify-live'));
     }
     // ---- from somebody with their own login (row 2.831) ----------------------------------------------------------------
     {
