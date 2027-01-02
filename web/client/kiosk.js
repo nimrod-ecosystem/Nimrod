@@ -77,7 +77,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_GONE_FIELD, barGoneClear, isOutsideBar, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_SELF_ASKED, barSelfFrom, BAR_GONE_FIELD, barGoneClear, isOutsideBar, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -353,7 +353,8 @@ import { devicePage, deviceKinds, kindsToShow, DEVICE_PAGES, DEVICE_PAGE_PREFIX 
 import { DEVICE_TARGETS_KEY } from './device_targets.js';
 import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
-import { SCENES_KEY } from './scenes.js';
+import { SCENES_KEY, SCENE_START_TOPIC } from './scenes.js';
+import { createSceneRun, runLights, SCENE_NOW_URL } from './scene_run.js';   // a scene that sets several screens: this one's part
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
 import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, CURSOR_DEFAULTS, SIZE_MIN as CURSOR_MIN, SIZE_MAX as CURSOR_MAX, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
@@ -13410,7 +13411,7 @@ export async function mountKiosk(root, {
     };
     // RELOAD ALL WHEN IDLE (screen_idle.js argues it). Music is asked of the panel that plays it: a song on another device is not on `audio`.
     let musicNow = null, soundFree = false;
-    soundNeedsNoPress().then((ok) => { soundFree = ok; });
+    const soundKnown = soundNeedsNoPress().then((ok) => { soundFree = ok; return ok; });
     const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
     const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
     // What the account chose about screens updating by themselves, as last heard ({} until then: nothing by itself).
@@ -13468,6 +13469,34 @@ export async function mountKiosk(root, {
     if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
     offsScreen.push(() => reloadAll.destroy());
     reloadAll.start();
+    // A SCENE STARTED SOMEWHERE THAT HAS A PART FOR THIS SCREEN (scene_run.js argues what is left alone). A change made from elsewhere goes
+    // through the guard a phone's press does: the dashboard that opens cannot start a camera or a microphone by it.
+    if (push || vo.scene) {
+      const askScene = vo.scene?.ask || (async (method, path = '', body = null) => {
+        const r = await fetch(`${SCENE_NOW_URL}${path}`, { method, cache: 'no-store', headers: { ...authHeaders(user), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}) });
+        if (!r.ok) throw Object.assign(new Error(`scene: ${r.status}`), { status: r.status });
+        return r.json();
+      });
+      const hasBoard = () => { try { return menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || !!kioskEl.querySelector('.ab-surface'); } catch { return true; } };
+      const sceneRun = createSceneRun({ bus, session: session || (typeof sessionStorage !== 'undefined' ? sessionStorage : null), local: typeof localStorage !== 'undefined' ? localStorage : null, hidden: () => document.visibilityState === 'hidden',
+        ask: () => askScene('GET', `?id=${encodeURIComponent(myId || 'none')}`), tell: (body) => askScene('POST', '/did', { id: myId, ...body }),
+        state: () => ({ hold: versionHold(), recording: vRecording, question: asking(), playing: musicOn() || quietKindNow() === 'video', board: hasBoard() }),
+        board: () => profileId,
+        mayGo: (id) => (screenLocked() ? 'locked' : keptNow(storage) && !lastDashList.some((d) => d.id === id) ? 'kept' : ''),
+        go: async (id) => { let went = null; remoteGuard?.run(() => { toggleScreens(false); went = switchScreen(id); }, { board: true }); return went; },
+        canSound: async () => (await soundKnown) || !!navigator.userActivation?.hasBeenActive,
+        lights: (items) => { const base = haBridgeFrom(); return base ? runLights(createHaClient({ base }), items) : null; } });
+      offsScreen.push(() => sceneRun.destroy());
+      if (push) offsScreen.push(push.subscribe(SCENE_NOW_URL, () => { sceneRun.look(); }));
+      offsScreen.push(bus.subscribe(SCENE_START_TOPIC, (p) => {
+        if (!p?.id) return;
+        try { p.claim?.(); } catch { /* its own */ }
+        askScene('POST', '', { person_id: p.person || screenPersonNow() || '', scene_id: p.id, from_id: myId })
+          .then(() => { sayNote(`Starting ${p.name || 'the scene'}`); sceneRun.look(); }, (err) => sayNote(err?.status === 409 ? 'That scene has no screens or lights yet.' : 'That did not reach the site. Try again.'));
+      }));
+      Promise.resolve(vo.scene?.ready).then(() => sceneRun.look());
+    }
     const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
     let newer = null, saidHere = false;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
@@ -13598,7 +13627,7 @@ export async function mountKiosk(root, {
           host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
-          barMayPopUp: () => barMayPopUp(), barClear: () => barGoneClear(settings.get()), barStays: () => barStays(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
+          barMayPopUp: () => barMayPopUp(), barClear: () => barGoneClear(settings.get()), barStays: () => barStays(), barOnlyAsked: () => { try { return barSelfFrom(settings.get() || {}) === BAR_SELF_ASKED; } catch { return false; } }, barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,

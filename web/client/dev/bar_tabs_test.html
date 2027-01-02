@@ -397,6 +397,23 @@ try {
     check(`${which}With pictures opens the settings on Theme`, [...t.box.querySelectorAll('.st-panel')].some((e) => seen(e) && /Theme/.test(e.textContent)));
     t.close(); document.documentElement.setAttribute('style', html || '');
   }
+  // A panel's own button that goes away when it is pressed (Through history's Auto scroll), and one whose words change (Pause).
+  for (const placed of [false, true]) for (const mode of ['one', 'rows']) {
+    const which = `${placed ? 'the placed bar' : 'the plain bar'}, ${mode}: `, t = await open(['history', 'clock'], { placed, row: { barScan: mode } }), own = (k) => t.bar().querySelector(`[data-picked="${k}"]`);
+    for (let n = 0; n < 4 && !/history/i.test(t.bar().querySelector('.k-dot.on')?.textContent || ''); n++) { t.bus.publish('shell/panel', {}); await sleep(150); }      // which panel is picked at the start is not the same on both bars
+    await t.go('control'); await until(() => own('scroll') && !own('scroll').disabled, 15000);
+    if (!seen(own('scroll'))) { t.key('more')?.click(); await sleep(80); }
+    t.bus.publish('shell/bar-scan', {}); await sleep(120);      // the screen's own walk: it holds the bar up, and the panels still
+    const lit = () => t.bar().querySelector('[data-bar-scan="item"]'), press = async (v) => { t.bus.publish(verbTopic(v), {}); await sleep(40); };
+    // By group: into the one that holds what is looked for. The laps are counted, so this stops in time.
+    const to = async (el) => { for (let n = 0; n < 40 && lit() !== el(); n++) await press(!lit() && el()?.dataset.barScan === 'group' ? 'select' : 'next'); return !!lit() && lit() === el(); };
+    const there = await to(() => own('scroll')); await press('select');
+    check(`${which}*** Auto scroll pressed with a switch: the light is on Slower, which came in its place ***`, there && await until(() => !own('scroll') && lit() === own('slower') && !!lit(), 2000), `${there} ${lit()?.textContent}`);
+    const pp = () => t.act('playpause'); if (!seen(pp())) { t.key('more')?.click(); await sleep(80); }
+    const at = await to(pp), was = t.line(); await press('select');
+    check(`${which}*** Pause pressed: the line says what the button says now ***`, at && /^.{0,3}Pause/.test(was) && await until(() => /Play/.test(pp().textContent) && /Play/.test(t.line()) && !/Pause/.test(t.line()), 2000), `${at} ${was} / ${pp()?.textContent} / ${t.line()}`);
+    t.close();
+  }
   // Away and back: the last tab, its page, and its rows; and a switch still gets to Control.
   for (const placed of [false, true]) {
     const which = placed ? 'the placed bar: ' : 'the plain bar: ', t = await open(['clock', 'weather'], { placed, width: 380 });
