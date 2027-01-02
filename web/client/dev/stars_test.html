@@ -28,7 +28,7 @@ import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
 import { createHistoryHub } from '../history_hub.js';
 import { createBus } from '../bus.js';
 import { mountModule } from '../module.js';
-import { mountDidYouKnow } from '../modules/didyouknow.js';
+import { mountDidYouKnow, mountNextFact } from '../modules/didyouknow.js';
 import '../modules/history.js';
 import '../modules/word_games.js';
 
@@ -116,6 +116,17 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     row = { ...row, star: 'off' }; dyk.refresh();
     check('"No star here": none', !btn() && !dyk.buttons().some((q) => q.key === 'star'));
     dyk.destroy();
+    box.innerHTML = '';
+    localStorage.removeItem(`${STARS_KEY}:nf`);
+    const nf = mountNextFact(box, { personId: 'nf', profileId: 's', plays: createPlays({ store: memoryPlayStore() }) }, { say() {}, wordsAllowed: () => null, start: { word: () => null, destroy() {} },
+      getIndex: async () => buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: pool })]) });
+    check('a card between rounds: no star before there is a card', nf.starButton() === null);
+    await nf.ready;
+    check('...then the star is the game’s to show, and not on the card', nf.starButton()?.on === false && !btn(), J(nf.starButton()));
+    nf.star();
+    check('...and pressing it stars the card', nf.starButton()?.on === true && createStars({ personId: 'nf' }).has(nf.current()));
+    nf.destroy();
+    localStorage.removeItem(`${STARS_KEY}:nf`);
 
     section('Through history');
     const ctxFor = (type, more = {}) => {

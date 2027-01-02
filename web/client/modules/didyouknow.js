@@ -393,9 +393,10 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   }
   function current() { return guest || own(); }
   /** The star's button for the card that is up, or null where there is none. Any card can have one, the verse of the day too. */
-  const starOf = (it) => (stars && showStar && it && cfg().star !== 'off' ? stars.button(it) : null);
+  const starFor = (it) => (stars && it && cfg().star !== 'off' ? stars.button(it) : null);
+  const starOf = (it) => (showStar ? starFor(it) : null);      // `showStar: false`: whoever shows the card has the button (mountNextFact)
   // A star is not a press that says somebody is reading, and it does not move the card on or hold it.
-  function toggleStar() { const it = current(); if (!torn && starOf(it)) stars.toggle(it); }
+  function toggleStar() { const it = current(); if (!torn && starFor(it)) stars.toggle(it); }
   const offStars = stars ? stars.subscribe(() => { if (!torn && !more) render(); }) : () => {};
   /** The card before this one, of those that may still show, or -1. */
   const before = () => trail.findLastIndex((id, i) => i < at && list.some((x) => x.id === id));
@@ -515,7 +516,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     next: () => (more ? more.view?.next() : canMore(current()) ? showMore() : move(1)),
     prev: () => (more ? more.view?.prev() : move(-1)),
     say: () => (more ? more.view?.say() : sayPressed()),
-    more: showMore, where: toggleWhere, star: toggleStar, buttons,
+    more: showMore, where: toggleWhere, star: toggleStar, starButton: () => starFor(current()), buttons,
     showButtons() { const el = mount.querySelector?.('.dyk > .dyk-bar'); if (el && !more) el.hidden = !!bar && !bar.here(); },
     moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
@@ -545,7 +546,8 @@ async function keepPool(ctx, settings, { first = false } = {}) {
   } catch (err) { console.error('didyouknow: pool', err); } finally { row.destroy?.(); }
 }
 /**
- * A card for a game: { ready, next, say, current, destroy }, drawn in `mount`. It never moves on by itself, and shows no verse of the
+ * A card for a game: { ready, next, say, current, starButton, star, destroy }, drawn in `mount`. `starButton()` is the star for the card that is up
+ * (stars.js `button`: key, label, title, on), or null, and `star()` presses it: the game shows it among its own buttons. It never moves on by itself, and shows no verse of the
  * day (there is one a day, not a next one). `next` after `ready` is one they have not been shown.
  * Its words are at the person's own level, from their card (Mike, 2026-12-26: "you pick it on your user"), not at the game's.
  * `start`: the game's own watchPersonStart, when it has one: already read, so the first card is not a basic word for a moment.
@@ -556,7 +558,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
   let mine = {};
   const theirsShown = panel?.shown() || null;
   const shown = theirsShown || createShown(ctx, DYK_TYPE);
-  const stars = createStars(ctx);       // for more like the ones they starred; the game's own buttons are its own, so no star on this card
+  const stars = createStars(ctx);       // for more like the ones they starred; the star's button is the game's to show (`starButton`)
   const from = panel?.state || row || { get: () => mine, set: (p) => { mine = { ...mine, ...p }; } };
   const state = { set: (p) => from.set?.(p), get: () => {
     const s = { ...(from.get?.() || {}) };
@@ -575,6 +577,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
     if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already
   });
   return { ready, next: () => card?.next(), say: () => card?.say(), current: () => card?.current() || null,
+    starButton: () => card?.starButton() || null, star: () => card?.star(),
     destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); stars.destroy(); if (!theirsShown) shown.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
 }
 
