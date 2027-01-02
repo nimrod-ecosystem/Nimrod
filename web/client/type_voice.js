@@ -53,7 +53,8 @@ export function voiceVars(id, font, usual) {
  * of its own little flavor". Three themes first, as different as the voices get, and a picture of them before the rest: a name added here
  * is all another one takes.
  *   HEADINGS AND BIG WORDS ONLY (kiosk.css has the list). Small text stays in the plain face: it is what is hardest to read in another.
- *   NO ALL-CAPITALS, where the corner clock has them: a heading can be a word somebody is learning to spell.
+ *   NO ALL-CAPITALS, where the corner clock has them: a heading can be a word somebody is learning to spell. A taught word has no small
+ *   capitals either (kiosk.css), since they look like all capitals. It keeps the smaller size below: its wider spacing stays.
  *   A FONT SOMEBODY CHOSE ON THIS DEVICE (`chosen`) WINS, spacing and small capitals with it, and so does a theme made with a font of its own.
  * `initial` is "not set", said out loud: a panel in a theme of its own, on a dashboard in one of these, must not get the dashboard's.
  */

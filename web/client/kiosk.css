@@ -314,6 +314,8 @@
      if they are not a heading, go in this list. */
   :where(.k-mod) :where(h1,h2,h3,.clock .time,.cd-value,.wx-temp,.wx-msg-title,.dyk-word,.wf-word,.mu-head){
     font-family:var(--head-face,inherit);letter-spacing:var(--head-track,inherit);font-variant-caps:var(--head-caps,inherit)}
+  /* ...but a word being taught has no small capitals: they make it look like all capitals, and how it is written is what is being learned. */
+  :where(.k-mod) :where(.dyk-word,.wf-word){font-variant-caps:normal}
   /* the camera "mirror" — pinned corner, always on top, never covered */
   /* the camera "mirror" — a HUD overlay; size + corner are per-profile settings */
   .k-mirror{position:absolute;aspect-ratio:4/3;z-index:var(--z-floating);border-radius:12px;overflow:hidden;
