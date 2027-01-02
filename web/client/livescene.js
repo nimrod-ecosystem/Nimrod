@@ -3353,21 +3353,22 @@ if (!GROUND_THEMES.medieval) {
           try { const s = td.readDeviceSignals(); detail = s.detail === 'proxy' ? 'lowest' : s.detail === 'full' ? 'full' : (s.cpu?.slow ? 'reduced' : 'full'); }
           catch { detail = 'full'; }
         }
+        // A set with places of its own (a concert) has the people instead, so nobody is there twice, and the villagers are at home: on an
+        // upright phone they were as tall as the stage.
+        const theirs = !!(setSpot(settings?.set, 'medieval') && setById(settings.set).places);
         let drawnAt = '', people = null;
         const draw = () => {
           const now = pinned || new Date();
           const key = `${now.getHours()}:${now.getMinutes()}`;
           if (key === drawnAt) return;
           drawnAt = key;
-          box.innerHTML = m.medievalBackdropSvg({ ...picked, recipe: v.villageAt(now) },
+          box.innerHTML = m.medievalBackdropSvg({ ...picked, ...(theirs ? { cast: false } : {}), recipe: v.villageAt(now) },
             { date: now, aspect, people, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
           const svg = box.firstElementChild;
           if (svg) { svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); svg.style.cssText = 'width:100%;height:100%;display:block'; }
           box.dataset.villageAt = key;
           box.dataset.detail = detail;
         };
-        // A set with places of its own (a concert) has them instead, so that nobody is there twice.
-        const theirs = !!(setSpot(settings?.set, 'medieval') && setById(settings.set).places);
         // (2027-01-02) People a panel sends stand along the front, in place of the village's own. Called at once with who is there now.
         const off = sp.onScenePeople((p) => { if (!box.isConnected && box.dataset.villageAt) { off?.(); return; } people = theirs ? null : p; drawnAt = ''; draw(); });
         if (pinned || !view) return;
