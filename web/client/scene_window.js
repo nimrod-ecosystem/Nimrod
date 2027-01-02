@@ -38,6 +38,7 @@ export function windowFall(kind, { rain = '#8fa2b0', snow = '#b4bcc4' } = {}) {
 /** livescene.js puts this in with its own. */
 export const WINDOW_CSS = `
 .sw-out{position:absolute;overflow:hidden}
+.sw-out>*{position:absolute}
 .sw-fall{position:absolute;left:0;top:-100%;width:100%;height:200%}
 .sw-fall>svg{display:block;width:100%;height:100%}
 @media (prefers-reduced-motion:no-preference){

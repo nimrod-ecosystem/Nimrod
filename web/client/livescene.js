@@ -1142,7 +1142,7 @@ const GROUND_THEMES = {
     },
     halo: 'dark',
     base: 'cyberpunk',
-    hours: { dim: true },
+    hours: { dim: true, ground: 'own' },      // its walls are lit windows over the ground, so a sky there would show through them
     render: ({ settings = null, motion, weather = null } = {}) => {
       // (row 2.967) It rains here when it rains outside. With no reading, or by its own weather, it always does, as it was drawn.
       const wet = !weather || settings?.weather === 'season' || ['rain', 'storm'].includes(weather);
@@ -3683,7 +3683,8 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     if (m === 'light' && s.lightStill) m = 'still';
     const shown = s.hours ? hourOf(cfg.sky?.time, weatherShown(cfg.scene, cfg.sky, cfg.sceneSettings?.[cfg.scene] || null), s.hours.dim ? 'dim' : s.hours.tank ? 'tank' : null) : null;   // (row 2.967)
     root.style.background = shown?.look.sky || s.groundAt?.(cfg.sky?.time || null) || s.ground;   // (row 2.959) a scene may have a sky for each hour
-    if (shown?.look.cap === 1) root.style.background = cssAt(root.style.background, shown.look);      // a tank's water is its ground
+    // A tank's water is its ground, and so is a street's: each takes the hour's colors, and not its sky.
+    if (shown && (s.hours.tank || s.hours.ground === 'own')) { root.style.background = s.ground; if (!shown.look.same) root.style.background = cssAt(root.style.background, shown.look); }
     root.classList.toggle('ls-still', m === 'still');
     root.classList.toggle('ls-light', m === 'light');
     root.dataset.scene = cfg.scene;

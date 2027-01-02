@@ -361,6 +361,7 @@ try {
       const b = box(), at = (scene, sky) => { const s = mountScene(b, { scene, overlays: [], sky }), q = (x) => b.querySelectorAll(x).length, out = { html: b.querySelector('.ng').innerHTML, falls: q('.sw-fall'), flakes: q('.ng-seed'), stars: q('.ngs-twinkle') }; s.destroy(); return out; };
       const sees = ['cozy', 'hanukkah'].map((sc) => ['dawn', 'day', 'dusk', 'night'].map((time) => at(sc, { time, weather: 'clear' })));
       check('*** the window in Cozy and Hanukkah shows four different hours, with stars only at night ***', sees.every((four) => new Set(four.map((x) => x.html)).size === 4 && four.every((x, i) => (x.stars > 0) === (i === 3))), J(sees.map((four) => four.map((x) => x.stars))));
+      { const s = mountScene(b, { scene: 'hanukkah', overlays: [], sky: { time: 'night', weather: 'clear' } }), at = [...b.querySelectorAll('.sw-out [data-star]')].map((e) => getComputedStyle(e).position); check('...and each star is placed, so it shows', at.length === 22 && at.every((p) => p === 'absolute')); s.destroy(); }
       check('...rain falls outside it, once, and no snow with it', ['cozy', 'hanukkah'].every((sc) => { const x = at(sc, { time: 'night', weather: 'rain' }); return x.falls === 1 && !x.stars; }) && !at('hanukkah', { time: 'day', weather: 'clear' }).falls && at('hanukkah', { time: 'day', weather: 'snow' }).falls === 1);
       check('...and with no sky told, each is as it was drawn', at('cozy', null).html === at('cozy', { time: 'day', weather: 'clear' }).html && at('hanukkah', null).falls === 1 && at('hanukkah', null).stars === 22);
       b.remove();
@@ -646,13 +647,14 @@ try {
       check('*** Spring, Summer and the daylight holidays have a dawn, a dusk, a moonlit night and a gray day ***', !bad.length, bad.join('; '));
       // (row 2.967) The dark scenes: as drawn at night, and lifted at other hours, never past what light words can be read over.
       const H = await import('../scene_hours.js'), dark = ['halloween', 'christmas', 'newYear', 'july4', 'lunarNewYear', 'diwali', 'cyberpunk'], wrong = [];
-      const shot = (scene, sky) => { const s = mountScene(host, { scene, overlays: [], sky }), n = (q) => host.querySelectorAll(q).length, out = { html: host.querySelector('.ls').style.background + host.querySelector('.ng').innerHTML, stars: n('[data-star]'), moon: n('[data-moon]'), rain: n('.ng-rain'), falls: n('.sw-fall') }; s.destroy(); return out; };
+      const shot = (scene, sky, own) => { const s = mountScene(host, { scene, overlays: [], sky, sceneSettings: own && { [scene]: own } }), n = (q) => host.querySelectorAll(q).length, out = { html: host.querySelector('.ls').style.background + host.querySelector('.ng').innerHTML, stars: n('[data-star]'), moon: n('[data-moon]'), rain: n('.ng-rain'), falls: n('.sw-fall') }; s.destroy(); return out; };
       for (const sc of [...dark, 'ocean']) {
         const was = shot(sc, null), four = ['dawn', 'day', 'dusk', 'night'].map((time) => shot(sc, { time, weather: sc === 'christmas' || sc === 'cyberpunk' ? 'rain' : 'clear' }));
         if (new Set(four.map((x) => x.html)).size !== 4) wrong.push(`${sc}: two hours look alike`);
         if (sc !== 'ocean' && four.slice(0, 3).some((x) => x.stars)) wrong.push(`${sc}: stars by day`);
         if (dark.includes(sc) && !['christmas', 'cyberpunk'].includes(sc) && four[3].html !== was.html) wrong.push(`${sc}: night is not as it was drawn`);
-        if (dark.includes(sc) && (shot(sc, { time: 'night', weather: 'cloudy' }).stars || shot(sc, { time: 'night', weather: 'cloudy' }).moon)) wrong.push(`${sc}: stars or a moon through the cloud`);
+        const cloudy = shot(sc, { time: 'night', weather: 'cloudy' }, { weather: 'real' });      // Christmas starts with its own snow
+        if (dark.includes(sc) && (cloudy.stars || cloudy.moon)) wrong.push(`${sc}: stars or a moon through the cloud`);
       }
       check('*** the night holidays, Cyberpunk and the aquarium have four hours ***', !wrong.length, wrong.join('; '));
       const sky = Object.values(H.DIM_HOURS).flatMap((h) => h.sky.match(/#[0-9a-f]{6}/g)).map((h) => H.luminance([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))));

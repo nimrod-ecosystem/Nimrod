@@ -30,8 +30,8 @@ export const COVERED = Object.freeze(['cloudy', 'rain', 'snow', 'fog', 'storm'])
  */
 const CAP = 0.2, dim = (to, part, sky, cloud) => Object.freeze({ by: [1, 1, 1], to, part, cap: CAP, sky: sky && `linear-gradient(180deg,${sky[0]} 0%,${sky[1]} 36%,${sky[2]} 62%)`, cloud, stars: 0 });
 export const DIM_HOURS = Object.freeze({
-  dawn: dim([150, 112, 122], 0.2, ['#4a4a60', '#806068', '#94704e'], '#8a7480'), day: dim([118, 140, 156], 0.34, ['#46627a', '#5c7688', '#76786c'], '#7e8c98'),
-  dusk: dim([150, 100, 92], 0.14, ['#3e3a50', '#74505a', '#94644a'], '#7a6070'), gray: dim([112, 120, 126], 0.3, ['#4a5054', '#5e666a', '#6c7074'], '#7c8288'),
+  dawn: dim([150, 126, 140], 0.26, ['#566480', '#86748a', '#907459'], '#94869a'), day: dim([118, 140, 156], 0.34, ['#46627a', '#5c7688', '#76786c'], '#7e8c98'),
+  dusk: dim([130, 74, 84], 0.12, ['#26264a', '#5a3a60', '#964f38'], '#6a4e6a'), gray: dim([112, 120, 126], 0.3, ['#4a5054', '#5e666a', '#6c7074'], '#7c8288'),
 });
 const NIGHT_UNDER_CLOUD = Object.freeze({ cap: CAP, same: true });      // as it was drawn, without its stars or its moon
 /** A tank's own lamp: full by day, and lower in the evening. It gets darker only, so its words get no harder to read. */
