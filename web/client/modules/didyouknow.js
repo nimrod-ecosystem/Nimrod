@@ -28,7 +28,7 @@ import { loadResearch, sharedResearch, forgetResearchForTest } from '../research
 import { createWordLevel } from '../word_filter.js';
 import { watchPersonStart } from '../person_start.js';
 import { creditWords } from '../definition_credit.js';
-import { historyHub } from '../history_hub.js';
+import { historyHub, areasOf } from '../history_hub.js';
 import { toPlace } from '../to_place.js';
 import { originHtml, withOrigin, loadOrigins } from '../word_origin.js';   // where a word came from (row 2.907)
 import { spellAloud } from '../spell_aloud.js';
@@ -36,7 +36,7 @@ import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PA
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { linksOpenHere } from '../page_links.js';
 import { createShown } from '../shown.js';
-import { createFactPoints, FACT_POINTS_FIELD } from '../fact_points.js';   // a point for one opened by a press
+import { createFactPoints, FACT_POINTS_FIELD, readingKind, ASK_WORDS } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
 export const DYK_TYPE = 'didyouknow';
@@ -415,6 +415,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words', proverb: 'folk wisdom' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
       <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource, goTo: placeGoes(it) ? 'data-dyk-act="place"' : '' }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
+      ${facts?.asking?.() ? `<p class="dyk-ask" data-dyk-still role="status">${esc(ASK_WORDS)}</p>` : ''}
       <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 && canPrev() ? '' : ' disabled'}>Previous</button>`}
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
@@ -469,10 +470,11 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       // Previous from the first card goes to the last of this round, never into a new one.
       state?.set?.({ pos: ((to % list.length) + list.length) % list.length });
     }
+    if (auto) facts?.came?.(current());      // before it is drawn: it may be time to ask whether somebody is still reading
     render();
     arrive(mount.querySelector?.('[data-dyk-card]'), 'textIn');      // a new card; one drawn again for a setting does not move
-    // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
-    if (auto) facts?.closed(); else facts?.opened(current());
+    // Opened by a press, it can be worth a point (fact_points.js); one that came by itself counts once somebody presses again.
+    if (!auto) facts?.opened(current());
     onChanged(current());
     lead();
     if (cfg().readAloud) sayNow();     // on a press and on the timer alike: "Read each one aloud" means each
@@ -481,6 +483,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   }
   const onClick = (e) => {
     const b = e.target?.closest?.('[data-dyk-act]');
+    facts?.there?.();      // any press on the panel: somebody is here
     if (!b || b.disabled) return;
     const act = b.getAttribute('data-dyk-act');
     if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere(); else if (act === 'place') goPlace();
@@ -600,7 +603,9 @@ registerModule(
         words.load().then(() => panel?.refresh());
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
-        facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
+        facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints,
+          onAsk: (on) => { if (!on) mount.querySelector?.('[data-dyk-still]')?.remove(); },
+          kindOf: (it) => readingKind(areasOf(it), { chosen: !!dykConfig(state.get?.() || {}).topics.trim() }) });
         shown = createShown(ctx, DYK_TYPE, { rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random });
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
         panel = mountDidYouKnow(mount, { shown, hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
@@ -637,7 +642,8 @@ registerModule(
         });
       },
       onResize() {},
-      onHide() { state.flush?.(); },
+      onShow() { facts?.away(false); },
+      onHide() { facts?.away(true); state.flush?.(); },
       destroy() {
         if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
