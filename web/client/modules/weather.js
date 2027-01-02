@@ -533,12 +533,29 @@ registerModule(
        hides whoever is behind it. The same for the weather now, where somebody is that (`inSceneNow`). insteadHtml has what the people do not say. */
     const overThem = () => { const r = mount.getBoundingClientRect(), at = peopleSpots(mount.ownerDocument);
       return sentMany > 0 && at.length >= sentMany && at.every((p) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom); };
+    /* THE CORNER CLOCK over the whole dashboard (kiosk.css `.k-clock`) lies over a panel's corner. A panel the clock is put on gives up a strip for it
+       (clock_place.js); for the whole dashboard's there is nothing shared, so the words along the bottom start beside it: `--wx-clock-l` and `-r`. */
+    let clockSize = null, clockMoves = null;
+    function besideClock(wx) {
+      const screen = mount.closest('.kiosk'), clock = screen?.querySelector('.k-clock'), win = mount.ownerDocument.defaultView;
+      if (clock && !clockMoves && win?.MutationObserver) {
+        const again = () => { if (!dead) markStanding(); };
+        clockMoves = new win.MutationObserver(again); clockMoves.observe(screen, { attributes: true, attributeFilter: ['data-clock-corner'] });
+        if (win.ResizeObserver) { clockSize = new win.ResizeObserver(again); clockSize.observe(clock); }
+      }
+      const r = wx.getBoundingClientRect(), c = clock?.getBoundingClientRect(), zoom = r.width / (wx.offsetWidth || 1) || 1;
+      const over = c && c.width > 0 && win.getComputedStyle(clock).visibility !== 'hidden' && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top && c.top + c.height / 2 > r.top + r.height / 2;
+      const left = over && c.left + c.width / 2 < r.left + r.width / 2;
+      wx.style.setProperty('--wx-clock-l', over && left ? `${Math.round((c.right - r.left) / zoom)}px` : '0px');
+      wx.style.setProperty('--wx-clock-r', over && !left ? `${Math.round((r.right - c.left) / zoom)}px` : '0px');
+    }
     function markStanding() {
       const wx = rootEl?.querySelector('.wx');
       if (!wx || asking) return;
       const was = wx.dataset.inScene || '', is = look() === 'scene' && shown() && places() && peopleStand(ctx.instanceId || 'weather') && overThem() ? (showing() === 'hours' ? 'hours' : 'days') : '';
       if (is) wx.dataset.inScene = is; else delete wx.dataset.inScene;
       wx.toggleAttribute('data-in-scene-now', !!is && !!places()?.now);
+      if (is) besideClock(wx);
       if (is !== was) paintLit();                       // a switch is not left on a day that has just gone
     }
     const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);
@@ -856,7 +873,7 @@ registerModule(
         seq++;
         try { offPlace?.(); } catch { /* gone */ }
         offHours?.();
-        offPeople?.();
+        offPeople?.(); clockSize?.disconnect(); clockMoves?.disconnect();
         if (sent) { sent = ''; try { setScenePeople(ctx.instanceId || 'weather', null); } catch { /* gone */ } }
         tickTimer = null;
         for (const id of [...liveTimers]) clearT(id);
