@@ -706,16 +706,16 @@ registerModule(
     function renderTime() {
       const sums = timeSums(timeRows(timeDays(), events()), { span: timeSpan, now: now(), nameOf: (t) => getManifest(t)?.title });
       const chart = (title, rows) => {
-        const said = rows.map((r) => ({ ...r, say: sayMinutes(r.value) }));
-        return `<h3 class="q-item-name">${esc(title)}</h3>${barSvg(said, { numbered: false, valW: 250 })}
-          <table class="pc-table pc-sr"><caption>${esc(title)}</caption><tbody>${said.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.say)}</td></tr>`).join('')}</tbody></table>`;
+        const said = rows.map((r) => ({ ...r, on: true, say: sayMinutes(r.value) }));
+        return `<div><h3 class="q-item-name">${esc(title)}</h3>${barSvg(said, { numbered: false, valW: 250 })}
+          <table class="pc-table pc-sr"><caption>${esc(title)}</caption><tbody>${said.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.say)}</td></tr>`).join('')}</tbody></table></div>`;
       };
       const most = Math.max(...sums.days.map((d) => d.value));
       return `<div class="q-day-btns" role="group" aria-label="Over what time">${TIME_SPANS.map(([id, label]) => `<button type="button" class="q-ask-btn" data-span="${id}" aria-pressed="${id === timeSpan}">${label}</button>`).join('')}</div>
         ${sums.total < 1 ? '<p class="q-empty">Less than a minute so far. Games, reading and videos on this dashboard count here as they are used.</p>'
-    : `<p class="q-item-name" data-time-total>${esc(sayMinutes(sums.total))} in all</p>${chart('By kind', sums.groups)}${chart('By module', sums.modules)}
-          ${sums.days.length > 1 && most > 0 ? `<h3 class="q-item-name">Minutes each day</h3>${lineSvg({ buckets: sums.days }, { bars: true })}
-          <table class="pc-table pc-sr"><caption>Each day</caption><tbody>${sums.days.map((d) => `<tr><th scope="row">${esc(d.key)}</th><td>${esc(sayMinutes(d.value))}</td></tr>`).join('')}</tbody></table>` : ''}`}
+    : `<p class="q-item-name" data-time-total>${esc(sayMinutes(sums.total))} in all</p><div class="q-time">${chart('By kind', sums.groups)}${chart('By module', sums.modules)}
+          ${sums.days.length > 1 && most > 0 ? `<div><h3 class="q-item-name">Minutes each day</h3>${lineSvg({ buckets: sums.days }, { bars: true })}
+          <table class="pc-table pc-sr"><caption>Each day</caption><tbody>${sums.days.map((d) => `<tr><th scope="row">${esc(d.key)}</th><td>${esc(sayMinutes(d.value))}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`}
         <p class="q-item-note">This is time spent, and not points or school minutes. Videos and reading are counted on this device only, from January 2, 2027. Which video or card it was is not kept here.</p>`;
     }
 
