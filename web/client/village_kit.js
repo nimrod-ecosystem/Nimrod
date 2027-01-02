@@ -87,6 +87,32 @@ const win = (x, y, w, h, t, P, arch = true) => [arch ? `M${x} ${y + h}V${y + w /
 const door = (x, y, w, h, P) => [`M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}Z`, P.wood, { side: R(x + w * 0.5, y + w / 2, w * 0.5, h - w / 2), raw: `<circle cx="${x + w * 0.78}" cy="${y + h * 0.62}" r="3" fill="${P.gold}"/>` }];
 const flag = (x, y, col, P) => [`M${x} ${y}h4v60h-4Z`, P.wood, { noShadow: true, raw: `<g class="vk-flag" style="transform-origin:${x + 4}px ${y + 4}px"><path d="M${x + 4} ${y + 2}h44l-10 14l10 14h-44Z" fill="${col}"/></g>` }];
 
+/* ---------- a dungeon's own pieces (Code, 2027-01-02; drawn for the do not disturb sign, and here so that anything can use them) ----------
+   Their colors are their own: lit by torches, in a castle's cellar, at any time of day. The dragon is asleep in a curl, with its tail
+   round in front and its head on it. */
+const INK = '#150f1c';
+const SKIN = '#5fa04f', SHADE = '#43793c', BELLY = '#dcc878', WING = '#8a5aa6';
+const spike = (x, y, a, s = 1) => `<path d="M-9 4Q-2 -5 0 -17Q5 -5 10 4Z" fill="${BELLY}" stroke="${INK}" stroke-width="3" stroke-linejoin="round" transform="translate(${x} ${y}) rotate(${a}) scale(${s})"/>`;
+const sleepingDragon = () => `<g stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">`
+  + [[118, 84, -34], [146, 64, -22], [178, 53, -8], [212, 52, 8], [244, 62, 22], [272, 82, 38], [292, 108, 54]].map(([x, y, a]) => spike(x, y, a)).join('')
+  + `<path d="M74 190Q66 112 118 80Q182 34 254 64Q318 96 318 158Q316 192 280 194Z" fill="${SKIN}"/>`
+  + `<path d="M232 190Q300 178 304 118Q322 146 316 172Q308 194 280 194Z" fill="${SHADE}" stroke="none"/>`
+  + `<path d="M150 106Q158 40 236 12Q230 38 262 42Q252 62 276 78Q252 84 254 110Q226 98 206 120Q182 100 150 106Z" fill="${WING}"/><path d="M152 104Q190 58 234 16M154 105Q206 66 260 44M156 106Q212 84 272 79" fill="none" stroke-width="3" opacity=".6"/>`
+  + `<path d="M306 148Q338 196 270 200Q180 206 118 190L128 172Q196 184 252 176Q288 170 290 142Z" fill="${SKIN}"/><path d="M122 190L128 172L92 168L104 182L88 196Z" fill="${WING}"/>`
+  + `<path d="M116 92Q84 92 78 122L124 160Q142 124 116 92Z" fill="${SKIN}" stroke="none"/><path d="M118 82Q86 88 76 120" fill="none"/>`
+  + `<path d="M92 116Q96 90 116 84Q112 102 106 118Z" fill="${BELLY}"/><path d="M70 112Q68 86 86 76Q88 96 86 114Z" fill="${BELLY}"/>`
+  + `<path d="M112 138Q104 108 72 112Q52 116 42 132Q14 134 10 152Q8 172 34 174H92Q116 166 112 138Z" fill="${SKIN}"/><path d="M14 160Q40 168 84 162" fill="none" stroke-width="3.4"/>`
+  + `<path d="M58 136q10 9 22 0" fill="none" stroke-width="4.5"/><circle cx="24" cy="146" r="2.6" fill="${INK}" stroke="none"/><circle cx="86" cy="152" r="6" fill="#f08a7a" opacity=".55" stroke="none"/>`
+  + `<path d="M120 196q-6 -16 12 -18q20 0 24 18Z" fill="${SKIN}"/></g>`;
+const coin = (x, y, r = 9) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 0.55).toFixed(1)}" fill="#f2b93b" stroke="#a86c14" stroke-width="1.6"/><path d="M${(x - r * 0.5).toFixed(1)} ${y - 1}h${r}" stroke="#ffe7a0" stroke-width="1.6" stroke-linecap="round"/>`;
+/* Coins by a fixed sum, so it is the same heap every time: even steps of the golden ratio and of the root of 2 leave no rows and no clumps. */
+const goldHeap = () => `<path d="M0 90Q70 32 130 32Q230 4 330 28Q395 32 460 90Z" fill="#c98a22"/><path d="M26 90Q90 42 160 38Q250 14 340 40Q400 46 446 90Z" fill="#dfa02c"/>`
+  + Array.from({ length: 34 }, (_, i) => { const x = Math.round(36 + ((i * 0.618) % 1) * 388), top = 32 + 50 * ((x - 230) / 230) ** 2; return [x, Math.round(top + ((i * 0.4142) % 1) * (83 - top)), 7 + (i % 3) * 1.6]; })
+    .sort((a, b) => a[1] - b[1]).map((c) => coin(...c)).join('');
+/* Rows 36 tall, every other one moved half a block along, and darker toward the floor. */
+const dungeonWall = () => Array.from({ length: 9 }, (_, r) => `<path d="M0 ${r * 36}H620V${Math.min(306, r * 36 + 36)}H0Z" fill="${toHx(hx('#3b3350').map((v, i) => v + ((hx('#241d33')[i] - v) * r) / 8))}"/>`).join('')
+  + `<path d="${Array.from({ length: 9 }, (_, r) => { let d = `M0 ${r * 36}H620`; for (let x = r % 2 ? 36 : 72; x < 620; x += 72) d += `M${x} ${r * 36}V${Math.min(306, r * 36 + 36)}`; return d; }).join('')}" stroke="${INK}" stroke-width="3" opacity=".42" fill="none"/>`;
+
 /* ---------- the pieces ----------
    Each draws inside its own viewBox (vb), with its foot at the bottom centre. */
 export const PIECES = {
@@ -107,6 +133,9 @@ export const PIECES = {
   tower: { is: ['building'], of: 'stone', label: 'Round tower', group: 'Castle', vb: [160, 480], draw: (P, t) => [[`M30 480V150Q80 140 130 150V480Z`, P.stone, { side: 'M90 145Q112 146 130 150V480H90Z' }], [`M18 156L80 30L142 156Q80 168 18 156Z`, P.roofB, { stitch: true, side: 'M80 30L142 156Q112 164 80 164Z' }], win(66, 220, 28, 50, t, P), win(66, 330, 28, 50, t, P), flag(78, -24, P.banner, P)] },
   wall: { is: ['wall'], of: 'stone', label: 'Castle wall', group: 'Castle', vb: [420, 200], draw: (P) => [[R(0, 50, 420, 150), P.stone, { side: R(0, 170, 420, 30) }], [cren(0, 420, 50, 22, 20), P.stone], ...[[30, 80], [120, 110], [230, 90], [330, 120], [80, 140], [290, 150]].map(([x, y]) => `<path d="M${x} ${y}h40" stroke="${P.stoneDk}" stroke-width="3" opacity=".7"/>`)] },
   gatehouse: { is: ['building', 'door'], of: 'stone', label: 'Gatehouse', group: 'Castle', vb: [300, 320], draw: (P, t) => [[R(0, 60, 90, 260), P.stone, { side: R(60, 60, 30, 260) }], [R(210, 60, 90, 260), P.stone, { side: R(270, 60, 30, 260) }], [cren(0, 90, 60, 15, 18) + cren(210, 300, 60, 15, 18), P.stone], [R(80, 110, 140, 210), P.stoneDk, { side: R(190, 110, 30, 210) }], [`M100 320V200a50 50 0 0 1 100 0V320Z`, '#3a2a1e', { noShadow: true, raw: `<path d="M110 196V320M130 168V320M150 160V320M170 168V320M190 196V320M100 230H200M100 270H200M100 300H200" stroke="${P.wood}" stroke-width="5"/>` }], win(30, 120, 30, 46, t, P), win(240, 120, 30, 46, t, P)] },
+  sleepingDragon: { is: ['animal'], of: 'plain', label: 'Sleeping dragon', group: 'Castle', vb: [340, 204], draw: () => [sleepingDragon()] },
+  goldHeap: { is: ['treasure'], of: 'brass', label: 'Heap of gold', group: 'Castle', vb: [460, 90], draw: () => [goldHeap()] },
+  dungeonWall: { is: ['wall'], of: 'stone', label: 'Dungeon wall', group: 'Castle', vb: [620, 306], draw: () => [dungeonWall()] },
   banner: { is: ['banner'], of: 'cloth', label: 'Banner pole', group: 'Castle', vb: [80, 220], draw: (P) => [[R(36, 10, 8, 210), P.wood, { noShadow: true }], [E(40, 10, 8), P.gold, { noShadow: true }], `<g class="vk-flag" style="transform-origin:44px 26px"><path d="M44 24h32v80l-16-12l-16 12Z" fill="${P.banner2}"/><path d="M60 40l6 12h12l-10 8l4 12l-12-8l-12 8l4-12l-10-8h12Z" fill="${P.gold}" transform="translate(-6 0) scale(.9)"/></g>`] },
   tent: { is: ['tent'], of: 'cloth', label: 'Knight tent', group: 'Castle', vb: [240, 200], draw: (P) => [[`M10 200L120 40L230 200Z`, P.plaster, { stitch: true, side: 'M120 40L230 200H120Z', raw: [40, 80, 160, 200].map((x) => `<path d="M120 40L${x} 200" stroke="${P.banner}" stroke-width="12" opacity=".85"/>`).join('') }], [`M96 200L120 120L144 200Z`, '#3a2a1e', { noShadow: true }], flag(118, -10, P.banner2, P)] },
   dummy: { is: ['toy'], of: 'oak', label: 'Training dummy', group: 'Castle', vb: [90, 180], draw: (P) => [[R(41, 60, 8, 120), P.wood, { noShadow: true }], [R(10, 80, 70, 8), P.wood], [E(45, 44, 20), P.thatch, { stitch: true }], [`M24 96h42v40q-21 22-42 0Z`, P.banner, { stitch: true, raw: `<path d="M45 104v28M32 116h26" stroke="${P.gold}" stroke-width="5"/>` }]] },
