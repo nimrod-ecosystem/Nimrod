@@ -46,11 +46,12 @@ export const chanceOf = (playerRating, questionRating, scale = RATING_DEFAULTS.s
  *   stats          id -> { n, last }: how often and when THIS player was asked each (rng.js statsFromEvents)
  *   recent         ids asked lately, oldest first (rng.js's hard "not again so soon" and diversity)
  *   channels       id -> a source id (rng.js diversity: not two from one source running), optional
+ *   lean(c)        how much likelier for the player's own reason (stars.js), optional
  *   now, rand      injected; target, width  the fit (FIT_DEFAULTS); rng  any rng.js option overrides
  * Returns one of `cands`, or null for none.
  */
 export function pickQuestion(cands, { expectedOf = () => null, stats = {}, recent = [], channels = null,
-  now = 0, rand = Math.random, target = FIT_DEFAULTS.target, width = FIT_DEFAULTS.width, rng = {} } = {}) {
+  now = 0, rand = Math.random, target = FIT_DEFAULTS.target, width = FIT_DEFAULTS.width, rng = {}, lean = null } = {}) {
   const list = (cands || []).filter((c) => c && c.id != null);
   if (!list.length) return null;
   const byId = new Map();
@@ -59,7 +60,7 @@ export function pickQuestion(cands, { expectedOf = () => null, stats = {}, recen
   const fit = (id) => {
     let e = null;
     try { e = expectedOf(byId.get(id)); } catch { e = null; }
-    return fitOf(e, { target, width });
+    return fitOf(e, { target, width }) * (lean ? lean(byId.get(id)) : 1);
   };
   const id = pick(ids, stats || {}, { now, rand, recent: (recent || []).map(String),
     ...(channels ? { channels } : {}), ...rng, factor: fit });
@@ -72,10 +73,10 @@ export function pickQuestion(cands, { expectedOf = () => null, stats = {}, recen
  * the player's own record holds (shown.js), under what the caller counted.
  */
 export function ladderChooser({ statsFor = () => ({}), now = () => 0, rand = Math.random, scale = RATING_DEFAULTS.scale,
-  target = FIT_DEFAULTS.target, width = FIT_DEFAULTS.width } = {}) {
+  target = FIT_DEFAULTS.target, width = FIT_DEFAULTS.width, lean = null } = {}) {
   return (pool, { playerRating = RATING_DEFAULTS.start, recentIds = [], stats = {} } = {}) => pickQuestion(pool, {
     expectedOf: (q) => chanceOf(playerRating, q.rating, scale),
-    stats: { ...stats, ...statsFor() }, recent: recentIds, now: now(), rand, target, width,
+    stats: { ...stats, ...statsFor() }, recent: recentIds, now: now(), rand, target, width, lean,
   });
 }
 

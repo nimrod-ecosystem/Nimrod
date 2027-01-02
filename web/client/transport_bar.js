@@ -869,7 +869,8 @@ export function paintPickedBar(actionsEl, s, send) {
     if (newWords(b, it.label)) b.textContent = it.label;
     b.title = it.title || it.label;
     b.disabled = !!it.off;
-    if (it.on == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!it.on));
+    const down = it.chosen ?? it.on;      // one that is on or off says which; `on` alone can be only a switch's light
+    if (down == null) b.removeAttribute('aria-pressed'); else b.setAttribute('aria-pressed', String(!!down));
     if (it.expanded == null) b.removeAttribute('aria-expanded'); else b.setAttribute('aria-expanded', String(!!it.expanded));
     b.dataset.on = it.on ? '1' : '0';
   });

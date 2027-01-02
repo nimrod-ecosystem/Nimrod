@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>stars - a star for something interesting, and more like it - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>stars - a star for something interesting, and more like it (2027-01-02)</h1>
+<p><code>stars.js</code>, and the star in Did you know, Through history, and Word games: on and off by one press, the same in each panel, no points,
+and its topic a little more often with nothing left out. Storage in memory and made-up packs; no server.</p>
+<div id="results"></div>
+<div id="box" style="width:640px;height:420px;position:relative"></div>
+<div id="summary">running...</div>
+<script type="module">
+import { createStars, starMode, starTopic, leanOf, EACH, MOST, STARS_KEEP, STARS_KEY } from '../stars.js';
+import { createShown } from '../shown.js';
+import { createPlays, memoryPlayStore } from '../plays.js';
+import { mulberry32 } from '../rng.js';
+import { ladderChooser } from '../question_pick.js';
+import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
+import { createHistoryHub } from '../history_hub.js';
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+import { mountDidYouKnow, mountNextFact } from '../modules/didyouknow.js';
+import '../modules/history.js';
+import '../modules/word_games.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const line = document.createElement('div');
+  line.className = ok ? 'pass' : 'fail';
+  line.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (x) => JSON.stringify(x), tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const fakeStorage = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact ${id}.`, status: 'verified', sources: [{ url: 'https://example.org/a', publisher: 'Example' }], tags: [], ...extra });
+
+(async () => {
+  try {
+    section('the record');
+    const st = fakeStorage();
+    const a = createStars({ personId: 'p1' }, { storage: st }), b = createStars({ personId: 'p1' }, { storage: st }), other = createStars({ personId: 'p2' }, { storage: st });
+    let told = 0; b.subscribe(() => told++);
+    const x = fact('f1', 'space');
+    check('nothing is starred at first', !a.has(x) && a.button(x).on === false && a.button(x).label.startsWith('☆'));
+    check('one press stars it', a.toggle(x) === true && a.has(x) && a.button(x).label.startsWith('★'));
+    check('another panel of the same person has it too, and is told', b.has(x) && told === 1, String(told));
+    check('somebody else has not', !other.has(x));
+    check('it is there after a reload', createStars({ personId: 'p1' }, { storage: st }).has(x));
+    check('pressing again takes it off', a.toggle(x) === false && !b.has(x));
+    check('a screen with nobody chosen has its own', (() => { const s = createStars({ profileId: 's1' }, { storage: st }); s.toggle(x); return s.has(x) && !a.has(x) && [...st.m.keys()].includes(`${STARS_KEY}:screen.s1`); })());
+    const bad = { getItem() { throw new Error('no'); }, setItem() { throw new Error('full'); } };
+    const c = createStars({ personId: 'p9' }, { storage: bad });
+    check('storage that refuses: kept for the page', c.toggle(x) && c.has(x));
+    st.m.set(`${STARS_KEY}:p3`, '{broken');
+    check('a broken record is an empty one', !createStars({ personId: 'p3' }, { storage: st }).has(x));
+    const many = createStars({ personId: 'p4' }, { storage: st, now: (() => { let n = 0; return () => ++n; })() });
+    st.m.set(`${STARS_KEY}:p4`, J(Object.fromEntries([...Array(STARS_KEEP)].map((_, i) => [`k${i}`, ['t', i - STARS_KEEP]]))));
+    many.toggle(x);
+    check('the oldest goes when there are too many', many.has(x) && !many.has({ id: 'k0' }) && many.has({ id: 'k1' }));
+
+    section('the nudge');
+    check('no stars: as likely as before', leanOf(0) === 1 && a.lean(x) === 1);
+    check('each star adds a little, up to a limit', leanOf(1) === 1 + EACH && leanOf(99) === MOST);
+    check('what it is about: the topic, or else its kind', starTopic(x) === 'space' && starTopic({ kind: 'quote' }) === 'quote' && starTopic({ form: 'order', game: 'wordlogic' }) === 'order');
+    check('the row: three ways, and anything else is the default', starMode({}) === 'more' && starMode({ star: 'keep' }) === 'keep' && starMode({ star: 'off' }) === 'off' && starMode({ star: 7 }) === 'more');
+    const pool = [...Array(60)].map((_, i) => fact(`n${i}`, ['space', 'food', 'music'][i % 3]));
+    const by = new Map(pool.map((p) => [p.id, p]));
+    const firstTen = async (lean) => {
+      let hits = 0; const all = new Set();
+      for (let run = 0; run < 30; run++) {
+        const shown = createShown({ plays: createPlays({ store: memoryPlayStore() }), personId: 'n', profileId: 's' }, 'fact', { rand: mulberry32(run + 1) });
+        await shown.ready;
+        for (let i = 0; i < 60; i++) { const id = shown.next([...by.keys()], lean ? { factor: (k) => lean(by.get(k)) } : {}); shown.showed(id); if (i < 10 && by.get(id).topic === 'space') hits++; if (!run) all.add(id); }
+        shown.destroy();
+      }
+      return { part: hits / 300, all: all.size };
+    };
+    const n = createStars({ personId: 'n' }, { storage: fakeStorage() });
+    for (const p of pool.filter((q) => q.topic === 'space').slice(0, 4)) n.toggle(p);
+    const plain = await firstTen(null), leaning = await firstTen(n.lean);
+    check('a starred topic comes up more', leaning.part > plain.part + 0.1, J({ plain, leaning }));
+    check('...and never only that', leaning.part < 0.85, J(leaning));
+    check('everything is still shown once before anything comes back', leaning.all === 60, String(leaning.all));
+    const draw = ladderChooser({ rand: mulberry32(3), lean: (q) => n.lean(q.item) });
+    const qs = pool.map((p) => ({ id: p.id, rating: 1000, item: p }));
+    let sp = 0; for (let i = 0; i < 600; i++) if (draw(qs, { playerRating: 1000 }).item.topic === 'space') sp++;
+    check('a game’s questions lean the same way', sp / 600 > 0.45 && sp / 600 < 0.75, String(sp / 600));
+
+    section('Did you know');
+    const box = document.getElementById('box'), ds = createStars({ personId: 'd' }, { storage: fakeStorage() });
+    let row = { everyMs: 0 };
+    const state = { get: () => row, set: (p) => { row = { ...row, ...p }; } };
+    const facts = { n: 0, opened() {}, came() {}, there() { this.n++; }, asking: () => false };
+    const dyk = mountDidYouKnow(box, { getIndex: async () => buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: pool })]), state, stars: ds, facts, shown: createShown({ plays: createPlays({ store: memoryPlayStore() }), personId: 'd' }, 'didyouknow') });
+    await dyk.ready;
+    const btn = () => box.querySelector('[data-dyk-act="star"]');
+    const was = dyk.current()?.id;
+    check('the star is among the buttons the bar is given', dyk.buttons().some((q) => q.key === 'star' && q.on === false), J(dyk.buttons()));
+    btn()?.click();
+    check('pressed: starred, the same card still up', ds.has(dyk.current()) && dyk.current().id === was && btn()?.getAttribute('aria-pressed') === 'true' && dyk.buttons().find((q) => q.key === 'star').on === true);
+    check('it earned nothing and answered nothing', facts.n === 0, String(facts.n));
+    dyk.next();
+    check('the next card is not starred', dyk.current().id !== was && btn()?.getAttribute('aria-pressed') === 'false');
+    row = { ...row, star: 'off' }; dyk.refresh();
+    check('"No star here": none', !btn() && !dyk.buttons().some((q) => q.key === 'star'));
+    dyk.destroy();
+    box.innerHTML = '';
+    localStorage.removeItem(`${STARS_KEY}:nf`);
+    const nf = mountNextFact(box, { personId: 'nf', profileId: 's', plays: createPlays({ store: memoryPlayStore() }) }, { say() {}, wordsAllowed: () => null, start: { word: () => null, destroy() {} },
+      getIndex: async () => buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: pool })]) });
+    check('a card between rounds: no star before there is a card', nf.starButton() === null);
+    await nf.ready;
+    check('...then the star is the game’s to show, and not on the card', nf.starButton()?.on === false && !btn(), J(nf.starButton()));
+    nf.star();
+    check('...and pressing it stars the card', nf.starButton()?.on === true && createStars({ personId: 'nf' }).has(nf.current()));
+    nf.destroy();
+    localStorage.removeItem(`${STARS_KEY}:nf`);
+
+    section('Through history');
+    const ctxFor = (type, more = {}) => {
+      const bus = createBus(), rows = {}, subs = new Set();
+      return { mount: box, bus, rootBus: bus, instanceId: `${type}1`, personId: 'tester', plays: createPlays({ store: memoryPlayStore() }), rand: mulberry32(5),
+        state: { get: () => rows, set: (p) => { Object.assign(rows, p); for (const f of subs) f(rows); }, subscribe: (f) => { subs.add(f); f(rows); return () => subs.delete(f); } }, ...more };
+    };
+    box.innerHTML = '';
+    localStorage.removeItem(`${STARS_KEY}:tester`);
+    const dated = pool.slice(0, 9).map((p, i) => ({ ...p, when: { from: String(1800 + i) } }));
+    const index = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: dated })]);
+    const hub = createHistoryHub({ rand: mulberry32(2) });
+    const hctx = ctxFor('history', { historyHub: hub, getIndex: async () => index });
+    const hi = mountModule('history', hctx), h = hi.impl;
+    hi.init(); await tick(60);
+    const hb = () => box.querySelector('[data-hs-act="star"]');
+    const up = hub.current();
+    check('something is open', !!up, hub.status());
+    if (up) {
+      check('its star is lent to the bar', h.barButtons()?.some((q) => q.key === 'star'), J(h.barButtons()));
+      let held = 0; const offT = hub.onTouch(() => held++);
+      h.barPress('star');
+      check('pressed on the bar: starred', createStars({ personId: 'tester' }).has(up) && hb().getAttribute('aria-pressed') === 'true' && hb().textContent.startsWith('★'));
+      check('a slideshow is not held by it', held === 0, String(held));
+      check('the same one still open', hub.current().id === up.id);
+      offT();
+    }
+    hi.destroy();
+
+    section('Word games');
+    box.innerHTML = '';
+    const wctx = ctxFor('word_games');
+    wctx.state.set({ autostart: false });
+    const wi = mountModule('word_games', wctx), w = wi.impl;
+    wi.init(); await tick(20);
+    check('waiting for Start: no star', !w.barButtons());
+    wctx.bus.publish('word_games/select'); await tick(20);
+    const q1 = w.__probe().item;
+    check('a question is up, and its star is lent to the bar', !!q1 && w.barButtons()?.[0]?.key === 'star', J(w.barButtons()));
+    check('with no bar, the star is on the panel', !!box.querySelector('[data-rate]'));
+    w.barCarries(true);
+    check('with a bar, it is only there', !box.querySelector('[data-rate]'));
+    w.barPress('star');
+    check('pressed: starred, and the same question still up', createStars({ personId: 'tester' }).has(q1) && w.__probe().item === q1 && w.barButtons()[0].on === true);
+    wi.destroy();
+    localStorage.removeItem(`${STARS_KEY}:tester`);
+  } catch (err) { check('no error', false, `${err?.stack || err}`); }
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+})();
+</script>
+</body>
+</html>

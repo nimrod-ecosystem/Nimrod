@@ -852,6 +852,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
   let dead = false;
   const tally = {};            // pid -> right answers this sitting
   const recent = {};           // pid -> ids dealt lately
+  let lean = null;             // how much likelier a question is for the stars its kind has (`useLean`)
   let shown = null;            // what each player has been asked before (openPersonLadder `attach`); null: this sitting only
   const writing = {};          // game -> true while the writer runs
   const sitting = `s${now()}`;
@@ -1021,7 +1022,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
           .sort((a, b) => opts.stats[a].last - opts.stats[b].last);
         opts.recentIds = [...before, ...mine].slice(-8);
       }
-      const draw = typeof chooser === 'function' ? chooser : known ? ladderChooser({ now, rand, scale: R.scale }) : null;
+      const draw = typeof chooser === 'function' ? chooser : known ? ladderChooser({ now, rand, scale: R.scale, lean: lean && ((q) => lean(q.item, p)) }) : null;
       if (draw) {
         try { pick = draw(from, opts) || null; } catch (err) { pick = null; console.error('ladder: chooser', err); }
         if (pick && !byId.has(pick.id)) pick = null;
@@ -1117,6 +1118,8 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     deal,
     /** From now on `deal` draws from what each player has been asked before (shown.js createShownByPlayer). */
     useShown(s) { shown = s || null; },
+    /** From now on `deal` leans by `(item, player) => how much likelier` (stars.js). Only within the player's own level. */
+    useLean(fn) { lean = typeof fn === 'function' ? fn : null; },
     record,
     players,
     currentPlayer,

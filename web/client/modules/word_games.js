@@ -87,13 +87,15 @@ import {
   OPPOSITES, RHYMING, YES_NO, YES_WORDS, NO_WORDS, PRONUNCIATIONS, RHYME_OFFER_POOL, WORD_LOGIC,
   rhymes, rhymesFor, hasPicture, itemLevel, isLogic,
 } from '../word_games_words.js';
-import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
+import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, personOfPlayer } from '../adaptive_play.js';
 import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
 import {
   createPlayWatch, autostartFields, START_VOICE, startOrWait, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
+import { createStars, starMode, STAR_FIELD } from '../stars.js';   // a star for an interesting question, and more like it
+import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 // *** THE PURE HELPERS LIVE IN quiz_flow.js NOW (row 2.45), and are re-exported below. *** Three
 // more answer games arrived with "the same miss flow as row 2.31", so the wording, `reasonFor`
@@ -225,6 +227,8 @@ const SETTINGS = [
   answerByField({ on: 'choices', example: 'Is it COLD?',
     appliesWhen: (v) => ((v && v.game) || DEFAULTS.game) !== 'yesno' }),
   ASK_FIELD,
+  STAR_FIELD,
+  PANEL_BUTTONS_FIELD,
   { key: 'showScore', label: 'Score', default: true, level: 'standard',
     onLabel: 'Show how many are right so far', offLabel: 'No score on screen' },
   { key: 'speak', label: 'Say the questions aloud', gameVoice: true, default: true, level: 'standard',
@@ -1122,6 +1126,14 @@ registerModule(
       onChange: redraw,
     });
     ladderRows.attach(session);
+    // THE STAR (stars.js), on the bar while this panel is picked: for the question that is up, also once it is answered, which is when somebody
+    // knows it was a good one. The stars are the screen's person's, so only their own questions lean by them.
+    const stars = createStars(ctx);
+    session.useLean((q, p) => (starMode(cfg) === 'more' && (p?.id === 'player' || personOfPlayer(p, ctx.personId || null) === ctx.personId) ? stars.lean(q) : 1));
+    const starred = () => { const s = begun && !paused && starMode(cfg) !== 'off' ? engine?.snapshot() : null; return s?.item?.id && !['idle', 'done', 'another'].includes(s.phase) ? s.item : null; };
+    const own = createPanelButtons(ctx, { items: () => { const it = starred(); return it ? [stars.button(it)] : []; },
+      press: (k) => { const it = starred(); if (k === 'star' && it) stars.toggle(it); }, redraw: () => redraw() });
+    const offStars = stars.subscribe(() => redraw());
 
     engine = createEngine({
       cfg: () => cfg, rand, say,
@@ -1193,6 +1205,11 @@ registerModule(
 
     function render() {
       if (dead) return;
+      try { draw(); } finally { own.changed(); }
+    }
+    /** The star on the panel itself, where no bar has it. */
+    const starHtml = () => { const it = own.here() ? starred() : null, b = it && stars.button(it); return b ? `<button type="button" class="wg-btn wg-rate" data-rate aria-pressed="${b.on}" title="${esc(b.title)}">${esc(b.label)}</button>` : ''; };
+    function draw() {
       // Waiting for Start: the game's name and the Start button, nothing else (no question has been dealt).
       if (!begun) {
         mount.innerHTML = `<div class="wg gs-host" data-state="waiting" data-started="0" data-game="${esc(cfg.game)}">
@@ -1283,7 +1300,7 @@ registerModule(
         paused ? ' data-paused="1"' : ''}>
         <h2 class="wg-ask">${turn}${ask}</h2>
         <div class="wg-mid${left && (s.phase === 'asking' || s.phase === 'unsure' || s.phase === 'twoMiss') ? '' : ' wg-one'}">${mid}</div>
-        ${foot}${extra}${goOn}</div>`;
+        ${foot}${starHtml()}${extra}${goOn}</div>`;
     }
 
     // The same sentence that was spoken, with the words in capitals as they are everywhere else
@@ -1302,6 +1319,7 @@ registerModule(
     }
 
     return {
+      ...own.impl,
       __engine: engine,
       // The ladder, the same object the module plays with (quiz_test_rig.js personLadderChecks).
       __session: session,
@@ -1337,6 +1355,7 @@ registerModule(
         mount.addEventListener('click', (e) => {
           // Waiting or paused: a press anywhere on it (Start, Go on) starts or goes on.
           if ((!begun || paused) && mount.contains(e.target)) { gateInput(); return; }
+          if (e.target.closest?.('button[data-rate]')) { own.impl.barPress('star'); return; }
           const t = e.target.closest?.('button[data-act]');
           if (t) { engine.press(t.dataset.act); return; }
           const p = e.target.closest?.('button[data-pick]');
@@ -1361,6 +1380,7 @@ registerModule(
             try { musicHost?.apply(cfg, was); } catch (err) { console.error('word games: music', err); }   // row 2.107
             if (!GAMES.includes(cfg.game)) cfg.game = DEFAULTS.game;
             ladderRows.onConfig(cfg);
+            own.set(cfg);
             if (!opened) open();
             else if (!begun) render();
             else if (cfg.game !== prevGame && cfg.game !== engine.snapshot().game) engine.setGame(cfg.game);
@@ -1381,6 +1401,7 @@ registerModule(
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;
         reannounce();
         engine.destroy();
+        offStars(); stars.destroy();
         offAsk();
         speech.destroy();
         try { session.destroy(); } catch { /* gone */ }
