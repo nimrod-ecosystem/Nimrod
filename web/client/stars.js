@@ -103,7 +103,7 @@ export function createStars(ctx = {}, { storage = pageStorage(), now = () => Dat
       return leanOf(topics.get(starTopic(item)));
     },
     button: (item) => ({ key: 'star', label: `${has(item) ? '★' : '☆'} ${STAR_WORD}`, title: has(item) ? 'starred: press again to take it off' : 'star this one, for more like it',
-      on: has(item), off: item?.id == null }),
+      on: has(item), off: item?.id == null, sign: true }),      // sign: on a phone's bar the star alone is seen (transport_bar.js)
     lessButton: (item) => ({ key: 'less', label: LESS_WORD, title: isLess(item) ? 'not for me: press again to take it off' : 'less like this one. It still comes up now and then',
       on: isLess(item), off: item?.id == null }),
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
