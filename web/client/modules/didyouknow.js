@@ -36,6 +36,7 @@ import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PA
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { linksOpenHere } from '../page_links.js';
 import { createShown } from '../shown.js';
+import { createStars, starMode, STAR_FIELD } from '../stars.js';   // a star for an interesting one, and more like it
 import { createFactPoints, FACT_POINTS_FIELD, readingKind, ASK_WORDS } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
@@ -62,7 +63,7 @@ export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 
 // they take half the panel, and most panels are small. AGAINST: nobody sees a map they did not ask for; "Always" is one row away.
 export const DYK_MAP_DATES = Object.freeze(['press', 'always']);
 export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000,
-  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, factPoints: FACT_POINTS_FIELD.default });
+  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, star: STAR_FIELD.default, factPoints: FACT_POINTS_FIELD.default });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
 
@@ -94,6 +95,7 @@ export const DYK_SETTINGS = [
     note: 'For a dashboard with Map of history, What else was happening, or a Timeline that shows what Through history has chosen. Pressing something there shows it here.' },
   { key: 'onlyDated', label: 'Which ones', default: false, level: 'standard', onLabel: 'Only ones with a date', offLabel: 'All of them',
     note: 'For a timeline beside it. Words and most quotes have no date yet.' },
+  STAR_FIELD,
   FACT_POINTS_FIELD,
   ASK_FIELD,
   PANEL_BUTTONS_FIELD,
@@ -118,6 +120,7 @@ export function dykConfig(s = {}) {
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
   c.leads = c.leads === true; c.onlyDated = c.onlyDated === true;
+  c.star = starMode(c);
   c.sameOrder = c.sameOrder === true; c.showAsk = c.showAsk !== false;
   c.factPoints = FACT_POINTS_FIELD.options.some((o) => o.value === Number(c.factPoints)) ? Number(c.factPoints) : FACT_POINTS_FIELD.default;
   return c;
@@ -247,7 +250,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings). `shown`: what this person has been shown (shown.js).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random, shown = createShown({}, DYK_TYPE, { rand }),
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, stars = null, showStar = true, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -335,7 +338,8 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   function take() {
     const ids = list.map((x) => x.id);
     if (!trail.length) trail = shown.lately(ids);
-    const id = shown.next(ids);
+    const leans = stars && cfg().star === 'more', byId = leans ? new Map(list.map((x) => [x.id, x])) : null;
+    const id = shown.next(ids, leans ? { factor: (i) => stars.lean(byId.get(i)) } : {});
     if (id == null) return;
     trail = [...trail, id].slice(-TRAIL_MAX);
     at = trail.length - 1;
@@ -388,6 +392,11 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     return list.length ? list[pos() % list.length] : null;
   }
   function current() { return guest || own(); }
+  /** The star's button for the card that is up, or null where there is none. Any card can have one, the verse of the day too. */
+  const starOf = (it) => (stars && showStar && it && cfg().star !== 'off' ? stars.button(it) : null);
+  // A star is not a press that says somebody is reading, and it does not move the card on or hold it.
+  function toggleStar() { const it = current(); if (!torn && starOf(it)) stars.toggle(it); }
+  const offStars = stars ? stars.subscribe(() => { if (!torn && !more) render(); }) : () => {};
   /** The card before this one, of those that may still show, or -1. */
   const before = () => trail.findLastIndex((id, i) => i < at && list.some((x) => x.id === id));
   const canPrev = () => !drawing() || !!guest || before() >= 0;
@@ -421,6 +430,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
         ${canMore(it) ? '<button type="button" data-dyk-act="more">More about this verse</button>' : ''}
         ${whereAsked(it) ? `<button type="button" data-dyk-act="where">${whereLabel(it)}</button>` : ''}
+        ${starOf(it) ? `<button type="button" data-dyk-act="star" aria-pressed="${starOf(it).on}" title="${esc(starOf(it).title)}">${esc(starOf(it).label)}</button>` : ''}
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="next"${list.length > 1 ? '' : ' disabled'}>Next</button>`}
         ${askHtml(c)}
       </div></div>`;
@@ -443,6 +453,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       { key: 'say', label: 'Read it', title: 'read it aloud', off: !it },
       ...(canMore(it) && !more ? [{ key: 'more', label: 'More about this verse', title: 'more about this verse' }] : []),
       ...(whereAsked(it) && !more ? [{ key: 'where', label: whereLabel(it), title: 'where it was, and what else was happening then' }] : []),
+      ...(starOf(it) && !more ? [starOf(it)] : []),
       ...(verse ? [] : [{ key: 'next', label: `Next ${what}`, title: 'the one after this', off: one, does: 'next' }]),
     ];
   }
@@ -483,10 +494,10 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   }
   const onClick = (e) => {
     const b = e.target?.closest?.('[data-dyk-act]');
-    facts?.there?.();      // any press on the panel: somebody is here
+    const act = b?.getAttribute('data-dyk-act');
+    if (act !== 'star') facts?.there?.();      // any press on the panel: somebody is here. Not the star's: it earns nothing (stars.js)
     if (!b || b.disabled) return;
-    const act = b.getAttribute('data-dyk-act');
-    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere(); else if (act === 'place') goPlace();
+    if (act === 'star') { toggleStar(); mount.querySelector?.('.dyk > .dyk-bar:not([hidden]) [data-dyk-act="star"]')?.focus?.({ preventScroll: true }); } else if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere(); else if (act === 'place') goPlace();
   };
   mount?.addEventListener?.('click', onClick);
   render();
@@ -504,7 +515,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     next: () => (more ? more.view?.next() : canMore(current()) ? showMore() : move(1)),
     prev: () => (more ? more.view?.prev() : move(-1)),
     say: () => (more ? more.view?.say() : sayPressed()),
-    more: showMore, where: toggleWhere, buttons,
+    more: showMore, where: toggleWhere, star: toggleStar, buttons,
     showButtons() { const el = mount.querySelector?.('.dyk > .dyk-bar'); if (el && !more) el.hidden = !!bar && !bar.here(); },
     moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
@@ -512,7 +523,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     /** The facts from what was asked for (a new list replaces the last). */
     setExtra(items) { extra = Array.isArray(items) ? items : []; if (!base || torn) return; index = joined(); recompute(); render(); arm(); },
     current, size: () => list.length, ready, extra: () => extra,
-    destroy() { torn = true; for (const off of offHub) off(); dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; offStars(); for (const off of offHub) off(); dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -545,6 +556,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
   let mine = {};
   const theirsShown = panel?.shown() || null;
   const shown = theirsShown || createShown(ctx, DYK_TYPE);
+  const stars = createStars(ctx);       // for more like the ones they starred; the game's own buttons are its own, so no star on this card
   const from = panel?.state || row || { get: () => mine, set: (p) => { mine = { ...mine, ...p }; } };
   const state = { set: (p) => from.set?.(p), get: () => {
     const s = { ...(from.get?.() || {}) };
@@ -557,13 +569,13 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
   const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
     if (dead) return;
     const walked = dykConfig(state.get()).sameOrder;
-    card = mountDidYouKnow(mount, { getIndex, state, say, shown, instanceId: panel ? panel.id : 'own', wordsAllowed, maps: false, start: () => theirs.word() });
+    card = mountDidYouKnow(mount, { getIndex, state, say, shown, stars, showStar: false, instanceId: panel ? panel.id : 'own', wordsAllowed, maps: false, start: () => theirs.word() });
     if (panel) card.setExtra(panel.extra());
     await card.ready;
     if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already
   });
   return { ready, next: () => card?.next(), say: () => card?.say(), current: () => card?.current() || null,
-    destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); if (!theirsShown) shown.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
+    destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); stars.destroy(); if (!theirsShown) shown.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
 }
 
 registerModule(
@@ -588,6 +600,7 @@ registerModule(
         if (key === 'ask') ctx.askMore({ from: DYK_TYPE });
         else if (key === 'more') panel?.more();
         else if (key === 'where') panel?.where();
+        else if (key === 'star') panel?.star();
         else if (key === 'prev') panel?.prev();
         else if (key === 'next') panel?.next();
         else if (key === 'say') panel?.say();
@@ -596,6 +609,7 @@ registerModule(
     });
     const here = { state, id: ctx.instanceId, shown: () => shown, extra: () => panel?.extra?.() || [] };
     let shown = null;      // what this person has been shown (shown.js)
+    let stars = null;      // what they starred (stars.js)
     return {
       ...own.impl,
       init() {
@@ -607,8 +621,9 @@ registerModule(
           onAsk: (on) => { if (!on) mount.querySelector?.('[data-dyk-still]')?.remove(); },
           kindOf: (it) => readingKind(areasOf(it), { chosen: !!dykConfig(state.get?.() || {}).topics.trim() }) });
         shown = createShown(ctx, DYK_TYPE, { rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random });
+        stars = createStars(ctx);
         if (ctx.rootBus) ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: DYK_PORTS } });
-        panel = mountDidYouKnow(mount, { shown, hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        panel = mountDidYouKnow(mount, { shown, stars, hub: ctx.historyHub || historyHub(), origins: loadOrigins, facts, bar: own, onChanged: (it) => { if (it) ports?.emit('words', itemLine(it)); ports?.emit('changed', true); }, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(), start: () => theirs?.word() || null,
           askHtml: (c) => askButton(ctx, c),
           linksOpen: () => linksOpenHere({ isScreen: ctx.isScreen === true }),
@@ -648,6 +663,7 @@ registerModule(
         if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         shown?.destroy(); shown = null;
+        stars?.destroy(); stars = null;
         facts?.destroy(); facts = null;
         ports?.dispose(); ports = null;
         theirs?.destroy(); theirs = null;

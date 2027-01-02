@@ -150,11 +150,12 @@ export const shownLog = (ctx = {}) => panelPlays({ plays: ctx.plays, playsPanel:
 export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) {
   let same = {}, like = null, asked = null;     // what a shuffle keeps, the one it is kept like, and the last choice made in a chooser
   let seen = {};                                // what was shown, for a page with no record to keep it in
-  let log = null, opens = 'new', noted = null;
+  let log = null, opens = 'new', noted = null, lean = null;
   /** One of `ids`, by the shared draw: the least shown and the longest ago first, and never the last few. */
   function draw(ids) {
     const stats = log ? log.stats() : seen;
-    return pick(ids, stats, { now: clock(), rand, recent: Object.keys(stats).filter((id) => ids.includes(id)).sort((p, q) => stats[p].last - stats[q].last) });
+    const byId = lean ? new Map(pool().map((x) => [x.item.id, x.item])) : null;
+    return pick(ids, stats, { now: clock(), rand, ...(lean ? { factor: (id) => lean(byId.get(id)) } : {}), recent: Object.keys(stats).filter((id) => ids.includes(id)).sort((p, q) => stats[p].last - stats[q].last) });
   }
   const note = () => { if (sel && sel !== noted) { noted = sel; if (log) log.played(sel); else seen = record(seen, sel, clock()); } };
   let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null, guest = null;
@@ -194,6 +195,8 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
       opens = to;
       if (index && !opened) { sel = null; settle(); tell(); }
     },
+    /** How much likelier an item is to be drawn, for the stars its topic has (stars.js); null: all alike. Only a draw: going in order is as it was. */
+    setLean(fn) { lean = typeof fn === 'function' ? fn : null; },
     /** Which items have a picture, told before the index is in. */
     setPictures(map) { pictures = map || new Map(); list = null; },
     picture: (item) => pictures.get(item?.id) || null,
