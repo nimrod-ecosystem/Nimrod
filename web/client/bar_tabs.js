@@ -167,6 +167,7 @@ function ensureCss(doc) {
     + `${W} button[data-place]:hover:not(:disabled){background:var(--bar-hover,#1f382b)}`
     // Which one it is now: a tick and a thick edge, not a color alone.
     + `${W} button:is([data-place],[data-list]):is(.on,[aria-current="true"]:not([data-bar-scan]),[aria-pressed="true"]){box-shadow:inset 0 0 0 3px var(--bar-text,#f3f7f4)}${W} button:is([data-place],[data-list]):is(.on,[data-now])::before{content:"✓ "}`
+    + `${W} .bt-sets button{position:relative}${W} .bt-sets button::before{position:absolute;left:7px;top:3px}`      // the tick, in the corner: over the picture it made the row taller
     // A set's picture over its name. 54 pixels: a stage and the people on it can be told apart, and the row is not twice a theme's.
     + `${W} .bt-sets img,${W} .bt-sets i{display:block;box-sizing:border-box;width:96px;max-width:100%;height:54px;margin:2px auto 3px;object-fit:cover;border-radius:6px}${W} .bt-sets i{border:2px dashed var(--bar-edge,#6d8277)}`
     + `${W} .bt-handy[data-list]{border-style:dashed;font-weight:400}`
