@@ -42,11 +42,23 @@ export function setScenePeople(from, people) {
   } else sent.delete(from);
   if (JSON.stringify(scenePeople()) === before) return false;
   for (const fn of [...listening]) tell(fn);
+  drawnSoon();
   return true;
 }
 function tell(fn) { try { fn(scenePeople()); } catch (err) { console.error('scene_people', err); } }
+const watching = new Set(); let due = false;
+function drawnSoon() {             // once what is being drawn has been: a scene puts its people up as it is told, and itself up just after
+  if (due || !watching.size) return;
+  due = true; setTimeout(() => { due = false; for (const fn of [...watching]) { try { fn(); } catch (err) { console.error('scene_people', err); } } }, 0);
+}
+/** livescene.js says so each time it draws a scene or takes one down, whichever scene it is, so nobody has to ask again in a while. */
+export const sceneDrawn = () => drawnSoon();
+/** fn() after the scene or the people in it were drawn: others, none, or a scene that has just come up, however late. For a panel that looks
+    whether there are places, and where the people stand. */
+export function onPeopleDrawn(fn) { watching.add(fn); return () => watching.delete(fn); }
+
 /** fn(people or null) at once, and again at each change. Gives back what stops it. */
 export function onScenePeople(fn) {
-  listening.add(fn); tell(fn);
+  listening.add(fn); tell(fn); drawnSoon();
   return () => listening.delete(fn);
 }
