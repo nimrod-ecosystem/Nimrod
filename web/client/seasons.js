@@ -385,8 +385,8 @@ export const TINTS = Object.freeze({
  * night, say) leaves it out, and reads it from the `data-sky-time` / `data-sky-weather` attributes on its
  * `.ls` root, or from the `sky` argument its `render(sky)` is now called with.
  *   fall       outdoors by day: every weather, every time of day.
- *   winter     already snowing at dusk: fog, cloud and night only (no second snow, no rain on snow, and
- *              no "dusk" on a scene that is dusk already).
+ *   winter     already snowing: fog, cloud and night only (no second snow, no rain on snow). It draws its own
+ *              dawn, day and dusk (livescene.js WINTER_HOURS, row 2.959), so only night is a wash here.
  *   night      already night: weather only.
  *   NOT LISTED, argued: cyberpunk (it rains there always, and it is always night - a dry street needs
  *   Design's scene), cozy (a LIGHT theme: a darkening wash would be dark words on a darker room - the
