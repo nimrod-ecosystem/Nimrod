@@ -150,7 +150,7 @@ const SETTINGS = [
   ...gameMusicFields({ defaultMode: MUSIC_DEFAULT }),   // row 2.107: the same music rows every game has, off here
   { key: 'pauseOpensMenu', label: 'Escape and the Pause command also open the settings', default: true,
     level: 'standard', onLabel: 'Yes', offLabel: 'No, they only pause' },
-  { key: 'trayPoints', label: 'Play points for each tray sorted', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'trayPoints', label: 'Inside points for each tray sorted', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means trays pay nothing.' },
 ];
 

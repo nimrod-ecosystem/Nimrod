@@ -16,10 +16,18 @@
 //                  game. A game that pays every half second is held to what any other could earn in that time.
 //   how well       `well`, 0 to 1: right the first time is all of it, and each miss before it leaves less. It takes from the CEILING too. Without
 //                  that, somebody pressing any answer quickly would still reach the top.
-// WHAT GOES OVER THE CEILING is not lost: half of it, up to half as much again as the ceiling, are points to spend all the same. It does not count for the
-// school day. AGAINST giving all of it: that is the farm again. AGAINST none: a quick, good player would see no reason to play on.
-// THE SAME POINTS ARE FOR BOTH, as they were: minutes on the school day, and points to spend beside those from chores (quests.js, the School points,
-// which buy every reward and can be traded for Play).
+// That is what counts for the SCHOOL DAY. THE POINTS TO SPEND start from the same number, and then two things happen to them:
+//
+// GREAT PLAY PAYS MORE THAN GOOD (Mike, 2027-01-02: "there should be a difference, I guess, between doing good and doing great as well", and more in
+// what can be spent than in "the school points where it's counting as a minute"). In a learning game it is how many of the last few answers were right
+// the first time (`greatOf`): up to GREAT_EXTRA more. It adds and never takes away. It replaces half of what went over the ceiling, which went to
+// whoever was QUICK. An arcade game does not say how well it went, so there it is still that half: somebody who beats the usual pace gets up to
+// half as much again.
+// A LOT OF ONE GAME IN ONE DAY PAYS LESS AND LESS (Mike, the same message: "like how a compressor works on audio ... it peters off or whatever after a
+// certain point. And then, you know, maybe it has a ceiling"): `tapered`. Another game starts again at full.
+//
+// OUTSIDE AND INSIDE (the same message): points for real things, and points for what the site unlocks. A learning game and a card that was read pay the
+// same number of each, so learning is never the worse way to an unlock. An arcade game pays inside points only. points.js keeps them apart.
 //
 // SOMEBODY SLOWER CAN REACH THE SAME TOP. With a switch, or by eye, one answer can take minutes. So `worth` is that person's own usual pace in that
 // game once a few payments say what it is (`slowerOf`), and the table is only where it starts. It goes up, never down. AGAINST: answering
@@ -32,9 +40,9 @@
 
 import { worth as ladder } from './mcq_scoring.js';
 
-const row = (worth, most, learning = false) => Object.freeze({ worth, most, learning });
-const learn = (worth, most = 1.25) => row(worth, most, true);   // Mike's 25% more
-const fun = (worth) => row(worth, 1);                           // an arcade game does not say how well it went, so its time is its top
+const row = (worth, most, also = {}) => Object.freeze({ worth, most, ...also });
+const learn = (worth, most = 1.25) => row(worth, most, { learning: true });   // Mike's 25% more
+const fun = (worth) => row(worth, 1, { arcade: true });                           // an arcade game does not say how well it went: a point a minute, and the half above
 export const GAMES = Object.freeze({
   // Learning. The Quests panel has a setting for each kind for the school day; these are what those start at.
   algebra: learn(1, 2), simple_math: learn(1, 2),       // Mike's: a right answer in math is about a minute, for somebody quick too
@@ -57,10 +65,10 @@ export const GAMES = Object.freeze({
   brickbreaker: fun(1), solitaire: fun(1), rhythm: fun(1),   // these pay nothing until somebody sets a number, so the number is theirs
 });
 // Anything not in the table, a module somebody made included: its points as they are, within a point for each minute.
-const OTHER = fun(1);
+const OTHER = row(1, 1);
 // Paid for something else than play, each with a rule of its own: time marked or timed, a lesson's length, a chore, a fact (once each, after a
 // few seconds), a review that has come due, a step of the tour.
-export const NOT_GAMES = Object.freeze(['sprint', 'lessons', 'marked', 'quests', 'didyouknow', 'reviews', 'nimrod-tour']);
+export const NOT_GAMES = Object.freeze(['youtube', 'sprint', 'lessons', 'marked', 'quests', 'didyouknow', 'reviews', 'nimrod-tour']);
 // Chores and penalties are somebody's own numbers. Bonus is in, because it is what a module that names no type gets.
 export const GAME_TYPES = Object.freeze(['School', 'Play', 'Bonus']);
 
@@ -86,13 +94,44 @@ export function slowerOf(entries, source) {
   return Math.round(Math.min(SLOWEST, Math.max(1, ((learning ? most : 1) * played) / (full * worth))) * 100) / 100;
 }
 
+// HOW GREAT, 0 to 1, from the last answers (each its `well`, oldest first; 0 for one that was shown or skipped). Right the first time is 1, a second
+// guess or worse 0, and a round of Word Hands between them. Ten answers are a few minutes: recent, and not one lucky guess. Fewer than five say nothing.
+// It starts at seven in ten, which guessing among four answers does not reach, and is all of it when every one is right.
+export const GREAT_OVER = 10, GREAT_LEAST = 5, GREAT_FROM = 0.7;
+// 0.6 more: with the quarter more there is already, the best play is two points for each minute, twice what the time alone would be. That is the most in
+// ANY game, so that math, which counts for up to twice the time already, is not the one to farm.
+export const GREAT_EXTRA = 0.6, BEST = 2;
+export function greatOf(wells) {
+  const last = wells.slice(-GREAT_OVER);
+  if (last.length < GREAT_LEAST) return 0;
+  const first = last.reduce((n, w) => n + Math.max(0, (Math.min(1, w) - 0.75) / 0.25), 0) / last.length;
+  return Math.round(Math.max(0, (first - GREAT_FROM) / (1 - GREAT_FROM)) * 100) / 100;
+}
+
 const cents = (v) => Math.floor(v * 100 + 1e-6) / 100;
 /**
  * What a payment is worth: { minutes, points }, to a hundredth, rounded down. `of` the game's own points had it gone as well as it could; `well` 0 to 1;
- * `minutes` played for it (null: not known, so no ceiling). `points` has half of what went over, in a learning game. PURE.
+ * `minutes` played for it (null: not known, so no ceiling); `great` 0 to 1 (`greatOf`). `points` is before the day's taper. PURE.
  */
-export function worthOf({ of, well = 1, minutes }, { worth, most, learning = false }) {
+export function worthOf({ of, well = 1, minutes, great = 0 }, { worth, most, learning = false, arcade = false }) {
   const top = minutes == null ? Infinity : minutes * most, all = of * worth;
-  const inside = Math.min(all, top) * well, over = learning ? Math.max(0, all * well - inside) : 0;
-  return { minutes: cents(inside), points: cents(inside + Math.min(over, inside) / 2) };
+  const held = Math.min(all, top) * well, over = Math.max(0, all * well - held);
+  return { minutes: cents(held), points: cents(learning ? Math.max(held, Math.min(held * (1 + GREAT_EXTRA * great), minutes == null ? Infinity : minutes * BEST)) : held + (arcade ? Math.min(over, held) / 2 : 0)) };
 }
+
+// THE TAPER. One game's points in one day land whole up to TAPER_FROM: about an hour played averagely, or half an hour played very well. After that each
+// is worth a little less than the one before, with no step to notice, and the whole day of one game comes close to TAPER_FROM + TAPER_ROOM and never
+// past it. 60 and 120: that is three hours of screen time at the store's own price, from ONE game.
+// AGAINST a ceiling at all: somebody who loves one game all day sees it slow. FOR: it is far out, the next game is full again, and the school day's
+// minutes are not touched by any of this.
+export const TAPER_FROM = 60, TAPER_ROOM = 120;
+export const landed = (sum) => (sum <= TAPER_FROM ? sum : TAPER_FROM + TAPER_ROOM * (1 - Math.exp(-(sum - TAPER_FROM) / TAPER_ROOM)));
+/** What `add` more lands as, when `before` was earned today already (both before the taper). PURE. */
+export const tapered = (before, add) => (before + add <= TAPER_FROM ? add : cents(landed(before + add) - landed(before)));
+
+// Reading is not a game, and it tapers and pays both kinds as one does. What was read says so in a tag (fact_points.js), and each kind tapers by itself.
+// A learning video does the same (video_learning.js): with nobody there it would otherwise earn all night.
+export const FACT_SOURCE = 'didyouknow', READ_TAG = 'read:', VIDEO_SOURCE = 'youtube';
+export const isReading = ({ type, source, amount }) => amount > 0 && type === 'School' && (source === FACT_SOURCE || source === VIDEO_SOURCE);
+/** What tapers together: a game, or one kind of reading. PURE. */
+export const taperKey = (d = {}) => (d.source === FACT_SOURCE ? `${d.source} ${(d.tags || []).find((t) => String(t).startsWith(READ_TAG)) || ''}` : String(d.source));

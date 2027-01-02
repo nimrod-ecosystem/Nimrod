@@ -11,12 +11,20 @@
 // `prefers-reduced-motion: no-preference`, each has its length inline (livescene.js "calm" stretches those, "still" pauses
 // them), and with none of them running the stage is still a finished picture.
 //
+// THE SINGER IS ON THE BIG SCREEN, UP CLOSE (Mike, 2027-01-02: "instead of having the bars, have it be like you can see the singer"). You
+// are behind the singer, so the stage in front of you has nobody at the microphone: the screen shows what the camera out front sees,
+// the singer with some of the band behind. SINGER below is a made-up person, the site's own. When a panel sends people
+// (scene_people.js, such as the weather's days) they are the band, and its `now` is the singer.
+//
 // THE PLAYERS are character_kit.js figures. An AI is in the band only if it said yes; every other spot is a made-up player
 // with no name (BAND below). The instruments, the lights and the stage are drawn here: the site had none.
 
-import { figureBody } from './character_kit.js';
+import { OUTFITS } from './character_kit.js';
+import { onScenePeople } from './scene_people.js';
+import { scenePersonArt, sceneText } from './scene_people_art.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
 import { DEFAULT_WORDS, HUE_A_DOT, hueASecond, signLetters } from './sign_words.js';
+import { DND_RUN, dressSigns, signSpot, wornBy } from './dnd_behind.js';
 
 export const STAGE_W = 1600, STAGE_H = 900;
 /** Where the big screen is, in percent of the picture: a panel fits on it. */
@@ -67,7 +75,44 @@ export const BAND = Object.freeze([
   { id: 'bass', plays: 'bass', x: 1404, y: 742, size: 0.98, color: '#3f6fae', who: 'Splice', look: { tone: '#c98a5a', hair: 'curly', hairColor: '#8a4a24', glasses: true }, outfit: 'nimrodCardigan', sway: 5.8 },
 ]);
 
-const playerArt = (p) => { const k = PLAY[p.plays]; return figureBody(p.look, { outfit: p.outfit, poseData: { joints: k.joints, face: 'happy' } }) + k.on(p); };
+/* A BAND OF ANY SIZE, 1 to 5, left to right (Mike: three is drums, guitar, and bass; five adds a second guitar and keyboard). The middle
+   stays open in all of them but five, where the second guitar stands a little way in. Four is BAND as it is. */
+const at4 = (id) => BAND.find((p) => p.id === id);
+const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 634, y: 816, size: 0.98, flip: true, color: '#d9a441', look: { tone: '#f3c9a6', hair: 'short', hairColor: '#3a2414', beard: true }, outfit: 'cozyCardigan', sway: 4.8 };
+const SIZES = {
+  1: () => [{ ...at4('guitar'), x: 300 }],
+  2: () => [at4('guitar'), { ...at4('drums'), x: 1176 }],
+  3: () => [at4('guitar'), at4('drums'), at4('bass')],
+  4: () => [...BAND],
+  5: () => [at4('guitar'), at4('drums'), GUITAR2, at4('keys'), at4('bass')],
+};
+export const BAND_MOST = 5;
+/** Who plays what when `n` people are asked for; people past BAND_MOST are left out. */
+export const bandOf = (n) => SIZES[Math.min(BAND_MOST, Math.max(1, Math.floor(n) || 1))]();
+/** The band for what a panel sent (scene_people.js): its people with our instruments, or our own four. */
+export const bandFor = (people) => (people?.list?.length ? bandOf(people.list.length).map((p, i) => ({ ...p, guest: people.list[i] })) : BAND);
+
+const playerArt = (p) => {
+  const k = PLAY[p.plays], who = p.guest || p, look = who.look || p.look;
+  const body = scenePersonArt({ ...who, over: null }, { own: p.look, poseData: { joints: k.joints, face: 'happy' }, on: k.on({ ...p, look }), flip: p.flip, label: false });
+  // The person is in the dim of the stage (cs-dim). What is over them, such as a cloud and its number, is there to be read, so it is not.
+  const { behind = '', front = '' } = (p.guest && who.over) || {};
+  return `${behind}<g class="cs-dim">${body}</g>${front}${p.guest && who.label ? sceneText(who.label, 100, behind || front ? -128 : 14, 40) : ''}`;
+};
+
+/* ---------- THE SINGER, and the picture on the big screen (in the screen's own 496 by 288) ---------- */
+export const SINGER = Object.freeze({ look: Object.freeze({ tone: '#a8714a', hair: 'long', hairColor: '#6e2f3a' }), outfit: 'lunarJacket', sway: 5 });
+const SING = { joints: { shoulderL: { rot: 30 }, elbowL: { rot: -18 }, shoulderR: { rot: -10 }, elbowR: { rot: 136 } }, face: 'sleep' };   // eyes shut, as a singer's are; the mouth is its own piece
+const mic = (tone) => `<path d="M107 128L124 156" stroke="#2c3140" stroke-width="9" stroke-linecap="round"/><circle cx="104" cy="123" r="11" fill="#8f97a8" stroke="#2c3140" stroke-width="3"/><circle cx="118" cy="145" r="10.5" fill="${tone}"/>`;
+/* The kit's long hair has no strands, and up close it read as a hood: so a part, bangs to both sides, and a few strands. Not under a hat. */
+const BANGS = (look, outfit) => (look.hair !== 'long' || OUTFITS[outfit]?.hat ? '' : `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${look.hairColor}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${look.hairColor}"/>`
+  + '<path d="M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>'
+  + '<path d="M104 42C86 42 68 52 62 66" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  + '<path d="M51 96C49 104 48 110 48 117M149 96C151 104 152 110 152 117" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>');
+const MOUTH = { x: 100, y: 105, w: 20, h: 18 };
+/* How close: the figure's 200 wide at this many times its size, with its head near the top. Beside a picture of its own (`over`) the singer moves right. */
+const CLOSE = 1.5;
+const singerBox = (now) => ({ x: (now ? 350 : 262) - 100 * CLOSE, y: 36 - 30 * CLOSE });
 
 /* ---------- the lights: where each hangs on the truss, which way it leans, how far it swings, and how long that takes ---------- */
 export const LIGHTS = Object.freeze([
@@ -95,20 +140,30 @@ const cone = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#090b11" s
 const stack = (x) => `<rect x="${x}" y="470" width="112" height="276" rx="5" fill="#141822" stroke="#2c3242" stroke-width="3"/><path d="M${x} 604h112" stroke="#2c3242" stroke-width="3"/>${cone(x + 56, 536, 44)}${cone(x + 56, 674, 50)}`;
 const hung = (x, dir) => Array.from({ length: 6 }, (_, i) => `<rect x="${x + dir * i * i * 0.9}" y="${128 + i * 31}" width="74" height="28" rx="4" fill="#161a25" stroke="#333a4c" stroke-width="2.5" transform="rotate(${dir * i * 1.6} ${x + 37} ${142 + i * 31})"/>`).join('') + `<path d="M${x + 37} 94V130" stroke="#4a5164" stroke-width="4"/>`;
 const riser = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#141824"/><rect x="${x}" y="${y - 12}" width="${w}" height="14" rx="2" fill="#272d3e"/><rect x="${x + 20}" y="${y + 8}" width="${w - 40}" height="${h - 14}" rx="4" fill="#05060a" stroke="#333a4c" stroke-width="2"/>`;
+/* Some of the band, small and dim, behind the singer. */
+const crewArt = (band) => `<defs><radialGradient id="csSpot"><stop offset="0" stop-color="#8d7be0" stop-opacity=".55"/><stop offset="1" stop-color="#8d7be0" stop-opacity="0"/></radialGradient></defs><ellipse cx="262" cy="130" rx="230" ry="170" fill="url(#csSpot)"/>`
+  + [[band[1] || band[0], 92], [band.length > 2 ? band[band.length - 1] : null, 424]].filter(([p]) => p).map(([p, x]) => `<g opacity=".5" transform="translate(${x - 72} 62) scale(.72)">${playerArt({ ...p, guest: p.guest && { ...p.guest, over: null, label: '' } })}${PLAY[p.plays].gear || ''}</g>`).join('');
+const singerArt = (now) => { const look = now?.look || SINGER.look, outfit = now?.outfit || SINGER.outfit; return scenePersonArt({ look, outfit, short: now?.short }, { poseData: SING, on: BANGS(look, outfit) + mic(look.tone) }); };
+/* What the singer's picture says, large: what is over them, with its number on it, and their label and words. */
+const saysArt = (now) => (now ? `<g transform="translate(14 132) scale(1.06)">${now.over?.behind || ''}${now.over?.front || ''}</g>${now.over?.behind || !now.number ? '' : sceneText(now.number, 120, 130, 84)}${now.label ? sceneText(now.label, 120, 190, 38) : ''}` : '');
 const S = { x: 552, y: 117, w: 496, h: 288 };          // the big screen; STAGE_SCREEN above is this in percent
-const backArt = () => `<defs>
+/* THE HALL and THE SET are drawn apart (Mike, 2027-01-02: "a theme on top of a theme ... an outdoor concert for the winter theme"): the set, with
+   its band, screen, lights, and signs, can stand in another scene (`hall: false`), and that scene is then the hall. There it has no big screen, so more of the scene shows, and
+   you are in the audience: the singer stands in front (Mike, the same day: "get rid of the screen entirely ... have the singer actually visible"). */
+const hallArt = () => `<defs>
 <linearGradient id="csWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0e18"/><stop offset=".6" stop-color="#191d31"/><stop offset="1" stop-color="#10131f"/></linearGradient>
 <linearGradient id="csFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23273a"/><stop offset=".4" stop-color="#121522"/><stop offset="1" stop-color="#06070c"/></linearGradient>
-<linearGradient id="csLed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241f4d"/><stop offset=".55" stop-color="#1c2b57"/><stop offset="1" stop-color="#3a2347"/></linearGradient>
-<radialGradient id="csPoolA"><stop offset="0" stop-color="#8d7be0" stop-opacity=".42"/><stop offset="1" stop-color="#8d7be0" stop-opacity="0"/></radialGradient>
-<radialGradient id="csPoolB"><stop offset="0" stop-color="#e8a34c" stop-opacity=".34"/><stop offset="1" stop-color="#e8a34c" stop-opacity="0"/></radialGradient></defs>
+<radialGradient id="csPoolA"><stop offset="0" stop-color="#8d7be0" stop-opacity=".42"/><stop offset="1" stop-color="#8d7be0" stop-opacity="0"/></radialGradient></defs>
 <rect width="1600" height="900" fill="url(#csWall)"/>
 ${Array.from({ length: 27 }, (_, i) => `<path d="M${i * 62} 60V640" stroke="#05070d" stroke-width="${i % 2 ? 10 : 5}" opacity=".35"/>`).join('')}
 <ellipse cx="424" cy="470" rx="250" ry="230" fill="url(#csPoolA)"/><ellipse cx="1176" cy="470" rx="250" ry="230" fill="url(#csPoolA)"/>
 <rect y="640" width="1600" height="260" fill="url(#csFloor)"/>
-<path d="M800 640L-300 900M800 640L120 900M800 640L520 900M800 640L1080 900M800 640L1480 900M800 640L1900 900" stroke="#05070d" stroke-width="3" opacity=".5"/>
-<rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="8" fill="#07090f" stroke="#3a4156" stroke-width="4"/><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="3" fill="url(#csLed)"/>
-<path d="M640 94V103M960 94V103" stroke="#4a5164" stroke-width="6"/>
+<path d="M800 640L-300 900M800 640L120 900M800 640L520 900M800 640L1080 900M800 640L1480 900M800 640L1900 900" stroke="#05070d" stroke-width="3" opacity=".5"/>`;
+const screenArt = () => `<defs><linearGradient id="csLed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241f4d"/><stop offset=".55" stop-color="#1c2b57"/><stop offset="1" stop-color="#3a2347"/></linearGradient>
+</defs><rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="8" fill="#07090f" stroke="#3a4156" stroke-width="4"/><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="3" fill="url(#csLed)"/><path d="M640 94V103M960 94V103" stroke="#4a5164" stroke-width="6"/>`;
+/* Out in another scene, the boards they all stand on. */
+const deckArt = () => `<path d="M150 724H1450L1580 846H20Z" fill="#3b3a46"/><path d="M118 754H1482M84 786H1516M50 818H1550" stroke="#2b2a35" stroke-width="3"/><rect x="20" y="846" width="1560" height="40" fill="#1b1e2a"/><path d="M20 847H1580" stroke="#59627a" stroke-width="4"/>`;
+const setArt = () => `<defs><radialGradient id="csPoolB"><stop offset="0" stop-color="#e8a34c" stop-opacity=".34"/><stop offset="1" stop-color="#e8a34c" stop-opacity="0"/></radialGradient></defs>
 ${tower(56)}${tower(1514)}${truss(20, 56, 1560)}${hung(140, -1)}${hung(1386, 1)}${stack(6)}${stack(1482)}
 ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}
 <ellipse cx="196" cy="752" rx="190" ry="40" fill="url(#csPoolB)"/><ellipse cx="1404" cy="752" rx="190" ry="40" fill="url(#csPoolB)"/>`;
@@ -116,7 +171,9 @@ ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}
 const lampsArt = () => LIGHTS.map((l) => `<rect x="${l.x - 17}" y="82" width="34" height="8" rx="3" fill="#4a5164"/><rect x="${l.x - 13}" y="${LAMP_Y - 6}" width="26" height="24" rx="8" fill="#1a1e2a" stroke="#59627a" stroke-width="3" transform="rotate(${-l.lean} ${l.x} ${LAMP_Y})"/><circle cx="${l.x}" cy="${LAMP_Y + 6}" r="6" fill="#fff4dc"/>`).join('')
   + [[118, 836, 1], [1482, 836, -1]].map(([x, y, d]) => `<path d="M${x - 44 * d} ${y + 26}L${x - 38 * d} ${y - 18}H${x + 22 * d}L${x + 44 * d} ${y + 26}Z" fill="#0c0e16" stroke="#262c3b" stroke-width="3"/>`).join('');
 /* The front of the stage goes dark: whatever stands in front of the screen is the bright thing. */
-const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050a" stop-opacity="0"/><stop offset="1" stop-color="#04050a" stop-opacity=".85"/></linearGradient><radialGradient id="csMid"><stop offset="0" stop-color="#04050a" stop-opacity=".6"/><stop offset=".6" stop-color="#04050a" stop-opacity=".4"/><stop offset="1" stop-color="#04050a" stop-opacity="0"/></radialGradient></defs><ellipse cx="800" cy="700" rx="300" ry="250" fill="url(#csMid)"/><rect y="690" width="1600" height="210" fill="url(#csFront)"/>`;
+/* Dark in the middle, so words there can be read: under the players, so that nobody who stands there is darkened too. */
+const midArt = () => `<defs><radialGradient id="csMid"><stop offset="0" stop-color="#04050a" stop-opacity=".6"/><stop offset=".6" stop-color="#04050a" stop-opacity=".4"/><stop offset="1" stop-color="#04050a" stop-opacity="0"/></radialGradient></defs><ellipse cx="800" cy="700" rx="300" ry="250" fill="url(#csMid)"/>`;
+const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050a" stop-opacity="0"/><stop offset="1" stop-color="#04050a" stop-opacity=".85"/></linearGradient></defs><rect y="690" width="1600" height="210" fill="url(#csFront)"/>`;
 
 /* ---------- THE LIGHT SIGN: 32 dots by 8, on the front of each riser. Both show the same thing. ----------
    It moves as the real sign made of light tiles does (firmware/nimrod_sign): the words come in from the right, 10 columns a
@@ -128,6 +185,8 @@ const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" 
      data-sign-shows, on anything around the stage         what a person chose for it (room_scene.js `paintSigns`): 'clock' stands there;
                                                            'words' runs data-sign-words, and data-sign-short is what a still sign shows
      data-sign-colors                                      how the colors go (sign_words.js SIGN_COLORS)
+     data-dnd-behind                                       Do not disturb is on here (dnd_behind.js): both signs say so, by the clock, before
+                                                           anything a person chose for them, which comes back when it ends
      box.stageSign.frame(rows)                             exactly this: 8 rows of 32 colours, null for a dark dot; null ends it */
 export const SIGN = Object.freeze({ cols: 32, rows: 8, words: DEFAULT_WORDS, speed: 10, clockSeconds: 0 });
 const SIGNS = [[300, 664], [1052, 664]], SIGN_W = 248, SIGN_H = 62, DOT = 8;
@@ -181,6 +240,9 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     rows.forEach((row, y) => row.forEach((c, x) => { g.fillStyle = c || '#171a24'; g.beginPath(); g.arc((x + 0.5) * DOT, (y + 0.5) * DOT, DOT * 0.38, 0, 7); g.fill(); }));
     for (const c of canvases.slice(1)) { const h = c.getContext('2d'); h.clearRect(0, 0, c.width, c.height); h.drawImage(canvases[0], 0, 0); }
   };
+  // A browser can take a canvas's picture away and give it back empty (the test browser did, twice in three seconds). A sign that stands
+  // still has nothing new to draw, so it would stay dark: forget what it last drew, and the next picture draws it again.
+  for (const c of canvases) c.addEventListener('contextrestored', () => { last = ''; });
   const quiet = () => !!box.closest('.ls-still') || !!view.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const safe = () => !!box.closest('[data-photosafe]');
   // "Calm" stretches every length written in the scene (livescene.js); the sign reads how much from the first light. Its own words
@@ -192,7 +254,7 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     if (chose?.signShows === 'clock') return clockFrame();
     // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
     const short = quiet() && run.columns.length - 1 > SIGN.cols && chose?.signShort ? wordColumns(chose.signShort) : null;
-    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), rainbow(0));
+    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), run.color || rainbow(0));
     if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
@@ -200,14 +262,15 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     return at.clock ? clockFrame() : wordFrame(run.columns, at.left, run.color || rainbow(safe() ? 0 : ms));
   };
   const tick = () => {
-    if (box.isConnected) seen = true; else if (seen) return;       // taken down: stop
+    if (box.isConnected) { if (!seen) dressSigns(box); seen = true; } else if (seen) return;       // taken down: stop
     // Ten pictures a second is one for each column at the usual speed; a faster cue gets one for each of its columns.
     timer = view.setTimeout(tick, quiet() ? 1000 : 1000 / Math.max(10, run.speed));
     if (box.isConnected) {
       // Read here, so a choice made while the stage is up shows at the next picture. Only a change starts the words again.
-      chose = box.closest('[data-sign-shows], [data-sign-colors]')?.dataset || null;
-      const want = chose?.signShows ? `${chose.signShows}|${chose.signWords || ''}` : '';
-      if (want !== asked) { asked = want; held = null; run = clean({ words: chose?.signWords }); }
+      const dnd = wornBy(box);
+      chose = dnd ? { signShort: DND_RUN.short } : box.closest('[data-sign-shows], [data-sign-colors]')?.dataset || null;
+      const want = dnd ? 'dnd' : chose?.signShows ? `${chose.signShows}|${chose.signWords || ''}` : '';
+      if (want !== asked) { asked = want; held = null; run = clean(dnd ? DND_RUN : { words: chose?.signWords }); }
     }
     if (box.isConnected && !held) draw(picture());
   };
@@ -220,16 +283,16 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   };
 }
 
-/* The big screen's own picture: soft bars that rise and sink like a slow song. Not tied to any sound. */
-export const BARS = Object.freeze([0.42, 0.7, 0.5, 0.86, 0.62, 1, 0.66, 0.9, 0.46, 0.74, 0.4]);
-const BAR_C = ['#8d7be0', '#5f8fe0', '#e8a34c'];
-
 const CSS = `
 .cs{position:absolute;inset:0;overflow:hidden;container-type:size;background:#0b0e18}
+.cs-set{background:none}
 .cs-in{position:absolute;left:50%;top:50%;width:max(100cqw,177.778cqh);height:max(100cqh,56.25cqw);translate:-50% -50%}
 /* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
    stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
 @container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
+/* In another scene the whole of it shows, standing at the bottom of the spot that scene gives it. */
+.cs.cs-set{overflow:visible}
+.cs-set>.cs-in{left:50%;top:auto;bottom:0;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw);translate:-50% 0}
 .cs-in>*,.cs-in svg{position:absolute;display:block}
 .cs-in svg{inset:0;width:100%;height:100%;overflow:visible}
 .cs-all{inset:0}
@@ -237,22 +300,29 @@ const CSS = `
 /* While the place is being edited, a press on a sign chooses the signs, through what is drawn in front of them. */
 [data-editing] .cs-in>*{pointer-events:none}
 [data-editing] .cs-in>.cs-sign{pointer-events:auto}
-.cs-player svg,.cs-gear svg{filter:brightness(.82)}
+.cs-dim,.cs-gear svg{filter:brightness(.82)}
 .cs-beam{width:${(BEAM_W / STAGE_W) * 100}%;height:${(BEAM_H / STAGE_H) * 100}%;margin-left:${-(BEAM_W / STAGE_W) * 50}%;transform-origin:50% 0;transform:rotate(var(--lean))}
 .cs-player{transform-origin:50% 95%}
-.cs-bar{bottom:0;height:72%;width:5.2%;border-radius:3px 3px 0 0;opacity:.5;transform-origin:50% 100%;transform:scaleY(var(--h))}
-.cs-led{overflow:hidden}
-/* A panel on the big screen (room_presets.js, its spot) covers the bars, so they are not drawn. */
-.rs:has(.rs-mount[data-spot] > .rs-slot:not(:empty)) .cs-bar{display:none}
+.cs-led{overflow:hidden;border-radius:3px}
+.cs-led>*{position:absolute}
+.cs-live svg{position:absolute;display:block;inset:0;width:100%;height:100%;overflow:visible}
+.cs-crew,.cs-says{inset:0}
+.cs-singer{transform-origin:50% 90%}
+.cs-mouth{border-radius:50%;background:#7a2e2a;transform-origin:50% 30%;transform:scale(1,.7)}
+/* Do not disturb (dnd_behind.js) takes the whole big screen from whatever is on it, and gives it back: nothing under it is drawn meanwhile. */
+.cs-led:has(>.dnd-spot:not(:empty))>:not(.dnd-spot){display:none}
+/* A panel on the big screen (room_presets.js, its spot) covers the singer, who is then not drawn. */
+.rs:has(.rs-mount[data-spot] > .rs-slot:not(:empty)) :is(.cs-live,.cs-led>.dnd-spot){display:none}
 .cs-haze{left:-30%;width:160%;height:34%;background:radial-gradient(50% 50% at 30% 50%,rgba(150,160,205,.17),transparent),radial-gradient(42% 50% at 72% 50%,rgba(150,160,205,.13),transparent)}
 @media (prefers-reduced-motion:no-preference){
 .cs-beam{animation:csBeam ease-in-out infinite alternate;will-change:transform}
 .cs-player{animation:csSway ease-in-out infinite alternate;will-change:transform}
-${loopRule('.cs-bar', 'swell', { from: '1, calc(var(--h) * .45)', to: '1, var(--h)', ms: 0, asked: true })}
+${loopRule('.cs-mouth', 'swell', { from: '.8, .35', to: '1, 1', ms: 0, asked: true })}
+.cs-singer{animation:csSway ease-in-out infinite alternate;will-change:transform}
 ${loopRule('.cs-haze', 'drift', { from: '-7%', to: '7%', ms: 0, asked: true })}
-.cs-bar,.cs-haze{will-change:transform}
+.cs-mouth,.cs-haze{will-change:transform}
 }
-/* The bars and the haze are the shared swell and drift (page_motion.js). These two stay here: nothing else moves this way.
+/* The singer's mouth and the haze are the shared swell and drift (page_motion.js). These two stay here: nothing else moves this way.
    The translate moves nothing. It tells a room's motion clock (room_scene.js) that a beam's far end travels, so there it is moved 20
    times a second and not 6: at 6 the end of a beam goes about 5 pixels a step on a 1080p screen, which shows. */
 @keyframes csBeam{from{translate:0 0;transform:rotate(calc(var(--lean) - var(--swing)))}to{translate:0 0;transform:rotate(calc(var(--lean) + var(--swing)))}}
@@ -266,19 +336,49 @@ const FULL = `0 0 ${STAGE_W} ${STAGE_H}`;
 const BOX = { x: -60, y: -20, w: 320, h: 340 };
 const boxAt = (p) => { const w = BOX.w * p.size, h = BOX.h * p.size; return `left:${pct(p.x - w / 2, STAGE_W)};top:${pct(p.y - (308 - BOX.y) * p.size, STAGE_H)};width:${pct(w, STAGE_W)};height:${pct(h, STAGE_H)}`; };
 
-/** The whole stage as markup. Every string in it is this file's own or the character kit's; nothing a person typed. */
-export function stageHtml({ band = BAND } = {}) {
-  const vb = `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`;
-  const turn = (p, art) => (p.flip ? `<g transform="translate(200 0) scale(-1 1)">${art}</g>` : art);
-  return `<div class="cs-in"><div class="cs-all">${svg(backArt(), FULL)}</div>`
-    + `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${BARS.map((h, i) => `<span class="cs-bar" style="position:absolute;left:${(4 + i * 8.7).toFixed(1)}%;--h:${h};background:${BAR_C[i % 3]};animation-duration:${(3.2 + ((i * 7) % 5) * 0.55).toFixed(2)}s;animation-delay:${-(i * 1.3).toFixed(1)}s"></span>`).join('')}</div>`
+/* The band, each with what stands on the floor by them. */
+const PLAYER_VB = `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`;
+const bandHtml = (band, slow = 1) => band.map((p, i) => `<div class="cs-player" data-player="${p.id}" style="${boxAt(p)};animation-duration:${p.sway * slow}s;animation-delay:${-(i * 1.7).toFixed(1)}s">${svg(playerArt(p), PLAYER_VB)}</div>${PLAY[p.plays].gear ? `<div class="cs-gear" style="${boxAt(p)}">${svg(PLAY[p.plays].gear, PLAYER_VB)}</div>` : ''}`).join('');
+/* What is on the big screen. Each piece is its own, so the browser draws it once: some of the band, what is said, the singer, and the mouth. */
+const screenHtml = (band, now, slow = 1) => {
+  const b = singerBox(now), w = 200 * CLOSE, h = 320 * CLOSE, at = (v, of) => `${((v / of) * 100).toFixed(2)}%`;
+  return `<div class="cs-live cs-crew">${svg(crewArt(band), `0 0 ${S.w} ${S.h}`)}</div>`
+    + `<div class="cs-live cs-singer" style="left:${at(b.x, S.w)};top:${at(b.y, S.h)};width:${at(w, S.w)};height:${at(h, S.h)};animation-duration:${SINGER.sway * slow}s">${svg(singerArt(now), '0 0 200 320')}`
+    + `<span class="cs-mouth" style="position:absolute;left:${at(MOUTH.x - MOUTH.w / 2, 200)};top:${at(MOUTH.y - MOUTH.h / 2, 320)};width:${at(MOUTH.w, 200)};height:${at(MOUTH.h, 320)};animation-duration:${1.9 * slow}s"></span></div>`
+    + (now ? `<div class="cs-live cs-says">${svg(saysArt(now), `0 0 ${S.w} ${S.h}`)}</div>` : '');
+};
+
+/* The singer on the boards, at a microphone on a stand, with what is over them over their head. */
+const FRONT = { id: 'singer', x: 800, y: 822, size: 1.06 };
+const STAND = `<path d="M100 138V302M70 306Q100 296 130 306" stroke="#2c3140" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+const frontHtml = (band, now, slow = 1) => {
+  // With a guitarist out front too, the singer stands to their right, so that what is over each of them has room.
+  const spot = { ...FRONT, x: band.some((p) => Math.abs(p.x - FRONT.x) < 200) ? 890 : FRONT.x };
+  const own = SINGER.look, look = now?.look || own, outfit = now?.outfit || SINGER.outfit, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
+  const art = scenePersonArt({ ...now, outfit }, { own, poseData: SING, on: BANGS(look, outfit) + mic(look.tone) });
+  return `<div class="cs-gear cs-front" style="${boxAt(spot)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(spot)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
+    + `<span class="cs-mouth" style="position:absolute;left:${at(MOUTH.x - MOUTH.w / 2, BOX.x, BOX.w)};top:${at(MOUTH.y - MOUTH.h / 2, BOX.y, BOX.h)};width:${at(MOUTH.w, 0, BOX.w)};height:${at(MOUTH.h, 0, BOX.h)};animation-duration:${1.9 * slow}s"></span></div>`;
+};
+
+/** The whole stage as markup. Every string in it is this file's own, the character kit's, or a guest's made safe (scene_people.js). */
+export function stageHtml({ people = null, hall = true, band = bandFor(people) } = {}) {
+  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() + screenArt() : deckArt()) + setArt(), FULL)}</div>`
+    + (hall ? `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}${signSpot('screen')}</div>` : '')
     + LIGHTS.map((l, i) => `<div class="cs-beam" style="left:${pct(l.x, STAGE_W)};top:${pct(LAMP_Y, STAGE_H)};--lean:${-l.lean}deg;--swing:${l.swing}deg;animation-duration:${l.s}s;animation-delay:${-(i * 4.7).toFixed(1)}s">${svg(beamArt(l, i), `0 0 ${BEAM_W} ${BEAM_H}`)}</div>`).join('')
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
     + SIGNS.map(([x, y]) => `<canvas class="cs-sign" width="${SIGN.cols * DOT}" height="${SIGN.rows * DOT}" style="left:${pct(x, STAGE_W)};top:${pct(y, STAGE_H)};width:${pct(SIGN_W, STAGE_W)};height:${pct(SIGN_H, STAGE_H)}"></canvas>`).join('')
     + `<div class="cs-haze" style="top:46%;animation-duration:46s"></div>`
-    + band.map((p, i) => `<div class="cs-player" data-player="${p.id}" style="${boxAt(p)};animation-duration:${p.sway}s;animation-delay:${-(i * 1.7).toFixed(1)}s">${svg(turn(p, playerArt(p)), vb)}</div>${PLAY[p.plays].gear ? `<div class="cs-gear" style="${boxAt(p)}">${svg(PLAY[p.plays].gear, vb)}</div>` : ''}`).join('')
-    + `<div class="cs-haze" style="top:62%;animation-duration:34s;animation-delay:-15s"></div>`
-    + `<div class="cs-all">${svg(frontArt(), FULL)}</div></div>`;
+    + (hall ? `<div class="cs-all">${svg(midArt(), FULL)}</div>` : '')
+    + bandHtml(band) + (hall ? '' : frontHtml(band, people?.now))
+    + `<div class="cs-haze cs-near" style="top:62%;animation-duration:34s;animation-delay:-15s"></div>`
+    + `${hall ? `<div class="cs-all">${svg(frontArt(), FULL)}</div>` : ''}</div>`;
+}
+/* Other people in the band and on the screen, and nothing else drawn again: the lights and the signs go on as they were. */
+function showPeople(box, people) {
+  const led = box.querySelector('.cs-led'), band = bandFor(people), slow = parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s || 1;   // "calm" stretched them (livescene.js)
+  for (const el of box.querySelectorAll('.cs-player,.cs-gear,.cs-live')) el.remove();
+  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow) + (led ? '' : frontHtml(band, people?.now, slow)));
+  led?.insertAdjacentHTML('afterbegin', screenHtml(band, people?.now, slow));
 }
 
 /** The stage as one element that fills its (positioned) parent. */
@@ -289,21 +389,31 @@ export function concertStage(doc = document, opts = {}) {
     st.id = 'concert-stage-css'; st.textContent = CSS; doc.head.append(st);
   }
   const box = doc.createElement('div');
-  box.className = 'cs';
+  box.className = opts.hall === false ? 'cs cs-set' : 'cs';
   box.setAttribute('aria-hidden', 'true');
   box.innerHTML = stageHtml(opts);
   box.stageSign = runSign(box, opts);
+  // People a panel sent, now and later. Held loosely, so a stage that was taken down can go.
+  if (!opts.people) {
+    const ref = new WeakRef(box); let first = true;
+    const off = onScenePeople((people) => {
+      const b = ref.deref();
+      if (!b) { off?.(); return; }
+      if (people || !first) showPeople(b, people);
+      first = false;
+    });
+  }
   return box;
 }
 
 /** One still picture of it, everything at rest: for a card, or to look at without a browser. */
-export function stageStillSvg({ band = BAND } = {}) {
-  const at = (p, art, flip) => `<g transform="translate(${p.x - 100 * p.size} ${p.y - 308 * p.size}) scale(${p.size})">${flip ? `<g transform="translate(200 0) scale(-1 1)">${art}</g>` : art}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL}" width="${STAGE_W}" height="${STAGE_H}">${backArt()}`
-    + BARS.map((h, i) => `<rect x="${S.x + S.w * (0.04 + i * 0.087)}" y="${S.y + S.h * (1 - 0.72 * h)}" width="${S.w * 0.052}" height="${S.h * 0.72 * h}" rx="3" fill="${BAR_C[i % 3]}" opacity=".5"/>`).join('')
+export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
+  const at = (p, art) => `<g transform="translate(${p.x - 100 * p.size} ${p.y - 308 * p.size}) scale(${p.size})">${art}</g>`, b = singerBox(people?.now);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL}" width="${STAGE_W}" height="${STAGE_H}">${hallArt()}${screenArt()}${setArt()}`
+    + `<svg x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">${crewArt(band)}<g transform="translate(${b.x} ${b.y}) scale(${CLOSE})">${singerArt(people?.now)}<ellipse cx="${MOUTH.x}" cy="${MOUTH.y}" rx="${MOUTH.w / 2}" ry="${MOUTH.h * 0.35}" fill="#7a2e2a"/></g>${saysArt(people?.now)}</svg>`
     + LIGHTS.map((l, i) => `<g transform="translate(${l.x} ${LAMP_Y}) rotate(${-l.lean}) translate(${-BEAM_W / 2} 0)">${beamArt(l, i)}</g>`).join('') + lampsArt()
     + SIGNS.map(([x, y]) => wordFrame(wordColumns(SIGN.words), 0, '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
-    + band.map((p) => at(p, playerArt(p), p.flip) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
+    + midArt() + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
 }
 
 /* THE SIGN'S LETTERS (FONT, above) are from Adafruit's glcdfont and come with this notice:

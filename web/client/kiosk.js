@@ -77,7 +77,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_SELF_ASKED, barSelfFrom, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -163,6 +163,7 @@ import { BAR_PLACE_FIELD } from './room_bar.js';
 import { LIBRARY_TYPE } from './library.js';
 // 2026-10-02: a game tells the shell whether it is playing, so the bar's Pause / Play follows it.
 import { PLAY_STATE_TOPIC } from './game_start.js';
+import { startTimeRecord } from './time_record.js';
 // 2026-10-02: "3D detail on this device", a screen row (arrangement.js hands it to the 3D room).
 import { DETAIL_FIELD } from './room_lod.js';
 import { attachMixer, MIXER_FIELDS } from './mixer.js';
@@ -230,6 +231,7 @@ import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, dndSignOf, dndMovingOf, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { dndBehindOf, wearDnd } from './dnd_behind.js';
 import { MINE_KEY, setMine, movingBook } from './moving_stuff.js';   // materials that move, as boxes and wires (Mike, 2027-01-01)
 import { createPaints } from './fill_paint.js';
 import { createStatusLight } from './status_light.js';
@@ -353,7 +355,8 @@ import { devicePage, deviceKinds, kindsToShow, DEVICE_PAGES, DEVICE_PAGE_PREFIX 
 import { DEVICE_TARGETS_KEY } from './device_targets.js';
 import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
-import { SCENES_KEY } from './scenes.js';
+import { SCENES_KEY, SCENE_START_TOPIC } from './scenes.js';
+import { createSceneRun, runLights, SCENE_NOW_URL } from './scene_run.js';   // a scene that sets several screens: this one's part
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
 import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, CURSOR_DEFAULTS, SIZE_MIN as CURSOR_MIN, SIZE_MAX as CURSOR_MAX, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
@@ -377,6 +380,7 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
 import { takePreviewLayout } from './preview.js';
 import { pageTheme, applyTheme, listThemes, themeOptions, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
 import { syncScene, sceneLights, shownScene } from './livescene.js';
+import { CONCERT_SCENES } from './scene_people.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
@@ -632,12 +636,18 @@ export const VILLAGE_LOOK_FIELD = Object.freeze({ key: VILLAGE_LOOK_KEY, label: 
 export const VILLAGE_PEOPLE_KEY = 'villagePeople';
 export const VILLAGE_PEOPLE_FIELD = Object.freeze({ key: VILLAGE_PEOPLE_KEY, label: 'People in the village', kind: 'toggle',
   level: 'standard', default: true, onLabel: 'Shown', offLabel: 'None' });
+/** (row 2.841) The concert stage's band, standing in another theme's scene. Off until somebody asks: a stage is a lot to add to a quiet wood. */
+export const SCENE_CONCERT_KEY = 'sceneConcert';
+export const SCENE_CONCERT_FIELD = Object.freeze({ key: SCENE_CONCERT_KEY, label: 'A concert in this scene (beta)', kind: 'toggle',
+  level: 'standard', default: false, onLabel: 'Playing', offLabel: 'None' });
 /** The scenes' own settings from a screen's row ({ medieval: { look, frame, cast }, winter: { weather, ground }, ... }).
  *  (row 2.781) The seasonal scenes' weather is sky.js's. Pure; exported for suites. */
 export function sceneSettingsFrom(row) {
   const look = VILLAGE_LOOKS[row?.[VILLAGE_LOOK_KEY]] || VILLAGE_LOOKS.framed;
   const cast = typeof row?.[VILLAGE_PEOPLE_KEY] === 'boolean' ? row[VILLAGE_PEOPLE_KEY] : VILLAGE_PEOPLE_FIELD.default;
-  return { ...sceneWeatherFrom(row), medieval: { ...look, cast } };
+  const out = { ...sceneWeatherFrom(row), medieval: { ...look, cast } };
+  if (row?.[SCENE_CONCERT_KEY] === true) for (const s of CONCERT_SCENES) out[s] = { ...out[s], concert: true };
+  return out;
 }
 /** Which path a real screen boots on, from its settings row and the default. Pure; exported for suites. */
 export function dashboardPathFor(row, fallback = DASHBOARD_MODULE_DEFAULT) {
@@ -1074,8 +1084,10 @@ export async function mountKiosk(root, {
     try { return resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).value; }
     catch { try { return settings.get()?.[key]; } catch { return undefined; } }
   }
-  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, ...SCENE_WEATHER_KEYS];
+  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, SCENE_CONCERT_KEY, ...SCENE_WEATHER_KEYS];
   const sceneRow = () => Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)]));
+  /* Whether this scene has the stage's two signs now: the concert stage, or a scene with a concert standing in it. */
+  const hasConcert = (scene) => { if (scene === 'concert') return true; try { return CONCERT_SCENES.includes(scene) && sceneSetting(SCENE_CONCERT_KEY) === true; } catch { return false; } };
   let lightWatch = null;
   // (row 2.930) A light scene is for a screen with little to spare, so it stands still while a game is played or a call is live.
   // In a try: both are declared far below, and early in boot neither can be on.
@@ -1165,13 +1177,14 @@ export async function mountKiosk(root, {
     // not exist yet, and the defaults are Design's.
     let sceneSettings;
     try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
+    const sceneSigWas = paintedSceneSig;
     try { paintedSceneSig = JSON.stringify([motion, sceneSettings]); } catch { /* before the levels exist */ }
     // (row 2.930) The page's own copy of the scene is behind this screen's, where nobody sees it: under 'light' it stands still.
     const resolved = applyTheme(document.documentElement, id, { flashLimit: flashLimitNow,
       motion: motion === 'light' && !embedded ? 'still' : motion, sceneSettings });
     // (2026-12-02) The theme the Do not disturb picture is drawn for (dnd_art.js): what is painted, not the choice.
     artThemeId = resolved;
-    try { dndHost?.paint(); } catch { /* declared later; not built yet */ }
+    try { dndHost?.paint(); wearBehind(); } catch { /* declared later; not built yet */ }
     try { notifyHost?.paint(); } catch { /* declared later; not built yet */ }
     // Subtitles follow the theme's subtitle style (theme.js `--subtitles-style`). In a try: `subtitles`
     // is a later `let`, and the first theme is applied before it exists.
@@ -1180,7 +1193,9 @@ export async function mountKiosk(root, {
     // (2026-10-05: `paintedTheme`, not THEMES[resolved] -- the same theme, plus what "With the seasons"
     // adds to it while it falls back, e.g. Halloween's cat on Night. See theme.js.)
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
-    try { themeHasSigns = paintedTheme(id)?.scene === 'concert'; wearThemeSign(); } catch { /* before the person's rows exist */ }
+    try { themeHasSigns = hasConcert(paintedTheme(id)?.scene); wearThemeSign(); } catch { /* before the person's rows exist */ }
+    // For a panel that stands people in the scene: whether it has places can have changed (livescene.js shownSceneOwn).
+    if (sceneSigWas && sceneSigWas !== paintedSceneSig) try { bus?.publish('screen/scene-changed', { theme: id }); } catch { /* nobody hears */ }
     panelThemes.repaint();
     try { arr.syncPlaceMotion?.(); arr.syncPlacePaint?.(); } catch { /* before the arrangement exists */ }
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
@@ -1379,7 +1394,7 @@ export async function mountKiosk(root, {
   // the signs said NIMROD whatever was typed. The rows that change them are where the theme is changed (Mike: "wherever you're editing the
   // theme is where I would expect to go in and change the words on the sign").
   const signEdit = personSign ? signRows(personSign) : null;
-  let themeHasSigns = (() => { try { return paintedTheme(paintedThemeId)?.scene === 'concert'; } catch { return false; } })();      // the first theme is painted above here
+  let themeHasSigns = (() => { try { return hasConcert(paintedTheme(paintedThemeId)?.scene); } catch { return false; } })();      // the first theme is painted above here
   function wearThemeSign() {
     if (!personSign) return;
     try { wearSign(kioskEl, themeHasSigns ? personSign.get() : null); } catch (err) { console.error('kiosk: the theme’s signs', err); }
@@ -3703,7 +3718,8 @@ export async function mountKiosk(root, {
       ...sceneWeatherFields(scene, settings.get()?.[SKY_FOLLOW_KEY]),   // (row 2.781)
       ...(scene ? [SCENE_MOTION_FIELD] : []),
       ...(scene === 'medieval' ? [VILLAGE_LOOK_FIELD, VILLAGE_PEOPLE_FIELD] : []),
-      ...(scene === 'concert' && signEdit ? signEdit.fields().map((f) => ({ ...f, key: `sign:${f.key}` })) : []),
+      ...(CONCERT_SCENES.includes(scene) ? [SCENE_CONCERT_FIELD] : []),
+      ...(hasConcert(scene) && signEdit ? signEdit.fields().map((f) => ({ ...f, key: `sign:${f.key}` })) : []),
     ].map(copy);
     return {
       title: 'Background',
@@ -3716,7 +3732,7 @@ export async function mountKiosk(root, {
         try { v = { ...(settings.get() || {}) }; } catch { v = {}; }
         for (const k of SCENE_KEYS) v[k] = sceneSetting(k);   // the person's, as the theme is (2026-11-26)
         try { if (homeSceneLib) v[BACKGROUND_KEY] = homeSceneLib.currentScene(arr.layout?.() || null, shownTheme()); } catch { /* not said */ }
-        if (scene === 'concert' && signEdit) for (const [k, x] of Object.entries(signEdit.values())) v[`sign:${k}`] = x;
+        if (hasConcert(scene) && signEdit) for (const [k, x] of Object.entries(signEdit.values())) v[`sign:${k}`] = x;
         return v;
       },
       set: (patch) => {
@@ -6014,6 +6030,7 @@ export async function mountKiosk(root, {
     [THEME_AUTO_KEY]: ['theme', 0],   // beside the scene's movement: both are about what this device can run
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
     [VILLAGE_LOOK_KEY]: ['theme', 0], [VILLAGE_PEOPLE_KEY]: ['theme', 0],   // (2026-11-03) the village's own, with it
+    [SCENE_CONCERT_KEY]: ['theme', 0],   // (row 2.841) the concert, with the scene it stands in
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
     plainBarHoldMs: ['devices', 1], hideAskTimeoutMs: ['audio', 2],
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
@@ -6884,6 +6901,8 @@ export async function mountKiosk(root, {
     // (2026-11-03) The village's look and people: only while the village is the scene on screen.
     ...(paintedTheme(shownTheme())?.scene === 'medieval' ? [{ ...VILLAGE_LOOK_FIELD, options: VILLAGE_LOOK_FIELD.options.map((o) => ({ ...o })) },
       { ...VILLAGE_PEOPLE_FIELD }] : []),
+    // (row 2.841) A concert in this scene: only where one can stand.
+    ...(CONCERT_SCENES.includes(paintedTheme(shownTheme())?.scene) ? [{ ...SCENE_CONCERT_FIELD }] : []),
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
     { ...PANEL_LINES_FIELD },
@@ -8889,7 +8908,7 @@ export async function mountKiosk(root, {
     const wears = full ? pageTheme() : null;
     let sceneSettings;
     try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
-    try { syncScene(kioskEl, wears ? paintedTheme(wears) : null, { flashLimit: flashLimitNow, motion: sceneMotion(), sceneSettings }); themeHasSigns = !!wears && paintedTheme(wears)?.scene === 'concert'; wearThemeSign(); }
+    try { syncScene(kioskEl, wears ? paintedTheme(wears) : null, { flashLimit: flashLimitNow, motion: sceneMotion(), sceneSettings }); themeHasSigns = !!wears && hasConcert(paintedTheme(wears)?.scene); wearThemeSign(); }
     catch (err) { console.error('kiosk: the scene in full screen', err); }
   }
   if (typeof document !== 'undefined') document.addEventListener('fullscreenchange', onFsChange);
@@ -11140,6 +11159,11 @@ export async function mountKiosk(root, {
     })().catch((err) => console.error('kiosk: the picture for do not disturb', err));
     return '';
   }
+  // While anybody's is on, the signs in the background say it too (dnd_behind.js).
+  function wearBehind() {
+    const on = (dndHost?.status() || []).some((x) => x.phase === 'on');
+    try { wearDnd(kioskEl, on ? dndBehindOf(settings.get() || {}) : '', { still: on && (askCalm() || STILL_ART.includes(sceneMotion())) }); } catch (err) { console.error('kiosk: signs in the background', err); }
+  }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
@@ -11191,7 +11215,7 @@ export async function mountKiosk(root, {
         label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
         // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
         // A notification held while this person's is on shows the moment it ends (notify_host.js).
-        onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
+        onChange: (st) => { wearBehind(); try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
           // (status_light.js) amber only while THIS screen's person's own is on (not its warning, not paused).
           try { statusLight?.set('dnd', (st?.people || []).some((p) => p.id === viewer && p.phase === 'on')); } catch { /* not load-bearing */ } },
         // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
@@ -11210,6 +11234,7 @@ export async function mountKiosk(root, {
           return askList(row?.askTo, { owner: pid, people: list, groups });
         },
       });
+      offsScreen.push(settings.subscribe(() => { if (kioskEl.dataset.dndBehind != null || dndHost?.status().some((x) => x.phase === 'on')) { dndHost?.paint(); wearBehind(); } }));
     } catch (err) { console.error('kiosk: do not disturb', err); }
   }
   let personOff = null;
@@ -12154,6 +12179,8 @@ export async function mountKiosk(root, {
     syncCarried();
     try { syncSceneBehind(); } catch { /* before the theme exists */ }
   }));
+  // How long is spent in each module, kept on this device (time_record.js). A dashboard shown inside another page is not somebody using it.
+  if (!embedded) offsScreen.push(startTimeRecord({ bus, screen: profileId, typeOf: (id) => menuPanelRecs().find((r) => r.id === id)?.type || null }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
     let ids;
@@ -13371,7 +13398,7 @@ export async function mountKiosk(root, {
     };
     // RELOAD ALL WHEN IDLE (screen_idle.js argues it). Music is asked of the panel that plays it: a song on another device is not on `audio`.
     let musicNow = null, soundFree = false;
-    soundNeedsNoPress().then((ok) => { soundFree = ok; });
+    const soundKnown = soundNeedsNoPress().then((ok) => { soundFree = ok; return ok; });
     const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
     const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
     // What the account chose about screens updating by themselves, as last heard ({} until then: nothing by itself).
@@ -13430,6 +13457,34 @@ export async function mountKiosk(root, {
     if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
     offsScreen.push(() => reloadAll.destroy());
     reloadAll.start();
+    // A SCENE STARTED SOMEWHERE THAT HAS A PART FOR THIS SCREEN (scene_run.js argues what is left alone). A change made from elsewhere goes
+    // through the guard a phone's press does: the dashboard that opens cannot start a camera or a microphone by it.
+    if (push || vo.scene) {
+      const askScene = vo.scene?.ask || (async (method, path = '', body = null) => {
+        const r = await fetch(`${SCENE_NOW_URL}${path}`, { method, cache: 'no-store', headers: { ...authHeaders(user), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}) });
+        if (!r.ok) throw Object.assign(new Error(`scene: ${r.status}`), { status: r.status });
+        return r.json();
+      });
+      const hasBoard = () => { try { return menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || !!kioskEl.querySelector('.ab-surface'); } catch { return true; } };
+      const sceneRun = createSceneRun({ bus, session: session || (typeof sessionStorage !== 'undefined' ? sessionStorage : null), local: typeof localStorage !== 'undefined' ? localStorage : null, hidden: () => document.visibilityState === 'hidden',
+        ask: () => askScene('GET', `?id=${encodeURIComponent(myId || 'none')}`), tell: (body) => askScene('POST', '/did', { id: myId, ...body }),
+        state: () => ({ hold: versionHold(), recording: vRecording, question: asking(), playing: musicOn() || quietKindNow() === 'video', board: hasBoard() }),
+        board: () => profileId,
+        mayGo: (id) => (screenLocked() ? 'locked' : keptNow(storage) && !lastDashList.some((d) => d.id === id) ? 'kept' : ''),
+        go: async (id) => { let went = null; remoteGuard?.run(() => { toggleScreens(false); went = switchScreen(id); }, { board: true }); return went; },
+        canSound: async () => (await soundKnown) || !!navigator.userActivation?.hasBeenActive,
+        lights: (items) => { const base = haBridgeFrom(); return base ? runLights(createHaClient({ base }), items) : null; } });
+      offsScreen.push(() => sceneRun.destroy());
+      if (push) offsScreen.push(push.subscribe(SCENE_NOW_URL, () => { sceneRun.look(); }));
+      offsScreen.push(bus.subscribe(SCENE_START_TOPIC, (p) => {
+        if (!p?.id) return;
+        try { p.claim?.(); } catch { /* its own */ }
+        askScene('POST', '', { person_id: p.person || screenPersonNow() || '', scene_id: p.id, from_id: myId })
+          .then(() => { sayNote(`Starting ${p.name || 'the scene'}`); sceneRun.look(); }, (err) => sayNote(err?.status === 409 ? 'That scene has no screens or lights yet.' : 'That did not reach the site. Try again.'));
+      }));
+      Promise.resolve(vo.scene?.ready).then(() => sceneRun.look());
+    }
     const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
     let newer = null, saidHere = false;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
@@ -13560,7 +13615,7 @@ export async function mountKiosk(root, {
           host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
-          barMayPopUp: () => barMayPopUp(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
+          barMayPopUp: () => barMayPopUp(), barOnlyAsked: () => { try { return barSelfFrom(settings.get() || {}) === BAR_SELF_ASKED; } catch { return false; } }, barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,

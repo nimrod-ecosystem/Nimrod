@@ -86,7 +86,7 @@ const SETTINGS = [
     note: 'Never faster than the screen\'s flashing limit.' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   ...gameMusicFields(),   // row 2.107: the same music rows every game has
-  { key: 'buildPoints', label: 'Play points for each model built', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'buildPoints', label: 'Inside points for each model built', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means models pay nothing.' },
 ];
 const TONES = { right: [523, 120, 'triangle'], wrong: [196, 160, 'sine'], built: [784, 320, 'triangle'] };

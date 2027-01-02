@@ -38,18 +38,24 @@
 // store: each reward lists the currencies it `accepts`, a purchase is paid in exactly ONE of
 // them and records which, the header shows the total AND each currency, and School can be
 // traded for Play (never back) at a rate that is a setting.
+//
+// OUTSIDE AND INSIDE POINTS (2027-01-02, points.js's header): School is called Outside and Play is called Inside. A reward here is a real thing, so it
+// is bought with outside points unless its own "Paid with" says otherwise; inside points are for what the site unlocks. The header shows each kind by
+// itself, with its all-time total, and no sum of the two: a point of one cannot do what a point of the other does.
 
 import { shownTime } from '../clock_hours.js';
-import { registerModule } from '../module.js';
+import { registerModule, getManifest } from '../module.js';
 import {
   createPointsLedger, POINTS_TOPIC, pointsValue, fmtPoints,
-  sumEarned, sumSpent, sumPoints, weekStart,
-  DEFAULT_CURRENCIES, DEFAULT_EXCHANGES, EXCHANGE_TYPE,
+  weekStart, insideValue, allTimeByCurrency,
+  DEFAULT_CURRENCIES, DEFAULT_EXCHANGES, EXCHANGE_TYPE, HOME_CURRENCY, INSIDE_CURRENCY,
   checkExchange, exchangeParts, currencyOf,
   INFLATION_DEFAULTS, INFLATION_PERIODS, inflationConfig, inflatedPrice, priceHistory, dayKey,
 } from '../points.js';
 import { GOAL_SETTINGS, goalConfig, goalsToday, questTag, QUEST_TAG } from '../quest_goals.js';   // today's quests (2026-12-24)
 import { DAY_SETTINGS, MARK_MINUTES, dayConfig, schoolDay, minutesSince, lastMarked, markAward, unmarkAward, sayMinutes } from '../school_day.js';   // the school day (2026-12-30)
+import { TIME_SPANS, timeDays, timeRows, timeSums } from '../time_record.js';   // time by module (2027-01-02)
+import { barSvg, lineSvg } from '../chart_line.js';
 
 export const SOURCE = 'quests';
 
@@ -97,19 +103,18 @@ export const DEFAULT_TASKS = [
 
 // Seeded from the "Rewards Store" tab. Needs cost fewer points per dollar than wants.
 //
-// `accepts` — WHICH CURRENCIES MAY PAY (ids from points.js's currency data). Screen time is
-// School only: Mike, *"Points from playing a game shouldn't go towards screen time or anything
-// like that."* Everything else takes either. Listed explicitly rather than left absent, so a
-// game currency added later does not silently become able to buy these too.
-const BOTH = ['school', 'play'];
+// `accepts` — WHICH CURRENCIES MAY PAY (ids from points.js's currency data). Outside points, all of them, since 2027-01-02 (screen time was alone in
+// that before): Mike, *"Points from playing a game shouldn't go towards screen time or anything like that"*, and outside points are for what is outside
+// the site. Listed explicitly rather than left absent, so a currency added later does not silently become able to buy these too.
+const OUTSIDE = ['school'];
 export const DEFAULT_REWARDS = [
-  { reward: 'Treat out (bike there)',        kind: 'Want', cost: 50,  note: '', accepts: BOTH },
-  { reward: 'Screen time — 1 hr, solo',      kind: 'Want', cost: 60,  note: 'free with a real-life friend', accepts: ['school'] },
-  { reward: 'Screen time — 1 hr, w/ friend', kind: 'Want', cost: 30,  note: 'half price', accepts: ['school'] },
-  { reward: 'Movie night — you pick',        kind: 'Want', cost: 40,  note: '', accepts: BOTH },
-  { reward: 'A new video game',              kind: 'Want', cost: 800, note: 'wants cost more per dollar', accepts: BOTH },
-  { reward: 'Clothes ($20)',                 kind: 'Need', cost: 150, note: 'needs cost fewer per dollar', accepts: BOTH },
-  { reward: 'A day off',                     kind: '—',    cost: 200, note: 'plus banked stretch hours', accepts: BOTH },
+  { reward: 'Treat out (bike there)',        kind: 'Want', cost: 50,  note: '', accepts: OUTSIDE },
+  { reward: 'Screen time — 1 hr, solo',      kind: 'Want', cost: 60,  note: 'free with a real-life friend', accepts: OUTSIDE },
+  { reward: 'Screen time — 1 hr, w/ friend', kind: 'Want', cost: 30,  note: 'half price', accepts: OUTSIDE },
+  { reward: 'Movie night — you pick',        kind: 'Want', cost: 40,  note: '', accepts: OUTSIDE },
+  { reward: 'A new video game',              kind: 'Want', cost: 800, note: 'wants cost more per dollar', accepts: OUTSIDE },
+  { reward: 'Clothes ($20)',                 kind: 'Need', cost: 150, note: 'needs cost fewer per dollar', accepts: OUTSIDE },
+  { reward: 'A day off',                     kind: '—',    cost: 200, note: 'plus banked stretch hours', accepts: OUTSIDE },
 ];
 
 // WHICH CURRENCY PAYS, when a reward accepts more than one. A REVISABLE DEFAULT, not a rule:
@@ -186,27 +191,12 @@ export function exchangesAt(rate, exchanges = DEFAULT_EXCHANGES) {
 
 // Which currency ids a reward accepts, as the data knows them.
 //
-// *** A SAVED REWARD WITH NO `accepts` -- one written before currencies existed. *** Mike,
-// 2026-09-28, asked whether saved screen-time rewards should become School-only: "No one is using
-// it yet. Go ahead and make the changes." So a reward without `accepts` is read as:
-//   1. one of the shipped DEFAULT_REWARDS (same name): that default's own `accepts`;
-//   2. otherwise, a name that says "screen time": School only -- the rule the defaults encode,
-//      applied to a reward somebody added themselves;
-//   3. otherwise: every currency, as before.
-// Worked out at READ time, never written back, so an explicit `accepts` on a saved reward always
-// wins. The name match in (2) is a known weakness -- a reward worded differently ("tablet hour")
-// is not caught -- and it is here only for lists saved before `accepts` existed.
-const SCREEN_TIME = /screen[\s-]*time/i;
+// A SAVED REWARD WITH NO `accepts` is paid with the home currency (outside), as the ones that come with the board are. Worked out at READ time, never
+// written back, so an explicit `accepts` on a saved reward always wins.
 export function acceptsOf(reward, currencies = DEFAULT_CURRENCIES) {
   const ids = currencies.map((c) => c.id);
   if (!reward) return ids;
-  let accepts = reward.accepts;
-  if (!Array.isArray(accepts)) {
-    const known = DEFAULT_REWARDS.find((d) => d.reward === reward.reward);
-    if (known) accepts = known.accepts;
-    else if (SCREEN_TIME.test(String(reward.reward || ''))) accepts = ['school'];
-    else return ids;
-  }
+  const accepts = Array.isArray(reward.accepts) ? reward.accepts : [ids.includes(HOME_CURRENCY) ? HOME_CURRENCY : ids[0]];
   return ids.filter((id) => accepts.includes(id));
 }
 
@@ -349,6 +339,7 @@ registerModule(
 
     const currencies = DEFAULT_CURRENCIES;
     const el = (sel) => mount.querySelector(sel);
+    let timeSpan = 'week';
     const events = () => (ledger ? ledger.events() : []);
     const balances = () => (ledger ? ledger.balances() : Object.fromEntries(currencies.map((c) => [c.id, 0])));
     const exchanges = () => exchangesAt(exchangeRate);
@@ -543,23 +534,18 @@ registerModule(
 
     function renderHeader() {
       const evs = events();
-      // The TOTAL, computed exactly as ledger.total() does (not by adding the rounded-per-
-      // currency figures), so every other surface that shows the total agrees with this one.
-      const balance = sumPoints(evs);
-      const bal = balances();
+      const bal = balances(), ever = allTimeByCurrency(evs, currencies);
       // The week is counted by the same rule as the day (school_day.js), so the two bars agree.
       const hrs = minutesSince(evs, dayCfg, weekStart(now())) / 60;
       const band = hoursBand(hrs, hoursCfg, pointsPerHour);
       const pct = band.target ? Math.min(100, Math.round((hrs / band.target) * 100)) : 0;
 
       // Floored, not rounded -- see `fmtPoints`. A balance shown as more than can be spent is
-      // a number that disagrees with the button beside it. Each currency too.
-      el('[data-balance]').textContent = fmtPoints(balance);
+      // a number that disagrees with the button beside it.
       el('[data-currencies]').innerHTML = currencies.map((c) =>
-        `<span class="q-cur" data-currency="${esc(c.id)}">${iconHtml(c)}<b data-amount>${fmtPoints(bal[c.id] || 0)}</b> ${esc(c.name)}</span>`,
+        `<div class="q-purse" data-currency="${esc(c.id)}">${iconHtml(c)}<b data-amount>${fmtPoints(bal[c.id] || 0)}</b>
+          <span class="q-purse-words"><strong>${esc(c.name)} points</strong>${c.say ? `<span>${esc(c.say)}</span>` : ''}<span>All time: <b data-ever>${fmtPoints(ever[c.id] || 0)}</b></span></span></div>`,
       ).join('');
-      el('[data-earned]').textContent = fmtPoints(sumEarned(evs));
-      el('[data-spent]').textContent = fmtPoints(sumSpent(evs));
       el('[data-hours]').textContent = `${fmtHours(hrs)} / ${band.target}h`;
       el('[data-band]').textContent = band.label;
       el('[data-bar]').style.width = `${pct}%`;
@@ -681,7 +667,7 @@ registerModule(
       const restricted = choiceAsked ? [] : restrictedRewards();
       const notice = restricted.length ? `
         <div class="q-ask" data-ask role="note">
-          <p>${esc(restricted.map((r) => r.reward).join(', '))} can be bought with
+          <p>${esc(restricted.length === rewards.length ? 'Everything here' : restricted.map((r) => r.reward).join(', '))} can be bought with
             ${esc(restricted.map((r) => acceptChoices(currencies)[choiceIndexOf(r, currencies)].label)
               .filter((v, k, a) => a.indexOf(v) === k).join(' / '))}. That is a choice, and you can
             change it for any reward with its "Paid with" button.</p>
@@ -716,6 +702,23 @@ registerModule(
         ${renderExchange(bal)}`;
     }
 
+    // ---- time (time_record.js): real time, by kind and by module, and each day's ----
+    function renderTime() {
+      const sums = timeSums(timeRows(timeDays(), events()), { span: timeSpan, now: now(), nameOf: (t) => getManifest(t)?.title });
+      const chart = (title, rows) => {
+        const said = rows.map((r) => ({ ...r, on: true, say: sayMinutes(r.value) }));
+        return `<div><h3 class="q-item-name">${esc(title)}</h3>${barSvg(said, { numbered: false, valW: 250 })}
+          <table class="pc-table pc-sr"><caption>${esc(title)}</caption><tbody>${said.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.say)}</td></tr>`).join('')}</tbody></table></div>`;
+      };
+      const most = Math.max(...sums.days.map((d) => d.value));
+      return `<div class="q-day-btns" role="group" aria-label="Over what time">${TIME_SPANS.map(([id, label]) => `<button type="button" class="q-ask-btn" data-span="${id}" aria-pressed="${id === timeSpan}">${label}</button>`).join('')}</div>
+        ${sums.total < 1 ? '<p class="q-empty">Less than a minute so far. Games, reading and videos on this dashboard count here as they are used.</p>'
+    : `<p class="q-item-name" data-time-total>${esc(sayMinutes(sums.total))} in all</p><div class="q-time">${chart('By kind', sums.groups)}${chart('By module', sums.modules)}
+          ${sums.days.length > 1 && most > 0 ? `<div><h3 class="q-item-name">Minutes each day</h3>${lineSvg({ buckets: sums.days }, { bars: true })}
+          <table class="pc-table pc-sr"><caption>Each day</caption><tbody>${sums.days.map((d) => `<tr><th scope="row">${esc(d.key)}</th><td>${esc(sayMinutes(d.value))}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`}
+        <p class="q-item-note">This is time spent, and not points or school minutes. Videos and reading are counted on this device only, from January 2, 2027. Which video or card it was is not kept here.</p>`;
+    }
+
     function renderLog() {
       const evs = [...events()].reverse().slice(0, 40);
       if (!evs.length) return `<p class="q-empty">Nothing logged yet. Finish a sprint on the Focus timer or tap a task.</p>`;
@@ -735,7 +738,7 @@ registerModule(
               const what = x
                 ? `Traded ${fmtAmount(x.amount)} ${nameOf(x.from)} for ${fmtAmount(x.amount * x.rate)} ${nameOf(x.to)}`
                 : (d.note || d.source || '');
-              const curTag = d.type === EXCHANGE_TYPE ? '' : nameOf(currencyOf(e, currencies));
+              const curTag = d.type === EXCHANGE_TYPE ? '' : nameOf(currencyOf(e, currencies)) + (insideValue(e) > 0 ? ` and ${nameOf(INSIDE_CURRENCY)}` : '');
               return `<tr data-kind="${esc(d.type || '')}">
                 <td>${esc(stamp)}</td>
                 <td>${esc(what)}${curTag ? `<span class="q-cur-tag">${esc(curTag)}</span>` : ''}<span class="q-src">${esc(d.source || '')}</span></td>
@@ -761,6 +764,7 @@ registerModule(
         tab === 'today' ? renderToday() :
         tab === 'tasks' ? renderTasks() :
         tab === 'rewards' ? renderRewards() :
+        tab === 'time' ? renderTime() :
         renderLog();
 
       renderHeader();
@@ -769,6 +773,9 @@ registerModule(
       if (dbl) dbl.addEventListener('change', (e) => { doubling = e.target.checked; });
       for (const b of mount.querySelectorAll('[data-task]')) {
         b.addEventListener('click', () => logTask(Number(b.dataset.task)));
+      }
+      for (const b of mount.querySelectorAll('[data-span]')) {
+        b.addEventListener('click', () => { timeSpan = b.dataset.span; render(); focusIn(`[data-span="${timeSpan}"]`); });
       }
       for (const b of mount.querySelectorAll('[data-collect]')) {
         b.addEventListener('click', () => collect(b.dataset.collect));
@@ -801,16 +808,9 @@ registerModule(
 
     return {
       init() {
-        mount.innerHTML = `
+        mount.innerHTML = `<link rel="stylesheet" href="${esc(new URL('../charts.css', import.meta.url).href)}">
           <div class="quests">
-            <div class="q-head">
-              <div class="q-balance"><b data-balance>0</b><span>points</span></div>
-              <div class="q-curs" data-currencies></div>
-              <div class="q-sub">
-                <span>earned <b data-earned>0</b></span>
-                <span>spent <b data-spent>0</b></span>
-              </div>
-            </div>
+            <div class="q-head" data-currencies></div>
             <div class="q-hours">
               <div class="q-hours-row"><span data-hours>0h / 25h</span><span class="q-band" data-band></span></div>
               <div class="q-track"><i data-bar></i></div>
@@ -822,6 +822,7 @@ registerModule(
               <button class="q-tab on" data-tab="today">Today</button>
               <button class="q-tab" data-tab="tasks">Tasks</button>
               <button class="q-tab" data-tab="rewards">Rewards</button>
+              <button class="q-tab" data-tab="time">Time</button>
               <button class="q-tab" data-tab="log">Log</button>
             </div>
             <div class="q-panel" data-panel></div>
