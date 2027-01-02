@@ -50,7 +50,7 @@
 .wx[data-words="none"] .wx-instead{display:none}
 .wx[data-words="none"]:not([data-in-scene-now]) .wx-nav{margin-top:auto}
 button.wx-low{cursor:pointer}
-button.wx-low[data-on="1"]{outline:max(3px, .6cqmin) solid var(--scan-ring,var(--link))}
+button.wx-low[data-on="1"]{outline:max(3px, .6cqmin) solid var(--scan-ring,var(--focus,currentColor))}
 .wx-hours,.wx-days{list-style:none;margin:0;padding:0;display:var(--wx-row,grid);grid-template-columns:repeat(var(--wx-n,3),minmax(0,1fr));gap:clamp(4px, 1.4cqmin, 12px)}
 .wx-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px, 1.6cqmin, 14px)}
 .wx-nav[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */

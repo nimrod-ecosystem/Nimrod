@@ -388,8 +388,9 @@ export const TINTS = Object.freeze({
  *   winter     already snowing: fog, cloud and night only (no second snow, no rain on snow). It draws its own
  *              dawn, day and dusk (livescene.js WINTER_HOURS, row 2.959), so only night is a wash here.
  *   night      already night: weather only.
- *   NOT LISTED, argued: cyberpunk (it rains there always, and it is always night - a dry street needs
- *   Design's scene), steampunk and ocean (indoors, and under water), nimrod (a plain board ground).
+ *   cyberpunk  `rains: true`: its own rain, which falls when it rains outside (row 2.967); its colors change with the hour.
+ *   ocean      a tank: its lamp goes down in the evening, and there is no weather in it.
+ *   NOT LISTED, argued: steampunk (indoors), nimrod (a plain board ground).
  *
  * THE SEASONS AND HOLIDAYS (2026-10-05). Design: "rain, snow and fog always add their overlay on top of
  * whatever scene wins". So every OUTDOOR one takes the weather, and none takes a time-of-day wash (each
@@ -399,11 +400,12 @@ export const TINTS = Object.freeze({
  *   spring, summer, easter, stPatricks, valentines, harvest   light: every weather, and no wash: their own colors
  *                change with the hour and under a gray sky (scene_hours.js, row 2.967)
  *   medieval     light: every weather, and no wash: its village follows the clock by itself (village_day.js)
- *   halloween, newYear, july4, lunarNewYear                   dark, at night: every weather, washes
+ *   halloween, newYear, july4, lunarNewYear                   dark: every weather, and their own colors for
+ *                dawn, day and dusk (scene_hours.js DIM_HOURS, row 2.967); at night, as drawn
  *   christmas    snowing already (as winter): cloud and fog only
  *   cozy, hanukkah   `window: true`: indoors, so nothing is laid over them. Their windows show the hour and the
  *                weather (scene_window.js, row 2.967)
- *   diwali       NOT LISTED: a hall of lamps, open to a festival night
+ *   diwali       a hall of lamps, open to the sky behind: `window: true`, and the weather falls beyond its wall
  */
 const LIGHT_WEATHER = Object.freeze({ weather: ['cloudy', 'rain', 'snow', 'fog', 'storm'], time: [], tints: false });
 const NIGHT_WEATHER = Object.freeze({ weather: ['cloudy', 'rain', 'snow', 'fog', 'storm'], time: [] });
@@ -417,7 +419,8 @@ export const SCENE_SKY = Object.freeze({
   valentines: LIGHT_WEATHER, harvest: LIGHT_WEATHER,
   halloween: NIGHT_WEATHER, newYear: NIGHT_WEATHER, july4: NIGHT_WEATHER, lunarNewYear: NIGHT_WEATHER,
   christmas: { weather: ['cloudy', 'fog'], time: [] },
-  cozy: { ...THROUGH_A_WINDOW, tints: false }, hanukkah: THROUGH_A_WINDOW,
+  cozy: { ...THROUGH_A_WINDOW, tints: false }, hanukkah: THROUGH_A_WINDOW, diwali: THROUGH_A_WINDOW,
+  cyberpunk: { ...NIGHT_WEATHER, rains: true }, ocean: { weather: [], time: ['dawn', 'dusk', 'night'], window: true },
 });
 
 /** Does this scene answer to the sky at all? (A settings row about it is shown only where it does.) */
@@ -472,7 +475,7 @@ export function skyLook(scene, sky, table = SCENE_SKY, own = null) {
   const add = (state) => {
     const look = SKY_LOOKS[state];
     if (!look) return;
-    if (look.overlay && !out.overlays.includes(look.overlay)) out.overlays.push(look.overlay);
+    if (look.overlay && !(e.rains && look.overlay === 'rain') && !out.overlays.includes(look.overlay)) out.overlays.push(look.overlay);
     // A light theme (`tints: false`) takes the weather without the darkening wash.
     if (look.tint && e.tints !== false && !out.tints.includes(look.tint)) out.tints.push(look.tint);
   };
