@@ -282,6 +282,7 @@ export const DEFAULTS = {
   dailyCap: 0,
   // Which subject a point of credit discharges.
   subject: 'English language arts',
+  dyk: true,           // "Did you know?" and "History" after an answer (between_rounds.js)
   // Row 2.40: draw "N this round" here unless a Scoreboard on the screen shows it. See SETTINGS.
   ownScore: 'auto',
 };

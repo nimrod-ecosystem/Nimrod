@@ -1085,8 +1085,8 @@ lexeme | a unit of vocabulary | A lexeme covers all forms of one word. | 10 | ro
       rb.publish('wordforge/answer', qq.answer); await sleep(300);
       check(`*** RIGHT (${qq.kind}): every button, the right one too, shows what its word means ***`, allShown(qq),
         JSON.stringify({ shown: meanings(), want: expected(qq) }));
-      check('...on the button it was already on: no new stops (the live buttons are still just Next and the contest)',
-        [...rhost.querySelectorAll('button:not(:disabled)')].length === 2 && !!rhost.querySelector('[data-next]') && !!rhost.querySelector('[data-contest]'),
+      check('...on the button it was already on: no new stops (the live buttons are Next, the two offers, and the contest)',
+        [...rhost.querySelectorAll('button:not(:disabled)')].length === 4 && !!rhost.querySelector('[data-next]') && !!rhost.querySelector('[data-contest]'),
         [...rhost.querySelectorAll('button:not(:disabled)')].map((b) => b.textContent).join(' | '));
       await leave();
 

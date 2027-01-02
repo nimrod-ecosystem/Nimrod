@@ -1102,7 +1102,7 @@
 .algebra .al-key.is-eq{grid-column:span 2;background:var(--link);text-shadow:none;border-color:var(--link);color:var(--on-link)}
 .algebra .al-btn{padding:11px 16px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:600;cursor:pointer}
-.algebra .al-after{display:flex;flex-wrap:wrap;gap:10px}
+.algebra .al-after{margin-top:10px;display:flex;flex-wrap:wrap;gap:10px}
 .algebra .al-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .algebra .al-submit{max-width:280px;margin-top:8px;font-size:1rem}
 .algebra .al-submit:disabled{opacity:.45;cursor:not-allowed}
@@ -1955,7 +1955,7 @@ html[data-live-scene] body{background:transparent}
 .dyk-empty{margin:0;font-size:clamp(14px,5cqmin,40px);opacity:.8}
 .dyk blockquote{margin:0}
 /* A fact a game offers between rounds (between_rounds.js). The card only: its buttons are the game's own, in the game's look. */
-.br-card{width:100%;min-width:0;text-align:start;font-size:clamp(16px,3.4cqmin,30px)}
+.br-card{width:100%;min-width:0;margin-bottom:12px;text-align:start;font-size:clamp(16px,3.4cqmin,30px)}
 .br-card .dyk{container-type:normal;height:auto;overflow:visible;padding:0}
 .br-card .dyk-card{flex:none;overflow:visible}
 .br-card .dyk-bar{display:none}

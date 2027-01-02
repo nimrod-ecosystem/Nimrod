@@ -793,7 +793,7 @@ try {
       e.inst.destroy();
     }
     t.go('fact:fact');
-    check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'fact:another,fact:say,factback', t.host.textContent.slice(0, 300));
+    check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'fact:another,fact:say,fact:star,factback', t.host.textContent.slice(0, 300));
     { const card = t.host.querySelector('.wh-fact .dyk-card'), box = t.host.querySelector('.wh-fact').getBoundingClientRect(), c = card.getBoundingClientRect();
       check('*** the whole card has room: it is seen, not only there ***', c.height > 30 && box.height >= c.height - 1 && card.scrollHeight <= card.clientHeight + 1, J([box.height, c.height])); }
     const one = t.probe().fact.item.id;
