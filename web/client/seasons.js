@@ -398,17 +398,19 @@ export const TINTS = Object.freeze({
  * is drawn at its own hour: a holiday night is night already, and Spring and Summer are daylight scenes
  * Design is asked to give their own dusk and night). `tints: false` marks a LIGHT theme: its weather
  * comes without the darkening wash a dark one gets, for the reason cozy has none.
- *   spring, summer, easter, stPatricks, valentines, harvest   light: rain, snow, fog, storm - no wash
+ *   spring, summer, easter, stPatricks, valentines, harvest   light: every weather, and no wash: their own colors
+ *                change with the hour and under a gray sky (scene_hours.js, row 2.967)
  *   halloween, newYear, july4, lunarNewYear                   dark, at night: every weather, washes
  *   christmas    snowing already (as winter): cloud and fog only
  *   hanukkah, diwali   NOT LISTED: indoors (a window, a hall of lamps)
  */
-const LIGHT_WEATHER = Object.freeze({ weather: ['rain', 'snow', 'fog', 'storm'], time: [], tints: false });
+const LIGHT_WEATHER = Object.freeze({ weather: ['cloudy', 'rain', 'snow', 'fog', 'storm'], time: [], tints: false });
 const NIGHT_WEATHER = Object.freeze({ weather: ['cloudy', 'rain', 'snow', 'fog', 'storm'], time: [] });
 export const SCENE_SKY = Object.freeze({
   fall:   { weather: ['cloudy', 'rain', 'snow', 'fog', 'storm'], time: ['dawn', 'dusk', 'night'] },
   winter: { weather: ['cloudy', 'fog'], time: ['night'] },
   night:  NIGHT_WEATHER,
+  medieval: NIGHT_WEATHER,      // (row 2.967) its light follows the clock by itself; the weather it was said to get, it never did
   spring: LIGHT_WEATHER, summer: LIGHT_WEATHER, easter: LIGHT_WEATHER, stPatricks: LIGHT_WEATHER,
   valentines: LIGHT_WEATHER, harvest: LIGHT_WEATHER,
   halloween: NIGHT_WEATHER, newYear: NIGHT_WEATHER, july4: NIGHT_WEATHER, lunarNewYear: NIGHT_WEATHER,
@@ -447,6 +449,12 @@ export function snowLook(scene, sky, own) {
   if (own?.ground === 'real' && sky?.ground) out.ground = sky.ground;
   if (own?.ground === 'never') out.ground = sky?.ground === 'frost' ? 'frost' : 'bare';
   return out;
+}
+
+/** The weather this scene shows now: the real one where it takes it and nobody chose the season's, else null. */
+export function weatherShown(scene, sky, own, table = SCENE_SKY) {
+  if (!sky?.weather || weatherChoice(scene, own) !== 'real') return null;
+  return (table[scene]?.weather || []).includes(sky.weather) ? sky.weather : null;
 }
 
 /**
