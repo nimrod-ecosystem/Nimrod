@@ -3690,8 +3690,10 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     scheduleFlicker(ng, limitNow());
     // The washes (dawn, dusk, night, cloud, storm), above everything in the scene and still behind every
     // panel. Static: no animation, so nothing for motion or the flash limit to govern.
+    // A concert standing in the scene has its own lights, so the night is behind it (row 2.841).
+    const lit = own?.concert ? ng.querySelector(':scope > .ls-concert') : null;
     for (const t of look.tints) {
-      if (TINTS[t]) ng.append(__lsh('span', { className: 'ls-tint', 'data-tint': t, style: { background: TINTS[t] } }));
+      if (TINTS[t]) ng.insertBefore(__lsh('span', { className: 'ls-tint', 'data-tint': t, style: { background: TINTS[t] } }), lit);
     }
     // (2026-11-28, note HD 2) the light part: a still wash, darker as it goes to 0. Static, like the washes above.
     if (parts && parts.light !== undefined && parts.light < 1) {

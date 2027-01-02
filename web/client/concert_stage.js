@@ -351,10 +351,12 @@ const screenHtml = (band, now, slow = 1) => {
 /* The singer on the boards, at a microphone on a stand, with what is over them over their head. */
 const FRONT = { id: 'singer', x: 800, y: 822, size: 1.06 };
 const STAND = `<path d="M100 138V302M70 306Q100 296 130 306" stroke="#2c3140" stroke-width="6" fill="none" stroke-linecap="round"/>`;
-const frontHtml = (now, slow = 1) => {
+const frontHtml = (band, now, slow = 1) => {
+  // With a guitarist out front too, the singer stands to their right, so that what is over each of them has room.
+  const spot = { ...FRONT, x: band.some((p) => Math.abs(p.x - FRONT.x) < 200) ? 890 : FRONT.x };
   const own = SINGER.look, look = now?.look || own, outfit = now?.outfit || SINGER.outfit, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
   const art = scenePersonArt({ ...now, outfit }, { own, poseData: SING, on: BANGS(look, outfit) + mic(look.tone) });
-  return `<div class="cs-gear cs-front" style="${boxAt(FRONT)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(FRONT)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
+  return `<div class="cs-gear cs-front" style="${boxAt(spot)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(spot)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
     + `<span class="cs-mouth" style="position:absolute;left:${at(MOUTH.x - MOUTH.w / 2, BOX.x, BOX.w)};top:${at(MOUTH.y - MOUTH.h / 2, BOX.y, BOX.h)};width:${at(MOUTH.w, 0, BOX.w)};height:${at(MOUTH.h, 0, BOX.h)};animation-duration:${1.9 * slow}s"></span></div>`;
 };
 
@@ -367,7 +369,7 @@ export function stageHtml({ people = null, hall = true, band = bandFor(people) }
     + SIGNS.map(([x, y]) => `<canvas class="cs-sign" width="${SIGN.cols * DOT}" height="${SIGN.rows * DOT}" style="left:${pct(x, STAGE_W)};top:${pct(y, STAGE_H)};width:${pct(SIGN_W, STAGE_W)};height:${pct(SIGN_H, STAGE_H)}"></canvas>`).join('')
     + `<div class="cs-haze" style="top:46%;animation-duration:46s"></div>`
     + (hall ? `<div class="cs-all">${svg(midArt(), FULL)}</div>` : '')
-    + bandHtml(band) + (hall ? '' : frontHtml(people?.now))
+    + bandHtml(band) + (hall ? '' : frontHtml(band, people?.now))
     + `<div class="cs-haze cs-near" style="top:62%;animation-duration:34s;animation-delay:-15s"></div>`
     + `${hall ? `<div class="cs-all">${svg(frontArt(), FULL)}</div>` : ''}</div>`;
 }
@@ -375,7 +377,7 @@ export function stageHtml({ people = null, hall = true, band = bandFor(people) }
 function showPeople(box, people) {
   const led = box.querySelector('.cs-led'), band = bandFor(people), slow = parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s || 1;   // "calm" stretched them (livescene.js)
   for (const el of box.querySelectorAll('.cs-player,.cs-gear,.cs-live')) el.remove();
-  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow) + (led ? '' : frontHtml(people?.now, slow)));
+  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow) + (led ? '' : frontHtml(band, people?.now, slow)));
   led?.insertAdjacentHTML('afterbegin', screenHtml(band, people?.now, slow));
 }
 
