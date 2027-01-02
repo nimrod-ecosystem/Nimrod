@@ -259,6 +259,10 @@ function rig() {
     r.reset();
     r.say(`${W} pause`);
     check('...a command still wins', J(r.pressed()) === J([phraseControl('pause')]) && ans().length === 0);
+    r.reset(); r.say(`${W} what is the weather`);
+    check('*** a question is the chat’s too when it is a command of its own when no chat is listening ***', ans().length === 1 && r.pressed().length === 0, J([ans(), r.pressed()]));
+    r.gameGone('chat-1'); r.reset(); r.say(`${W} what is the weather`);
+    check('...which it is, once the chat is gone', J(r.pressed()) === J([phraseControl('weather-tell')]), J(r.pressed()));
   }
 
   section('“Did you mean that?”: the yes in one breath');

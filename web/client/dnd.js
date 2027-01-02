@@ -31,7 +31,7 @@
 //   WARN_MAX 60   the longest warning a sentence can ask for: past an hour it is a reminder, not a warning.
 
 import { RECIPES, FOR_THEME } from './moving_stuff.js';
-import { personByName, peopleInside, whoIsMeant, isAnyone, isEveryone } from './person_by_name.js';
+import { personByName, peopleInside, whoIsMeant, isAnyone, isEveryone, askTwice } from './person_by_name.js';
 
 export const DND_KEY = 'dnd';
 export const DND_COMMAND_TOPIC = 'dnd/command';      // speech heard a DND sentence: { act, minutes?, text, speaker? }
@@ -342,7 +342,7 @@ export function whomToAsk(name, { owner = '', people = [] } = {}) {
   const inside = personByName(name, people) ? [] : peopleInside(name, people);
   const own = personByName(name, able) || (inside.length === 1 ? inside[0] : null);
   if (own && own.id === owner) return { why: `This screen is ${own.name || name}’s own, so nobody was asked.` };
-  const who = whoIsMeant(name, others, people);
+  const who = whoIsMeant(name, others, people, (people || []).filter((p) => p && p.id !== owner));
   if (who.people) return { id: who.people[0].id };
   if (who.why === 'theirs') return { why: `${who.person.name} has their own login, so this screen cannot ask them about do not disturb.` };
   if (who.why === 'which') return { why: who.say };
@@ -469,13 +469,14 @@ export function dndFor(raw, names = []) {
   // Other ways a recogniser writes it down, and people say it.
   const t = clean(raw).replace(/^please /, '').replace(/ please$/, '')
     .replace(/\b(?:do not disturbed|do not disturbs|do not disturbing|don ?t disturb|do not to disturb|d n d|d and d|d in d|d d|dnd)\b/g, DND);
-  return dndRead(nearDnd(t), names);
+  return dndRead(nearDnd(askTwice(t)), names);
 }
 
+const inside = (said, people) => peopleInside(said, people, people);
 /** "Ask <somebody here> about <anything else>": `{ to, phrase }`, for the screen to ask whether do not disturb was meant. Or null. PURE. */
 export function dndMaybe(raw, names = []) {
-  const m = clean(raw).match(/^(?:.{0,12} )?(?:ask|asked|as|check with) (.+?) (?:about|a boat|a bout|bout) .+$/);
-  const who = m && !/ (?:not|dont|don t|never) /.test(` ${clean(raw)} `) ? peopleInside(m[1], (Array.isArray(names) ? names : []).map((name) => ({ id: name, name }))) : [];
+  const m = askTwice(clean(raw)).match(/^(?:.{0,12}? )??(?:ask|asked|as|check with) (.+?) (?:about|a boat|a bout|bout) .+$/);
+  const who = m && !/ (?:not|dont|don t|never) /.test(` ${clean(raw)} `) ? inside(m[1], (Array.isArray(names) ? names : []).map((name) => ({ id: name, name }))) : [];
   return who.length === 1 ? { to: who[0].name.toLowerCase(), phrase: `ask ${who[0].name} about do not disturb` } : null;
 }
 
@@ -526,7 +527,7 @@ function dndMeant(t, names = []) {
   const ask = rest.match(/ (?:ask|asked|asks|asking|notify|tell|let|message|check with|find out from|see if|find out if|request) (.*)$/);
   if (ask) {
     // Whom: what stands before the words that lead to "do not disturb".
-    const to = ask[1].split(/#| (?:about|for|if|whether|that|know|to|i|we|is|its|it s) |^(?:about|for|if|whether|that|to|i|we|the|my) /)[0].replace(/ (?:the|my|a)$/, '').trim();
+    const to = ask[1].split(/#| (?:about|for|if|whether|that|know|to|i|we|is|its|it s) |^(?:about|for|if|whether|that|to|i|we|the|my) /)[0].trim().replace(/ (?:the|my|a)$/, '');
     if (/^(?:me|us|it)$/.test(to) || to.split(' ').length > 4) return null;
     return isAnyone(to) || isEveryone(to) ? { act: 'start' } : { act: 'start', to };
   }

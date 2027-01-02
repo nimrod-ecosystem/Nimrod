@@ -35,12 +35,14 @@ export function plainCommand(text) {
 // Words that carry no meaning for a command. NOT here, on purpose: "not", "dont", "no", "never", and the question words. A sentence
 // with one of those is left over a word, and is not the command.
 const EMPTY = new Set(['a', 'an', 'the', 'it', 'its', 'this', 'that', 'these', 'those', 'my', 'our', 'your', 'to', 'of', 'at', 'is', 'be', 'some', 'please',
-  'just', 'me', 'us', 'you', 'i', 'we', 'can', 'could', 'would', 'will', 'want', 'like', 'bit', 'little', 'for', 'and', 'then', 'so', 'make', 'turn', 'put', 'get', 'go']);
+  'just', 'me', 'us', 'you', 'i', 'we', 'can', 'could', 'would', 'will', 'want', 'like', 'bit', 'little', 'for', 'and', 'then', 'so', 'make', 'turn', 'put', 'get', 'go',
+  's']);   // what is left of "what's" when it is written "what s"
 const SAME = { sound: 'volume', audio: 'volume', noise: 'volume', raise: 'up', increase: 'up', higher: 'up', lower: 'down', decrease: 'down', reduce: 'down',
   film: 'video', movie: 'video', clip: 'video', photo: 'picture', image: 'picture', pic: 'picture', photograph: 'picture', track: 'song', tune: 'song', halt: 'stop', begin: 'start',
-  display: 'show', shut: 'close' };
+  display: 'show', shut: 'close', hows: 'how' };
 const one = (w) => { const s = w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w; return SAME[s] || s; };
-const bag = (text) => [...new Set(words(text).filter((w) => !EMPTY.has(w)).map(one))].sort().join(' ');
+// "Going to" only says when: "what is the weather going to be" is "what is the weather".
+const bag = (text) => [...new Set(words(String(text || '').replace(/\bgoing to be\b/gi, ' ')).filter((w) => !EMPTY.has(w)).map(one))].sort().join(' ');
 
 /**
  * The one command in `table` ({ id: [phrases] }) made of the same words, as { id, phrase }, or null: none, or two that differ.

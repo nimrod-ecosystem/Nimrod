@@ -218,6 +218,7 @@ import {
 } from './intercom.js';
 // (note IB 2) asking for the intercom, screen to screen
 import { spokenComeAsk, COME_ASK_TOPIC } from './come_ask.js';
+import { createWeatherWalk, WEATHER_WALK_TOPIC, WEATHER_WALK_FIELDS } from './weather_walk.js';   // row 2.950
 import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
 import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
@@ -6257,7 +6258,7 @@ export async function mountKiosk(root, {
       { rank: 2, id: 'choose-head', label: 'Choosing and pressing', has: new RegExp(`^set:(${CHOOSE_MODE_KEY}|${BAR_SCAN_FIELD.key})$`) },
     ],
     people: [
-      { rank: 0.3, id: 'place-head', label: 'Your location', has: /^(set:myPlace$|place-)/ },
+      { rank: 0.3, id: 'place-head', label: 'Your location and weather', has: /^(set:(myPlace|weatherAsk\w*)$|place-)/ },
       { rank: 0.5, has: /^(games-start-head|person:(start|gamesReadAloud|kid|wordLevel))$/ },
       { rank: 0.6, id: 'replies-head', label: 'Things to say back', has: /^reply-words$/ },
       { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
@@ -9725,6 +9726,8 @@ export async function mountKiosk(root, {
       placeFind.matches.forEach((m, i) => rows.push({ kind: 'item', id: `place-pick:${i}`, label: m.name, scope: menuPerson() ? 'person' : 'screen',
         run: () => { placeFind = null; myPlace.set(m); menu.refresh(); } }));
     }
+    rows.push(...fieldItems(WEATHER_WALK_FIELDS.map(normalizeField), { values: () => choiceRow().get?.() || {}, level: complexity(),
+      onStep: (k, v) => { try { choiceRow().set?.({ [k]: v }); } catch (err) { console.error('kiosk: asking for the weather', err); } } }));
     return rows.map((it) => ({ ...it, ...MENU_TAB.people(0) }));
   }
   function betaItems() {
@@ -12697,7 +12700,7 @@ export async function mountKiosk(root, {
       if (!me || !user || !profiles.personEventsURL) { icSay('This screen is nobody’s, so it cannot ask for the intercom.'); return; }
       let ppl = [], all = [];
       try { all = (await profiles.people(me)) || []; ppl = reachable(all).filter((x) => x.id !== me); } catch { ppl = []; }
-      const who = whoIsMeant(m?.name || '', ppl, all);
+      const who = whoIsMeant(m?.name || '', ppl, all, all.filter((x) => x.id !== me));
       if (who.why === 'which') { icSay(who.say); return; }
       const to = who.people?.length === 1 ? who.people[0] : null;      // an intercom is with one person
       if (!to && isAnyone(m?.name || '')) { icSay('There is nobody else on this account to ask.'); return; }
@@ -12736,6 +12739,14 @@ export async function mountKiosk(root, {
       try { bus.publish(INTERCOM_END_TOPIC, { source: 'spoken' }); } catch { /* none */ }
     }));
   } catch (err) { console.error('kiosk: do not disturb', err); }
+  // "TELL ME THE WEATHER" (row 2.950, weather_walk.js): its people walk on over whatever is showing, only when asked for.
+  try {
+    const weatherWalk = createWeatherWalk({ host: kioskEl, bus, output: () => output, row: () => choiceRow().get?.() || {}, place: () => myPlace.get(), calm: askCalm,
+      slow: () => { try { return !!readDeviceSignals().cpu?.slow; } catch { return false; } },
+      tell: (words) => showMoment({ host: kioskEl, words, glow: 'off', ms: dndEndingMs(settings.get() || {}) }) });
+    offsShell.push(bus.subscribe(WEATHER_WALK_TOPIC, (m) => { weatherWalk.ask(m?.show).catch((err) => console.error('kiosk: the weather', err)); }));
+    offsShell.push(() => weatherWalk.destroy());
+  } catch (err) { console.error('kiosk: the weather', err); }
   if (useDashboard) {
     controlsEl.classList.add('k-plain');
     const on = (topic, fn) => offsShell.push(bus.subscribe(topic, fn));

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>weather_ask: "tell me the weather", said to a whole screen</title>
+<link rel="stylesheet" href="../layers.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  #host{position:relative;width:1000px;height:600px}
+</style>
+</head>
+<body>
+<h1>weather_ask: "tell me the weather", said to a whole screen</h1>
+<p>One whole screen, whose speech program hands it a sentence. The weather service is a stand-in with made-up weather. Needs the server.
+The people themselves are in weather_walk_test.html.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { INPUTS_KEY } from '../input_runtime.js';
+import { MY_PLACE_KEY } from '../my_place.js';
+import { mountKiosk } from '../kiosk.js';
+
+const { check, section, finish } = harness();
+const until = async (fn, ms = 12000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 60)); } return false; };
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+
+const hour = (h) => `2026-09-30T${String(h).padStart(2, '0')}:00`;
+const hrs = Array.from({ length: 24 }, (_, h) => h);
+const SAMPLE = {
+  current: { time: '2026-09-30T06:15', temperature_2m: 12, apparent_temperature: 11, weather_code: 2, is_day: 1, wind_speed_10m: 9 },
+  hourly: { time: hrs.map(hour), temperature_2m: hrs.map((h) => 10 + h / 2), weather_code: hrs.map(() => 61), precipitation_probability: hrs.map(() => 70), is_day: hrs.map(() => 1) },
+  daily: { time: ['2026-09-30', '2026-10-01', '2026-10-02'], weather_code: [61, 0, 3], temperature_2m_max: [20, 22, 15], temperature_2m_min: [9, 10, 7], precipitation_probability_max: [70, 0, 20] },
+};
+const realFetch = window.fetch;
+let asked = 0;
+window.fetch = (u, ...a) => (/open-meteo\.com/.test(String(u?.url || u)) ? (asked += 1, Promise.resolve(new Response(JSON.stringify(SAMPLE), { status: 200, headers: { 'Content-Type': 'application/json' } }))) : realFetch(u, ...a));
+
+try {
+  section('said to a whole screen');
+  const USER = `wxask-${Math.floor(Math.random() * 1e6)}`, profiles = createProfilesClient({ user: USER });
+  const sam = await profiles.addPerson('Sam'), p = await profiles.create('Sam’s screen', sam.id);
+  await profiles.addModule(p.id, 'clock');
+  const st = createState({ url: profiles.personStateURL(sam.id, INPUTS_KEY), user: USER });
+  await st.load(); st.set({ speechOn: true, speechEngine: 'browser' }); await st.flush();
+  const el = document.getElementById('host'), spoken = [], bus = createBus();
+  const ear = { onText: null, running: false, start(f) { this.onText = f; this.running = true; }, stop() { this.running = false; } };
+  const k = await mountKiosk(el, { user: USER, profileId: p.id, profiles, bus, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, makeRecognizer: () => ear });
+  { const o = k.output(), real = o.say; o.say = (t, ...a) => { spoken.push(t); return real.call(o, t, ...a); }; }
+  const say = (t) => ear.onText(t), people = () => el.querySelectorAll('.ww-one');
+  check('(setup) it is listening', await until(() => ear.running));
+
+  say('computer please tell me the weather');
+  check('*** no place set: it says so, large and aloud ***', await until(() => spoken.some((t) => /Set your location/.test(t)) && /Set your location/.test(document.querySelector('.ask-moment')?.textContent || '')), JSON.stringify(spoken));
+  check('...and asks the weather service nothing', asked === 0 && !people().length, asked);
+
+  st.set({ [MY_PLACE_KEY]: { lat: 39.8, lon: -89.6, name: 'Springfield, Illinois' } }); await st.flush();
+  // The screen sees the person's row at its next look.
+  spoken.length = 0;
+  check('*** "computer, please tell me the weather": its people walk on ***', await until(async () => { if (!people().length && !el.querySelector('.ww')) { say('computer please tell me the weather'); await new Promise((r) => setTimeout(r, 900)); } return people().length >= 2; }, 20000), JSON.stringify([spoken, asked]));
+  check('...over the whole screen, and a press goes through them', (() => { const w = el.querySelector('.ww'); return !!w && getComputedStyle(w).pointerEvents === 'none' && w.clientWidth >= el.clientWidth * 0.95 && w.clientHeight >= el.clientHeight * 0.9; })(),
+    JSON.stringify([el.querySelector('.ww')?.clientWidth, el.querySelector('.ww')?.clientHeight, el.clientWidth, el.clientHeight]));
+  check('...and it is read aloud', spoken.some((t) => /^Now in Springfield/.test(t)), JSON.stringify(spoken));
+  check('...and the screen does not call it “not a command”', !/not a command/i.test(el.textContent));
+  el.querySelector('.ww').parentElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  check('*** a press ends it ***', await until(() => !el.querySelector('.ww'), 2000));
+  say('tell me the weather'); await new Promise((r) => setTimeout(r, 500));
+  check('the same words from a television do nothing', !el.querySelector('.ww'));
+  st.destroy?.(); k.destroy?.();
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

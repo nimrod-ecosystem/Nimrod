@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>weather_walk: the weather's people walk on when it is asked for</title>
+<link rel="stylesheet" href="../layers.css">
+<style>
+  :root{--surface:#fffdf5;--text:#0A3323;--text-muted:#5d7064;--accent:#839958;--link:#105666}
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .screen{position:relative;width:960px;height:540px;background:#105666;overflow:hidden;color:#fff}
+</style>
+</head>
+<body>
+<h1>weather_walk.js: ask for the weather, and its people walk on</h1>
+<div class="screen" id="live"><button id="under">A button under them</button></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { createBus } from '../bus.js';
+import { EDGE_TOPIC, createInputBus } from '../input.js';
+import { createDefaultRegistry } from '../actions.js';
+import { attachSpeech, SPEECH_ACTIONS, SPEECH_BINDINGS } from '../input_speech.js';
+import { normalizeForecast } from '../modules/weather.js';
+import { planWeather, createWeatherWalk, WEATHER_WALK_TOPIC, WEATHER_WALK_FIELDS } from '../weather_walk.js';
+
+const { check, section, finish } = harness();
+const hours = Array.from({ length: 48 }, (_, h) => h);
+// Made-up weather: 2:15 in the afternoon, rain at five, and a week with something of everything.
+const SAMPLE = {
+  current: { time: '2026-09-30T14:15', temperature_2m: 20, apparent_temperature: 18, weather_code: 2, is_day: 1, wind_speed_10m: 16 },
+  hourly: { time: hours.map((h) => `${h < 24 ? '2026-09-30' : '2026-10-01'}T${String(h % 24).padStart(2, '0')}:00`), temperature_2m: hours.map((h) => 22 - Math.abs(h - 15) / 2),
+    weather_code: hours.map((h) => (h === 17 ? 63 : h > 21 ? 0 : 2)), precipitation_probability: hours.map((h) => (h === 17 ? 80 : 10)), is_day: hours.map((h) => (h % 24 >= 7 && h % 24 < 19 ? 1 : 0)) },
+  daily: { time: ['2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05', '2026-10-06'], weather_code: [2, 63, 73, 0, 3, 45, 95],
+    temperature_2m_max: [22, 18, 1, 25, 20, 15, 28], temperature_2m_min: [12, 10, -3, 14, 11, 9, 19], precipitation_probability_max: [10, 80, 90, 0, 20, 30, 70] },
+};
+const model = normalizeForecast(SAMPLE);
+// Words said out loud, as the shell wires them: the microphone's words, the input bus, the topic.
+function listening(bus, W) {
+  const reg = createDefaultRegistry(); reg.registerAll(SPEECH_ACTIONS);
+  const input = createInputBus({ bus, actions: reg }); SPEECH_BINDINGS.forEach((b) => input.addBinding(b));
+  let heard = null;
+  const s = attachSpeech(input, { recognizer: { start(f) { heard = f; this.running = true; }, stop() {}, running: false, canDictate: true }, bus, tone: () => {}, output: { say() {} } });
+  s.start(); bus.subscribe(WEATHER_WALK_TOPIC, (m) => { W.ask(m?.show); });
+  return { say: (t) => heard(t), stop: () => s.destroy() };
+}
+window.listening = listening; window.createBus = createBus;
+window.SAMPLE = SAMPLE; window.createWeatherWalk = createWeatherWalk;      // for looking at it by hand, and for a picture
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(f, ms = 4000) { const t = performance.now(); while (performance.now() - t < ms) { const v = f(); if (v) return v; await sleep(4); } return null; }
+
+// A screen whose clock runs forty times as fast, and whose voice finishes as soon as the clock says.
+function rig({ row = {}, place = { lat: 39.8, lon: -89.6, name: 'Springfield, Illinois' }, calm = false, slow = false, fetch = null, voice = true } = {}) {
+  const host = document.createElement('div');
+  host.className = 'screen'; host.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+  document.body.append(host);
+  const bus = createBus(), said = [], told = [], cancelled = [], asked = [];
+  const output = { reports: voice, getRouting: () => ({ say: voice ? ['speech'] : ['screen'] }), cancel: (id) => cancelled.push(id),
+    say: (t, o) => { said.push(t); if (voice) setTimeout(() => o?.onReport?.({ channel: 'speech', delivered: true }), 12); return `o${said.length}`; } };
+  const W = createWeatherWalk({ host, bus, output: () => output, row: () => row, place: () => place, calm: () => calm, slow: () => slow, tell: (w) => told.push(w), lang: 'en-US',
+    fetchImpl: fetch || ((u) => { asked.push(u); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(SAMPLE) }); }), setTimeout: (f, ms) => setTimeout(f, ms / 40) });
+  return { host, bus, said, told, cancelled, asked, W, ones: () => [...host.querySelectorAll('.ww-one')], standing: () => [...host.querySelectorAll('.ww-one')].filter((e) => e.style.visibility !== 'hidden'),
+    done() { W.destroy(); host.remove(); } };
+}
+
+try {
+  section('what is shown and said');
+  const plan = planWeather(model, { units: 'f', place: 'Springfield, Illinois' });
+  const [day, week] = plan;
+  check('*** today first, then the week ***', plan.map((a) => a.act).join() === 'day,week');
+  check('*** today: now, then every third hour, in order ***', day.people.map((p) => p.svg[1].label.split(':')[0]).join() === day.people.map((p) => p.label).join() && day.people.length === 5 && day.people[0].label === 'Now', day.people.map((p) => p.label).join());
+  check('different people for the hours', new Set(day.people.map((p) => p.svg[1].who)).size === 5);
+  check('the rain at five is over whoever stands for it', day.people[1].svg[1].icon === 'rain' && /rain/.test(day.people[1].say), day.people[1].say);
+  check('*** the week: each day, and not today again ***', week.people.length === 6 && week.people[0].label === 'Tomorrow' && /snow, high 34, low 27/.test(week.people[1].say), week.people.map((p) => p.say).join(' | '));
+  check('asked for the week alone, today is in it', planWeather(model, { show: 'week' })[0].people.length === 7);
+  check('asked for today alone', planWeather(model, { show: 'day' }).map((a) => a.act).join() === 'day');
+  check('no forecast is nothing to show, not a fault', planWeather(null).length === 0);
+
+  section('they walk on');
+  {
+    const t = rig();
+    const over = t.W.ask();
+    await until(() => t.ones().length === 5);
+    check('only the first is on the screen to begin with', t.standing().length === 1 && t.said.length === 1, `${t.standing().length} ${t.said.length}`);
+    check('whoever is walking has moving legs', !t.standing()[0].querySelector('svg').hasAttribute('data-stand') && t.standing()[0].querySelector('.m-hipL'));
+    await until(() => t.standing().length === 5);
+    const at = t.ones().map((e) => e.offsetLeft);
+    check('*** left to right, in order ***', at.every((x, i) => !i || x > at[i - 1]), at.join());
+    check('each one’s words are over them', t.ones().every((e) => e.querySelector('.ww-words').textContent.length > 3 && e.querySelector('[data-print]')));
+    await until(() => t.ones().length === 6);
+    check('*** then the week, and the day’s people are gone ***', t.ones().length === 6 && t.standing().length < 6);
+    await over;
+    check('*** and then nothing is left on the screen ***', !t.host.querySelector('.ww') && !t.W.showing);
+    check('everything was said, once, in order', t.said.length === 11 && /^Now in Springfield/.test(t.said[0]) && /^Tomorrow/.test(t.said[5]), t.said.join(' | '));
+    await t.W.ask('day');
+    check('asked again soon, it is the same forecast, with no new request', t.asked.length === 1 && t.said.length === 16, `${t.asked.length} ${t.said.length}`);
+    check('what was asked for wins: today only', !/Tomorrow:/.test(t.said.slice(11).join()));
+    t.done();
+  }
+
+  section('it is never in the way');
+  {
+    const t = rig();
+    const over = t.W.ask();
+    await until(() => t.ones().length);
+    check('a press goes through it', getComputedStyle(t.host.querySelector('.ww')).pointerEvents === 'none' || !document.querySelector('link[data-weather-walk-css]')?.sheet);
+    t.bus.publish(EDGE_TOPIC, { phase: 'up' });
+    check('letting go of a switch does not end it', t.W.showing);
+    t.bus.publish(EDGE_TOPIC, { phase: 'down' });
+    check('*** any switch or key ends it, and the voice with it ***', !t.host.querySelector('.ww') && t.cancelled.length === 1);
+    await over;
+    check('and nothing more is said', t.said.length === 1, t.said.length);
+    const again = t.W.ask(); await until(() => t.ones().length);
+    t.host.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    check('so does a finger', !t.host.querySelector('.ww')); await again;
+    const first = t.W.ask(); await until(() => t.ones().length); const second = t.W.ask(); await first;
+    check('asked twice, there is one', t.host.querySelectorAll('.ww').length <= 1); t.W.stop(); await second;
+    t.done();
+  }
+
+  section('asked out loud');
+  {
+    const t = rig(), mic = listening(t.bus, t.W);
+    mic.say('tell me the weather'); await sleep(40);
+    check('the same words from a television do nothing', !t.W.showing && !t.said.length);
+    mic.say('computer please tell me the weather');
+    check('*** "computer, please tell me the weather", and they walk on ***', !!(await until(() => t.ones().length === 5)));
+    mic.say('computer please tell me the weather this week');
+    check('*** asked for the week meanwhile, it is the week ***', !!(await until(() => t.ones().length === 7)), t.ones().length);
+    mic.stop(); t.done();
+  }
+
+  section('choices');
+  {
+    const v = rig({ row: { weatherAsk: 'voice' } });
+    const over = v.W.ask(); await until(() => v.said.length > 2);
+    check('only read aloud: nobody on the screen', !v.host.querySelector('.ww')); await over;
+    check('and all of it is said', v.said.length === 11, v.said.length); v.done();
+    const d = rig({ row: { weatherAskShow: 'day', weatherAskWords: false } });
+    const o = d.W.ask(); await until(() => d.ones().length);
+    check('words over the people can be left out', d.host.querySelector('.ww').dataset.bare === ''); await o;
+    check('today only', d.said.length === 5, d.said.length); d.done();
+    check('every choice has a default that is one of its own', WEATHER_WALK_FIELDS.every((f) => f.kind === 'toggle' || f.options.some((x) => x.value === f.default)));
+  }
+
+  section('less movement, a slow screen, and no voice');
+  {
+    const c = rig({ calm: true });
+    const over = c.W.ask(); await until(() => c.ones().length);
+    check('*** less movement: they are all there at once, and nothing on them moves ***', c.standing().length === 5 && !c.host.querySelector('.ww style') && c.host.querySelector('.ww').dataset.still === '');
+    check('a mark says who is being read', c.host.querySelectorAll('.ww-one[data-on]').length === 1);
+    await over; c.done();
+    const s = rig({ slow: true });
+    const o = s.W.ask('day'); await until(() => s.ones().length);
+    check('a slow screen is told so', s.host.querySelector('.ww').dataset.slow === ''); await o; s.done();
+    const q = rig({ voice: false });
+    const quiet = q.W.ask('day'), t0 = performance.now(); await quiet;
+    check('with no voice each stays long enough to read', performance.now() - t0 > 300 && q.said.length === 5, `${Math.round(performance.now() - t0)} ms, ${q.said.length}`); q.done();
+  }
+
+  section('when there is no weather');
+  {
+    const n = rig({ place: null }); await n.W.ask();
+    check('no place set: it says so, and asks nobody', /Set your location/.test(n.told[0]) && n.told[0] === n.said[0] && !n.asked.length); n.done();
+    const real = console.error; console.error = () => {};
+    const b = rig({ fetch: () => Promise.reject(new TypeError('Failed to fetch')) }); await b.W.ask(); console.error = real;
+    check('no connection: it says so', /could not reach/.test(b.told[0]) && !b.host.querySelector('.ww'), b.told.join()); b.done();
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

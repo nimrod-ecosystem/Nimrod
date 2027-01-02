@@ -13,12 +13,12 @@ the corner. Made-up people. No microphone is opened, and nothing is sent.</p>
 <div id="results"></div><div id="summary">running…</div><div id="host"></div>
 <script type="module">
 import { createBus } from '../bus.js';
-import { plainCommand, sameWords, askAI, commandLines } from '../spoken_meaning.js';
-import { whoIsMeant, personSoundingLike } from '../person_by_name.js';
+import { plainCommand, sameWords, otherReadings, askAI, commandLines } from '../spoken_meaning.js';
+import { whoIsMeant, personSoundingLike, soundOf } from '../person_by_name.js';
 import { dndFor, whomToAsk, DND_COMMAND_TOPIC } from '../dnd.js';
-import { comeAskFor, COME_ASK_TOPIC } from '../come_ask.js';
+import { comeAskFor, createComeAsk, COME_ASK_TOPIC } from '../come_ask.js';
 import { intercomAskFor } from '../intercom_ask.js';
-import { attachSpeech, spokenTable, HEARD_TOPIC, LISTENING_TOPIC } from '../input_speech.js';
+import { attachSpeech, spokenTable, routeFor, ROUTES, HEARD_TOPIC, LISTENING_TOPIC } from '../input_speech.js';
 import { mountVoiceMark, markChoice, micPage } from '../voice_mark.js';
 import { createStatusIcons, mountStatusStrip } from '../status_icons.js';
 
@@ -36,6 +36,15 @@ try {
   const T = spokenTable();
   for (const [said, id] of [['raise the sound', 'volume-up'], ['lower the volume', 'volume-down'], ['skip the track', 'track-next']]) same(`*** "${said}" means ${id} ***`, sameWords(said, T)?.id, id);
   for (const said of ['do not raise the sound', 'what is the volume', 'go back a bit', 'that one there', 'hello there everybody', '']) same(`"${said}" is no command`, sameWords(said, T), null);
+
+  // ---- the weather, asked for (Mike, 2027-01-01)
+  { const means = (said) => routeFor(said) || otherReadings(said, T).map((t) => routeFor(t)).find(Boolean) || null;
+    for (const [id, all] of Object.entries({
+      'weather-tell': ['tell me the weather', 'please tell me the weather', 'Tell me about the weather.', 'give me the weather', 'what is the weather', 'What’s the weather?', 'what s the weather', "what's the weather like", 'what is the weather like', 'how is the weather', "how's the weather", 'how s the weather', 'tell me the forecast', 'what is the forecast', "what's the forecast", 'weather report', 'weather forecast', 'can you tell me the weather please', "what's the weather going to be like", 'what is the weather right now'],
+      'weather-today': ['tell me the weather today', 'tell me the weather for today', "tell me today's weather", 'what is the weather today', "what's the weather today", 'what is the weather like today', "what's the weather like today", 'what s the weather like today', 'how is the weather today', "how's the weather today", "today's weather", 'today s weather', "today's forecast", 'today s forecast', "what's today's forecast"],
+      'weather-week': ['tell me the weather this week', 'tell me the weather for the week', 'what is the weather this week', "what's the weather this week", 'what is the weather like this week', "what's the weather like this week", 'how is the weather this week', "this week's weather", 'this week s weather', "the week's weather", "this week's forecast", 'weekly forecast', 'what is the weather going to be like this week', 'weather forecast for the week'] }))
+      same(`*** ${all.length} ways to ask for ${id} ***`, all.filter((s) => means(s) !== id), []);
+    same('*** the panel, and talk about the weather, are not it ***', ['weather', 'show me the weather', 'open the weather', 'the weather is nice', 'do not tell me the weather', 'what was the weather last week', 'weather tomorrow', 'never mind the weather'].filter((s) => means(s)), []); }
 
   // ---- whom
   const R = { id: 'r', name: 'Robin Hill' }, L = { id: 'l', name: 'Lee' }, S = { id: 's', name: 'Sam' };
@@ -82,6 +91,34 @@ try {
     check('somebody with their own login, and the screen\'s own person, heard with more', /own login/.test(w('pat bud').why || '') && /own, so nobody/.test(w('sam bud').why || ''), J([w('pat bud'), w('sam bud')]));
     check('*** a name nobody has: what was heard, and who there is ***', /heard “zork”.*Robin Hill/.test(w('zork').why || ''), J(w('zork'))); }
 
+  // ---- a name written down as the words it sounds like ("ask her"; two Pis, 2027-01-01). Made-up names; "Esker" stands for any of them.
+  { const mine = (id, name) => ({ id, name, kind: 'mine' }), O = mine('o', 'Esker Hill'), me = mine('s', 'Sam'), all = [me, O, mine('l', 'Lee'), mine('p', 'Pat')], names = all.slice(1).map((p) => p.name);
+    const who = (said, people = all) => { const d = dndFor(said, people.filter((p) => p.id !== 's').map((p) => p.name)); return d?.to ? whomToAsk(d.to, { owner: 's', people }) : d; };
+    for (const said of ['ask ask her about do not disturb', 'ask askher about do not disturb', 'ask asker about do not disturb', 'ask eskar about do not disturb', 'as ask her about do not disturb', 'asked ask her about the sturb',
+      'ask ask a about do not disturb', 'ask us car about do not disturb', 'ask ask her bud do not disturb', 'can you ask ask her a boat the do not disturb'])
+      same(`*** "${said}" asks Esker, with others here ***`, who(said), { id: 'o' });
+    same('*** a real "ask her about do not disturb" names nobody ***', dndFor('ask her about do not disturb', names), { act: 'start' });
+    for (const said of ['ask the nurse about do not disturb', 'ask astor about do not disturb', 'ask asher about do not disturb', 'ask scarlett about do not disturb', 'ask ezra about do not disturb', 'ask ask her teacher about do not disturb', 'ask ask her mom about do not disturb', 'ask lou about do not disturb', 'ask pete about do not disturb', 'ask ask him about do not disturb'])
+      check(`*** "${said}" is not Esker, nor anybody else ***`, !who(said)?.id && !!who(said)?.why, J(who(said)));
+    same('somebody else is asked as before', [who('ask lee about do not disturb'), who('ask pat about do not disturb')], [{ id: 'l' }, { id: 'p' }]);
+    const none = [me, mine('r', 'Robin Hill'), mine('l', 'Lee')];
+    check('*** "ask, ask her", and nobody\'s name sounds like it: whom it meant is asked ***', /Whom should I ask/.test(who('ask ask her about do not disturb', none).why || ''), J(who('ask ask her about do not disturb', none)));
+    check('*** two people whose names sound like it: whom it meant is asked ***', /one name: Esker Hill or Askar West/.test(who('ask ask her about do not disturb', [...all, mine('w', 'Askar West')]).why || ''), J(who('ask ask her about do not disturb', [...all, mine('w', 'Askar West')])));
+    check('"ask her and Lee" is two people', /one name/.test(who('ask ask her and lee about do not disturb').why || ''), J(who('ask ask her and lee about do not disturb')));
+    check('on Esker\'s own screen it is not taken for his own name', /Whom should I ask/.test(whomToAsk('ask her', { owner: 'o', people: all }).why || ''), J(whomToAsk('ask her', { owner: 'o', people: all })));
+    same('with their own login, they are found and not asked', ids(whoIsMeant('ask her', all.slice(2), all)), 'theirs');
+    // Any name, not that one: made the same way.
+    for (const [said, name] of [['rob in', 'Robin'], ['mark us', 'Marcus'], ['mad is in', 'Madison'], ['am bur', 'Amber'], ['kris ten', 'Kristen'], ['cate', 'Kate'], ['steffany', 'Stephanie'], ['jon', 'John']])
+      same(`"${said}" is ${name}`, ids(whoIsMeant(said, [mine('x', name), mine('l', 'Lee'), mine('p', 'Pat')])), ['x']);
+    for (const [said, name] of [['ember', 'Amber'], ['alison', 'Ellison'], ['lou', 'Lee'], ['pete', 'Pat'], ['erin', 'Eric']])
+      same(`*** "${said}" is not ${name} ***`, ids(whoIsMeant(said, [mine('x', name), mine('q', 'Quinn')])), 'unknown');
+    same('the sound of a name', [soundOf('ask her'), soundOf('askher'), soundOf('Askar'), soundOf('Esker')], ['askar', 'askar', 'askar', 'askar']);
+    same('"ask ask her" to come, and for the intercom', [comeAskFor('ask ask her to come here')?.name, comeAskFor('as ask her to come here')?.name, comeAskFor('ask her to come here')?.name, intercomAskFor('ask ask her for the intercom')?.name], ['ask her', 'ask her', '', 'ask her']);
+    const sent = [], told = [], over = createComeAsk({ people: async () => all, self: () => ({ id: 's', name: 'Sam' }), send: async (id) => { sent.push(id); return {}; }, say: (x) => told.push(x) });
+    await over('ask her'); await over('astor');
+    check('*** come here: Esker only, by name, and nobody for another name ***', J(sent) === '["o"]' && /Asked Esker Hill/.test(told[0]) && /do not know who astor/.test(told[1]), J([sent, told]));
+  }
+
   // ---- come, intercom
   for (const [said, want] of [['ask robin to come here', 'robin'], ['see if robin can come here', 'robin'], ['get robin to stop by', 'robin'], ['ask somebody to come', ''], ['ask for someone to come here', ''], ['ask her to come here', ''], ['ask everyone to come here', 'everyone']])
     same(`"${said}" asks "${want}"`, comeAskFor(said)?.name, want);
@@ -109,6 +146,12 @@ try {
     q.raw('yes'); same('...a yes asks Robin', q.got.map(([, p]) => p.to ?? null), ['robin hill', null, 'robin hill']); q.got.pop();
     q.say('ask the nurse about your number sir'); q.say('do not ask robin about dinner'); same('...not for somebody else, nor for "do not"', [q.asks.length, q.got.length], [1, 2]);
     q.s.destroy(); }
+  { const q = layer(); q.raw('tell me the weather'); q.raw("what's the weather like today");
+    same('*** the weather on a television does nothing ***', q.fired, []);
+    q.say('tell me the weather'); q.say("what's the weather like today?"); q.say('tell me the weather for the week');
+    same('*** said to the screen, each does its own ***', q.fired, ['weather-tell', 'weather-today', 'weather-week']); q.s.destroy();
+    const g = layer({ requireWake: false }); g.raw('tell me the weather'); same('...nor with the wake phrase turned off', g.fired, []); g.s.destroy();
+    same('what each says to the weather people', ['weather-tell', 'weather-today', 'weather-week'].map((id) => [ROUTES[id].topic, ROUTES[id].payload]), [['weather/walk', {}], ['weather/walk', { show: 'day' }], ['weather/walk', { show: 'week' }]]); }
   let k = layer();
   k.say('could you turn it up for me please'); k.say('raise the sound');
   same('*** two ways to say louder ***', k.fired, ['volume-up', 'volume-up']);

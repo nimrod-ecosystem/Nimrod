@@ -97,6 +97,12 @@ try {
   sam.say(`${W} ask the nurse about do not disturb`);
   await sleep(1500);
   check('*** a name nobody here has: nobody is asked, not everybody, and it says so ***', (await dnd('Sam')).phase === 'off' && spoken.some((t) => /do not know who the nurse is, so nobody was asked/.test(t)), JSON.stringify([await dnd('Sam'), spoken]));
+  // Written down as the words the name sounds like (two Pis, 2027-01-01). "Rob in" here.
+  spoken.length = 0;
+  sam.say(`${W} ask ask rob in about do not disturb`);
+  check('*** a name heard as other words: Robin only is asked, and the screen says whom ***', await until(async () => JSON.stringify((await dnd('Sam')).ask) === JSON.stringify([ppl.Robin.id]) && (await dnd('Sam')).phase === 'asking') && await until(() => spoken.some((t) => /Robin/.test(t))), JSON.stringify([await dnd('Sam'), spoken]));
+  sam.say(`${W} end do not disturb`);
+  check('(it ends)', await until(async () => (await dnd('Sam')).phase === 'off'));
   // Said their own way (spoken_meaning.js; Mike, 2026-12-31).
   sam.say(`${W} can you check with Robin if I can turn on do not disturb`);
   check('*** another way to say it: Robin only ***', await until(async () => JSON.stringify((await dnd('Sam')).ask) === JSON.stringify([ppl.Robin.id]) && (await dnd('Sam')).phase === 'asking'), JSON.stringify([await dnd('Sam'), spoken]));
