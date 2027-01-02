@@ -282,7 +282,7 @@ PARTS = [
     ('Charts and graphs', 'chart plot bar line pie numbers table', 'modules/charts.js', 'barSvg lineSvg pieSvg tableHtml', 'Give it rows and it draws them; a game that shows a chart uses these.'),
     ('Timeline', 'time line history dates years events when', 'modules/timeline.js', 'mountTimeline', 'Dated rows on one line, with zoom, inside any box; the Timeline module is the panel.'),
     ('A color and a sign for each part of history', 'timeline kind category subject legend icon colour', 'time_look.js', 'TIME_KINDS timeKind markWords roomBeside', 'Checked for color blindness next to each other; the sign says it too.'),
-    ('A castle wall of Nimrod bricks where each brick is a thing', 'timeline bar graph chart data brick building wall castle', 'time_wall.js', 'placeBricks wallSize wallSvg brickFace', 'The colors are the caller\'s (colourOf), so it is not only for history.'),
+    ('A castle wall of Nimrod bricks where each brick is a thing', 'timeline data brick building wall castle', 'time_wall.js', 'placeBricks wallSize wallSvg brickFace', 'The colors are the caller\'s (colourOf), so it is not only for history.'),
     ('Tables of data', 'data table csv rows columns numbers', 'data_table.js', '', 'Reads and checks a table; the Data manager module picks which one is shown.'),
     ('What played most, and when', 'count rank top week plays', 'play_charts.js', 'topPlays', 'Questions asked of the plays, answered as rows to draw.'),
     ('Folders and files a person picks', 'file folder save import export directory', 'user_folders.js', 'pickRoot ensureTree', 'The one storage root; writing is fs_sink.js.'),
