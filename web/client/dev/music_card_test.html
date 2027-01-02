@@ -52,7 +52,7 @@ try {
   const card = mountMusicCard(host, { makePersonState, personId: 'p1', whose: 'Robin' });
   await card.ready; await tick();
   check('*** names whose list it is, and says it is the one every Music panel plays from ***',
-    /Music favorites for Robin/.test(host.textContent) && /every Music panel/.test(host.textContent) && !!host.querySelector('[data-music-empty]'));
+    /Music favorites and playlists for Robin/.test(host.textContent) && /every Music panel/.test(host.textContent) && !!host.querySelector('[data-music-empty]'));
   const panelList = watchFavourites({ makePersonState, personId: 'p1' });   // a Music panel's own handle on the same list
   await panelList.ready;
   host.querySelector('[data-music-name]').value = 'Dinner music';
@@ -75,6 +75,35 @@ try {
   host.querySelector('[data-music-add]').requestSubmit();
   await tick();
   check('a name already on the list: said, nothing added', /already on the list/.test(host.textContent) && panelList.list().length === 2);
+  check('*** ...and what was typed is still there, for another name ***',
+    /dQw4w9WgXcQ/.test(host.querySelector('[data-music-link]').value) && host.querySelector('[data-music-name]').value === 'dinner MUSIC');
+  {
+    // (row 2.944) Pasted songs: said as not saved yet, asked for a name, kept while the list changes, then a list of its own.
+    const nameBox = () => host.querySelector('[data-music-name]'), linkBox = () => host.querySelector('[data-music-link]');
+    const put = (b, v) => { b.value = v; b.dispatchEvent(new Event('input', { bubbles: true })); };
+    const id = (i) => `31H6au3jhblhr6MMJiXn${String(i).padStart(2, '0')}`;
+    const songs = [0, 1, 2].map((i) => `https://open.spotify.com/track/${id(i)}`).join(' ');
+    const said = () => host.querySelector('[data-music-unsaved]').textContent;
+    put(nameBox(), ''); put(linkBox(), songs);
+    check('*** pasted songs: how many, that they are not saved yet, and what is missing ***', /^3 songs pasted, not saved yet\. Type a name/.test(said()), said());
+    host.querySelector('[data-music-add]').requestSubmit();
+    await tick();
+    check('*** Add with no name: says so, saves nothing, keeps the songs ***', /needs a name.*Your 3 songs are still here/.test(host.textContent)
+      && linkBox().value === songs && panelList.list().length === 2, host.querySelector('[data-music-note]')?.textContent);
+    put(nameBox(), 'All of it');
+    check('with a name typed: what Add will save it as', /Press Add to save them as “All of it”/.test(said()), said());
+    const before = panelList.list();
+    panelList.set([...before, { id: 'x2', name: 'From a panel', source: { kind: 'youtube', playlistId: 'PLxyz' } }]);
+    await tick();
+    check('*** a change from a panel meanwhile does not empty the boxes ***', linkBox().value === songs && nameBox().value === 'All of it');
+    host.querySelector('[data-music-add]').requestSubmit();
+    await tick();
+    const mine = panelList.list().find((f) => f.name === 'All of it');
+    check('*** saved as its own list, the others untouched, the boxes empty ***', mine?.source.songs?.length === 3 && panelList.list().length === 4
+      && before.every((f) => panelList.list().some((x) => x.id === f.id)) && !linkBox().value && !nameBox().value && !said(), J(panelList.list()));
+    panelList.set(before);
+    await tick();
+  }
   // (row 2.423) The default playlist: the one marked, else the first.
   check('*** with nothing marked, the default is the first (their original one), and the card says so ***',
     panelList.defaultFavourite()?.name === 'Dinner music' && /Default \(the first\)/.test(host.querySelector('[data-music-default]')?.textContent || ''));

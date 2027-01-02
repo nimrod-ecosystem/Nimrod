@@ -85,6 +85,7 @@ import { subfoldersField, SUBFOLDERS_KEY } from '../media_sources.js';   // ever
 import {
   watchFavourites, normalizeFavourites, parseSource, normalizeSource, describeSource, addedWords, newFavouriteId,
   musicSpeechRoutes, DEFAULT_STARTERS, MAX_NAME, LIKED_URI,
+  PASTE_LABEL, OWN_LIST_WORDS, SONGS_HOW, unsavedWords, needNameWords, nameTakenWords,
 } from '../music_favourites.js';
 import { createLocalMusic, FOLDER_ORDERS } from '../music_local.js';
 import { createSpotify, createSpotifyPlayer, SPOTIFY_MESSAGES, FEATURE_WORDS, callbackUrl, dayWords } from '../music_spotify.js';
@@ -323,7 +324,7 @@ registerModule(
     // (row 2.246, note FT 1) WHOSE LIST THIS IS, said where it is edited: a list set on one panel and missing from another was
     // the screen with nobody set, whose list is the panel's own (below, "Nobody's screen").
     const whoseListWords = (forPerson) => (forPerson
-      ? 'This list is the person’s own: every Music panel on a screen for them shows the same one.'
+      ? 'This list is the person’s own: every Music panel on a screen for them shows the same one, and so does the Media page.'
       : 'This screen has nobody set, so this list belongs to this panel only. To share it with every Music panel, set whose screen this is in Dashboards.');
     function usePerson(pid) {
       if (dead) return;
@@ -957,10 +958,10 @@ registerModule(
         <p class="mu-hint" data-whose>${esc(whoseListWords(!!personFor))}</p>
         <p class="mu-hint">Each favorite is a name to say and where its music is. Typing needs a keyboard. With a switch, choose a music folder, then “a whole folder”: with no name typed, it takes the folder’s.</p>
         <label class="mu-field">Name to say <input type="text" data-walk data-fav-name maxlength="${MAX_NAME}" value="${esc(draft.name)}" placeholder="the Beatles"></label>
-        <label class="mu-field">A YouTube, Spotify or Internet Archive link <input type="text" data-walk data-fav-link value="${esc(draft.link)}" placeholder="https://…"></label>
-        <p class="mu-hint" data-songs-how>To have any Spotify playlist shuffled the site’s way, paste its songs instead of its link:
-          in Spotify’s app on a computer, open the playlist, click a song, press Ctrl+A then Ctrl+C, and paste here. Songs
-          added to the playlist later need pasting again.${cfg.spotifyOn ? ' With your own Spotify app connected (below), a playlist’s, album’s or artist’s link is enough, except for playlists Spotify makes itself.' : ''}</p>
+        <label class="mu-field">${esc(PASTE_LABEL)} <input type="text" data-walk data-fav-link value="${esc(draft.link)}" placeholder="https://…"></label>
+        <p class="mu-msg" data-unsaved role="status">${esc(unsavedWords(draft.name, draft.link))}</p>
+        <p class="mu-hint" data-own-list>${esc(OWN_LIST_WORDS)}</p>
+        <p class="mu-hint" data-songs-how>${esc(SONGS_HOW)}${cfg.spotifyOn ? ' With your own Spotify app connected (below), a playlist’s, album’s or artist’s link is enough, except for playlists Spotify makes itself.' : ''}</p>
         <p class="mu-hint">Or music on a connected folder (set up in Media):</p>
         <div class="mu-row">
           <select data-walk data-fav-source aria-label="music folder"><option value="">no folder</option>${opts}</select>
@@ -971,7 +972,7 @@ registerModule(
           <input type="text" data-walk data-fav-path value="${esc(draft.path)}" placeholder="Songs/song.mp3 or Songs" aria-label="file or folder name">
         </div>
         <div class="mu-btns">${btn('add', 'Add this favorite')}</div>
-        ${editMsg ? `<p class="mu-msg" role="status">${esc(editMsg)}</p>` : ''}
+        ${editMsg ? `<p class="mu-msg" data-edit-msg role="status">${esc(editMsg)}</p>` : ''}
         <ul class="mu-favs" data-favs>${rows}</ul>
         ${spotifyHtml()}
         <div class="mu-btns">${btn('close', 'Done')}</div>`;
@@ -1028,7 +1029,7 @@ registerModule(
       : (String(draft.path || '').split(/[\\/]/).filter((x) => x.trim()).pop() || sourcesList.find((s) => s.id === draft.sourceId)?.label || '').trim().slice(0, MAX_NAME));
     function addFromDraft() {
       const name = String(draft.name || '').trim() || folderName();
-      if (!name) { editMsg = 'Give it a name to say.'; render(); return; }
+      if (!name) { editMsg = needNameWords(draft.link); render(); return; }
       let source = null;
       if (String(draft.link || '').trim()) {
         source = parseSource(draft.link);
@@ -1038,11 +1039,11 @@ registerModule(
           ? { kind: 'folder', sourceId: draft.sourceId, album: draft.path }
           : { kind: 'file', sourceId: draft.sourceId, path: draft.path });
         if (!source) { editMsg = 'Give the name of the music file.'; render(); return; }
-      } else { editMsg = 'Paste a link, or pick a music folder.'; render(); return; }
+      } else { editMsg = 'Paste songs or a link, or pick a music folder.'; render(); return; }
       const before = favs.length;
       const pasted = draft.link;
       const next = normalizeFavourites([...favs, { id: newFavouriteId(), name, source }]);
-      if (next.length === before) { editMsg = `There is already a favorite called “${name}”.`; render(); return; }
+      if (next.length === before) { editMsg = nameTakenWords(name); render(); return; }
       draft = { name: '', link: '', sourceId: draft.sourceId, kind: draft.kind, path: '' };
       editMsg = source.kind === 'spotify' && !cfg.spotifyOn
         ? `Added “${name}”. It plays here in Spotify’s own player. Your own Spotify app (below) adds other speakers.`
@@ -1178,6 +1179,11 @@ registerModule(
       else if (t.matches?.('[data-fav-source]')) draft.sourceId = t.value;
       else if (t.matches?.('[data-fav-kind]')) draft.kind = t.value === 'folder' ? 'folder' : 'file';
       else if (t.matches?.('[data-sp-id]')) spDraft = t.value;
+      const un = t.matches?.('[data-fav-name],[data-fav-link]') ? mount.querySelector('[data-unsaved]') : null;
+      if (un) {
+        un.textContent = unsavedWords(draft.name, draft.link);
+        if (editMsg) { editMsg = ''; mount.querySelector('[data-edit-msg]')?.remove(); }   // it was about what was there before
+      }
     }
     function onKey(e) {
       if (view === 'playon' && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); view = 'main'; render(); return; }

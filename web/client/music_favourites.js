@@ -92,6 +92,28 @@ export function addedWords(name, source, pasted = '') {
   return `Added “${name}” with ${n(source.songs.length)} songs. ${cut > 0 ? `${n(cut)} more were left out: one favorite holds ${n(MAX_SONGS)}. Add those as a second one.`
     : 'If the playlist has more, scroll to its end in Spotify, copy it again and add it again.'}`;
 }
+// (row 2.944, Mike 2027-01-01: "I have no idea where I'm supposed to copy these ... does that save it as a playlist, or does
+// that connect it somehow to the playlist that I already have saved?") THE WORDS AROUND THE BOX, one copy for the two places
+// the list is edited (a Music panel, the Media page's card), so they cannot come to say different things.
+export const PASTE_LABEL = 'Paste songs here, or a YouTube, Spotify or Internet Archive link';
+export const OWN_LIST_WORDS = 'Each one you add is saved as its own list. Your other lists stay as they are.';
+export const SONGS_HOW = 'For a Spotify playlist in this site’s own shuffle, paste its songs, not its link: in Spotify’s app on a computer, '
+  + 'open the playlist, click a song, press Ctrl+A then Ctrl+C, and paste here. Songs added to the playlist later need pasting again.';
+const songCount = (pasted) => parseSpotifySongs(pasted).length;
+/** Under the box while pasted songs are not saved yet: how many, and what is left to do. '' for anything else. */
+export function unsavedWords(name, pasted) {
+  const n = songCount(pasted);
+  if (n < 2) return '';
+  return `${n.toLocaleString('en-US')} songs pasted, not saved yet. ${String(name || '').trim()
+    ? `Press Add to save them as “${String(name).trim()}”.` : 'Type a name, then press Add.'}`;
+}
+/** Add was pressed with no name. */
+export function needNameWords(pasted) {
+  const n = songCount(pasted);
+  return `Not saved yet: it needs a name. Type one in “Name to say”, then press Add again.${n > 1 ? ` Your ${n.toLocaleString('en-US')} songs are still here.` : ''}`;
+}
+export const nameTakenWords = (name) => `Not saved: “${name}” is already on the list. Use another name, or remove the old one first.`;
+
 /** A Spotify source's pasted songs as URIs, or null when it is an ordinary link. */
 export const songUris = (src) => (src?.kind === 'spotify' && src.songs?.length > 1
   ? src.songs.map((id) => `spotify:track:${id}`) : null);

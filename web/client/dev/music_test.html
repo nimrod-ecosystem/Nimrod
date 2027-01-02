@@ -1519,7 +1519,16 @@ const FAVS = normalizeFavourites([
       // (row 2.246, note FT 1) A screen with nobody set: the editor says the list is this panel's own, and how to share it.
       check('*** a screen with nobody set: the editor says this list belongs to this panel only ***',
         /belongs to this panel only/.test(hq('[data-whose]')?.textContent || ''), hq('[data-whose]')?.textContent);
+      // (row 2.944) Pasted songs and no name: how many, that they are not saved, what is missing; and they stay in the box.
+      const two = 'https://open.spotify.com/track/31H6au3jhblhr6MMJiXn01 https://open.spotify.com/track/31H6au3jhblhr6MMJiXn02';
+      typeIn('[data-fav-link]', two);
+      check('*** pasted songs: how many, and that they are not saved yet ***', /^2 songs pasted, not saved yet/.test(hq('[data-unsaved]').textContent), hq('[data-unsaved]').textContent);
+      hq('[data-act="add"]').click();
+      await tick();
+      check('*** Add with no name: says what is missing, and keeps the songs ***', /needs a name/.test(hq('[data-edit-msg]')?.textContent || '')
+        && hq('[data-fav-link]').value === two && m.impl.__probe().favs.length === 0, hq('[data-edit-msg]')?.textContent);
       typeIn('[data-fav-name]', 'Dinner music');
+      check('...and that note goes once the name is typed', !hq('[data-edit-msg]') && /save them as “Dinner music”/.test(hq('[data-unsaved]').textContent));
       typeIn('[data-fav-link]', 'https://open.spotify.com/embed/playlist/37i9dQZF1DX4xuWVBs4FgJ?utm_source=generator&si=abc');
       hq('[data-act="add"]').click();
       await tick();

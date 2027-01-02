@@ -186,6 +186,7 @@ export function mountMedia(root, {
         <h1>Media</h1>
         <p>Your photos and videos stay on your own computer, phone or tablet. Nimrod only remembers
           <b>where</b> they are. Nothing is sent to the site.</p>
+        <p><a href="#" role="button" data-to-music>Music favorites and playlists</a> are on this page too.</p>
       </div>
 
       <div class="h-card" data-add-photos>
@@ -221,6 +222,9 @@ export function mountMedia(root, {
 
       <div class="h-msg" data-msg></div>
       <div class="h-list" data-list><p class="h-loading">Loading…</p></div>
+
+      <!-- Above the helper (row 2.944): the lists are looked for on this page, and under the advanced part they were far down. -->
+      <div data-music-card-host></div>
 
       <details class="h-card" data-helper>
         <summary><b>Use the Nimrod helper instead</b> <span class="h-tag">advanced</span></summary>
@@ -269,8 +273,6 @@ export function mountMedia(root, {
           </form>
         </details>
       </details>
-
-      <div data-music-card-host></div>
 
       <div class="h-card h-presets">
         <div class="h-card-head"><h2>Presets</h2></div>
@@ -827,6 +829,11 @@ export function mountMedia(root, {
     const label = el('[data-label]').value.trim();
     const url = el('[data-url]').value.trim();
     if (label && url) add(label, url);
+  });
+
+  el('[data-to-music]').addEventListener('click', (e) => {
+    e.preventDefault();
+    try { el('[data-music-card-host]')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); } catch { /* not scrollable here */ }
   });
 
   // (row 2.246, note FT 2) The person's music favourites, the same list every Music panel of theirs plays from.
