@@ -17,9 +17,10 @@ export const STREETS = Object.freeze({
 });
 const LOOK = Object.freeze({ tone: SKIN_TONES[4], hair: 'short', hairColor: HAIR_COLOURS[0] });
 // He holds it at its top corners, his hands above the digits, and throws with both hands up (character_kit.js joints).
-const HOLD = { joints: { shoulderL: { rot: 60 }, shoulderR: { rot: -60 } }, face: 'neutral' }, UP = { joints: { shoulderL: { rot: 158 }, shoulderR: { rot: -158 } }, face: 'happy' };
-// The board in the picture's own units (400 by 300), around its middle: an arrow, as those signs are. The digits are 84 tall of its 122.
-const MID = [200, 201], BOARD = 'M-180 -61H150L192 0L150 61H-180Z', SIZE = 0.84, SLOTS = [-143.5, -81.5, 6, 68];
+const HOLD = { joints: { shoulderL: { rot: 72 }, shoulderR: { rot: -72 } }, face: 'neutral' }, UP = { joints: { shoulderL: { rot: 158 }, shoulderR: { rot: -158 } }, face: 'happy' };
+// The board in the picture's own units (400 by 300), around its middle: an arrow, as those signs are. The digits are 84 tall of its 112.
+// It is between his chin and his boots, so his trousers show under it and he has legs.
+const MID = [200, 174], BOARD = 'M-180 -56H150L192 0L150 56H-180Z', SIZE = 0.84, SLOTS = [-143.5, -81.5, 6, 68];
 // How long it is in the air, and how high it goes, by looking: clear of his face, and back long before anybody has to wait for it.
 const THROW_MS = 1900, HIGH = 185;
 
@@ -29,13 +30,13 @@ export function createSignClock(host, { street = 'cyberpunk', still = () => fals
   const svg = doc.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 400 300'); svg.setAttribute('class', 'sign-clock'); svg.setAttribute('role', 'img');
   svg.style.cssText = 'display:block;width:100%;height:100%;overflow:visible';
-  const man = (poseData, name) => `<g data-man="${name}" transform="translate(110 10) scale(.9)">${figureBody(LOOK, { outfit: look.outfit, poseData })}</g>`;
+  const man = (poseData, name) => `<g data-man="${name}" transform="translate(100 -21)">${figureBody(LOOK, { outfit: look.outfit, poseData })}</g>`;
   svg.innerHTML = `<ellipse cx="200" cy="288" rx="110" ry="9" fill="#05070a" opacity=".5"/>${man(HOLD, 'hold')}${man(UP, 'up')}
     <g data-board><path d="${BOARD}" fill="${look.board}" stroke="${look.edge}" stroke-width="7" stroke-linejoin="round"/>
       <g data-front fill="none" stroke="${look.line}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">${SLOTS.map((x, i) => `<path data-slot="${i}" transform="translate(${x} -42) scale(${SIZE})"/>`).join('')}
         <g fill="${look.line}" stroke="none"><circle cx="-12.5" cy="-14" r="6.5"/><circle cx="-12.5" cy="17" r="6.5"/></g></g>
       <path data-back d="M-120 0H90M50 -34L96 0L50 34" fill="none" stroke="${look.back}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <g data-hands fill="${LOOK.tone}"><circle cx="95" cy="142" r="10"/><circle cx="305" cy="142" r="10"/></g>`;
+    <g data-hands fill="${LOOK.tone}"><circle cx="83" cy="119" r="10"/><circle cx="317" cy="119" r="10"/></g>`;
   const $ = (s) => svg.querySelector(s), slots = [...svg.querySelectorAll('[data-slot]')];
   const board = $('[data-board]'), front = $('[data-front]'), back = $('[data-back]'), hands = $('[data-hands]'), hold = $('[data-man="hold"]'), up = $('[data-man="up"]');
   let shown = ['', '', '', ''], frame = 0;
