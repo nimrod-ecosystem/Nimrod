@@ -24,7 +24,9 @@ import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
 import { mountKiosk } from '../kiosk.js';
-import { CLOCK_ON_ALL, CLOCK_ON_KEY, clockOnOf, clockOnOptions } from '../clock_place.js';
+import { CLOCK_ON_ALL, CLOCK_ON_KEY, clockOnOf, clockOnOptions, cornersFrom, createClockPlace } from '../clock_place.js';
+import { sceneDrawn } from '../scene_people.js';
+import { THEMES, applyTheme } from '../theme.js';
 
 const USER = 'clockplace-' + Math.floor(Math.random() * 1e6);
 const out = document.getElementById('results');
@@ -68,6 +70,40 @@ const say = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round).join();
 try {
   check('the whole dashboard unless a panel is named', clockOnOf({}) === null && clockOnOf({ kiosk: { clock: { on: CLOCK_ON_ALL } } }) === null && clockOnOf({ kiosk: { clock: { on: 'x1' } } }) === 'x1' && clockOnOf({ kiosk: { clock: { on: 3 } } }) === null);
   check('two panels of one name are told apart', clockOnOptions([{ id: 'a', name: 'Photos' }, { id: 'b', name: 'Clock' }, { id: 'c', name: 'Photos' }]).map((o) => o.label).join() === 'The whole dashboard,Photos 1,Clock,Photos 2');
+
+  // On a phone: one row in every theme's lettering, and clear of whoever stands in the scene.
+  {
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:844px;border:0';      // in view: a page out of view is not drawn, and the clock waits for a drawing
+    f.srcdoc = `<!DOCTYPE html><html><head><base href="${new URL('../', location.href)}"><link rel="stylesheet" href="modules.css"><link rel="stylesheet" href="kiosk.css"></head><body style="margin:0"><div class="ls" style="position:absolute;inset:0"><svg style="position:absolute;inset:0;width:100%;height:100%"></svg></div><div class="kiosk" data-clock-corner="bl" style="position:absolute;inset:0"><div class="k-stage" style="position:absolute;inset:0"></div><div class="k-clock"><div class="k-mod"><div class="clock" data-size="m"><div class="time">12:58 PM</div><div class="date">Wed, September 30</div></div></div></div></div></body></html>`;
+    await new Promise((r) => { f.onload = r; document.body.append(f); });
+    const d = f.contentDocument, kiosk = d.querySelector('.kiosk'), clock = d.querySelector('.k-clock'), svg = d.querySelector('svg');
+    const wide = [];
+    for (const id of Object.keys(THEMES)) { applyTheme(kiosk, id); await sleep(20); const r = clock.getBoundingClientRect(), t = d.querySelector('.time').getBoundingClientRect(), e = d.querySelector('.date').getBoundingClientRect(); if (!(e.top < t.bottom && e.left >= t.right && r.height <= 48 && r.right <= 390)) wide.push(`${id} ${Math.round(r.width)}x${Math.round(r.height)}`); }
+    check('*** on a phone the corner clock is one small row, in every theme ***', !wide.length, wide.join());
+    applyTheme(kiosk, 'default');
+    check('the same edge first, then the other', cornersFrom('bl').join() === 'bl,br,tl,tr' && cornersFrom('tr').join() === 'tr,tl,br,bl');
+    const place = createClockPlace({ root: kiosk, clock, stage: d.querySelector('.k-stage'), find: () => null });
+    const stand = (...at) => { svg.innerHTML = at.map(([x, y, w, h]) => `<g data-stands><rect x="${x}" y="${y}" width="${w}" height="${h}"/></g>`).join(''); sceneDrawn(); };
+    const corner = () => { const r = clock.getBoundingClientRect(); return (r.top < 422 ? 't' : 'b') + (r.left < 30 ? 'l' : 'r'); };
+    const clear = () => [...svg.querySelectorAll('[data-stands]')].every((p) => apart(p.getBoundingClientRect(), clock.getBoundingClientRect()));
+    check('nobody there: it is in its own corner', corner() === 'bl' && !clock.dataset.aside);
+    stand([20, 600, 60, 230]);
+    check('*** somebody comes to stand there: the clock goes along the same edge ***', await until(() => corner() === 'br' && clear(), 2000), say(clock.getBoundingClientRect()));
+    stand([150, 600, 60, 230]);
+    check('*** somebody in the middle: the time alone fits beside them ***', await until(() => corner() === 'bl' && clock.dataset.short && clear() && !d.querySelector('.date').getClientRects().length, 2000), say(clock.getBoundingClientRect()));
+    stand([20, 600, 60, 230], [300, 600, 60, 230]);
+    check('*** ...or to the other edge, when both have somebody ***', await until(() => corner() === 'tl' && clear(), 2000), say(clock.getBoundingClientRect()));
+    check('the corner that was picked is kept', kiosk.dataset.clockCorner === 'bl');
+    const panel = d.createElement('div'); panel.className = 'k-mod'; panel.style.cssText = 'position:absolute;inset:0;background:#fff'; d.querySelector('.k-stage').append(panel); place.sync();
+    check('a panel with a background is over them: it stays in its own corner', corner() === 'bl');
+    panel.remove(); stand([0, 0, 390, 844]); await sleep(100);
+    check('somebody in every corner: it stays too', corner() === 'bl');
+    stand([20, 600, 60, 230]); await until(() => corner() === 'br', 2000); stand();
+    check('they go, and it goes back', await until(() => corner() === 'bl' && !clock.dataset.aside && !clock.dataset.short, 2000));
+    place.destroy(); f.style.width = '1100px'; await sleep(100);
+    const big = createClockPlace({ root: kiosk, clock, find: () => null }); stand([20, 600, 60, 230]); big.sync(); await sleep(100);
+    check('on a bigger screen it stays where it was put', corner() === 'bl'); big.destroy(); f.remove();
+  }
 
   for (const dash of [false, true]) {
     const at = dash ? 'dashboard path' : 'plain path';

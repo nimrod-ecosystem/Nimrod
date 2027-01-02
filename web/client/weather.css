@@ -46,7 +46,7 @@
   font:inherit;font-weight:600;font-size:clamp(13px, 2.2cqmin, 24px);line-height:1.2;text-shadow:var(--see-words,none)}
 .wx[data-in-scene-now] .wx-low{flex-flow:column;justify-content:flex-start}   /* one more of them, so each is a short column, under the one it is about on the stage */
 .wx[data-in-scene-now] .wx-nav{order:var(--see-first,0)}   /* its buttons, when they are in the panel: on top, where the weather now was. At the bottom they covered a small stage on a phone */
-.wx[data-words="top"] .wx-instead{align-content:flex-start;margin-inline:0}   /* weather.js roomForWords. A clock down there is not beside them */
+.wx[data-words="top"] .wx-instead{align-content:flex-start;margin-inline:var(--wx-clock-tl,0) var(--wx-clock-tr,0)}   /* weather.js roomForWords. A clock down there is not beside them; one up here is */
 .wx[data-words="none"] .wx-instead{display:none}
 .wx[data-words="none"]:not([data-in-scene-now]) .wx-nav{margin-top:auto}
 button.wx-low{cursor:pointer}

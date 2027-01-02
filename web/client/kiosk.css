@@ -387,6 +387,16 @@
   .k-clock[data-on] .clock .time{font-size:1.6rem}
   .k-clock[data-on-away]:not(:has(.clock[data-alerted="1"])){visibility:hidden}
   .k-clock .clock .date{color:var(--text);font-size:.95rem}
+  /* ON A PHONE, ONE SMALL ROW (2027-01-02): a third of a phone's width broke the time and the date over four lines, 133 by 172, over whoever stood in
+     the scene. The lettering is the theme's, as everywhere; a long countdown may still take a second row. The sizes are clock_place.js PHONE. */
+  @media (max-width:600px),(max-height:480px){
+    .k-clock{max-width:calc(100vw - 5vmin)}
+    .k-clock > .k-mod{padding:5px 10px;border-radius:10px}
+    .k-clock .clock{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 .5em}
+    .k-clock .clock .time{font-size:1.5rem;white-space:nowrap}
+    .k-clock .clock .date{font-size:.8rem;white-space:nowrap}
+    .k-clock[data-short] .clock .date{display:none}      /* clock_place.js: beside somebody in the scene */
+  }
   /* A countdown in the corner too: one word color, since a warm or quiet one is chosen to read on a solid panel. */
   .k-clock .clock :is(.cd-label,.cd-value,.cd-status){color:var(--text)}
   /* "Show a small clock: Off" (arrangement.js SMALL_CLOCK_FIELD): the corner clock is hidden, its module kept, so

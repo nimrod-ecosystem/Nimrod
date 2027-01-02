@@ -9117,7 +9117,7 @@ export async function mountKiosk(root, {
   try {
     if (typeof MutationObserver !== 'undefined' && kioskEl) {
       dodgeCorner = new MutationObserver(() => { try { dodgeClock(); } catch { /* not load-bearing */ } });
-      dodgeCorner.observe(kioskEl, { attributes: true, subtree: true, attributeFilter: ['data-clock-corner', 'data-game-alone'] });
+      dodgeCorner.observe(kioskEl, { attributes: true, subtree: true, attributeFilter: ['data-clock-corner', 'data-aside', 'data-game-alone'] });
     }
   } catch { dodgeCorner = null; }
   // A panel's name changed (row 2.87: a Lineup moved to its next turn, "YouTube (Lineup)"): the bar and an open menu

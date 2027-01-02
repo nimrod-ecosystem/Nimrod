@@ -65,6 +65,8 @@ export function peopleSpots(doc = document) {
   return [...doc.querySelectorAll('.ls[data-scene] [data-print]')].filter((e) => !e.closest('.ls-ghost')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0)
     .map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height })).filter((p) => p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h);
 }
+/** Where each of them is, and each number over them, on a page: [DOMRect]. Not the rain or snow falling beside them. For what floats over the scene. */
+export const peopleStanding = (doc = document) => [...doc.querySelectorAll('.ls :is([data-stands],[data-print])')].filter((e) => !e.closest('.ls-ghost')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 
 /** fn(people or null) at once, and again at each change. Gives back what stops it. */
 export function onScenePeople(fn) {
