@@ -331,6 +331,8 @@ export const SUITES = [
   'maker_drawings',
   // Row 2.878 (2026-12-31): a color, a pattern, a shader, or a drawing behind one panel.
   'panel_behind',
+  // Row 2.963 (2027-01-02): the panels of a dashboard share the room by what is in them.
+  'panel_give',
   // (2027-01-01) Materials that move, as boxes and wires, and one inside the letters of the Do not disturb sign.
   'moving_stuff',
   // Row 2.878 (2026-12-29): a song in a scene of the Module Maker - held by the project, played by the line of time or a wire.

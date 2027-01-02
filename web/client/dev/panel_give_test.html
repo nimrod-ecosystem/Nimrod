@@ -91,9 +91,10 @@ const look = new URLSearchParams(location.hash.slice(1)).get('look');
 if (look) {
   const q = new URLSearchParams(location.hash.slice(1)), [W, H] = look.split('x').map(Number);
   document.body.classList.add('look');
-  const k = await open((q.get('types') || 'didyouknow,clock,weather').split(','), W, H, { layout: q.get('share') ? { share: q.get('share') } : {}, rows: { didyouknow: { sameOrder: true }, weather: { place: '40.7,-74', units: 'f', ...JSON.parse(q.get('wx') || '{}') }, clock: { seconds: !!q.get('seconds') } } });
-  await k.weatherHere(); await sleep(Number(q.get('wait')) || 1500);
-  window.looked = { runs: performance.getEntriesByName(TIMED).map((m) => Math.round(m.duration)), sizes: k.sizes(), scrolls: [0, 1, 2].map(k.scrolls), fitted: [...k.box.querySelectorAll('[data-fitted]')].map((e) => e.style.getPropertyValue('--fitted')) };
+  const k = await open((q.get('types') || 'didyouknow,clock,weather').split(','), W, H, { preset: q.get('preset') || 'main', layout: q.get('share') ? { share: q.get('share') } : {}, rows: { didyouknow: { sameOrder: true }, weather: { place: '40.7,-74', units: 'f', ...JSON.parse(q.get('wx') || '{}') }, clock: { seconds: !!q.get('seconds') } } });
+  if (k.cell(0) && k.ids.length && /weather/.test(q.get('types') || 'weather')) await k.weatherHere();
+  await sleep(Number(q.get('wait')) || 1500);
+  window.looked = { runs: performance.getEntriesByName(TIMED).map((m) => ({ ms: Math.round(m.duration), ...m.detail })), sizes: k.sizes(), scrolls: k.ids.map((id, i) => k.scrolls(i)), fitted: [...k.box.querySelectorAll('[data-fitted]')].map((e) => e.style.getPropertyValue('--fitted')) };
   document.getElementById('summary').textContent = '1 passed, 0 failed';
 } else try {
   section('the search, on made-up panels');
@@ -111,12 +112,18 @@ if (look) {
     const both = ({ rows, cols }) => ({ ok: rows[0] >= 30 && cols[0] >= own.cols[0] * (1 - GIVE), need: Math.max(0, 80 - (cols[1] - own.cols[1]) * 2 - rows[1]) / 80, brake: 0 });
     const b = shareOut(own, edges, both);
     check('*** then the large one gives a little width ***', both(b).need === 0 && both(b).ok && b.cols[1] > own.cols[1] && b.rows[1] > 50, J(b));
-    const never = shareOut(own, edges, () => ({ ok: true, need: 1, brake: 0 }));
+    let tried = 0;
+    const never = shareOut(own, edges, ({ rows, cols }) => { tried += 1; return { ok: Math.min(...rows) >= 20 && Math.min(...cols) >= 20, need: 1, brake: 0 }; });
     check('a list that would scroll whatever it got takes nothing', J(never) === J(own), J(never));
+    check(`*** and that is found out in a few looks, not one for each place an edge could go *** (${tried})`, tried <= 30, String(tried));
     // Nothing is lacking, but the bottom one would like 60% of the height, and the top one has all it likes at 45.
     const like60 = ({ rows, cols }) => ({ ok: true, need: 0, brake: 0, want: Math.max(0, 60 - rows[1]) / 60, spare: rows[0] >= 45 && cols[0] === own.cols[0] });
     const c = shareOut(own, edges, like60);
     check('*** all fits, and one would like more: it gets what is spare, and no more; the large one is not touched ***', J(c) === J({ cols: own.cols, rows: [45, 55] }), J(c));
+    // The bottom one needs 80 and the top one stops at 30, with no width to be had: 70 is as far as it goes.
+    const part = (was) => ({ rows }) => ({ ok: rows[0] >= 30, need: (80 - rows[1]) / 80, brake: 0, scrolls: rows[1] < was ? 1 : 0 });
+    check('*** it would still not fit: nothing moves for half a gain ***', J(shareOut(own, [edges[0]], part(0))) === J(own));
+    check('...but it does when that stops it scrolling', shareOut(own, [edges[0]], part(65)).rows[1] === 70, J(shareOut(own, [edges[0]], part(65))));
     const J2 = J(shareOut(own, edges, both));
     check('the same again is the same answer', J2 === J(b));
   }

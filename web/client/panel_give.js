@@ -12,6 +12,8 @@
 //   NOTHING MOVES UNLESS A PANEL NEEDS IT. When everything fits in the layout's own portions, those are the sizes.
 //   OR WOULD USE IT, AND IT IS SPARE. A panel lower than the best height it says takes what the one above or below has over its own best, and no more (the
 //     weather with its hours and its days drops the days in a low box, and fits: it would not ask otherwise). The large panel gives no width for that.
+//   NOT FOR HALF A GAIN. When no move makes everything fit, the panels stay as they are, unless a move stops one from scrolling. A question a little too long
+//     for its panel made four equal panels uneven, and its letters were made smaller all the same (measured 2027-01-02).
 //   THE SMALLEST MOVE THAT FITS. Rows first, then columns: a small panel's neighbor above gives before the large one beside it does.
 //   WHO GIVES, AND HOW MUCH. A module may say the room it needs: `room()` beside its `init`, returning { least: [w, h], best: [w, h] } in CSS pixels, or
 //     null. It gives all it has over `best` freely, and down to `least` when another needs it. One that says nothing gives a fifth at most (GIVE), and
@@ -27,14 +29,14 @@ const LAST = FIT_STEPS[FIT_STEPS.length - 1];
 export const GIVE = 1 - LAST;                    // what fit_box.js may shrink by, for the same reason: an ordinary panel is still itself at four fifths
 const CAN_SHRINK = 1 / (LAST * LAST) - 1;        // how far over fit_box.js can still bring back (smaller letters are lower and more to a line)
 const SCROLLS = CAN_SHRINK + 0.05;               // what a panel that will scroll anyway counts for, however long it is: a little more than the worst that fits
-const STEP = 2.5;                                // percent: half of a press on an edge (LINE_STEP), about 27 pixels of a full screen's height, a line or two
+const STEP = 2.5;                                // percent, the finest it is worked out to: half of a press on an edge (LINE_STEP), a line or two of a full screen
 const MANY = 1500;                               // fit_box.js's: a panel with more pieces than this is looked at as a whole
 const PICTURES = 'canvas,video,iframe,object,embed,.mod-host,[data-no-fit]';
 const BRAKE = 0.3;                               // a panel under its best weighs this much against one that does not fit: fitting comes first
 const MOVE = 0.002;                              // and a percent moved this much, so that of two that are as good the nearer wins
 
 /**
- * The sizes to draw a layout at: `own`, or the nearest that need less. `look(sizes)` -> { ok, need, brake, want, spare }: whether no panel is under its
+ * The sizes to draw a layout at: `own`, or the nearest that need less. `look(sizes)` -> { ok, need, brake, want, spare, scrolls }: whether no panel is under its
  * least, how much is lacking, how far panels are under their best, how far under their best height, and whether only room that is spare was taken.
  * PURE, but for `look`.
  */
@@ -45,26 +47,33 @@ export function shareOut(own, allEdges, lookAt) {
   const look = wanting ? (s) => { const r = lookAt(s); return { ok: r.ok && r.spare && !(r.need > 0), need: r.want, brake: 0 }; } : lookAt;
   const first = wanting ? { need: plain.want, brake: 0 } : plain;
   const score = (r, s) => r.need + r.brake * BRAKE + MOVE * [...s.cols.map((v, i) => Math.abs(v - own.cols[i])), ...s.rows.map((v, i) => Math.abs(v - own.rows[i]))].reduce((a, b) => a + b, 0) / 2;
-  let best = { sizes: own, need: first.need, score: score(first, own) };
+  let best = { sizes: own, need: first.need, scrolls: first.scrolls || 0, score: score(first, own) };
   const moved = new Set();
-  const settle = (edge, from0) => {
+  // By halves, not step by step: each look lays the whole dashboard out again. It can be halved because an edge moved further one way only gives
+  // one side more and the other less: what fits goes on fitting, and who has given all it can has nothing more to give.
+  const settle = (edge, again) => {
     const { axis, at } = edge, k = axis === 'col' ? 'cols' : 'rows', from = best.sizes, both = from[k][at - 1] + from[k][at];
     // Out from the layout's own place for this edge, so the first that fits is the nearest to it.
     const home = movedShares(from[k], at, (own[k][at - 1] / (own[k][at - 1] + own[k][at])) * both - from[k][at - 1]);
-    const stuck = new Set();
-    for (let by = from0; by < both && stuck.size < 2; by += STEP) for (const way of by ? [1, -1] : [1]) {
-      if (stuck.has(way)) continue;
-      const s = { ...from, [k]: movedShares(home, at, by * way) }, r = look(s);
-      if (!r.ok) { if (by) stuck.add(way); continue; }
-      const found = { sizes: s, need: r.need, score: score(r, s) };
-      if (r.need === 0) { best = found; moved.add(edge); return; }
-      if (found.score < best.score - 1e-9) { best = found; moved.add(edge); }
+    const seen = new Map();
+    const to = (n) => { if (!seen.has(n)) { const s = { ...from, [k]: movedShares(home, at, n * STEP) }, r = look(s); seen.set(n, { sizes: s, ok: r.ok, need: r.need, scrolls: r.scrolls || 0, score: score(r, s) }); } return seen.get(n); };
+    const half = (a, b, test) => { while (b - a > 1) { const m = (a + b) >> 1; if (test(m)) a = m; else b = m; } return [a, b]; };
+    const take = (found) => { best = found; moved.add(edge); };
+    if (again && to(0).ok && to(0).need === 0) { take(to(0)); return; }
+    const fits = [];
+    for (const way of [1, -1]) {
+      const [far] = half(0, Math.ceil(both / STEP), (n) => to(n * way).ok);
+      if (!far) continue;
+      if (to(far * way).need === 0) fits.push(half(0, far, (n) => to(n * way).need > 0)[1] * way);
     }
+    if (fits.length) { take(to(fits.sort((a, b) => Math.abs(a) - Math.abs(b))[0])); return; }
+    // None fits: the best of the places looked at, for now. The next edge may do the rest.
+    for (const f of seen.values()) if (f.ok && f.score < best.score - 1e-9) take(f);
   };
-  for (const e of edges) if (best.need > 0) settle(e, STEP);
+  for (const e of edges) if (best.need > 0) settle(e, false);
   // Once more when two moved: with the width the large panel gave, its neighbor may need less height than it took.
-  if (moved.size > 1) for (const e of [...moved]) settle(e, 0);
-  return best.sizes;
+  if (moved.size > 1 && best.need === 0) for (const e of [...moved]) settle(e, true);
+  return wanting || best.need === 0 || best.scrolls < (first.scrolls || 0) ? best.sizes : own;
 }
 
 /** Each edge once, the level ones first (panel_lines.js draws one in pieces where a wide panel crosses it). PURE. */
@@ -102,21 +111,26 @@ export function giveRoom(stage, { layout, panels, show }) {
     const min = over > 0 ? [Math.min(w, w * LAST), h] : least ? [Math.min(w, least[0]), Math.min(h, least[1])] : [w * LAST, h * LAST];
     return { mount: p.mount, parts, min, best, w, h, over, at: parts.map((el) => el.scrollTop), words: many || over > 0 ? null : p.mount.innerText.length };
   });
+  let looks = 0;
   const look = (sizes) => {
+    looks += 1;
     show(sizes);
-    let need = 0, brake = 0, want = 0, spare = true;
+    let need = 0, brake = 0, want = 0, spare = true, scrolls = 0;
     for (const p of looked) {
       const w = p.mount.clientWidth, h = p.mount.clientHeight;
       if (w < p.min[0] - 1 || h < p.min[1] - 1) return { ok: false, need: Infinity, brake: 0 };
       const over = overOf(p.parts);
+      // It fitted, and smaller it does not: it has given all it can.
+      if (over > 0 && !(p.over > 0) && (w < p.w - 1 || h < p.h - 1)) return { ok: false, need: Infinity, brake: 0 };
       need += over > CAN_SHRINK ? SCROLLS : over;
+      if (over > CAN_SHRINK) scrolls += 1;
       if (p.best) brake += Math.max(0, 1 - w / Math.max(1, p.best[0])) + Math.max(0, 1 - h / Math.max(1, p.best[1]));
       if (p.best) want += Math.max(0, 1 - h / Math.max(1, p.best[1]));
       if (h < p.h - 1 && !(p.best && h >= p.best[1] - 1)) spare = false;
       // Smaller, and something in it is not shown anymore.
       if (p.words != null && (w < p.w - 1 || h < p.h - 1) && p.mount.innerText.length < p.words) return { ok: false, need: Infinity, brake: 0 };
     }
-    return { ok: true, need, brake, want, spare };
+    return { ok: true, need, brake, want, spare, scrolls };
   };
   const found = shareOut(own, edges, look);
   const sizes = withSizes({ preset: layout.preset }, found).sizes?.[preset(layout.preset).id] || null;
@@ -125,10 +139,10 @@ export function giveRoom(stage, { layout, panels, show }) {
     p.parts.forEach((el, i) => { if (p.at[i] && el.scrollTop !== p.at[i]) el.scrollTop = p.at[i]; });
     try { fitNow(p.mount); } catch (err) { console.error('fit', err); }
   }
-  try { performance.measure(TIMED, { start: began, end: performance.now() }); } catch { /* an old browser: nothing is timed */ }
+  try { performance.measure(TIMED, { start: began, end: performance.now(), detail: { looks, over: looked.map((p) => Math.round(p.over * 100)), sizes } }); } catch { /* an old browser: nothing is timed */ }
   return sizes;
 }
-export const TIMED = 'panel-room';       // each run, for a browser's own timings: what it costs on a small computer can be looked up there
+export const TIMED = 'panel-room';       // each run, for a browser's own timings: what it costs, how many looks it took, and how many percent each panel ran over
 
 /**
  * What is in the panels now, in one look and with nothing drawn: the same as last time means there is nothing to work out again. How high each panel and
@@ -197,7 +211,8 @@ export function watchRoom({ stage, root, bus = null, verbs = [], settle, sign = 
       opening = true; once = false; last = null;
       mo.observe(stage, { childList: true, subtree: true, characterData: true });
       end = setTimeout(close, OPENING_MS);
-      run();
+      // In a turn of its own: whoever put the panel there does not wait for it.
+      clearTimeout(late); late = setTimeout(run, 0);
     },
     stop() {
       close(); clearTimeout(late);
