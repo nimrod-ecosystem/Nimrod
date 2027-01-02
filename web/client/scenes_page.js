@@ -21,6 +21,7 @@ import {
 import { CATALOG, NOT_FOR_CAREGIVERS, titleFor, stageOf, isOffered } from './modules_catalog.js';
 import { splitStages } from './beta.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
+import { createSceneScreens } from './scene_screens.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -45,9 +46,10 @@ export function sceneModuleChoices(manifests = [], { catalog = CATALOG, notFor =
  *   manifests   the modules this page has
  *   onShow(item, action)  show one item: action is scenes.js `itemAction`'s { topic, payload }. Absent: the page's own
  *                         (a dashboard's screen page, or the Modules page).
+ *   several     { user, favourites() -> the person's music-favourites row, ... } on an account: "Several screens at once" (scene_screens.js)
  * Returns { refresh, destroy, value } (value for a suite).
  */
-export function mountScenes(root, { state = null, profiles = null, personId = '', manifests = [], onShow = null,
+export function mountScenes(root, { state = null, profiles = null, personId = '', manifests = [], onShow = null, several = null,
   navigate = (url) => { location.href = url; } } = {}) {
   const modules = sceneModuleChoices(manifests);
   const titleOf = (type) => (modules.find((m) => m.type === type) || {}).title
@@ -73,6 +75,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
         esc(FIRST_SCENE.items.map((i) => i.name).join(', '))}</button></p>
       <div class="h-msg" data-msg></div>
       <div class="h-list" data-list><p class="h-loading">Loading…</p></div>
+      <div data-several-people></div>
     </div>`;
   const el = (sel) => root.querySelector(sel);
   const listEl = el('[data-list]');
@@ -160,6 +163,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
             <button type="button" class="h-btn h-quiet h-danger" data-delete="${esc(scene.id)}">Delete</button>
           </div>
         </div>
+        ${start ? start.html(scene) : ''}
         ${items}
         <div class="h-add">
           <select data-pick="${esc(scene.id)}" aria-label="dashboard or module to add" ${full ? 'disabled' : ''}>
@@ -174,6 +178,8 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
       </section>`;
   }
 
+  const start = several && state ? createSceneScreens({ ...several, root, peopleEl: el('[data-several-people]'), personId, say,
+    scene: (id) => sceneOf(id), value: () => value, save: (next, line) => save(next, line), redraw: () => { if (!torn) render(); } }) : null;
   const sceneOf = (id) => value.list.find((s) => s.id === id) || null;
   const split = (key) => { const k = String(key || ''); const at = k.indexOf(':'); return [k.slice(0, at), k.slice(at + 1)]; };
 
@@ -183,16 +189,19 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
     if (first) first.hidden = value.list.some((s) => s.name === FIRST_SCENE.name);
     // A fold somebody opened stays open across the redraw every change makes, so the next choice is one press away.
     const openFolds = new Set([...listEl.querySelectorAll('details.sc-how[open]')].map((d) => d.dataset.how));
+    const at = listEl.contains(document.activeElement) ? document.activeElement.dataset.sp : null;
     listEl.innerHTML = value.list.length
       ? value.list.map(card).join('')
       : '<p class="h-empty">No scenes yet. Name one above, or add the first scene.</p>';
     for (const d of listEl.querySelectorAll('details.sc-how')) if (openFolds.has(d.dataset.how)) d.open = true;
+    if (at) [...listEl.querySelectorAll('[data-sp]')].find((x) => x.dataset.sp === at)?.focus();
   }
 
   listEl.addEventListener('click', async (e) => {
     const b = e.target.closest?.('button');
     if (!b || b.disabled || !listEl.contains(b)) return;
     const d = b.dataset;
+    if (await start?.press(b)) return;
     if (d.add) {
       const sel = root.querySelector(`[data-pick="${CSS.escape(d.add)}"]`);
       const said = root.querySelector(`[data-newsaid="${CSS.escape(d.add)}"]`);
@@ -252,6 +261,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
         opt ? `${itemName(it, { dashboards, titleOf })}: ${f.label}, ${opt.label}.` : `${itemName(it, { dashboards, titleOf })}: ${f.label}, as the screen has it.`);
       return;
     }
+    if (await start?.change(e.target)) return;
     const inp = e.target.closest?.('[data-said]');
     if (!inp) return;
     const [s, i] = split(inp.dataset.said);
@@ -280,13 +290,14 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
     if (torn) return api;
     value = read();
     render();
+    await start?.load();
     return api;
   }
 
   const api = {
     refresh,
     value: () => value,
-    destroy() { torn = true; try { state?.destroy?.(); } catch { /* gone */ } root.innerHTML = ''; },
+    destroy() { torn = true; start?.destroy(); try { state?.destroy?.(); } catch { /* gone */ } root.innerHTML = ''; },
   };
   return api;
 }
