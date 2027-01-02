@@ -27,6 +27,7 @@ import { createState } from '../state.js';
 import { createProfilesClient } from '../profile.js';
 import { INPUTS_KEY } from '../input_runtime.js';
 import { mountKiosk } from '../kiosk.js';
+import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC } from '../input_speech.js';
 
 const { check, section, finish } = harness();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -75,6 +76,20 @@ try {
   check('*** the next question is answered in the same place ***', await until(() => /^San Francisco is about 2,1\d0 miles from Cleveland/.test(head())) && maps().length === 1, J([head(), maps().length]));
   say('computer please close that');
   check('...and "close that" takes it away', await until(() => !maps().length, 5000), head());
+
+  section('a place that is not a town');
+  const toAI = []; bus.subscribe(`${SPEECH_ASK_TOPIC}#ai`, (m) => toAI.push(m.text));
+  say('computer please how far is heaven');
+  check('with no AI on the screen: it says so kindly, aloud too', await until(() => /^I do not know where Heaven is/.test(head()) && spoken.some((t) => /^I do not know where Heaven is/.test(t))), J([head(), spoken]));
+  say('computer please close that'); await until(() => !el.querySelector('.ap'), 5000);
+  bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'nimrod-ai', instanceId: 'ai', open: true, names: ['jarvis'], talks: true });
+  say("computer please how far is heaven");
+  check('*** with an AI on the screen: "how far is heaven" goes to it ***', await until(() => toAI.length === 1, 5000) && toAI[0] === 'how far is heaven', J(toAI));
+  say("computer please how far is grandma's house");
+  check('*** ...and "how far is Grandma\'s house" ***', await until(() => toAI.length === 2, 5000) && toAI[1] === "how far is grandma's house", J(toAI));
+  check('...and nothing opens over the AI', !el.querySelector('.ap'), head());
+  say('computer please how far south is san francisco of cleveland');
+  check('...and two towns still get the map', await until(() => /257 miles south/.test(head()) && maps().length === 1) && toAI.length === 2, J([head(), toAI]));
   st.destroy?.(); k.destroy?.();
   finish();
 } catch (err) { finish(err); }

@@ -22,7 +22,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { pictureAskFor, askAgain, townFrom, findTown, between, along, greatCircle, farWords, answerFor, whyNot, HERE } from '../geo_answer.js';
+import { pictureAskFor, askAgain, townFrom, findTown, noSuchTown, between, along, greatCircle, farWords, answerFor, whyNot, HERE } from '../geo_answer.js';
 import { TYPE, DEFAULTS, VERBS, EXAMPLE, forget } from '../modules/ask_picture.js';
 import { spot } from '../world_map.js';
 import { mountModule } from '../module.js';
@@ -132,6 +132,8 @@ try {
   check('*** a state is not measured, and is not looked up as the village called Ohio ***', (await findTown('ohio', { fetchImpl: net })).why === 'area' && !asked.includes('ohio') && (await findTown('canada', { fetchImpl: net })).why === 'area');
   const n = asked.length; await findTown('portland', { fetchImpl: net });
   check('a town is asked for once', asked.length === n);
+  check('a place that is no town is known as one: heaven, and not Portland, a state, or what was asked before', await noSuchTown(pictureAskFor('how far is heaven'), { fetchImpl: net })
+    && !(await noSuchTown(pictureAskFor('how far is portland'), { fetchImpl: net })) && !(await noSuchTown(pictureAskFor('how far is ohio'), { fetchImpl: net })) && !(await noSuchTown(pictureAskFor('how far apart are they'), { fetchImpl: net })));
   check('each way it cannot says why', ['here', 'area', 'none', 'net'].every((why) => whyNot({ why, err: new TypeError('x') }, 'new haven').length > 20) && /New Haven/.test(whyNot({ why: 'none' }, 'new haven')));
 
   section('the panel');
