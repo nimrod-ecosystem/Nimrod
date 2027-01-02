@@ -218,7 +218,7 @@ import {
 // (note IB 2) asking for the intercom, screen to screen
 import { spokenComeAsk, COME_ASK_TOPIC } from './come_ask.js';
 import { createWeatherWalk, WEATHER_WALK_TOPIC, WEATHER_WALK_FIELDS } from './weather_walk.js';   // row 2.950
-import { PICTURE_ASK_TOPIC } from './geo_answer.js';
+import { PICTURE_ASK_TOPIC, pictureAskFor, noSuchTown } from './geo_answer.js';
 import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
 import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
@@ -12690,6 +12690,8 @@ export async function mountKiosk(root, {
       const text = String(m?.text || '').trim();
       if (!text) return;
       try {
+        // Looked up before the map opens over an AI that will be the one to answer. The towns found are kept, so nothing is asked for twice.
+        if (typeof m.toAI === 'function' && await noSuchTown(pictureAskFor(text)) && m.toAI()) return;
         const up = voiceOpen.current()?.type === 'ask_picture' ? voiceOpen.rec() : null;
         if (up) voiceOpen.poke();
         const rec = up || await voiceOpen.open('ask_picture', { place: { left: 8, top: 6, width: 84, height: 82 }, quiet: true }).ready;

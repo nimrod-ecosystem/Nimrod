@@ -2941,7 +2941,14 @@ export function attachSpeech(input, {
         closeWindow('command');   // one wake, one command
         report({ text, verb: null, woke: w.woke, picture: true });
         confirmed('picture-ask');
-        publish(PICTURE_ASK_TOPIC, { text: far });
+        // A place the lookup does not know ("how far is heaven") is a question for the AI on this screen: `toAI` sends it there, and is not
+        // in the message when there is none. Whoever shows the map finds out which it is, since this does no looking up.
+        const toAI = () => {
+          const ai = talkTarget();      // who is there now: it may have closed while the place was looked up
+          if (ai) asked({ kind: 'ask', name: ai.names[0] || null, text: normalize(far) }, text, true, detail);
+          return !!ai;
+        };
+        publish(PICTURE_ASK_TOPIC, { text: far, ...(talkTarget() ? { toAI } : {}) });
         return;
       }
       // "play <game> as <person>" (row 2.80): once no command and no ask prefix matched. Exact and fully known, it is a

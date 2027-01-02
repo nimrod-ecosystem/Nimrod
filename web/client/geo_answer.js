@@ -109,6 +109,12 @@ export function townFrom(json, name, region = '') {
   return { place: { name: twin || where ? [r.name, r.admin1 || r.country].filter(Boolean).join(', ') : r.name, full: [r.name, r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude } };
 }
 
+/** Is one of the places asked about nowhere the lookup knows ("how far is heaven")? Then the question is for an AI, if there is one. */
+export async function noSuchTown(ask, net = {}) {
+  if (!ask?.of) return false;
+  return (await Promise.all([ask.of, ask.from].filter((t) => t && t !== HERE).map((t) => findTown(t, net)))).some((f) => f.why === 'none');
+}
+
 const kept = new Map();      // towns found since the page opened: the same one is not asked for twice
 /** Find one town. `here`: the site's own place ({ name, lat, lon }) or null. { place } | { why: 'none' | 'area' | 'here' | 'net', err }. */
 export async function findTown(said, { here = null, ...net } = {}) {
@@ -199,5 +205,5 @@ export function whyNot(found, said) {
   if (found.why === 'here') return 'I do not know where you are yet. Name both towns, or set your town in the Weather panel.';
   if (found.why === 'area') return `${named(said)} is too big to measure to. Name a town in it.`;
   if (found.why === 'net') return cantFind(named(said), found.err);
-  return `I did not find a town called ${named(said)}. Try it with its state or country.`;
+  return `I do not know where ${named(said)} is, so I cannot measure it. If it is a town, try it with its state or country.`;
 }
