@@ -82,6 +82,10 @@
 // THE SAME, so everything earned before is where it was and worth what it was.
 //   - One entry from a learning game pays both: `amount` outside and `inside` inside. AGAINST two entries: every count of answers, quests and pace would
 //     see two. So `sumPoints`, and everything else that reads `pointsValue`, counts what was EARNED once, and leaves `inside` out.
+//   - WHAT WAS EARNED BEFORE THAT DAY COUNTS AS BOTH. Until then the scoreboard and the unlocks counted every point, so leaving the old ones out of
+//     Inside would have made a number smaller and locked things again. An entry written since always says what came inside, 0 as well, so ONE
+//     THAT SAYS NOTHING IS AN OLD ONE, and whatever it did to the outside points (earned, spent, traded) it did to the inside ones too. AGAINST a date:
+//     the oldest entries reach a browser added up, with no day on them (db.py `points_rollup`, which keeps the two sorts apart).
 //   - THE ALL-TIME TOTAL (`allTimeByCurrency`): "when they subtract points for whatever, there should also be an all-time". Nothing bought, traded or taken
 //     off for a penalty lowers it. Only an entry that was a mistake, and was taken back, does.
 //
@@ -211,25 +215,35 @@ export function currencyOf(ev, currencies = DEFAULT_CURRENCIES) {
 }
 
 // { currencyId -> balance } over the whole log. Every currency in the data is present, at 0 if
-// nothing touched it. The values sum to `sumPoints(events)` and every `inside`; the tests hold it to that.
+// nothing touched it. The values sum to `sumPoints(events)`, every `inside`, and what is old and so counts as both; the tests hold it to that.
 export function balancesByCurrency(events, currencies = DEFAULT_CURRENCIES) {
   const list = currencyList(currencies);
   const out = {};
   for (const c of list) out[c.id] = 0;
+  let old = 0;
   for (const e of pointsEvents(events)) {
-    const d = e.data || {};
+    const d = e.data || {}, both = INSIDE_CURRENCY in out && saysNoInside(e);
     if (d.type === EXCHANGE_TYPE) {
       const x = exchangeParts(e);
       if (!x) continue;
-      out[resolveCurrencyId(x.from, list)] -= x.amount;
-      out[resolveCurrencyId(x.to, list)] += x.amount * x.rate;
+      const from = resolveCurrencyId(x.from, list), to = resolveCurrencyId(x.to, list);
+      out[from] -= x.amount;
+      out[to] += x.amount * x.rate;
+      if (both && from !== INSIDE_CURRENCY) old -= x.amount;
+      if (both && to !== INSIDE_CURRENCY) old += x.amount * x.rate;
       continue;
     }
-    out[currencyOf(e, list)] += pointsValue(e);
+    const id = currencyOf(e, list), v = pointsValue(e);
+    out[id] += v;
+    if (both && id !== INSIDE_CURRENCY) old += v;
     if (INSIDE_CURRENCY in out) out[INSIDE_CURRENCY] += insideValue(e);
   }
+  if (old > 0) out[INSIDE_CURRENCY] += old;      // below zero it took nothing from an unlock before, and does not now
   return out;
 }
+
+/** An entry from before 2027-01-02, which counts as both kinds (above). PURE. */
+export const saysNoInside = (ev) => ev?.data?.inside == null;
 
 /** What came with an entry as inside points, beside its `amount`. PURE. */
 export function insideValue(ev) {
@@ -243,7 +257,11 @@ export function allTimeByCurrency(events, currencies = DEFAULT_CURRENCIES) {
   for (const e of pointsEvents(events)) {
     const d = e.data || {}, v = pointsValue(e);
     if (d.type === EXCHANGE_TYPE || d.type === REWARD_TYPE) continue;
-    if (v > 0 || (Array.isArray(d.tags) && d.tags.some((t) => UNDO.test(t)))) out[currencyOf(e, list)] += v;
+    if (v > 0 || (Array.isArray(d.tags) && d.tags.some((t) => UNDO.test(t)))) {
+      const id = currencyOf(e, list);
+      out[id] += v;
+      if (INSIDE_CURRENCY in out && id !== INSIDE_CURRENCY && saysNoInside(e)) out[INSIDE_CURRENCY] += v;
+    }
     if (INSIDE_CURRENCY in out) out[INSIDE_CURRENCY] += insideValue(e);
   }
   return out;
@@ -732,6 +750,11 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
     if (Number.isFinite(latencyMs) && latencyMs >= 0) data.latencyMs = latencyMs;
     // Only a spend names its currency; an earning's currency is derived from its type.
     if (data.type === REWARD_TYPE) data.currency = resolveCurrencyId(currency, currencies);
+    // Said even when it is nothing: an entry that does not say is an old one (`saysNoInside`). Taking back an old one is as old as it is.
+    if (data.inside == null && currencyOf({ data }, currencies) !== INSIDE_CURRENCY) {
+      const back = data.tags.find((t) => UNDO.test(t)), was = back && pointsEvents(all()).find((e) => undoTag(e.id) === back);
+      if (!was || !saysNoInside(was)) data.inside = 0;
+    }
     await stream.append(POINTS_KIND, data);                    // 1. the record (durable, first)
     // The message says what the GAME scored, as it did before 2026-12-31: a rule on “Points just earned” (automation_topics.js) follows it, and what
     // lands for one quick answer is often less than half a point, which would reach that rule as 0.
@@ -764,7 +787,7 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
     if (!verdict.ok) return null;
     const data = {
       amount: Number(amount), mult: 1, type: EXCHANGE_TYPE,
-      from, to, rate: verdict.rate,
+      from, to, rate: verdict.rate, inside: 0,      // `saysNoInside`
       source: String(source || 'quests'), tags: ['exchange'], note: String(note || ''),
     };
     await stream.append(POINTS_KIND, data);

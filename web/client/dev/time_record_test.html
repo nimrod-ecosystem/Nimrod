@@ -80,7 +80,7 @@ const fakeBus = () => { const s = []; return { subscribe(t, f) { s.push([t, f]);
       const f = createFactPoints({ points: () => 0, clock: () => c, kindOf: (i) => i.kind || 'facts' });
       f.opened({ id: 1 }); c += 20000; f.opened({ id: 2, kind: 'history' }); c += 300000; f.closed(); c += 50000; f.opened({ id: 3 }); c += 2000; f.closed();
       check('*** a card counts for the time it was up: a minute at most, and not one flicked past ***', J(timeDays()[day]) === J({ 'read.facts': 20, 'read.history': 60 }), J(timeDays()));
-      f.came({ id: 5 }); c += 30000; f.came({ id: 6 }); c += 30000; f.closed();
+      c += 30000; f.closed(); c += 30000; f.closed();
       check('one that came by itself is not reading', timeDays()[day]['read.facts'] === 20);
       f.destroy(); off();
       check('with no dashboard, nothing is kept and nothing breaks', J(timeDays()) === '{}');

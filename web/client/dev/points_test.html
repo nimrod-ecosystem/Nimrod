@@ -28,7 +28,7 @@ import {
   pointsValue, sumPoints, sumEarned, sumSpent, sumBySource, sumMinutes, minutesBySubject,
   sumPointsOn, sumPointsOnBySource, dayKey, fmtPoints, createPointsLedger,
   INFLATION_DEFAULTS, INFLATION_PERIODS, addPeriods, periodsBetween, inflatedPrice, priceHistory,
-  inflationConfig, planSpend, POINTS_STREAM,
+  inflationConfig, planSpend, POINTS_STREAM, allTimeByCurrency,
 } from '../points.js';
 import { createEvents } from '../events.js';
 import { tourStepPaid, TOUR_SOURCE } from '../unlocks.js';
@@ -54,13 +54,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const AT = new Date(); AT.setHours(12, 0, 0, 0);
 const at = AT.toISOString();
 const earn = (amount, type, extra = {}) =>
-  ({ kind: POINTS_KIND, created_at: at, data: { amount, mult: 1, type, source: 'test', ...extra } });
+  ({ kind: POINTS_KIND, created_at: at, data: { amount, mult: 1, type, source: 'test', inside: 0, ...extra } });      // as written since 2027-01-02; `old` takes `inside` off
+const old = (e) => { const { inside, ...data } = e.data; return { ...e, data }; };
 const spendEv = (amount, currency) =>
   ({ kind: POINTS_KIND, created_at: at,
-     data: { amount: -amount, mult: 1, type: REWARD_TYPE, source: 'quests', ...(currency ? { currency } : {}) } });
+     data: { amount: -amount, mult: 1, type: REWARD_TYPE, source: 'quests', inside: 0, ...(currency ? { currency } : {}) } });
 const exEv = (from, to, amount, rate) =>
   ({ kind: POINTS_KIND, created_at: at,
-     data: { amount, mult: 1, type: EXCHANGE_TYPE, from, to, rate, source: 'quests' } });
+     data: { amount, mult: 1, type: EXCHANGE_TYPE, from, to, rate, source: 'quests', inside: 0 } });
 
 // An in-memory stand-in for ctx.makeEvents: the same append/load/get/subscribe surface the
 // real `events.js` handle offers, with the server's `id` + `created_at` stamping.
@@ -102,11 +103,11 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
     // ---- 2026-11-08: past the server's cap the oldest points dropped out of every balance, silently ----
     {
       const at = (id, amount, type = 'School', extra = {}) => ({ id, kind: 'points', created_at: new Date().toISOString(),
-        data: { amount, mult: 1, type, source: 'trivia', ...extra } });
+        data: { amount, mult: 1, type, source: 'trivia', inside: 0, ...extra } });
       const groups = [
-        { kind: 'points', n: 40, data: { amount: 40, mult: 1.5, type: 'School', source: 'trivia', minutes: 40, subject: 'Math' } },
+        { kind: 'points', n: 40, data: { amount: 40, mult: 1.5, inside: 0, type: 'School', source: 'trivia', minutes: 40, subject: 'Math' } },
         { kind: 'points', n: 3, data: { amount: -9, mult: 1, type: 'Reward', source: 'quests', currency: 'play' } },
-        { kind: 'points', n: 2, data: { amount: 6, mult: 1, type: 'Exchange', source: 'quests', from: 'school', to: 'play', rate: 2 } },
+        { kind: 'points', n: 2, data: { amount: 6, mult: 1, inside: 0, type: 'Exchange', source: 'quests', from: 'school', to: 'play', rate: 2 } },
         { kind: 'points', n: 1, data: { amount: -5, mult: 1, type: 'Exchange', source: 'quests', from: 'school', to: 'play', rate: 2 } },
       ];
       const s = cappedEvents({ window: [at(501, 1), at(502, 2)], total: 548, groups });
@@ -164,7 +165,7 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
       real.total();
       await new Promise((r) => setTimeout(r, 300));
       check('*** ON THE REAL SERVER, EVERY POINT PAST THE CAP COUNTS ***', real.total() === count, real.total());
-      check('...in the right currencies', real.balances().school === count / 2 && real.balances().play === count / 2, JSON.stringify(real.balances()));
+      check('...in the right currencies, and the old outside ones count inside too', real.balances().school === count / 2 && real.balances().play === count, JSON.stringify(real.balances()));
       check('*** A TOUR STEP PAID PAST THE CAP IS STILL PAID (it is not paid twice) ***',
         tourStepPaid(real.events(), 'first') && !tourStepPaid(real.events(), 'never'));
       check('*** ...and a video\'s quiz too ***', isPaid([], 'vid1', real.events()) && !isPaid([], 'vid2', real.events()));
@@ -259,6 +260,28 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
       fmtPoints(balancesByCurrency([earn(3.75, 'Play')]).play) === '3'
       && fmtPoints(balancesByCurrency([earn(59.75, 'Bonus')]).school) === '59');
     check('...and a part-point balance is still visible', fmtPoints(balancesByCurrency([earn(0.75, 'Play')]).play) === '0.75');
+
+    // ============================================================
+    section('what was earned before the two were apart counts as both (2027-01-02)');
+    {
+      const was = [earn(60, 'Obligatory'), earn(100, 'School'), earn(-10, 'Penalty'), earn(8, 'Play'), spendEv(30, 'school'), spendEv(5, 'play'), exEv('school', 'play', 20, 1)].map(old);
+      const sum = (l) => l.reduce((n, e) => n + pointsValue(e), 0), b0 = balancesByCurrency(was), a0 = allTimeByCurrency(was);
+      check('*** there is as much to unlock with as there was: every point, each once, traded ones too ***', b0.play === sum(was) && b0.play === 123, J(b0));
+      check('*** and the outside points are what they were ***', b0.school === 60 + 100 - 10 - 30 - 20, J(b0));
+      const shown = sumEarned(was);
+      check('*** all time is not lower than the scoreboard showed ***', a0.play >= shown && a0.play === 168 && a0.school === 160, `${J(a0)} ${shown}`);
+      const since = balancesByCurrency([...was, spendEv(50, 'school'), earn(25, 'School'), earn(4, 'School', { inside: 4 }), exEv('school', 'play', 10, 1)]);
+      check('since then they are apart: an outside reward takes nothing inside, and marked time adds nothing', since.play === b0.play + 4 + 10 && since.school === b0.school - 50 + 25 + 4 - 10, J(since));
+      check('outside points below zero take nothing from the inside ones', balancesByCurrency([earn(-10, 'Penalty'), earn(8, 'Play')].map(old)).play === 8);
+      const log = memoryEvents([{ ...old(earn(30, 'School')), id: 900 }, { ...earn(20, 'School'), id: 901 }]), led = createPointsLedger({ makeEvents: log });
+      await led.award({ amount: -30, type: 'School', source: 'marked', tags: ['undo:900'] });
+      check('an old entry taken back comes off both', led.balances().play === 0 && led.balances().school === 20 && led.allTime().play === 0, J(led.balances()));
+      await led.award({ amount: -20, type: 'School', source: 'marked', tags: ['undo:901'] });
+      check('...and a new one off outside alone', led.balances().play === 0 && led.balances().school === 0, J(led.balances()));
+      await led.award({ amount: 5, type: 'Obligatory', source: 'quests' });
+      check('*** what is written now says what came inside, when that is nothing too ***', led.events().slice(-1)[0].data.inside === 0 && led.balances().play === 0 && led.balances().school === 5, J(led.events().slice(-1)[0].data));
+      led.destroy();
+    }
 
     // ============================================================
     section('Exchange events — debit from, credit to, total moves only by (rate - 1)');

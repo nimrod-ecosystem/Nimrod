@@ -89,7 +89,7 @@ function fakeProfile(seed = {}) {
   return { makeState, makeEvents, rows, streams, writes };
 }
 const earn = (amount, type, extra = {}) => ({ kind: POINTS_KIND, created_at: new Date().toISOString(),
-  data: { amount, mult: 1, type, source: 'test', tags: [], ...extra } });
+  data: { amount, mult: 1, type, source: 'test', tags: [], inside: 0, ...extra } });      // as written since 2027-01-02
 const F = (game, learning) => ({ game, learning });
 const flagsRow = (game, learning) => ({ [PROFILE_SETTINGS_KEY]: { [GAME_ON_KEY]: game, [LEARNING_ON_KEY]: learning } });
 
@@ -201,6 +201,9 @@ const flagsRow = (game, learning) => ({ [PROFILE_SETTINGS_KEY]: { [GAME_ON_KEY]:
         check(`${name}: nothing earned was rewritten (the lesson is still School, with its minutes)`,
           pf.streams[POINTS_STREAM][1].data.type === 'School' && pf.streams[POINTS_STREAM][1].data.minutes === 6);
       }
+      const was = [earn(90, 'School', { inside: null }), earn(4, 'Play', { inside: null })];
+      check('*** old points still count with learning off, and still unlock ***', scoreFor(F(true, false), was).value === 94
+        && lockState('module:algebra', { flags: F(true, false), balances: balancesByCurrency(was) }).have === 94, J(scoreFor(F(true, false), was)));
       check('the pure score agrees with the gate (no flags on: null)', scoreFor(F(false, false), [earn(3, 'Play')]) === null);
     }
 
