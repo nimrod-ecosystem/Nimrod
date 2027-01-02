@@ -655,6 +655,21 @@ try {
       check(`*** ${w} by ${h}: the people and every word under them, with no scrolling ***`, box.scrollHeight <= box.clientHeight + 1 && low.bottom <= b.bottom + 1 && fig.height > 90 && f.q('.wx-dtemps').getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(f.q('.wx-dtemps')).fontSize), `${box.scrollHeight} in ${box.clientHeight}, a person ${Math.round(fig.height)} tall, the number ${Math.round(num.height)}`);
       f.inst.destroy();
     }
+    // Mike, 2027-01-02, of a screen with a large panel and two small ones beside it: "it does end up going to a scroll bar a little bit, even in full screen".
+    {
+      const f = mount({ saved: { place: '39.8, -89.6', daysAs: 'people', atOnce: 7 }, host: scratch(620, 480) }); await flush();
+      const feet = f.qa('.wx-dperson').map((e) => Math.round(e.getBoundingClientRect().bottom));
+      check('seven in a small panel stand on the same ground', new Set(feet).size === 1, feet.join()); f.inst.destroy();
+    }
+    for (const daysAs of ['boxes', 'people', 'houses', 'graph-temp', 'graph-rain']) for (const [w, h] of [[640, 540], [620, 480], [450, 420]]) {
+      const f = mount({ saved: { place: '39.8, -89.6', daysAs, atOnce: 3 }, host: scratch(w, h) }); await flush();
+      const box = f.q('.wx'); check(`*** ${daysAs}, the smaller panel beside a large one, ${w} by ${h}: no scrolling ***`, box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1, `${box.scrollHeight} in ${box.clientHeight}`);
+      if (w === 450) {
+        const { least } = f.inst.impl.room(), s = mount({ saved: { place: '39.8, -89.6', daysAs, atOnce: 3 }, host: scratch(...least) }); await flush(); const b = s.q('.wx');
+        check(`...and in the least room it says it needs, ${least.join(' by ')}`, b.scrollHeight <= b.clientHeight + 1, `${b.scrollHeight} in ${b.clientHeight}`); s.inst.destroy();
+      }
+      f.inst.destroy();
+    }
     t.state.set({ falls: false }); await flush();
     check('the setting holds the rain and snow still', getComputedStyle(t.q('.wx-falls')).animationName === 'none');
     t.state.set({ daysAs: 'boxes' }); await flush();

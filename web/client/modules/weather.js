@@ -757,6 +757,12 @@ registerModule(
       barFold: () => { if (open) { open = ''; render(); } },     // the bar went away, or another panel was picked
       __probe: () => ({ status: isStale() ? 'stale' : status, lit, cfg: { ...cfg }, units: units(), place: place(), chosen,
         matches: matches.map((m) => ({ ...m })), lastGood, stale: isStale(), timerPending: tickTimer != null }),
+      // How much room each look needs, for a dashboard that shares its room out (row 2.961): the least it shows everything in with no
+      // scrolling, measured at 450 wide, 2027-01-02, and a size it is easy to read at.
+      room() {
+        const graph = !!graphOf(), figures = look() === 'people' || look() === 'houses';
+        return { least: [450, figures ? 380 : graph ? 340 : 280], best: [620, figures ? 480 : graph ? 400 : showing() === 'both' ? 480 : 340] };
+      },
       init() {
         let cssHref = '';
         try { cssHref = new URL('../weather.css', import.meta.url).href; } catch { /* unstyled, still works */ }
