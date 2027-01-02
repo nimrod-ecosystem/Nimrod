@@ -112,6 +112,18 @@ export function withSizes(layout, sizes) {
   return next;
 }
 
+// *** WHO DECIDES THE SIZES WHILE NOBODY HAS SET THEM (Mike, 2027-01-02). *** Absent: the panels share the room by what is in them (panel_give.js), his choice
+// of the usual. `layout.share: 'equal'`: each keeps the layout's own portion, as every dashboard did before. Sizes set by hand win over both.
+export const SHARE_EQUAL = 'equal';
+/** 'hand' | 'equal' | 'fit': where this layout's sizes come from. PURE. */
+export const shareOf = (layout) => (normalizeSizes(layout?.sizes)?.[preset(layout?.preset).id] ? 'hand' : layout?.share === SHARE_EQUAL ? 'equal' : 'fit');
+/** A layout whose panels keep equal portions, or share by what is in them. PURE. */
+export function withShare(layout, equal) {
+  const next = { ...(layout || {}) };
+  if (equal) next.share = SHARE_EQUAL; else delete next.share;
+  return next;
+}
+
 // *** PANELS THAT SHARE ONE PLACE, AS TABS (row 2.878, 2026-12-29). *** `layout.tabs`: [[id, id, ...], ...]. A list belongs to whichever slot holds one
 // of its ids, and that one is in front. By id and not by slot number, so a panel moved to another slot, or another layout tried, takes its tabs along.
 /** The lists that can be trusted: known ids, each in one list, with no more than one of a list in a slot and none placed freely. PURE. */
@@ -181,6 +193,7 @@ export function normalizeLayout(layout, validIds = []) {
   if (scene) out.scene = scene;
   const sizes = normalizeSizes(layout && layout.sizes);
   if (sizes) out.sizes = sizes;
+  if (layout && layout.share === SHARE_EQUAL) out.share = SHARE_EQUAL;
   const tabs = normalizeTabs(layout && layout.tabs, valid, slots, new Set(placed.map((e) => e.id)));
   if (tabs.length) out.tabs = tabs;
   return out;
