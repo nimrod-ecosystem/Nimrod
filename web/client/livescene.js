@@ -34,6 +34,7 @@ import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, time
 import { hanukkahNight } from './theme_schedule.js';
 import { createSceneClock } from './scene_clock.js';   // the small clock in the scene (row 2.954)
 import { hour12 as clockHour12 } from './clock_hours.js';
+import { setSpot } from './scene_sets.js';
 
 // ---------------------------------------------------------------------------------------------
 // __lsh() — the whole "framework". JSX compiled with pragma `__lsh` lands here. Deliberately NOT
@@ -1137,7 +1138,26 @@ const GROUND_THEMES = {
     },
     halo: 'dark',
     base: 'cyberpunk',
-    render: () => {
+    render: ({ settings = null, motion } = {}) => {
+      const rain = Array.from({
+        length: 18
+      }, (_, i) => {
+        const band = i % 3;
+        return __lsh("span", {
+          key: 'rn' + i,
+          className: "ng-rain",
+          style: {
+            width: band === 2 ? 2 : 1,
+            height: [14, 24, 38][band] + i % 3 * 8,
+            left: spread(i, 4) + '%',
+            top: spread(i, 8) + '%',
+            background: `linear-gradient(180deg,transparent,${i % 3 ? 'rgba(160,174,145,.5)' : 'rgba(118,109,167,.55)'},transparent)`,
+            opacity: [0.4, 0.7, 0.95][band],
+            animationDuration: [8, 6, 4][band] + i % 4 + 's',
+            animationDelay: -(i * 0.5) + 's'
+          }
+        });
+      });
       const win = (c, sx, sy) => ({
         backgroundImage: `radial-gradient(${c} 0 38%, transparent 40%)`,
         backgroundSize: `${sx}px ${sy}px`
@@ -1350,25 +1370,10 @@ const GROUND_THEMES = {
           background: 'linear-gradient(180deg,transparent,rgba(160,174,145,.22))',
           animationDuration: '25s'
         }
-      }), ...Array.from({
-        length: 18
-      }, (_, i) => {
-        const band = i % 3;
-        return __lsh("span", {
-          key: 'rn' + i,
-          className: "ng-rain",
-          style: {
-            width: band === 2 ? 2 : 1,
-            height: [14, 24, 38][band] + i % 3 * 8,
-            left: spread(i, 4) + '%',
-            top: spread(i, 8) + '%',
-            background: `linear-gradient(180deg,transparent,${i % 3 ? 'rgba(160,174,145,.5)' : 'rgba(118,109,167,.55)'},transparent)`,
-            opacity: [0.4, 0.7, 0.95][band],
-            animationDuration: [8, 6, 4][band] + i % 4 + 's',
-            animationDelay: -(i * 0.5) + 's'
-          }
-        });
-      }), vignette('transparent', 'rgba(0,0,0,.6)')];
+      }), /* (row 2.841) a concert in the street, when the screen asks for one: over the far rain, under the near rain, and its front edge
+             near the bottom, so the towers and the sky show over it. Without it, the order is as it was. */
+      ...rain.filter((_, i) => !settings?.concert || i % 3 < 2), ...(settings?.concert ? [concertBox(motion, setSpot('concert', 'cyberpunk')), ...rain.filter((_, i) => i % 3 === 2)] : []),
+      vignette('transparent', 'rgba(0,0,0,.6)')];
     }
   },
   /* WINTER — snow woods at blue hour. Palette: Earth Tones' dusk blues and cool greys. The trick
@@ -1492,7 +1497,7 @@ const GROUND_THEMES = {
       })), /* (row 2.841) a concert in the clearing, when the screen asks for one: behind the near trees, its players between the
                two that stand in view (about 21 to 77 percent across), and its front edge on the snow. The small, far flakes fall
                behind the band and the big, near ones in front of it, so the faces stay clear. Without it, the order is as it was. */
-      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, { left: 13, width: 72, top: 12, bottom: 5 })] : []),
+      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, setSpot('concert', 'winter'))] : []),
       ...wnear.flatMap(([l, w, t, h], i) => tree({
         key: 'wn' + i,
         l,

@@ -113,3 +113,40 @@ export const violin = (o = {}) => node(o.name, { ...place(o), parts: [part(lathe
   part(box(0.024, 0.32, 0.02, 0.006), 'black', [0, 0.1, 0.045]), part(ball(0.02, 14), 'walnut', [0, 0.27, 0.045]), part(box(0.04, 0.07, 0.008, 0.002), 'black', [0, -0.245, 0.05]), part(box(0.05, 0.02, 0.014, 0.003), 'cream', [0, -0.15, 0.05]),
   ...[-0.007, 0, 0.007].map((x) => part(rod(0.0009, 0.45, 5), 'silver', [x, -0.21, 0.058])), ...[-1, 1].flatMap((s) => [part(box(0.006, 0.05, 0.003, 0), 'black', [s * 0.04, -0.15, 0.045]), part(rod(0.004, 0.03, 8), 'black', [0, 0.235 + s * 0.012, 0.045], [0, 0, s * 90])])] });
 export const plateOn = (name, at, turn, w, h, kids = []) => node(name, { at, turn, parts: [part(box(w, h, 0.02, 0.006), 'walnut', [0, 0, 0.01]), part(sheet(w - 0.03, h - 0.03), 'black', [0, 0, 0.0205])], kids });
+
+// ---- a band's (row 2.841, 2027-01-02). None of these was here: the piano, the violin, and the music stand above are for other rooms. ----------
+const col = (color, shine = 0.3) => ({ color, two: color, shine });
+/** A solid guitar lying along x, its front toward +z and the neck going to -x; the body's middle is at 0, so it turns about where it is held. `bass`: longer, with four pegs. */
+export function electricGuitar(o = {}) {
+  const c = col(o.color || '#c9563c', 0.7), L = o.bass ? 0.74 : 0.6, dark = col('#20242e', 0.5), pegs = o.bass ? 4 : 6;
+  return node(o.name, { ...place(o), parts: [
+    part(ball(0.15, 16), c, [0.1, 0, 0], [0, 0, 0], [1, 1, 0.24]), part(ball(0.115, 16), c, [-0.06, 0.02, 0], [0, 0, 0], [1, 1, 0.3]),
+    part(box(0.17, 0.09, 0.012, 0.004), dark, [0.06, 0, 0.036]), part(box(0.03, 0.06, 0.02, 0.004), 'steel', [0.15, 0, 0.042]),
+    part(box(L, 0.042, 0.03, 0.006), 'pine', [-0.1 - L / 2, 0.01, 0.022]), part(box(L - 0.02, 0.036, 0.006, 0.002), 'walnut', [-0.1 - L / 2, 0.01, 0.04]),
+    part(box(0.13, 0.066, 0.024, 0.006), c, [-0.16 - L, 0.014, 0.02]),
+    ...Array.from({ length: pegs }, (_, i) => part(ball(0.011, 8), 'steel', [-0.115 - L - (i >> 1) * 0.036, i % 2 ? 0.056 : -0.028, 0.022]))] });
+}
+/** One drum standing on y 0 on its side or its end: `r` across, `h` deep. */
+const drum = (r, h, c, at, turn = [0, 0, 0]) => [part(rod(r, h, 26), c, at, turn), part(ring(r, 0.012, 26, 6), 'steel', at, turn), part(rod(r * 0.96, h + 0.012, 26), 'cream', at, turn)];
+/** A drum kit seen from the front; whoever plays it sits behind, at z -0.55. `color` is the shells'. */
+export function drumKit(o = {}) {
+  const c = col(o.color || '#8d7be0', 0.6), cymbal = (x, y, z, r, lean) => [part(rod(0.012, y, 8), 'steel', [x, 0, z]), part(lathe([[0, 0.02], [0.03, 0.02], [r, 0], [r, -0.006], [0, 0.012]], 26), 'brass', [x, y, z], [8, 0, lean])];
+  return node(o.name, { ...place(o), parts: [
+    ...drum(0.28, 0.36, c, [0, 0.3, -0.1], [90, 0, 0]), part(rod(0.2, 0.004, 26), col(o.badge || '#e8a34c'), [0, 0.3, 0.268], [90, 0, 0]),
+    ...drum(0.13, 0.18, c, [-0.17, 0.62, -0.02], [14, 0, 0]), ...drum(0.14, 0.2, c, [0.18, 0.62, -0.02], [14, 0, 0]),
+    ...drum(0.19, 0.34, c, [0.5, 0.08, -0.25]), ...drum(0.17, 0.13, 'steel', [-0.45, 0.5, -0.25]), part(rod(0.014, 0.5, 8), 'steel', [-0.45, 0, -0.25]),
+    ...cymbal(-0.62, 1.02, -0.05, 0.21, 10), ...cymbal(0.64, 1.08, -0.05, 0.24, -10)] });
+}
+/** A stage keyboard on crossed legs, its keys toward -z (the player's side), its back toward +z. */
+export function stageKeyboard(o = {}) {
+  return node(o.name, { ...place(o), parts: [
+    part(box(1.1, 0.09, 0.3, 0.012), col(o.color || '#20242e', 0.5), [0, 0.86, 0]), part(box(1, 0.02, 0.15, 0.003), 'cream', [0, 0.906, -0.07]),
+    ...Array.from({ length: 21 }, (_, i) => (i % 7 === 2 || i % 7 === 6 ? null : part(box(0.022, 0.016, 0.085, 0.002), 'black', [0.465 - i * 0.0465, 0.922, -0.045]))).filter(Boolean),
+    ...[-1, 1].flatMap((z) => [part(box(1.06, 0.028, 0.028, 0.004), 'steel', [0, 0.42, z * 0.1], [0, 0, 47 * z])])] });
+}
+/** A microphone on a stand, its head at `h` metres, leaning back to whoever sings behind it. */
+export const micStand = (o = {}) => { const h = o.h || 1.05; return node(o.name, { ...place(o), parts: [part(rod(0.15, 0.02, 24), 'black'), part(rod(0.011, h - 0.08, 10), 'steel'),
+  part(rod(0.016, 0.13, 12, 0.02), 'black', [0, h - 0.1, 0.02], [-38, 0, 0]), part(ball(0.032, 14), 'steel', [0, h + 0.012, -0.066])] }); };
+/** A loudspeaker: two round cones in a box. */
+export const speaker = (o = {}) => node(o.name, { ...place(o), parts: [part(box(0.5, 0.86, 0.42, 0.02), col(o.color || '#20242e', 0.2), [0, 0.43, 0]), ...[[0.28, 0.18], [0.66, 0.11]].flatMap(([y, r]) => [
+  part(ring(r, 0.016, 28, 8), 'steel', [0, y, 0.212], [90, 0, 0]), part(rod(r * 0.95, 0.01, 28, r * 0.9), 'black', [0, y, 0.206], [90, 0, 0]), part(ball(r * 0.34, 14), 'iron', [0, y, 0.212])])] });

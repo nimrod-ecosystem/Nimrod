@@ -8,22 +8,24 @@
 // draws one person). TO SEND PEOPLE: setScenePeople(own id, people), and setScenePeople(own id, null) when the panel goes.
 //
 //   people = { list: [P, ...], now: P or null }    left to right; `now` is for the scene's one special place, where it has one
-//   P = { id, look, outfit, short, label, number, words, icon, over: { behind, front } }
+//   P = { id, look, outfit, short, label, number, words, icon, state, over: { behind, front } }
+//     state                 what they are doing, where the set has a way to show it: 'working', 'waiting', 'resting', or 'finished'
 //     look, outfit, short   character_kit.js figureBody's look and outfit, and short sleeves. look null: the scene's own person, in these clothes
 //     label, number, words  plain text ("Mon", "48°", "Rain, high 48"); the scene writes them as text
 //     over                  SVG in the figure's own space (200 wide, feet at 304, the sky over them from -118 to 0), drawn behind and in
 //                           front of them. It is used as it is, so it is the site's own drawing only, and nothing a person typed.
 // No drawing in here and nothing to load, so a settings row can ask scenePlaces() without loading a scene.
 
+import { setById, setSpot } from './scene_sets.js';
+
 /** The scenes with places. `most`: how many people fit; `now`: it has one special place too. */
 const PLACES = Object.freeze({
-  concert: Object.freeze({ most: 5, now: true }),
+  concert: setById('concert').places,
   medieval: Object.freeze({ most: 5, now: false }),     // at their stalls and carts, along the front of the village
 });
-/** The scenes a concert can stand in, when a screen asks for one (kiosk.js SCENE_CONCERT_FIELD): the band is then that scene's places. */
-export const CONCERT_SCENES = Object.freeze(['winter']);
-/** { most, now } for a scene with places for people, or null. `own`: that scene's own choices ({ concert, ... }), where the caller has them. */
-export const scenePlaces = (sceneId, own = null) => (own?.concert === true && CONCERT_SCENES.includes(sceneId) ? PLACES.concert
+/** { most, now } for a scene with places for people, or null. `own`: that scene's own choices ({ set, ... }), where the caller has them:
+ *  with a set standing in it (scene_sets.js), its places are the set's. */
+export const scenePlaces = (sceneId, own = null) => (own?.set && setSpot(own.set, sceneId) ? setById(own.set).places
   : Object.prototype.hasOwnProperty.call(PLACES, sceneId) ? PLACES[sceneId] : null);
 
 const sent = new Map();          // from -> people, the last to speak at the end

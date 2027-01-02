@@ -9,6 +9,7 @@
 // Here that is only how it looks. Printing it that way is brick_merge.js's, which does not leave out the outside holes yet.
 import * as P from './props3d.js';
 import { telescope, cauldron, soup } from './props3d_magic.js';
+import * as MUSIC from './props3d_music.js';
 import { part, node, box, rod, bake, place, mul, MATERIALS } from './scene3d.js';
 import { GRID, worldBoxes, worldSockets, jointsOf } from './brick_builder.js';
 import { modelsFor, modelById } from './brick_models.js';
@@ -28,6 +29,8 @@ const boats = (g, w, h) => {
   g.fillStyle = '#cfe3ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#4c86a0'; g.fillRect(0, h * 0.6, w, h * 0.4);
   P.emblem(g, 'sun', w * 0.78, h * 0.26, h * 0.13, '#e0a93c'); P.emblem(g, 'boat', w * 0.36, h * 0.52, h * 0.27, '#8c2f2f');
 };
+/** A guitar is made lying along x, to be held. In a room it stands on its end, its neck up, leaning back a little. */
+const stood = (make, o) => node(o.name, { at: o.at || [0, 0, 0], turn: o.turn || [0, 0, 0], scale: o.scale || 1, kids: [make({ ...o, name: '', at: [0, 0.25, 0], turn: [-6, 0, -90], scale: 1 })] });
 /**
  * name -> { label, is, of?, group, wall?, up?, wears?, came?, light?, presses?, tells?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
  * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `tells`: it is a clock with hands, and `make` takes `time`, [hour, minute]. `is`, `of`: model_tags.js; without `of` it is made of what it `came` in. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
@@ -54,6 +57,14 @@ export const THINGS = Object.freeze({
   cat: { label: 'Sleeping cat', is: ['animal'], of: 'fur', group: 'Around the room', make: P.cat },
   telescope: { label: 'Telescope', is: ['tool'], of: 'brass', group: 'Around the room', make: telescope },
   cauldron: { label: 'Cauldron', is: ['container', 'fire'], group: 'Around the room', wears: 'material', came: 'iron', light: { at: [0, 0.35, 0.4], color: [0.9, 0.42, 0.15], reach: 2.4 }, make: (o) => cauldron({ lit: true, draw: soup, ...o }) },
+  pinetree: { label: 'Pine tree', is: ['tree', 'plant'], of: 'leaves', group: 'Outdoors', make: P.pine },
+  snowypine: { label: 'Pine tree with snow', is: ['tree', 'plant'], of: 'leaves', group: 'Outdoors', make: (o) => P.pine({ snow: 1, ...o }) },
+  guitar: { label: 'Electric guitar', is: ['tool'], of: 'plastic', group: 'Instruments', make: (o) => stood(MUSIC.electricGuitar, o) },
+  bassguitar: { label: 'Bass guitar', is: ['tool'], of: 'plastic', group: 'Instruments', make: (o) => stood(MUSIC.electricGuitar, { color: '#3f6fae', bass: true, ...o }) },
+  drumkit: { label: 'Drum kit', is: ['tool'], of: 'metal', group: 'Instruments', make: MUSIC.drumKit },
+  stagekeyboard: { label: 'Keyboard on a stand', is: ['tool'], of: 'plastic', group: 'Instruments', make: MUSIC.stageKeyboard },
+  microphone: { label: 'Microphone on a stand', is: ['tool'], of: 'metal', group: 'Instruments', make: MUSIC.micStand },
+  speaker: { label: 'Loudspeaker', is: ['machine'], of: 'plastic', group: 'Instruments', make: MUSIC.speaker },
   letter: { label: 'Sheet of paper', is: ['book'], of: 'paper', group: 'Small things', make: (o) => P.page({ w: 0.36, h: 0.25, draw: P.written([]), ...o }) },
   globe: { label: 'Globe', is: ['decoration'], of: 'paper', group: 'Small things', make: P.globe },
   lantern: { label: 'Lantern', is: ['light'], group: 'Small things', wears: 'material', came: 'brass', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
