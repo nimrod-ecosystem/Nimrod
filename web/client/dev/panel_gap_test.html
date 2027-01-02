@@ -68,7 +68,9 @@ async function quadScreen(name, extra = {}) {
   const p = await profiles.create(name);
   const ids = [];
   for (const t of ['clock', 'trivia', 'wordforge', 'calculator']) ids.push((await profiles.addModule(p.id, t)).id);
-  await writeRow(p.id, 'settings', { kiosk: { layout: { preset: 'quad', slots: ids } }, ...extra });
+  // Equal portions (row 2.963): this suite is about the space between panels. Trivia's question is a different one each time and may not fit, and the
+  // panels then share the room (panel_give.js), sooner or later than the first look here.
+  await writeRow(p.id, 'settings', { kiosk: { layout: { preset: 'quad', slots: ids, share: 'equal' } }, ...extra });
   return p;
 }
 

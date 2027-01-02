@@ -58,6 +58,7 @@ import { ownScoreField } from '../score_source.js';
 import { flowSettings, answerByField, fill, esc, normalize, parseNumber, numberWord, shuffle } from '../quiz_flow.js';
 import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '../game_start.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { BANKS, shapeSvg } from '../brain_banks.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
@@ -110,7 +111,7 @@ export const DEFAULTS = Object.freeze({
   quickLookMs: 0,
   boardScan: 'rows',
   answerBy: 'choices',
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   ...ATTRACT_DEFAULTS,
   ...ADAPTIVE_DEFAULTS,
@@ -137,6 +138,7 @@ const SETTINGS = [
   { key: 'mixBy', label: 'In a mix, change the kind', kind: 'choice', default: 'question', level: 'standard',
     options: [{ value: 'question', label: 'Every question' }, { value: 'round', label: 'Every round' }],
     note: 'Only when the game is a mix.' },
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   { key: 'roundSize', label: 'Questions in a round (for each player)', kind: 'choice', default: 5, level: 'standard',
     options: [3, 5, 8, 10].map((v) => ({ value: v, label: String(v) })) },
@@ -535,7 +537,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: 'Brain games', scoreLabel: 'Brain games: right answers',
-      games, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      games, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     inner.__session = session;
     inner.__state = () => ({ ...play.state(), roundNo, roundAsked, roundRight });
     return inner;

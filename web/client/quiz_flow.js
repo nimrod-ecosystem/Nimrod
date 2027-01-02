@@ -1266,6 +1266,8 @@ export function createQuizEngine({
 
   return {
     start: (id) => setGame(id != null ? id : Object.keys(games)[0]),
+    // After an answer: wait for Next from here on, as somebody is reading something (quiz_view.js, between_rounds.js).
+    hold: () => { if (phase === 'celebrate' || phase === 'answer') stopTimer(); },
     setGame, refresh, rechoose, hear, press, stops, grammar, select, answer,
     type, erase, clearEntry, check,
     next: () => move(1),

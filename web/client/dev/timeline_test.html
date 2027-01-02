@@ -211,6 +211,49 @@ try {
     p.destroy(); stage.innerHTML = '';
   }
 
+  section('how it is drawn: signs and words, small marks, a castle wall (2027-01-02)');
+  {
+    const { TIME_KINDS, timeKind, markWords, roomBeside } = await import('../time_look.js'), W = await import('../time_wall.js'), { AREAS } = await import('../history_hub.js');
+    check('every part of history has a color and a sign of its own', AREAS.filter((a) => ['religion', 'philosophy', 'science', 'math', 'literature', 'arts', 'history'].includes(a.id)).every((a) => TIME_KINDS.filter((k) => k.areas.includes(a.id)).length === 1)
+      && ['light', 'dark', 'brick', 'art'].every((c) => new Set(TIME_KINDS.map((k) => k[c])).size === TIME_KINDS.length));
+    check('a fact, a word, a verse, and somebody\'s own data', timeKind({ kind: 'fact', topic: 'math' }).id === 'math' && timeKind({ kind: 'word' }).id === 'literature' && timeKind({ kind: 'verse' }).id === 'sayings' && timeKind({ kind: 'fact' }).id === 'history' && timeKind({ kind: 'data' }) === null);
+    check('*** the year is not said again beside its own mark ***', markWords('In 1435, Leon Battista Alberti wrote a book.') === 'Leon Battista Alberti wrote a book.' && markWords('On May 5, 1821, the emperor died.') === 'The emperor died.'
+      && markWords('In Florence, 1420, a dome.') === 'In Florence, 1420, a dome.' && markWords('By 1900 it was done.') === 'By 1900 it was done.' && markWords('') === '', markWords('On May 5, 1821, the emperor died.'));
+    const yr = (id, year, to = year) => ({ item: { id, kind: 'fact', topic: 'art', text: id, when: cleanWhen({ from: String(year), to: String(to) }) }, a: year, b: to + 1 });
+    const many = Array.from({ length: 80 }, (_, k) => yr(`m${k}`, 1300 + k * 4, 1300 + k * 4 + (k % 9 ? 0 : 30))), vw = { lo: 1290, hi: 1640 }, room = 0.2;
+    const ms = layout(many, ev, vw, highlights(many, ev, vw, { room }), room), span = (m) => (m.left ? [m.x0 - room, m.x1] : [m.x0, Math.max(m.x1, m.x0 + room)]);
+    check('fewer rows when asked', layout(many, ev, vw, highlights(many, ev, vw, { room, lanes: 3 }), room).every((m) => m.lane < 3));
+    const two = [yr('e0', 1300), yr('e1', 1630)], end = layout(two, ev, vw, null, room);
+    check('*** with words, fewer are shown and none is over another ***', ms.length > 8 && ms.length < highlights(many, ev, vw).size && ms.every((p) => ms.every((q) => p === q || p.lane !== q.lane || span(p)[1] <= span(q)[0] + 1e-9 || span(q)[1] <= span(p)[0] + 1e-9)), ms.length);
+    check('...near the end the words come before the mark, and every one has its room', end.length === 2 && !end[0].left && end[1].left === true && roomBeside(end).get(1) >= room && [...roomBeside(ms).values()].every((n) => n >= room / 2 - 1e-9), J([...roomBeside(ms).values()].map((n) => n.toFixed(2))));
+    // The wall
+    const size = { cells: 24, rows: 4, towers: true }, mk = layout(many, ev, vw), at = W.placeBricks(mk, { ...size, open: 50 }), used = new Set();
+    let over = false; for (const p of at.values()) for (let c = p.c; c < p.c + p.w; c++) { const k = `${c},${p.r}`; if (used.has(k)) over = true; used.add(k); }
+    check('*** every brick is in the wall, none is over another, and the open one is there ***', !over && at.has(50) && at.size > 20 && [...at.values()].every((p) => p.c >= 0 && p.c + p.w <= 24 && p.r < 4), at.size);
+    check('each is where its date is, to about a brick', [...at].every(([i, p]) => { const m = mk.find((x) => x.i === i), x = m.shape === 'dot' ? m.x0 : (m.x0 + m.x1) / 2; return Math.abs((p.c + p.w / 2) / 24 - x) <= 1.6 / 24; }));
+    const parts = W.wallParts(at, { ...size, colourOf: () => '#123456' }), cells = parts.filter((p) => p.y < 160).reduce((n, p) => n + p.w / 40, 0);
+    check('the rest is stone, with no holes and no two bricks in one place', cells === 24 * 4 && parts.filter((p) => p.colour === '#123456').length === at.size);
+    const face = W.brickFace({ c: 6, r: 0, w: 2 }, size), box0 = W.wallBox(size);
+    check('a mark is on the front of its brick', face.left === 0.25 && Math.abs(face.top + face.height - 1) < 0.01 && Math.abs((face.height * box0.h) / (face.width * box0.w) - 0.485) < 0.02, J([face, box0]));
+    check('a small panel has fewer rows, and no brick under 20 pixels', W.wallSize(360, 110).rows === 2 && W.wallSize(360, 110).cells <= 18 && W.wallSize(1200, 400).rows === 5);
+
+    // The panel, each way
+    const box = document.createElement('div'); box.style.cssText = 'width:640px;height:420px'; document.body.append(box);
+    let row = {}; const p = mountTimeline(box, { getIndex: async () => INDEX, state: { get: () => row, set: (x) => { row = { ...row, ...x }; } }, now: () => NOW });
+    await tick(); await tick();
+    const q = (x) => box.querySelector(x), rect = (e) => e.getBoundingClientRect(), all = (x) => [...box.querySelectorAll(x)];
+    check('*** the standard one: a sign in every mark, words beside them, and a list of what the signs are ***', tlConfig({}).look === 'named' && tlConfig({ look: 'x' }).look === 'named' && all('.tl-pin svg').length === 7 && all('.tl-words').length >= 4 && all('[data-tl-key] span').length >= 2, J([all('.tl-words').length, all('[data-tl-key] span').length]));
+    check('...no words are on other words, and none is out of the panel', all('.tl-words').every((e) => rect(e).left >= rect(box).left && rect(e).right <= rect(box).right && all('.tl-words').every((o) => o === e || rect(o).bottom <= rect(e).top + 1 || rect(e).bottom <= rect(o).top + 1 || rect(o).right <= rect(e).left + 1 || rect(e).right <= rect(o).left + 1)));
+    const w0 = all('.tl-words').find((e) => e.dataset.tlWords !== p.current().item.id); w0.click();
+    check('*** the words can be pressed as well ***', p.current().item.id === w0.dataset.tlWords);
+    row = { ...row, look: 'small' }; p.refresh(); check('small marks: no words', all('.tl-words').length === 0 && all('.tl-dot,.tl-bar').length === 7);
+    row = { ...row, look: 'bricks' }; p.refresh(); check('*** the wall ***', await until(() => q('.tl-wall svg.bb-svg')) && all('.tl-brick').length >= 5 && q('.tl-flag') && all('.tl-sel').length === 1);
+    const sel = q('.tl-sel'), pic = rect(q('.tl-built svg.bb-svg')), id = all('.tl-brick').find((b) => b !== sel).dataset.tlId, part = q(`.tl-built svg [data-pid^="t"]`);
+    check('the marks are in the picture, and it is all in the panel', all('.tl-brick').every((b) => rect(b).left >= pic.left - 2 && rect(b).right <= pic.right + 2 && rect(b).top >= pic.top - 2 && rect(b).bottom <= pic.bottom + 3) && !!part && rect(q('.tl-buttons')).bottom <= rect(box).bottom + 1 && rect(q('.tl-flag')).top >= rect(box).top - 1, J([pic.height, rect(q('.tl-buttons')).bottom - rect(box).bottom]));
+    q(`[data-tl-id="${id}"]`).click(); check('*** a brick is pressed like any mark, and Later and Earlier go along it ***', p.current().item.id === id && q('.tl-sel').dataset.tlId === id && (p.prev() || p.next()) && all('.tl-sel').length === 1);
+    p.destroy(); box.remove();
+  }
+
   section('the buildings of a place and time, along the line (2027-01-02)');
   {
     const { STREETS, streetFor, streetAlong, streetPicture } = await import('../time_street.js');

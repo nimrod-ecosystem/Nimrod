@@ -19,6 +19,8 @@ What it reads (the public repo only; nothing private is ever under these folders
   research    the packs in web/client/research/index.json.
   firmware    web/client/firmware/manifest.json's builds.
   one_home    ONE_HOME below: jobs that have exactly one home, which test_one_version.py enforces.
+  pieces      every drawing, 3D thing, person, outfit, movement, brick model, and ready-made sound, one row each, read from the shared
+              files in PIECE_TABLES below. Put a new one in one of those files and --find has it; nobody adds it to a list.
   parts       PARTS below: the shared parts (timer, scoreboard, Start button, settings, pickers) under the everyday words
               somebody would search. The one list here typed by hand, because "timer" is not a word its code uses; the test
               fails when a file or a name in it no longer exists.
@@ -28,10 +30,13 @@ What it reads (the public repo only; nothing private is ever under these folders
 --find can go on to search things that are not in this repo (notes, a parts list): see more_places().
 Served by the site at /api/register; read by people at /register.html.
 """
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent
@@ -88,6 +93,8 @@ PARTS = [
     ('Playing together on two screens', 'multiplayer lobby remote turn invite', 'game_together.js', 'createTogether', 'The layer every turn game shares.'),
     ('Computer player', 'opponent bot agent demo player', 'game_agent.js', 'registerGameAgent', 'Something that plays a game: state in, action out.'),
     ('What to show next, and what somebody has been shown', 'randomizer random repeat seen again before history remember count last time shown', 'shown.js', 'createShown createShownByPlayer', 'The shared randomizer with a record on the person\'s own device: next(ids), then showed(id) once it is on the screen. Not for what makes sense in order.'),
+    ('Did you know and History buttons between rounds', 'fact offer after an answer question round break interlude history button game', 'between_rounds.js', 'createFactOffer walkOffers OFFER_FIELD OFFERS topicsNear', 'For any game: an offer after its own Next, never in the way. A game drawn by quiz_view.js says facts: true and adds the row; any other draws stops() and gives press(key). The card is didyouknow.js mountNextFact.'),
+    ('A star for something interesting, and more like it', 'rate rating star favorite like interesting more like this thumbs recommend', 'stars.js', 'createStars STAR_FIELD starMode', 'One press stars the fact, saying, or question that is up, and its topic comes up a little more. Kept on the person\'s own device. button(item) goes on the bar by panel_buttons.js.'),
     ('Shuffle and random picks', 'random mix order seed deal', 'rng.js', 'shuffle mulberry32 pick', 'Fair shuffle, seeded random, weighted pick.'),
     ('The next song in a shuffle', 'music band artist channel playlist song shuffle next least played', 'music_pick.js', 'createMusicPicker bandWeights leastPlayedFirst', 'The shared randomizer for songs and videos: every one once first, the band heard a lot lately a little less, and the counts from plays.js.'),
     ('Dice', 'die roll rolled sides spots', 'dice_face.js', 'rollDice rollWords dieHtml', 'Several at once, in more than one set. The panel is modules/dice.js. A real die, said aloud, is spoken_roll.js.'),
@@ -104,6 +111,7 @@ PARTS = [
     ('Panels in one place, as tabs', 'tab stack stacked behind front dock', 'panel_tabs.js', 'drawTabs', 'Several panels sharing a slot, one in front. layout.js keeps them (tabs), arrangement.js brings one forward.'),
     ('The small clock in a corner of one panel', 'clock corner module place strip room over bar', 'clock_place.js', 'createClockPlace clockOnOf clockOnOptions', 'Puts the corner clock over a strip the panel gives up, by measuring. The corner is arrangement.js SMALL_CLOCK_FIELD; the bar\'s rows are clock_section.js.'),
     ('The small clock in the scene', 'clock scene winter snowman snow time sign', 'scene_clock.js', 'wantSceneClock sceneHasClock createSceneClock', 'Seats a clock in a theme\'s own scene, and the corner clock hides while one is up. A row in PLACES gives a scene one; scene_clock_art.js is the snowman and keeps the minutes for any of them, scene_clock_sign.js the man with the sign in Cyberpunk.'),
+    ('Panels that share the room by what is in them', 'auto size fit best give smart share equal portions height width arrange compact', 'panel_give.js', 'giveRoom shareOut watchRoom', 'Every dashboard nobody has sized has it. A module may say what it needs: room() beside its init, { least: [w, h], best: [w, h] } in pixels; one that says nothing is measured.'),
     ('Resizing the panels of a dashboard', 'split splitter divider dock edge drag column row width height', 'panel_lines.js', 'linesOf movedSizes drawLines', 'The edges between a layout\'s panels. Kept as the layout\'s own `sizes` (layout.js). Every dashboard has it. Nothing to call.'),
     ('Moving a piece of a module', 'face edit layout position size hide text readout drag', 'face.js', 'findPieces withFace keepFace', 'Where each piece of a panel is, how big, its turn, shown or hidden. Every module has it, through edit mode. Nothing to call.'),
     ('A circuit worked out, with a meter and faults to find', 'electronics electricity voltage volts multimeter measure breadboard wire led resistor broken puzzle', 'circuit_faults.js', 'makeFault worksAs meterReading', 'The solver is circuit.js `simulate` and `explain`; the page is electronics_view.js.'),
@@ -219,7 +227,7 @@ PARTS = [
     ('A color, two colors, a material, a shader, or a drawing as the background of any box', 'background paint fill pattern gradient shader color behind panel dashboard', 'fill_paint.js', 'createPaints veilFor gradientCss', 'put(box, fill) and put(box, null). veilFor says how much of the surface color words need over it.'),
     ('A color, a material, a shader, or a drawing behind a whole dashboard', 'background dashboard behind paint color pattern shader drawing wallpaper', 'place_paint.js', 'createPlacePaint wordsOn tintOf', 'A place (room_presets.js ownPaint), kept as scene.paint. It says to kiosk.css how much of the theme color the panels in front need.'),
     ('Materials that move: grass, stripes, water, embers', 'moving material shader animated texture pattern graph node editor glow wind grass stripes water embers letters', 'moving_stuff.js', 'RECIPES recipeFor sourceOf movingBook', 'Each is boxes and wires that become a shader, and opens in node_graph.js. Anything that can run a shader can have one: fill_paint.js put(box, { kind: \'shader\', of: \'grass\' }).'),
-    ('A sign in a background that says Do not disturb while it is on', 'do not disturb dnd sign background scene stage dungeon dragon castle sync in step', 'dnd_behind.js', 'signSpot dressSigns wearDnd inStep', 'A scene puts signSpot(kind, style) in its markup once. The screen wears the mark; the words, the picture, and the timing are in one place. dnd_dungeon.js is the picture with the dragon.'),
+    ('A sign in a background that says Do not disturb while it is on', 'do not disturb dnd sign background scene stage dungeon dragon castle sync in step sleeping asleep gold treasure heap dungeonWall sleepingDragon goldHeap', 'dnd_behind.js', 'signSpot dressSigns wearDnd inStep', 'A scene puts signSpot(kind, style) in its markup once. The screen wears the mark; the words, the picture, and the timing are in one place. dnd_dungeon.js is the picture with the dragon.'),
     ('What is behind one panel, chosen in its settings', 'background panel behind color pattern shader drawing', 'panel_behind.js', 'behindOf behindFields pickBehind', 'panel_theme.js draws it, in the layer behind the panel.'),
     ('A talk with choices in a scene, and the time waiting for it', 'conversation dialogue cutscene talk scene timeline pause', 'maker_talking.js', 'createTalking withTalk cleanTalks endOfTalks', 'The rules are conversation.js. A project holds a copy of each talk.'),
     ('Who walks where, and moves how, at which second', 'cutscene scene character walk movement timeline actor', 'maker_people.js', 'workOut whereIs movesFor putDoing', 'Each walk is a route gone once (place_routes.js). Where they are comes from the second alone.'),
@@ -247,7 +255,12 @@ PARTS = [
     ('Themes and colors', 'dark light contrast look', 'theme.js', 'THEMES resolveThemeId', 'Use its CSS variables, not colors of your own.'),
     ('Somebody\'s avatar', 'face person portrait picture', 'avatar_display.js', 'avatarHtml createAvatarCache', 'Wherever a name is shown.'),
     ('Ready-made characters', 'people cast suspects faces', 'character_pool.js', 'drawCharacters poolSvg', 'For games and stories.'),
-    ('3D furniture and things', 'asset pool props model chair table door window curtains clock lamp candle fireplace shelf chest cupboard furniture 3d', 'props3d.js', 'table armchair door windowed chest cupboard bookcase candle fireplace', 'The pool of 3D things for ANY room: look here before making one, and put a new one here. Magic things are props3d_magic.js, instruments props3d_music.js; scene3d.js draws them.'),
+    ('What stands in a theme\'s scene: a set', 'set concert office town stage scene background theme place what is in it extra', 'scene_sets.js', 'SETS setsFor setIn setSpot setField', 'One list of sets, and where each can stand in a theme. A theme gives a spot; a menu reads the list. The people in one are sent by scene_people.js.'),
+    ('Instruments and stage gear, flat', 'guitar bass drums drum kit keyboard piano microphone speaker loudspeaker truss lamp light stage concert band music instrument', 'stage_kit.js', 'STAGE_THINGS guitar truss stack lamp', 'Each by itself, or at a place in a bigger picture. In 3D they are in props3d_music.js.'),
+    ('What a room in each theme is made of', 'indoor inside room wall floor trim cloth lamp light material theme colors office', 'scene_inside.js', 'insideOf INSIDE', 'Materials by name for a room that stands in any theme: a set such as the office takes its walls, floor, and light from here.'),
+    ('Any drawing as sprites', 'pixel pixels pixel art sprite sprites retro 8-bit 16-bit old game dots blocky', 'sprites.js', 'spriteOf spriteFrom', 'Turns a drawing there already is into big square dots, with a clear ground and an edge if asked. Nothing is drawn again for it.'),
+    ('3D people', 'person people body figure character avatar 3d pose band singer', 'cast_body.js', 'bodyNode posed stand', 'Anybody in cast.js, or any look and outfit from character_kit.js, in the round, in the poses and movements the flat ones have. Something worn or held goes with them.'),
+    ('3D furniture and things', 'asset pool props office school computer screen monitor whiteboard filing cabinet water cooler coffee machine printer flowers basket divider model chair table door window curtains clock lamp candle fireplace shelf chest cupboard furniture tree pine guitar bass drums drum kit keyboard piano violin instrument microphone speaker 3d', 'props3d.js', 'table armchair door windowed chest cupboard bookcase candle fireplace', 'The pool of 3D things for ANY room: look here before making one, and put a new one here. Magic things are props3d_magic.js, instruments props3d_music.js, things for an office or a school props3d_office.js; scene3d.js draws them.'),
     ('What a thing is made of', 'material texture surface pattern bump shine finish wood oak metal steel gravel stone carpet cloth fur matte paint seamless tile feathers fish scales wool shell bone skin straw fruit bread food', 'materials.js', 'dress material3d materialPaint material tileOf FAMILIES', 'One list, flat, in an SVG drawing, or in 3D: dress(element, \'oak\'), materialPaint(\'oak\', id), or part(shape, await material3d(\'oak\')). Look at them on /materials.html. A theme or a person may change the color.'),
     ('How a material behaves', 'physics material rubber bouncy bounce restitution slippery friction grip ice heavy weight density loud sound collision hit walk ground floor drop dropped fall break wet rain soak feathers scales food bread fruit', 'physics_materials.js', 'behavior meet soaked inWords BEHAVIORS', 'One list for every game, apart from how it looks: behavior(\'oak\') is wood, behavior(\'oak\', { acts: \'rubber\' }) looks like oak and bounces, meet(a, b) is what two do when they touch, and soaked(b) is it wet. The words are glTF\'s and OpenUSD\'s.'),
     ('A file to give somebody', 'share sharing export save as file send friend download open package mod give game', 'share_file.js', 'makeShare readShareFile', 'One format for anything made here. A new kind is a row in KINDS, with a checker that refuses whatever is not on its list.'),
@@ -280,6 +293,8 @@ PARTS = [
     ('Which words a game may use', 'word list filter rude', 'word_filter.js', '', 'Shared lists are shared_words.js.'),
     ('Charts and graphs', 'chart plot bar line pie numbers table', 'modules/charts.js', 'barSvg lineSvg pieSvg tableHtml', 'Give it rows and it draws them; a game that shows a chart uses these.'),
     ('Timeline', 'time line history dates years events when', 'modules/timeline.js', 'mountTimeline', 'Dated rows on one line, with zoom, inside any box; the Timeline module is the panel.'),
+    ('A color and a sign for each part of history', 'timeline kind category subject legend icon colour', 'time_look.js', 'TIME_KINDS timeKind markWords roomBeside', 'Checked for color blindness next to each other; the sign says it too.'),
+    ('A castle wall of Nimrod bricks where each brick is a thing', 'timeline data brick building wall castle', 'time_wall.js', 'placeBricks wallSize wallSvg brickFace', 'The colors are the caller\'s (colourOf), so it is not only for history.'),
     ('Tables of data', 'data table csv rows columns numbers', 'data_table.js', '', 'Reads and checks a table; the Data manager module picks which one is shown.'),
     ('What played most, and when', 'count rank top week plays', 'play_charts.js', 'topPlays', 'Questions asked of the plays, answered as rows to draw.'),
     ('Folders and files a person picks', 'file folder save import export directory', 'user_folders.js', 'pickRoot ensureTree', 'The one storage root; writing is fs_sink.js.'),
@@ -323,6 +338,69 @@ FIELD = lambda k: re.compile(k + r'''\s*:\s*(['"])((?:\\.|(?!\1).)*)\1''', re.S)
 F_TYPE = FIELD('type')
 F_STAGE, F_LEAD = FIELD('stage'), FIELD('lead')
 COMMENT_LINE = re.compile(r'^\s*(?://+|/\*\*?|\*/?)\s?(.*?)\s*(?:\*/)?\s*$')
+
+
+# THE SHARED PIECES, ONE BY ONE (Mike, 2027-01-02: "make sure you're checking to make sure that that asset doesn't already exist. But
+# then when you do have to make something ... it should be added to that common pool"). PARTS names the files of them; until now a
+# search for "sofa" or "street lamp" found no drawing, because a drawing is a row inside a table and not an export of its own.
+# Each row: file, table, what its rows are. The rows are read from the file, so a piece added to a table is found at once.
+# A NEW TABLE of drawings needs a row here; test_register.py names one that has none.
+PIECE_TABLES = [
+    ('room_parts.js', 'FURNITURE', 'furniture, drawn flat'),
+    ('theme_kits.js', 'KIT', 'furniture of one theme, drawn flat'),
+    ('village_kit.js', 'PIECES', 'village and castle, drawn flat'),
+    ('play_places.js', 'SCENERY', 'scenery, drawn flat'),
+    ('play_places.js', 'PLACES', 'a whole place, made of scenery'),
+    ('roadside_art.js', 'ROADSIDE_PIECES', 'roadside, drawn flat'),
+    ('roadside.js', 'TREES', 'a kind of tree'), ('roadside.js', 'BUSHES', 'a kind of bush'), ('roadside.js', 'LAMPS', 'a kind of street lamp'),
+    ('roadside.js', 'FENCES', 'a kind of fence'), ('roadside.js', 'MAILBOXES', 'a kind of mailbox'), ('roadside.js', 'BENCHES', 'a kind of bench'),
+    ('roadside.js', 'SIGNS', 'a kind of sign'),
+    ('props_kit.js', 'PROPS', 'something to hold, drawn flat'),
+    ('stage_kit.js', 'STAGE_THINGS', 'an instrument or stage gear, drawn flat'),
+    ('count_objects.js', 'OBJECTS', 'something to count, drawn flat'),
+    ('play_pieces.js', 'PLAY_PIECES', 'a game piece, drawn flat'),
+    ('artwork.js', 'PICTURES', 'a picture, drawn flat'), ('artwork.js', 'MORE_PICTURES', 'a picture, drawn flat'),
+    ('jam_objects.js', 'MAGNETS', 'a fridge magnet, drawn flat'), ('jam_objects.js', 'MUSIC_BOXES', 'a music box, drawn flat'),
+    ('brick_adventure_art.js', 'THINGS', 'something for a board, drawn flat'),
+    ('aac_themed.js', 'PIECES', 'a talk board symbol in a theme'), ('aac_themed.js', 'ACCENTS', 'a small touch on a talk board symbol'),
+    ('world_things.js', 'THINGS', '3D, ready to put in a place'),
+    ('stranded_buildings.js', 'STRANDED_BUILDINGS', 'a building, in 3D'),
+    ('brick_model_plans.js', 'PLANS', 'a model in Nimrod bricks'),
+    ('materials.js', 'BUILDING', 'a material'), ('materials.js', 'SIMPLE', 'a material'),
+    ('cast.js', 'CAST', 'a person'),
+    ('character_kit.js', 'OUTFITS', 'clothes for a person'), ('cat_kit.js', 'CAT_OUTFITS', 'clothes for Nimrod the cat'),
+    ('motion_kit.js', 'MOTIONS', 'a movement'), ('motion_library.js', 'MOTION_LIBRARY', 'a movement'),
+    ('synth.js', 'READY', 'an instrument sound'),
+    ('place_signs.js', 'MADE', 'a sign on posts'), ('livescene.js', 'OVERLAYS', 'something that moves over a scene'),
+    # Drawn inside one file and used by nobody else yet. Found, so nobody draws them twice; export the table to use one.
+    *[(rel, table, 'drawn flat, in this file only so far (export it to use it)') for rel, table in (
+        ('whodunit.js', 'PICTURES'), ('game_pieces.js', 'DRAWN'), ('modules/the_pass.js', 'DRAW'), ('ai_office.js', 'F'), ('office_room.js', 'TOOL'),
+        ('indoor_scenes.js', 'SCENES'), ('adventures/castle.js', 'ART'), ('adventures/library.js', 'ART'), ('adventures/mill.js', 'ART'), ('adventures/road.js', 'ART'))],
+]
+# What somebody would type, where the piece's own name and words do not say it: (file, id) -> words. A file Design sends whole keeps its
+# words here. (2027-01-02: two planners looking for a teapot nearly had one drawn. It is on the tea tray.)
+PIECE_WORDS = {
+    ('theme_kits.js', 'teaSet'): 'teapot tea pot cup', ('theme_kits.js', 'teaTray'): 'teapot tea pot cup',
+    ('room_parts.js', 'bookshelf'): 'bookcase', ('room_parts.js', 'sofa'): 'couch',
+}
+# 3D things are functions, one each: any export that takes `o = {}` in a file of this name, so a new such file needs no row.
+PIECE_FILES_3D = 'props3d*.js'
+# Tables with a drawing in each row that are not pieces for anybody to use again, and why. The same check reads this.
+NOT_PIECES = {
+    ('ai_office.js', 'PROGRESS'): 'how far along work is, in one module', ('ai_office.js', 'SHARED'): 'one module\'s room', ('ai_office.js', 'BREAK'): 'one module\'s room',
+    ('brick_builder.js', 'EXAMPLES'): 'brick builds: found as brick models', ('brick_builds.js', 'BRICK_BUILDS'): 'pictures of two brick builds',
+    ('brick_drop.js', 'SHAPES'): 'a game\'s shapes', ('brick_sets.js', 'SETS'): 'sets to buy', ('build_it.js', 'LEVELS'): 'levels', ('build_it.js', 'TARGETS'): 'levels',
+    ('circuit.js', 'EXAMPLES'): 'circuits', ('circuit.js', 'PATH_REAL'): 'circuits', ('dnd_art.js', 'DND_THEMES'): 'one sign in each theme: its part is found',
+    ('maker_guide.js', 'GUIDES'): 'lessons', ('maker_puzzles.js', 'STARTS'): 'starting projects', ('modules/ask_ball.js', 'BALL_DICE'): 'words',
+    ('modules/fill_plate.js', 'PLAY_LABELS'): 'words', ('page_motion.js', 'PAGE_PRESETS'): 'how a page moves: its part is found',
+    ('room_parts.js', 'WALL_FINISHES'): 'a room\'s own choices', ('screen_lock.js', 'LOCKED_PAGE'): 'one page', ('task_cues.js', 'CUES'): 'which cue a theme uses',
+    ('town.js', 'PARK_SCENES'): 'recipes of village pieces', ('town.js', 'SIL'): 'small outlines of room_parts.js furniture', ('town.js', 'FINISH'): 'patterns on those',
+    ('cat_kit.js', 'CAT_HATS'): 'halves of CAT_OUTFITS', ('cat_kit.js', 'CAT_NECK'): 'halves of CAT_OUTFITS', ('cat_kit.js', 'CAT_BODY'): 'halves of CAT_OUTFITS',
+    ('bar_looks.js', 'SPOTS'): 'dots on the bar', ('brain_banks.js', 'SHAPE_PATHS'): 'plain shapes in a question', ('dial_screens.js', 'ICON'): 'a device\'s own icons',
+    ('status_icons.js', 'G'): 'icons: their file is found', ('task_cues.js', 'ICON'): 'icons', ('notify_art.js', 'MESSENGER'): 'who brings a message, one to a theme',
+    ('livescene.js', 'GROUND_THEMES'): 'colors', ('office_room.js', 'PLACE'): 'one module\'s room', ('rooms3d/made.js', 'LOOK'): 'props3d.js things, placed',
+    ('playing_cards.js', 'EMBLEM'): 'the cards\' own: the deck is found', ('playing_cards.js', 'PATTERN'): 'the cards\' own: the deck is found',
+}
 
 
 def client_js():
@@ -396,6 +474,72 @@ def functions():
     for f in found:
         f['used_by'] = sorted(uses.get((f['file'], f['name']), ()))
     return found
+
+
+TABLE = re.compile(r'^(?:export )?const (\w+) = (?:Object\.freeze\()?([{\[])\s*(?://.*)?$')
+TABLE_ROW = re.compile(r'''^  (?:(['"]?)([\w$-]+)\1: |\[(['"])([\w-]+)\3, )''')
+ROW_LATER = re.compile(r'^([A-Z][A-Z_0-9]*)\.(\w+) = ')
+ROW_NAME = re.compile(r'''\b(?:label|name): ?(?:(['"`])((?:\\.|(?!\1).)*)\1|([A-Z][^\n`'"]*))''')
+ROW_WORDS = re.compile(r'''\b(?:words|tags|is|group|theme|world|role|set): ?(\[[^\]]*\]|'[^']*'|"[^"]*")''')
+ROW_DRAWN = re.compile(r'\b(?:svg|draw|render|make|parts)\s*[:(]|<(?:path|rect|circle|ellipse|g)\b')
+THING_3D = re.compile(r'^export (?:function (\w+)\(o = \{\}\)|const (\w+) = \(o = \{\}\) =>)')
+
+
+def _plain(name):
+    """officeChair -> office chair, tall-clock -> tall clock: what somebody would type."""
+    return re.sub(r'[-_]+', ' ', re.sub(r'(?<=[a-z0-9])(?=[A-Z])', ' ', name)).lower()
+
+
+def tables(rel):
+    """{table: [(id, line, its text)]} of a file: each `const NAME = {` and its rows two spaces in, and a row given later (`NAME.id = `)."""
+    lines, out, now, i = _read(CLIENT / rel).splitlines(), {}, None, 0
+    for i, line in enumerate(lines):
+        m = TABLE.match(line)
+        if m:
+            now = out.setdefault(m.group(1), [])
+            continue
+        m = ROW_LATER.match(line)
+        if m and m.group(1) in out:
+            now = None
+            out[m.group(1)].append([m.group(2), i + 1, line])
+            continue
+        if line[:1] in ('}', ']'):
+            now = None
+        elif now is not None:
+            m = TABLE_ROW.match(line)
+            if m:
+                now.append([m.group(2) or m.group(4), i + 1, line])
+            elif now:
+                now[-1][2] += '\n' + line
+    return out
+
+
+def pieces():
+    """Every shared piece: { piece, id, words, file, line, about }. See PIECE_TABLES."""
+    found, read = [], {}
+    for rel, table, what in PIECE_TABLES:
+        for pid, line, text in read.setdefault(rel, tables(rel)).get(table, []):
+            m = ROW_NAME.search(text)
+            name = (m.group(2) or m.group(3) or '').strip() if m else ''
+            words = ' '.join(re.sub(r'''[\[\]'",]+''', ' ', w).strip() for w in ROW_WORDS.findall(text))
+            found.append({'piece': name or _plain(pid).capitalize(), 'id': pid, 'words': ' '.join(f"{_plain(pid)} {words} {PIECE_WORDS.get((rel, pid), '')}".split()), 'file': rel, 'line': line,
+                          'about': f'{what}: {table}.{pid}'})
+    for p in sorted(CLIENT.glob(PIECE_FILES_3D)):
+        lines = _read(p).splitlines()
+        for i, line in enumerate(lines):
+            m = THING_3D.match(line)
+            if m:
+                pid = m.group(1) or m.group(2)
+                found.append({'piece': _plain(pid).capitalize(), 'id': pid, 'words': _plain(pid), 'file': p.name, 'line': i + 1,
+                              'about': f'3D: {pid}(). {comment_above(lines, i)}'.strip()})
+    return found
+
+
+def unlisted_tables():
+    """[(file, table, how many rows)]: a table with a drawing in most of its rows that is in neither PIECE_TABLES nor NOT_PIECES."""
+    known = {(rel, table) for rel, table, _ in PIECE_TABLES} | set(NOT_PIECES)
+    return [(rel, table, len(rows)) for rel, _ in client_js() for table, rows in tables(rel).items()
+            if (rel, table) not in known and rows and sum(bool(ROW_DRAWN.search(r[2])) for r in rows) * 2 > len(rows)]
 
 
 def bus_words():
@@ -597,7 +741,7 @@ def build():
         'about': 'Everything Nimrod is built from, read from its own code. Search it before making something new: if a job '
                  'already has a home, use it. parts lists the shared parts by everyday words; one_home the jobs that must have '
                  'exactly one home.',
-        'functions': functions(), 'routes': routes(), 'modules': modules(), 'bus_words': bus_words(),
+        'pieces': pieces(), 'functions': functions(), 'routes': routes(), 'modules': modules(), 'bus_words': bus_words(),
         'research': research(), 'firmware': firmware(), 'one_home': one_home(), 'parts': parts(),
     }
 
@@ -611,6 +755,50 @@ def cached():
     if _CACHE is None:
         _CACHE = build()
     return _CACHE
+
+
+def _stamp():
+    """Which files the register is read from, and when each last changed, as one short word. Another word: read them all again."""
+    h = hashlib.sha256(str(WEB).encode())
+    want = [(APP.parent, ('.py',)), (CLIENT, ('.js', '.json'))]
+    for top, ends in want:
+        for folder, inside, names in os.walk(top):
+            inside[:] = [d for d in inside if d not in ('dev', 'vendor', '__pycache__', '.venv', 'node_modules')]
+            with os.scandir(folder) as here:      # a file's size and time come with the listing on Windows: no file is opened
+                for f in sorted((e for e in here if e.name.endswith(ends)), key=lambda e: e.name):
+                    s = f.stat()
+                    h.update(f'{f.path}|{s.st_size}|{s.st_mtime_ns}\n'.encode())
+    return h.hexdigest()
+
+
+def kept(place=None):
+    """The register for the command line: the last one it made, unless a file has changed since (2027-01-02: reading a thousand files
+    took 6 to 40 seconds a search, and a slow search gets skipped). One small file for each copy of the repo, in the computer's temporary folder.
+    A file that cannot be read or written only means the slow way."""
+    place = Path(place or tempfile.gettempdir()) / f"nimrod-register-{hashlib.sha256(str(WEB).encode()).hexdigest()[:12]}.json"
+    stamp = _stamp()
+    try:
+        was = json.loads(place.read_text(encoding='utf-8'))
+        if was['stamp'] == stamp:
+            return was['register']
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    reg = build()
+    try:
+        part = place.with_suffix(f'.{os.getpid()}')      # written whole, then moved: two searches at once never read half of one
+        part.write_text(json.dumps({'stamp': stamp, 'register': reg}, ensure_ascii=False), encoding='utf-8')
+        part.replace(place)
+    except OSError:
+        pass
+    return reg
+
+
+def searches(args):
+    """['lamp,', 'arm', 'chair'] -> [['lamp'], ['arm', 'chair']]: a comma starts another search, so several things take one run."""
+    return [s.split() for s in ' '.join(args).split(',') if s.strip()]
+
+
+SHOW_EACH = 25      # lines for each thing when several are asked for: one screen. Asked for alone, a thing shows everything.
 
 
 def _nearness(kind, r, words):
@@ -631,6 +819,9 @@ def _nearness(kind, r, words):
         return 2 + next((i for i, w in enumerate(said) if words[0] in w), len(said)) / (len(said) + 1)
     if kind == 'modules' and all(w in name for w in words):
         return 3
+    if kind == 'pieces':      # named by it, then only described by it; both before the functions
+        said = f"{r['piece']} {_plain(r['id'])}".lower()
+        return 3.5 if all(re.search(r'\b' + re.escape(w), said) for w in words) else 4.5
     return 5
 
 
@@ -638,15 +829,23 @@ def find(reg, words):
     words = [w.lower() for w in words]
     # "timers" finds "timer": the plain word is searched, and any word containing it still matches.
     words = [w[:-1] if len(w) > 3 and w.endswith('s') and not w.endswith('ss') else w for w in words]
-    hits = []
+    hits, drawn = [], {(r['file'], r['line']) for r in reg.get('pieces', ())}
     for kind, rows in sorted(reg.items(), key=lambda kv: kv[0] != 'parts'):      # the shared parts first: they are the answer
         if not isinstance(rows, list):
             continue
         for r in rows:
+            if kind == 'functions' and (r['file'], r['line']) in drawn:      # a 3D thing is a piece already: once is enough
+                continue
             blob = ' '.join(str(v) for v in r.values()).lower()
             if all(w in blob for w in words):
                 hits.append((kind, r))
     return sorted(hits, key=lambda h: _nearness(*h, words))      # a stable sort: the order above holds inside each step
+
+
+def line_of(kind, r):
+    where = r.get('file') or r.get('path') or r.get('home') or ''
+    return (f"{kind:10} {r.get('part') or r.get('piece') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
+            f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
 
 
 MORE = 'nimrod-register-more'
@@ -679,12 +878,17 @@ def find_more(words, root=WEB.parent):
 if __name__ == '__main__':
     # Windows prints in the computer's old code page, which has no minus sign or tick: --find stopped on them.
     sys.stdout.reconfigure(encoding='utf-8')
-    reg = build()
+    reg = kept()
     if len(sys.argv) > 2 and sys.argv[1] == '--find':
-        for kind, r in find(reg, sys.argv[2:]):
-            where = r.get('file') or r.get('path') or r.get('home') or ''
-            print(f"{kind:10} {r.get('part') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
-                  f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
+        asked = searches(sys.argv[2:])
+        for words in asked:
+            hits = find(reg, words)
+            if len(asked) > 1:
+                print(f"\n=== {' '.join(words)}: {len(hits) or 'nothing'} in the code"
+                      + (f', the nearest {SHOW_EACH} (search for it alone to see all)' if len(hits) > SHOW_EACH else ''))
+                hits = hits[:SHOW_EACH]
+            for kind, r in hits:
+                print(line_of(kind, r))
         find_more(sys.argv[2:])
     else:
         json.dump(reg, sys.stdout, ensure_ascii=False, indent=1)

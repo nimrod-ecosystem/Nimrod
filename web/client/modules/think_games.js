@@ -32,6 +32,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, answerByField, fill, esc, normalize, parseNumber, numberWord, shuffle } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { BANKS, GROUP_NAMES, GROUPS, shownOrder } from '../think_banks.js';
 import { createAI } from '../ai.js';
@@ -89,7 +90,7 @@ export const DEFAULTS = Object.freeze({
   // three numbers or things, every group name, every listed ending). AGAINST: somebody whose only signals
   // are a yes and a no; for them it is one row away, and two Yes / No switches get it whatever this says.
   answerBy: 'choices',
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   ...ADAPTIVE_DEFAULTS,
   ...LINES,
@@ -102,6 +103,7 @@ const SETTINGS = [
               { value: 'things', label: 'Biggest of three things' }, { value: 'groups', label: 'Name the group' },
               { value: 'finish', label: 'Finish the sentence' }] },
   answerByField({ on: 'choices', example: 'Is it 3?' }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   // The exercise as given is "the smallest number" and "the biggest thing". The other way round is a
   // second exercise on the same questions, so it is a choice rather than a second game.
@@ -364,7 +366,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: 'Thinking games', scoreLabel: 'Thinking games: right answers',
-      games, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      games, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     // The test escape hatch: the ladder, the same object the module plays with.
     inner.__session = session;
     return inner;

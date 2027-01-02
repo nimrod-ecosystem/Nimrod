@@ -789,8 +789,13 @@ const USER = 'screenctl-' + Math.floor(Math.random() * 1e6);
       // The same by touch, from the screen level too: each ⤡ is one level down, never back up.
       // (corner on hover, 2026-10-09: the tap must land IN the calculator -- its centre is under the bar the first
       // tap woke, and a tap on the bar brings up no panel's corner now -- so a spot on the panel itself.)
-      await pressQuiet(cells[2].querySelector('.k-mod'), 'touch');
-      await sleep(300);
+      // (2027-01-02) A tap beside a bar that is up puts it down, and the next one brings it: first with it down, then with it up.
+      const barUp = () => kiosk.barToggle().showing, tapTo = async (want) => { for (let i = 0; i < 3; i += 1) { await pressQuiet(cells[2].querySelector('.k-mod'), 'touch'); await sleep(300); if (barUp() === want) return true; } return false; };
+      check('(setup) the calculator tapped, and the bar is down', await tapTo(false));
+      const c0 = await pressAt(corner(2), 'touch');
+      check('*** the bar down: a TOUCH on the corner reaches it, and does not bring the bar over it ***', c0.click === corner(2) && kiosk.promoted().dashboard === ids[2] && !barUp(), `${c0.click?.className} ${barUp()}`);
+      await pressAt(corner(2), 'touch');
+      check('(setup) back down, and tapped until the bar is up', !kiosk.promoted().dashboard && await tapTo(true), J(kiosk.promoted()));
       // (2026-11-09) On a small screen with a tall bar, lifting it clear used to take a corner right out of its own panel, behind the
       // one above, where a press landed on that panel instead. It stays in its panel: beside the bar where there is room.
       const inPanel = (c, cell) => { const a = c.getBoundingClientRect(), b = cell.getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom && a.left >= b.left && a.right <= b.right; };
@@ -1196,8 +1201,9 @@ const USER = 'screenctl-' + Math.floor(Math.random() * 1e6);
       // The bench's case: a real screen is the dashboard path. A REAL tap, then a real tap on the corner.
       root.scrollIntoView({ block: 'nearest' });
       // (corner on hover, 2026-10-09: the TAPPED panel's corner, not every panel's -- so the tap is on the panel whose corner it then presses.)
-      const dtap = await pressAt(cells[0].querySelector('.k-mod'), 'touch');
+      let dtap = await pressAt(cells[0].querySelector('.k-mod'), 'touch');
       await sleep(300);
+      if (!kiosk.barToggle().showing) { dtap = await pressAt(cells[0].querySelector('.k-mod'), 'touch'); await sleep(300); }      // (2027-01-02) the first put down a bar that was up
       check('*** dashboard path: a tap brings that panel\'s corner up too (and not the other\'s) ***', cells[0].dataset.cornerShow === 'tap'
         && getComputedStyle(cells[0].querySelector('.k-promote')).pointerEvents === 'auto'
         && getComputedStyle(cells[1].querySelector('.k-promote')).pointerEvents === 'none',

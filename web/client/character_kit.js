@@ -104,6 +104,10 @@ export const OUTFITS = {
   blacksmithApron: {"theme":"medieval","label":"Leather apron","top":"waistcoat","bottom":"trousers","shoes":"boots","c":{"top":"#6b4a32","top2":"#3a2614","accent":"#8a8f96","bottom":"#3a3530","shoes":"#2a1a10","metal":"#8a8f96"}},
   farmerSmock: {"theme":"medieval","label":"Farmer’s smock","top":"tunic","bottom":"trousers","shoes":"boots","hat":"sunhat","c":{"top":"#c8b48a","top2":"#8a7450","bottom":"#5a6a3a","shoes":"#4a2e1a","hat":"#e2c46a","hat2":"#8a5a32","metal":"#a8794e"}},
   librarianRobe: {"theme":"medieval","label":"Scholar’s robe","top":"coat","bottom":"trousers","shoes":"shoes","hat":"coif","c":{"top":"#4a3a6a","top2":"#2f2448","shirt":"#efe2c8","bottom":"#2f2448","shoes":"#2a1a10","hat":"#4a3a6a","hat2":"#c9a24a","metal":"#c9a24a"}},
+  // (Design, 2026-12-31, row 2.841) Stage clothes, in the stage's own violet and amber. Pieces the kit already draws; theme 'concert' is
+  // left off OUTFIT_THEMES on purpose, so no deck or court looks for it, and these come last in the wardrobe's order.
+  stageJacket: { theme: 'concert', label: 'Stage jacket', top: 'coat', bottom: 'trousers', shoes: 'boots', c: { top: '#454a7e', top2: '#8d7be0', shirt: '#efe6d2', bottom: '#14121f', shoes: '#20242e', metal: '#e8a34c' } },
+  stageDress: { theme: 'concert', label: 'Stage dress', top: 'dress', bottom: 'tights', shoes: 'boots', c: { top: '#3a2f6a', top2: '#e8a34c', bottom: '#14121f', shoes: '#20242e', accent: '#e8a34c', metal: '#e8a34c' } },
 };
 export const OUTFIT_THEMES = ['medieval', 'nimrod', 'cozy', 'spring', 'summer', 'fall', 'winter', 'night', 'ocean', 'steampunk', 'cyberpunk', 'newYear', 'lunarNewYear', 'valentines', 'stPatricks', 'easter', 'july4', 'halloween', 'diwali', 'harvest', 'hanukkah', 'christmas'];
 
@@ -165,14 +169,24 @@ function hairBack(style, col) {
   return '';
 }
 function hairFront(style, col) {
+  /* The head is a circle that reaches y 38. Long hair and a bun started at 40 and 42, and a line of skin showed over them, so those two start at 36 (the site's, 2027-01-02). */
   switch (style) {
-    case 'long': return `<path d="M56 90C56 54 76 40 100 40C124 40 144 54 144 90C138 70 122 60 100 60C78 60 62 70 56 90Z" fill="${col}"/>`;
+    case 'long': return `<path d="M54 90C53 52 74 36 100 36C126 36 147 52 146 90C138 70 122 60 100 60C78 60 62 70 54 90Z" fill="${col}"/>`;
     case 'curly': return [[60, 72, 15], [72, 54, 15], [90, 44, 15], [110, 44, 15], [128, 54, 15], [140, 72, 15], [100, 50, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`).join('');
-    case 'bun': return `<circle cx="100" cy="36" r="17" fill="${col}"/><path d="M56 84C56 54 76 42 100 42C124 42 144 54 144 84C136 66 122 60 100 60C78 60 64 66 56 84Z" fill="${col}"/>`;
+    case 'bun': return `<circle cx="100" cy="36" r="17" fill="${col}"/><path d="M54 84C53 50 74 36 100 36C126 36 147 50 146 84C136 66 122 60 100 60C78 60 64 66 54 84Z" fill="${col}"/>`;
     case 'bald': return `<path d="M57 92q-2-10 4-16M143 92q2-10-4-16" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
     case 'ponytail':
     case 'short': default: return `<path d="M56 84C54 52 76 38 100 38C126 38 146 54 144 84C136 66 122 60 108 64C102 56 92 56 86 64C74 60 62 66 56 84Z" fill="${col}"/>`;
   }
+}
+
+/* The site's, 2027-01-02: bangs and a few strands, for a figure shown large, where plain hair reads as a hood. Asked for with `strands: true`. */
+function hairStrands(style, col) {
+  const dark = (d, o) => `<path d="${d}" stroke="#000000" stroke-opacity="${o}" stroke-width="2" fill="none" stroke-linecap="round"/>`, light = (d) => `<path d="${d}" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (style === 'ponytail') return dark('M103 40C86 42 70 52 62 72M105 41C96 46 90 52 87 60M108 41C124 44 136 54 140 72M107 42C114 47 117 54 116 61M144 74C153 86 156 102 154 118', '.28') + light('M92 42C78 45 68 54 64 64');
+  if (style !== 'long') return '';
+  return `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${col}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${col}"/>`
+    + dark('M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73M51 96C49 104 48 110 48 117M149 96C151 104 152 110 152 117', '.3') + light('M104 42C86 42 68 52 62 66');
 }
 
 /* ---------- hats: theme hats, and the four ROLE signatures ---------- */
@@ -374,6 +388,7 @@ export function figureBody(look = {}, opts = {}) {
   if (L.glasses) s.push(`<circle cx="84" cy="86" r="12" fill="none" stroke="#2a2d33" stroke-width="3"/><circle cx="116" cy="86" r="12" fill="none" stroke="#2a2d33" stroke-width="3"/><path d="M96 86h8" stroke="#2a2d33" stroke-width="3"/>`);
   s.push('</g>');
   s.push(hairFront(covered && (L.hair === 'curly' || L.hair === 'bun') ? 'short' : L.hair, L.hairColor));
+  if (opts.strands && !covered) s.push(hairStrands(L.hair, L.hairColor));
   if (o.back === 'hood') s.push(`<path d="M50 78Q100 30 150 78" stroke="${c.fur}" stroke-width="10" fill="none" stroke-linecap="round"/>`);
   s.push(role ? signature(role, c, opts.suitColor || '#b03a2e', opts.suit) + (c.goggles ? goggles(c, 58) : '') : hat(o.hat, c));
   if (marks.includes('question')) s.push(`<path d="M168 18q0-14 14-14t14 14q0 10-14 14v10" stroke="#839958" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="182" cy="56" r="4.5" fill="#839958"/>`);

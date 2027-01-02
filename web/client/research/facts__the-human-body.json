@@ -19,6 +19,11 @@
      "url": "https://www.popsci.com/story/health/bones-human-skeleton/",
      "title": "You'll never have as many bones as you did at birth (and other strange skeleton facts)",
      "publisher": "Popular Science"
+    },
+    {
+     "url": "https://health.clevelandclinic.org/how-many-bones-does-a-baby-have",
+     "title": "Here's How Many Bones Babies Have",
+     "publisher": "Cleveland Clinic"
     }
    ],
    "status": "verified",
@@ -135,6 +140,11 @@
      "url": "https://www.popsci.com/story/health/bones-human-skeleton/",
      "title": "You'll never have as many bones as you did at birth (and other strange skeleton facts)",
      "publisher": "Popular Science"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-3-the-mouth-pharynx-and-esophagus",
+     "title": "The Mouth, Pharynx, and Esophagus",
+     "publisher": "OpenStax, Anatomy and Physiology 2e"
     }
    ],
    "status": "verified",
@@ -449,6 +459,11 @@
      "url": "https://www.livescience.com/if-the-brain-doesnt-feel-pain-why-do-headaches-hurt",
      "title": "If the brain doesn't feel pain, why do headaches hurt?",
      "publisher": "Live Science"
+    },
+    {
+     "url": "https://www.ninds.nih.gov/health-information/disorders/headache",
+     "title": "Headache",
+     "publisher": "National Institute of Neurological Disorders and Stroke"
     }
    ],
    "status": "verified",
@@ -486,6 +501,11 @@
      "url": "https://africacheck.org/fact-checks/meta-programme-fact-checks/yes-eyes-cornea-doesnt-have-blood-and-gets-its-oxygen-air",
      "title": "Yes, the eye's cornea doesn't have blood and gets its oxygen from the air",
      "publisher": "Africa Check"
+    },
+    {
+     "url": "https://my.clevelandclinic.org/health/body/21562-cornea",
+     "title": "Cornea",
+     "publisher": "Cleveland Clinic"
     }
    ],
    "status": "verified",
@@ -560,6 +580,11 @@
      "url": "https://my.clevelandclinic.org/health/body/ossicles",
      "title": "Ossicles: Function & Anatomy",
      "publisher": "Cleveland Clinic"
+    },
+    {
+     "url": "https://www.nidcd.nih.gov/health/how-do-we-hear",
+     "title": "How Do We Hear?",
+     "publisher": "National Institute on Deafness and Other Communication Disorders"
     }
    ],
    "status": "verified",
@@ -638,7 +663,7 @@
    "kind": "fact",
    "text": "Bacteria and human cells are so evenly matched in your body that, according to the scientists who counted, a single trip to the toilet could tip the balance in favor of human cells.",
    "topic": "the human body",
-   "note": "This is the researchers' own estimate, written as a lighthearted aside in their paper.",
+   "note": "This is the researchers' own estimate, from the first version of their paper in 2016.",
    "sources": [
     {
      "url": "https://www.sciencenews.org/article/bodys-bacteria-dont-outnumber-human-cells-so-much-after-all",
@@ -649,6 +674,11 @@
      "url": "https://www.cell.com/cell/fulltext/S0092-8674(16)00053-2",
      "title": "Are We Really Vastly Outnumbered? Revisiting the Ratio of Bacterial to Host Cells in Humans",
      "publisher": "Cell"
+    },
+    {
+     "url": "https://www.biorxiv.org/content/10.1101/036103v1",
+     "title": "Revised estimates for the number of human and bacteria cells in the body",
+     "publisher": "bioRxiv"
     }
    ],
    "status": "verified",
@@ -727,6 +757,11 @@
      "url": "https://www.livescience.com/7799-strange-humans-glow-visible-light.html",
      "title": "Strange! Humans Glow in Visible Light",
      "publisher": "Live Science"
+    },
+    {
+     "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0006256",
+     "title": "Imaging of Ultraweak Spontaneous Photon Emission from Human Body Displaying Diurnal Rhythm",
+     "publisher": "PLOS One"
     }
    ],
    "status": "verified",
@@ -838,6 +873,11 @@
      "url": "https://www.scientificamerican.com/article/scientists-discover-childrens-cells-living-in-mothers-brain/",
      "title": "Scientists Discover Children's Cells Living in Mothers' Brains",
      "publisher": "Scientific American"
+    },
+    {
+     "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0045592",
+     "title": "Male Microchimerism in the Human Female Brain",
+     "publisher": "PLOS One"
     }
    ],
    "status": "verified",
@@ -1105,6 +1145,11 @@
      "url": "https://en.wikipedia.org/wiki/Nasal_cycle",
      "title": "Nasal cycle",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5053491/",
+     "title": "Measuring and Characterizing the Human Nasal Cycle",
+     "publisher": "PubMed Central"
     }
    ],
    "status": "verified",
@@ -1140,6 +1185,11 @@
      "url": "https://en.wikipedia.org/wiki/Palmaris_longus_muscle",
      "title": "Palmaris longus muscle",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://doi.org/10.1016/j.jhsb.2005.03.011",
+     "title": "Does the absence of the palmaris longus affect grip and pinch strength?",
+     "publisher": "Journal of Hand Surgery"
     }
    ],
    "status": "verified",
@@ -1284,6 +1334,11 @@
      "url": "https://en.wikipedia.org/wiki/Clavicle",
      "title": "Clavicle",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/8-5-development-of-the-appendicular-skeleton",
+     "title": "Development of the Appendicular Skeleton",
+     "publisher": "OpenStax, Anatomy and Physiology 2e"
     }
    ],
    "status": "verified",
@@ -1353,12 +1408,17 @@
    "kind": "fact",
    "text": "Humans are the only primates with a chin. Chimpanzees and gorillas do not have one, and scientists still cannot agree on what a chin is for.",
    "topic": "the human body",
-   "note": "",
+   "note": "A study reported in 2026 argues that the chin is mostly a by-product of changes to other parts of the skull.",
    "sources": [
     {
      "url": "https://en.wikipedia.org/wiki/Chin",
      "title": "Chin",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.popsci.com/science/why-do-humans-have-chins/",
+     "title": "Humans really don't need chins",
+     "publisher": "Popular Science"
     }
    ],
    "status": "verified",
@@ -1763,6 +1823,11 @@
      "url": "https://medlineplus.gov/genetics/understanding/traits/fingerprints/",
      "title": "Are fingerprints determined by genetics?",
      "publisher": "MedlinePlus, National Library of Medicine"
+    },
+    {
+     "url": "https://doi.org/10.1016/j.ajhg.2011.07.004",
+     "title": "A mutation in a skin-specific isoform of SMARCAD1 causes autosomal-dominant adermatoglyphia",
+     "publisher": "American Journal of Human Genetics"
     }
    ],
    "status": "verified",
@@ -1799,6 +1864,11 @@
      "url": "https://en.wikipedia.org/wiki/Recurrent_laryngeal_nerve",
      "title": "Recurrent laryngeal nerve",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.elsevier.com/resources/anatomy/nervous-system/peripheral-nervous-system/recurrent-laryngeal-nerve/17967",
+     "title": "Recurrent Laryngeal Nerve",
+     "publisher": "Elsevier, Complete Anatomy"
     }
    ],
    "status": "verified",
@@ -1871,6 +1941,11 @@
      "url": "https://en.wikipedia.org/wiki/Earwax",
      "title": "Earwax",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://doi.org/10.1038/ng1733",
+     "title": "A SNP in the ABCC11 gene is the determinant of human earwax type",
+     "publisher": "Nature Genetics"
     }
    ],
    "status": "verified",
@@ -1937,12 +2012,17 @@
    "kind": "fact",
    "text": "Roughly four people in ten have an extra little bone behind the knee, and the rest do not. It is called the fabella, which is Latin for \"little bean\".",
    "topic": "the human body",
-   "note": "The page gives 39 percent of humans, with big differences between regions. It is most common in Asia and Oceania.",
+   "note": "A worldwide count published in 2020 found one in about 37 percent of knees, with big differences between regions. It is most common in Asia, then Oceania.",
    "sources": [
     {
      "url": "https://en.wikipedia.org/wiki/Fabella",
      "title": "Fabella",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://doi.org/10.1111/joa.13091",
+     "title": "Human biological variation in sesamoid bone prevalence: the curious case of the fabella",
+     "publisher": "Journal of Anatomy"
     }
    ],
    "status": "verified",
@@ -1979,6 +2059,11 @@
      "url": "https://en.wikipedia.org/wiki/Sama-Bajau",
      "title": "Sama-Bajau",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://doi.org/10.1016/j.cell.2018.03.054",
+     "title": "Physiological and Genetic Adaptations to Diving in Sea Nomads",
+     "publisher": "Cell"
     }
    ],
    "status": "verified",
@@ -2015,6 +2100,11 @@
      "url": "https://en.wikipedia.org/wiki/Tongue_map",
      "title": "Tongue map",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/science-nature/neat-and-tidy-map-tastes-tongue-you-learned-school-all-wrong-180963407/",
+     "title": "The Taste Map of the Tongue You Learned in School Is All Wrong",
+     "publisher": "Smithsonian Magazine"
     }
    ],
    "status": "verified",
@@ -2100,6 +2190,11 @@
      "url": "https://en.wikipedia.org/wiki/Henry_Molaison",
      "title": "Henry Molaison",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.brainfacts.org/in-the-lab/tools-and-techniques/2018/the-curious-case-of-patient-hm-082818",
+     "title": "The Curious Case of Patient H.M.",
+     "publisher": "BrainFacts"
     }
    ],
    "status": "verified",

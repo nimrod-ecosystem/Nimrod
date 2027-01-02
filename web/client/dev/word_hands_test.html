@@ -38,7 +38,6 @@ import { MORE } from '../word_hands_words.js';
 import * as S from '../word_hands_stats.js';
 import * as C from '../word_contest.js';
 import * as H from '../word_hands_hub.js';
-import { OPEN_MS } from '../fact_points.js';
 import { mountNextFact, DYK_TYPE } from '../modules/didyouknow.js';
 import * as M from '../word_meaning.js';
 import { cardHtml as dykCard } from '../modules/didyouknow.js';
@@ -781,7 +780,7 @@ try {
     const g = t.probe().g; g.sizes = [3, 3]; give(g, 'catx'); for (const f of faces('cat')) R.addLetter(g, idOf(g, f)); R.setDown(g); t.pub('next'); t.pub('prev'); t.go('out');
     check('*** the round keeps its words ***', J(kept[0]?.data.words) === J(['cat']) && !('letterPoints' in kept[0].data), J(kept));
     check('*** the words set down pay once for the round ***', await wait(() => paid.length === 1) && paid[0].data.own === 1 && paid[0].data.source === 'word_hands', J(paid));
-    check('between rounds: Did you know, and the stats wait for the end', t.probe().items.includes('fact') && !t.probe().items.includes('stats'), J(t.probe().items));
+    check('between rounds: Did you know and History, and the stats wait for the end', t.probe().items.includes('fact:fact') && t.probe().items.includes('fact:history') && !t.probe().items.includes('stats'), J(t.probe().items));
     {
       const g2 = see({ span: 'game' });
       check('*** at the end, each round is beside your average and best for that round ***', J(g2.each) === J([{ round: 1, points: 10, average: 10, best: 10 }, { round: 2, points: 30, average: 20, best: 20 }]) && /new best/.test(H.hubHtml(g2)), J(g2.each));
@@ -793,19 +792,19 @@ try {
       check('*** between rounds, this round beside the average and best of rounds played on another dashboard ***', /This round/.test(e.host.querySelector('.wh-charts')?.textContent || '') && /Your average/.test(e.host.querySelector('.wh-charts')?.textContent || '') && /Your best/.test(e.host.querySelector('.wh-charts').textContent), e.host.textContent.slice(0, 200));
       e.inst.destroy();
     }
-    t.go('fact');
-    check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'factnext,factsay,fact', t.host.textContent.slice(0, 300));
+    t.go('fact:fact');
+    check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'fact:another,fact:say,fact:star,factback', t.host.textContent.slice(0, 300));
     { const card = t.host.querySelector('.wh-fact .dyk-card'), box = t.host.querySelector('.wh-fact').getBoundingClientRect(), c = card.getBoundingClientRect();
       check('*** the whole card has room: it is seen, not only there ***', c.height > 30 && box.height >= c.height - 1 && card.scrollHeight <= card.clientHeight + 1, J([box.height, c.height])); }
     const one = t.probe().fact.item.id;
-    await new Promise((r) => setTimeout(r, OPEN_MS + 1500));
-    check('*** a fact opened here and left up pays its point, by the one rule (fact_points.js) ***', paid.filter((e) => e.data.source === 'didyouknow').length === 1 && paid.at(-1).data.tags.includes(`fact:${one}`), J(paid));
-    t.go('factnext'); const two = t.probe().fact.item.id;
-    t.go('fact');
-    check('back at the score', !t.probe().fact && !!t.host.querySelector('.wh-table') && t.probe().litKey === 'fact');
-    t.go('fact'); await wait(() => t.probe().fact?.item);
+    await new Promise((r) => setTimeout(r, 300));
+    check('*** a fact opened here pays its point, by the one rule (fact_points.js) ***', paid.filter((e) => e.data.source === 'didyouknow').length === 1 && paid.at(-1).data.tags.includes(`fact:${one}`), J(paid));
+    t.go('fact:another'); const two = t.probe().fact.item.id;
+    t.go('factback');
+    check('back at the score', !t.probe().fact && !!t.host.querySelector('.wh-table') && t.probe().litKey === 'fact:fact');
+    t.go('fact:fact'); await wait(() => t.probe().fact?.item);
     check('*** the next time it is one they have not seen ***', two !== one && ![one, two].includes(t.probe().fact.item.id));
-    t.go('fact');
+    t.go('factback');
     // A Did you know panel on the page is the order, and moves on with it.
     const box = document.createElement('div'); document.body.append(box);
     const mine = fakeState({ show: 'word', everyMs: 0 });

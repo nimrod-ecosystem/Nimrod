@@ -51,6 +51,7 @@
     <select id="kind" aria-label="Which kind">
       <option value="">Everything</option>
       <option value="parts">Shared parts</option>
+      <option value="pieces">Pieces: drawings, 3D things, people, movements, sounds</option>
       <option value="one_home">Jobs with one home</option>
       <option value="modules">Modules</option>
       <option value="functions">Functions</option>
@@ -76,9 +77,9 @@
 import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
 
-const KIND_NAMES = { parts: 'shared part', one_home: 'one home', modules: 'module', functions: 'function', bus_words: 'word',
+const KIND_NAMES = { parts: 'shared part', pieces: 'piece', one_home: 'one home', modules: 'module', functions: 'function', bus_words: 'word',
   routes: 'address', research: 'research', firmware: 'firmware' };
-const ORDER = ['parts', 'one_home', 'modules', 'bus_words', 'functions', 'routes', 'research', 'firmware'];
+const ORDER = ['parts', 'one_home', 'modules', 'pieces', 'bus_words', 'functions', 'routes', 'research', 'firmware'];
 const SHOW_MAX = 200;   // drawn at once; the rest are a narrower search away (thousands of rows is a wall, not an answer)
 const q = document.getElementById('q');
 const kindSel = document.getElementById('kind');
@@ -87,7 +88,7 @@ const count = document.getElementById('count');
 let rows = [];
 
 function titleOf(kind, r) {
-  return r.part || r.job || r.title || r.name || r.pack || r.label || (r.method ? `${r.method} ${r.path}` : '') || r.type || r.id || '';
+  return r.part || r.piece || r.job || r.title || r.name || r.pack || r.label || (r.method ? `${r.method} ${r.path}` : '') || r.type || r.id || '';
 }
 function whereOf(r) {
   const f = r.home || r.file || '';

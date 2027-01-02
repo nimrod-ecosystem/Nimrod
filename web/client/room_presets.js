@@ -215,11 +215,11 @@ export const ROOM_PLACES = {
   // are (home_profile.js applyScene). x, y, w and h are the drawn screen (concert_stage.js STAGE_SCREEN: 31% by 32% of the picture,
   // so 298 by 173 of the room's 960 by 540). The box is half as big again and drawn at two thirds, so a panel lays itself out in
   // 446 by 259 rather than 298 by 173: more of a small panel fits. On a full HD screen that draws its words 1.33 times their size.
-  // The rest of the middle is left open for a panel, or for something real in front of the screen. An upright
-  // screen starts between the guitar and the drums (concert_stage.js BAND: 196 and 424 of 1600), so both are in view.
+  // The rest of the middle is left open for a panel, or for something real in front of the screen.
+  // An upright screen starts in the middle, as any room does, so the singer on the big screen is in view.
   concertPlace: {
     label: 'Concert stage (beta)', keepsPanels: true,
-    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' }, startAt: 0.19,
+    recipe: { shell: 'room', light: 'day', behind: 'dark', backdrop: { kind: 'scene', scene: 'concert' },
       items: [{ id: 'screen', kind: 'module', spot: 'The big screen', x: 50, y: 29, w: 446, h: 259, scale: 2 / 3 }] },
   },
   // YOUR OWN PICTURES, OR A VIDEO, BEHIND THE PANELS (2026-12-27, row 2.864; Mike: "a slideshow with clock, weather, Did you know in

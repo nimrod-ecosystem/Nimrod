@@ -2359,6 +2359,9 @@ export function applyStages(stages = {}, { access = false } = {}) {
 }
 /** May this module be OFFERED here: listed, found by a search, suggested, opened by its name? A panel already on a dashboard is
  *  not asked: it goes on working. Every list of modules asks this. */
+// *** ALWAYS HANDY TO SWAP IN (Mike, 2027-01-02): "time, weather, did you know, and music being like a starter set of things that you could always
+// have readily handy". *** On the bar's Modules tab (bar_tabs.js), on any dashboard, for the ones it does not have. His four, in his order.
+export const HANDY_MODULES = Object.freeze(['clock', 'weather', 'didyouknow', 'music']);
 export const isOffered = (type, catalog = CATALOG) => seesAlpha || stageOf(type, catalog) !== 'alpha';
 
 // PAGES CAN BE BETA TOO. A page listed 'beta' here shows a small banner along its top (beta.js `mountBetaBanner`); a

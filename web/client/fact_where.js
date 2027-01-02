@@ -13,7 +13,7 @@
 // from its words. It has no buttons of its own (Mike: they belong on the bar); a map is moved with a finger or a mouse, and a mark can be pressed.
 
 import { buildIndex, itemLine, placeWords, readPack, whenKnownWords, RESEARCH_SCHEMA } from './research_index.js';
-import { alsoThen, historyItems } from './history_hub.js';
+import { alsoThen, areasOf, historyItems } from './history_hub.js';
 import { esc } from './esc.js';
 
 /** The item and what was happening near then, as the timeline takes them: dated facts, the item's own first (`d0`). PURE. */
@@ -21,7 +21,7 @@ export function nearThen(index, item, { wordsAllowed, nowYear } = {}) {
   if (!item?.when) return [];
   const also = alsoThen(historyItems(index, { wordsAllowed }), item, { nowYear }).map((x) => x.item);
   // As facts, whatever they are: a line that shows "everything" leaves out verses and sayings (research_index.js NAMED_KINDS).
-  return [item, ...also].map((it, i) => ({ kind: 'fact', status: 'verified', id: `d${i}`, text: itemLine(it), when: it.when }));
+  return [item, ...also].map((it, i) => ({ kind: 'fact', status: 'verified', id: `d${i}`, text: itemLine(it), when: it.when, areas: areasOf(it) }));      // its part of history is its color and its sign on the line
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

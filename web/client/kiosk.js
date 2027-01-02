@@ -72,12 +72,12 @@ import {
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
 import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
-import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf, PAINT_DRAWING_MOST } from './layout.js';
+import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, shareOf, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf, PAINT_DRAWING_MOST } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_SELF_ASKED, barSelfFrom, BAR_GONE_FIELD, barGoneClear, isOutsideBar, onPanelCorner, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -163,6 +163,7 @@ import { BAR_PLACE_FIELD } from './room_bar.js';
 import { LIBRARY_TYPE } from './library.js';
 // 2026-10-02: a game tells the shell whether it is playing, so the bar's Pause / Play follows it.
 import { PLAY_STATE_TOPIC } from './game_start.js';
+import { startTimeRecord } from './time_record.js';
 // 2026-10-02: "3D detail on this device", a screen row (arrangement.js hands it to the 3D room).
 import { DETAIL_FIELD } from './room_lod.js';
 import { attachMixer, MIXER_FIELDS } from './mixer.js';
@@ -314,7 +315,7 @@ import { saveAccess, notSavedLine, SAVE_WORDS } from './access_save.js';     // 
 import { fieldsFor, fieldItems, normalizeField, CHOOSE_MODE_FIELD, CHOOSE_MODE_KEY, chooseModeOf, chooseModeFrom, sayChooseMode, showsAtLevel, keepFields } from './settings_fields.js';
 // LIVE AND BETA (2026-10-14): the person's "Beta things" row, and a beta panel says so in its own settings.
 import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
-import { isOffered, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
+import { isOffered, HANDY_MODULES, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
 import { stageWords } from './alpha.js';
 // The person's usual starting level for question games, on the People tab (2026-10-06, adaptive_play.js openUsualStart).
 import { openUsualStart } from './adaptive_play.js';
@@ -379,7 +380,7 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
 import { takePreviewLayout } from './preview.js';
 import { pageTheme, applyTheme, listThemes, themeOptions, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
 import { syncScene, sceneLights, shownScene } from './livescene.js';
-import { CONCERT_SCENES } from './scene_people.js';
+import { OLD_CONCERT_KEY, SCENE_SET_KEY, setChoices, setField, setIn, setsFor } from './scene_sets.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
@@ -635,17 +636,14 @@ export const VILLAGE_LOOK_FIELD = Object.freeze({ key: VILLAGE_LOOK_KEY, label: 
 export const VILLAGE_PEOPLE_KEY = 'villagePeople';
 export const VILLAGE_PEOPLE_FIELD = Object.freeze({ key: VILLAGE_PEOPLE_KEY, label: 'People in the village', kind: 'toggle',
   level: 'standard', default: true, onLabel: 'Shown', offLabel: 'None' });
-/** (row 2.841) The concert stage's band, standing in another theme's scene. Off until somebody asks: a stage is a lot to add to a quiet wood. */
-export const SCENE_CONCERT_KEY = 'sceneConcert';
-export const SCENE_CONCERT_FIELD = Object.freeze({ key: SCENE_CONCERT_KEY, label: 'A concert in this scene (beta)', kind: 'toggle',
-  level: 'standard', default: false, onLabel: 'Playing', offLabel: 'None' });
+// (row 2.841) What stands in the scene, such as a concert: scene_sets.js. None until somebody asks: a stage is a lot to add to a quiet wood.
 /** The scenes' own settings from a screen's row ({ medieval: { look, frame, cast }, winter: { weather, ground }, ... }).
  *  (row 2.781) The seasonal scenes' weather is sky.js's. Pure; exported for suites. */
 export function sceneSettingsFrom(row) {
   const look = VILLAGE_LOOKS[row?.[VILLAGE_LOOK_KEY]] || VILLAGE_LOOKS.framed;
   const cast = typeof row?.[VILLAGE_PEOPLE_KEY] === 'boolean' ? row[VILLAGE_PEOPLE_KEY] : VILLAGE_PEOPLE_FIELD.default;
   const out = { ...sceneWeatherFrom(row), medieval: { ...look, cast } };
-  if (row?.[SCENE_CONCERT_KEY] === true) for (const s of CONCERT_SCENES) out[s] = { ...out[s], concert: true };
+  for (const [s, own] of Object.entries(setChoices(row))) out[s] = { ...out[s], ...own };
   return out;
 }
 /** Which path a real screen boots on, from its settings row and the default. Pure; exported for suites. */
@@ -1083,10 +1081,10 @@ export async function mountKiosk(root, {
     try { return resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).value; }
     catch { try { return settings.get()?.[key]; } catch { return undefined; } }
   }
-  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, SCENE_CONCERT_KEY, ...SCENE_WEATHER_KEYS];
+  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, SCENE_SET_KEY, OLD_CONCERT_KEY, ...SCENE_WEATHER_KEYS];
   const sceneRow = () => Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)]));
   /* Whether this scene has the stage's two signs now: the concert stage, or a scene with a concert standing in it. */
-  const hasConcert = (scene) => { if (scene === 'concert') return true; try { return CONCERT_SCENES.includes(scene) && sceneSetting(SCENE_CONCERT_KEY) === true; } catch { return false; } };
+  const hasConcert = (scene) => { if (scene === 'concert') return true; try { return setIn({ [SCENE_SET_KEY]: sceneSetting(SCENE_SET_KEY), [OLD_CONCERT_KEY]: sceneSetting(OLD_CONCERT_KEY) }, scene) === 'concert'; } catch { return false; } };
   let lightWatch = null;
   // (row 2.930) A light scene is for a screen with little to spare, so it stands still while a game is played or a call is live.
   // In a try: both are declared far below, and early in boot neither can be on.
@@ -3717,7 +3715,7 @@ export async function mountKiosk(root, {
       ...sceneWeatherFields(scene, settings.get()?.[SKY_FOLLOW_KEY]),   // (row 2.781)
       ...(scene ? [SCENE_MOTION_FIELD] : []),
       ...(scene === 'medieval' ? [VILLAGE_LOOK_FIELD, VILLAGE_PEOPLE_FIELD] : []),
-      ...(CONCERT_SCENES.includes(scene) ? [SCENE_CONCERT_FIELD] : []),
+      ...[setField(scene)].filter(Boolean),
       ...(hasConcert(scene) && signEdit ? signEdit.fields().map((f) => ({ ...f, key: `sign:${f.key}` })) : []),
     ].map(copy);
     return {
@@ -3730,6 +3728,7 @@ export async function mountKiosk(root, {
         let v = {};
         try { v = { ...(settings.get() || {}) }; } catch { v = {}; }
         for (const k of SCENE_KEYS) v[k] = sceneSetting(k);   // the person's, as the theme is (2026-11-26)
+        v[SCENE_SET_KEY] = setIn(v, scene);
         try { if (homeSceneLib) v[BACKGROUND_KEY] = homeSceneLib.currentScene(arr.layout?.() || null, shownTheme()); } catch { /* not said */ }
         if (hasConcert(scene) && signEdit) for (const [k, x] of Object.entries(signEdit.values())) v[`sign:${k}`] = x;
         return v;
@@ -4325,6 +4324,7 @@ export async function mountKiosk(root, {
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
     applyFit(s);
     syncCarried();
+    if (useDashboard) { try { bus.publish(SHELL_STATE, { barClear: barGoneClear(s) }); } catch { /* not built yet: it is asked at mount */ } }
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
@@ -5592,7 +5592,7 @@ export async function mountKiosk(root, {
       boards: async () => {
         const got = await listDashboards(), list = got || [], prev = screenStack[screenStack.length - 1], maker = got && offersOn(settings.get()) ? dashboardMaker() : null;
         let offers = [];
-        try { if (maker) offers = (await maker.offered(list)).map((key) => ({ key, label: PREBUILT_DASHBOARDS[key].label, blurb: PREBUILT_DASHBOARDS[key].blurb })); } catch (err) { console.error('kiosk: ready-made dashboards', err); }
+        try { if (maker) offers = await maker.starters(list); } catch (err) { console.error('kiosk: ready-made dashboards', err); }
         for (const d of list) nameScreen(d?.id, d?.name);
         if (got) applyDashboards(list);
         return { list: list.map((d) => ({ id: d.id, name: d.name })), current: profileId, offers, leave: !screenLocked(),
@@ -5612,12 +5612,31 @@ export async function mountKiosk(root, {
     ...(makeState ? {} : { askMore: () => askMore() }),
     askWho: async () => { const m = await import('./ask_about.js'), found = await m.whoCanAnswer({ user }); return m.setUpHere(found) ? found[0].label : false; },
     help: () => explainHelp(),
+    // The Modules tab's starter set (modules_catalog.js HANDY_MODULES): the ones not here, for the panel somebody picked. A switch of module, as
+    // Switch module's is, so the panel keeps its place, a locked one says so, and what was there keeps its settings and can come back.
+    handy: () => {
+      const rec = panelSubject(), mods = arr.profile()?.modules || [], def = rec && mods.find((m) => m.id === rec.id);
+      if (!def || voiceOpen.isOpen()) return null;
+      const titled = (type) => getManifest(type)?.title || type, here = new Set(mods.map((m) => m.type));
+      return { on: rec.title || titled(rec.type), back: def.switchedFrom ? { type: def.switchedFrom, label: titled(def.switchedFrom) } : null,
+        list: HANDY_MODULES.filter((type) => !here.has(type) && type !== def.switchedFrom && isOffered(type) && getManifest(type)).map((type) => ({ type, label: titled(type) })) };
+    },
+    useHandy: (type) => { const rec = panelSubject(); return rec ? doSwitch(rec.id, type) : false; },
     // The Themes tab: the settings' own list, and written where its Theme row writes (`lookWrite`), which says so the same way too.
     themes: () => ({ list: listThemes().map((t) => ({ id: t.id, label: t.label })), now: shownTheme() ?? pageTheme() }),
     pickTheme: (id) => {
       lookWrite('theme', id); rememberThemePick(id);
       try { syncShownTheme(); menu?.refresh?.(); } catch (err) { console.error('kiosk: a theme from the bar', err); }
       bus.publish('screen/theme-picked', { theme: id });
+    },
+    // The Themes tab's second choice: what stands in the theme's scene (scene_sets.js). Written where the settings' row for it writes.
+    sets: () => {
+      const scene = paintedTheme(shownTheme())?.scene;
+      return { now: setIn(sceneRow(), scene), list: setsFor(scene), where: listThemes().filter((t) => setsFor(paintedTheme(t.id)?.scene).length).map((t) => t.label) };
+    },
+    pickSet: (id) => {
+      lookWrite(SCENE_SET_KEY, id);
+      try { syncShownTheme(); menu?.refresh?.(); } catch (err) { console.error('kiosk: a set from the bar', err); }
     },
     // The Modules tab's small clock: what the menu's two rows say, and what they do.
     clock: () => (hostHandles('smallclock') || canAddHere() ? { corner: smallClockNow(), corners: SMALL_CLOCK_FIELD.options, on: clockOnNow(), places: clockPlaces() } : null),
@@ -6029,11 +6048,11 @@ export async function mountKiosk(root, {
     [THEME_AUTO_KEY]: ['theme', 0],   // beside the scene's movement: both are about what this device can run
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
     [VILLAGE_LOOK_KEY]: ['theme', 0], [VILLAGE_PEOPLE_KEY]: ['theme', 0],   // (2026-11-03) the village's own, with it
-    [SCENE_CONCERT_KEY]: ['theme', 0],   // (row 2.841) the concert, with the scene it stands in
+    [SCENE_SET_KEY]: ['theme', 0],   // (row 2.841) what stands in the scene, with the scene
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
     plainBarHoldMs: ['devices', 1], hideAskTimeoutMs: ['audio', 2],
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
-    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
+    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_GONE_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
     [ARRANGE_OPEN_FIELD.key]: ['devices', 2],   // (row 2.191) under "The bar", with how it comes and goes
     [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2], [BAR_ORDER_KEY]: ['devices', 2],   // tabs on the bar, under "The bar"
     [BAR_PERSON_KEY]: ['devices', 2],   // (ruling 34) the person button
@@ -6722,6 +6741,7 @@ export async function mountKiosk(root, {
           .then(() => { paintSave(); try { menuView().refresh(); } catch { /* closed */ } }); } },
     ];
   }
+  let panelChanged = false;      // a panel's own settings, in the menu that is open: its dashboard settles its sizes as the menu closes (panel_give.js)
   function layoutRow() {
     const p = currentPreset();
     return { kind: 'item', id: 'layout-pick', label: `Layout: ${p ? p.label : 'One at a time'}…`,
@@ -6763,16 +6783,22 @@ export async function mountKiosk(root, {
     for (const { axis, at } of linesOf(arr.layout().preset)) {
       if (seen.has(`${axis}${at}`)) continue;        // one edge drawn in two pieces is one edge
       seen.add(`${axis}${at}`);
-      const words = () => lineWords(axis, at, gridSizes(arr.layout())[axis === 'col' ? 'cols' : 'rows']);
+      const words = () => lineWords(axis, at, gridSizes(arr.shownLayout())[axis === 'col' ? 'cols' : 'rows']);
       for (const way of [1, -1]) {
         const id = `size:${axis}${at}:${way}`;
         rows.push({ kind: 'item', id, ...t, hint: words(),
           label: `Move ${axis === 'col' ? 'the upright' : 'the level'} edge${at > 1 ? ` ${at}` : ''} ${axis === 'col' ? (way > 0 ? 'right' : 'left') : (way > 0 ? 'down' : 'up')}`,
-          run: () => { arr.keepSizes(movedSizes(arr.layout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
+          run: () => { arr.keepSizes(movedSizes(arr.shownLayout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
       }
     }
     if (!rows.length) return [];
-    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t }, ...rows,
+    // (Mike, 2027-01-02) Who decides while nobody has moved an edge: what is in the panels (the usual), or equal portions. Each is a press, as the layouts are.
+    const how = shareOf(arr.layout());
+    const share = (id, to, label, hint) => ({ kind: 'item', id, label, hint: `${hint}${how === to ? ' · now' : ''}`, ...t,
+      run: () => { arr.keepShare(to); const v = menuView(); v.refresh(); v.focusRow(id); } });
+    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t },
+      share('share:fit', 'fit', 'Share the room by what’s in them', 'a clock gives height to the weather under it'),
+      share('share:equal', 'equal', 'Equal portions', 'each keeps the portion this layout gives it'), ...rows,
       ...(arr.layout().sizes ? [{ kind: 'item', id: 'size-back', label: 'Put the sizes back', hint: 'as this layout comes', ...t,
         run: () => { arr.keepSizes(null); const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } }] : [])];
   }
@@ -6900,8 +6926,8 @@ export async function mountKiosk(root, {
     // (2026-11-03) The village's look and people: only while the village is the scene on screen.
     ...(paintedTheme(shownTheme())?.scene === 'medieval' ? [{ ...VILLAGE_LOOK_FIELD, options: VILLAGE_LOOK_FIELD.options.map((o) => ({ ...o })) },
       { ...VILLAGE_PEOPLE_FIELD }] : []),
-    // (row 2.841) A concert in this scene: only where one can stand.
-    ...(CONCERT_SCENES.includes(paintedTheme(shownTheme())?.scene) ? [{ ...SCENE_CONCERT_FIELD }] : []),
+    // (row 2.841) What stands in the scene: only where something can.
+    ...[setField(paintedTheme(shownTheme())?.scene)].filter(Boolean),
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
     { ...PANEL_LINES_FIELD },
@@ -6935,6 +6961,7 @@ export async function mountKiosk(root, {
     { ...BAR_LOOK_FIELD, options: BAR_LOOK_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
+    { ...BAR_GONE_FIELD, options: BAR_GONE_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_SELF_FIELD, options: BAR_SELF_FIELD.options.map((o) => ({ ...o })) },
     // (row 2.191) "Arrange buttons on the bar": folded behind "Arrange ▸" (default) or always shown.
     ...(barTabsNow().on ? [] : [{ ...ARRANGE_OPEN_FIELD, default: !!arrangeOpenDefault }]),      // with tabs there is nothing folded
@@ -8628,9 +8655,9 @@ export async function mountKiosk(root, {
     return { id: rec.id, name: panelName(rec), items, nav };
   }
   let pickedCarried = null;       // whether panels were last told that a bar can come up with their buttons on it
-  // A bar that is away for a moment can still come up at a touch. One put away by its key, or that waits to be asked, cannot: then
-  // the panels draw their own, so there is no screen where the buttons are nowhere.
-  const barCanCarry = () => barMayPopUp() || (embedded && barShowing());
+  // A bar that is away for a moment can still come up at a touch. One that waits to be asked cannot: then the panels draw their own. One
+  // somebody HID leaves them off, unless the screen says otherwise (bar_toggle.js BAR_GONE_FIELD has the argument and the ways back).
+  const barCanCarry = () => barGoneClear(settings.get()) || barMayPopUp() || (embedded && barShowing());
   function tellPicked() {
     if (torn) return;
     const s = pickedBarState();
@@ -8650,8 +8677,23 @@ export async function mountKiosk(root, {
     if (!useDashboard || torn) { barNumbers?.sync(); return; }
     let gb = null;
     try { gb = gameBarState(); } catch { gb = null; }
+    gameNeedsBar(gb);
     try { bus.publish(SHELL_STATE, { gameBar: gb }); } catch { /* not load-bearing */ }
     try { barNumbers?.sync(); } catch (err) { console.error('kiosk: bar numbers', err); }
+  }
+  // *** A GAME WHOSE BUTTONS WENT AWAY WITH THE BAR IS NOT STRANDED (bar_toggle.js BAR_GONE_FIELD). *** The bar comes back when a game not seen on
+  // it before has buttons for it, and when a key or a switch has just moved the light onto one of them. JUST: 300 ms, for a game says so in the
+  // same turn or the next frame or two; its own timers move the light too, and those are nobody asking.
+  let gameSeen = null, gameLit = null, edgeAt = 0;
+  const gameCarriedHidden = () => !!gameBarOn && !barShowing();
+  function gameNeedsBar(gb) {
+    const lit = gb?.items.find((it) => it.on)?.key || null, moved = !!lit && lit !== gameLit && Date.now() - edgeAt < 300;
+    gameLit = lit;
+    if (!gb) return;
+    const first = gb.id !== gameSeen;
+    gameSeen = gb.id;
+    if (!(first || moved) || !barGoneClear(settings.get()) || !placedBarEl() || barShowing()) return;
+    setTimeout(() => { if (!torn && placedBarEl() && !barShowing()) showBarByKey(); }, 0);      // once the bar has heard what it is to carry
   }
   let barNumbers = null;           // hardware buttons 1 to 8, for what is on the bar (made below, once there is a bar)
   let gameBarOn = null;            // the panel whose buttons the bar is showing now
@@ -9906,7 +9948,7 @@ export async function mountKiosk(root, {
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
           panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [THEME_AUTO_KEY]: themeIsAuto(), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_ON_KEY]: clockOnNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
-          ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
+          ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])), [SCENE_SET_KEY]: setIn(sceneRow(), paintedTheme(shownTheme())?.scene) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
         // quiet way the escape hatch stops being one the first time somebody adds a row.
@@ -10091,7 +10133,7 @@ export async function mountKiosk(root, {
     // back as it closes (settings.js); with the Modules library standing in a panel's place, the library
     // still holds the scan, so it is taken again here (this hook runs after that).
     // (2026-10-02: and the device's fonts and looks are read again next time -- a file added meanwhile shows.)
-    onClose: () => { offWhoAvatars(); layoutOpen = false; deviceLookRead = null; menuQuery = '';   // row 2.94: the search ends with the menu
+    onClose: () => { offWhoAvatars(); if (panelChanged) { panelChanged = false; arr.settleSizes?.(); } layoutOpen = false; deviceLookRead = null; menuQuery = '';   // row 2.94: the search ends with the menu
       // (row 2.771) This sat at the end of the comment above since 2026-10-17, so the library lost the scan when the menu closed.
       if (libOpen && !torn) holdLibraryScan(true);
       // A call notice or a hosted call keeps the scan it had (the menu's close gives the router back).
@@ -10140,6 +10182,7 @@ export async function mountKiosk(root, {
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
           if (!taken) { const r = rec.state.set({ [key]: value }); if (key === SETUP_VERSION_KEY) r?.then?.(menuAgain); }      // how it was is kept first, which takes a moment
+          panelChanged = true;
           if (key === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme yet */ } }
         },
       };
@@ -12151,16 +12194,26 @@ export async function mountKiosk(root, {
       try { wait = trayOpenMsFrom(settings.get() || {}); } catch { wait = BAR_HIDE_MS; }
       if (wait === 0) return;
     }
-    hideT = setTimeout(() => {
-      hideT = null;
-      if (!embedded) controlsEl.classList.add('hidden');    // an embed's bar stays: see kiosk.css
-      try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
-      if (!embedded) foldArrange();                          // (row 2.191) nobody is looking at the bar now
-      // The picker goes with the bar it hangs off. This is the "what if nobody answers"
-      // answer for it: left alone, it puts itself away and the screen is back to what it was
-      // doing, with nothing having been decided on anybody's behalf.
-      toggleScreens(false);
-    }, wait);
+    hideT = setTimeout(putBarDown, wait);
+  }
+  function putBarDown() {
+    clearTimeout(hideT); hideT = null;
+    if (!embedded) controlsEl.classList.add('hidden');    // an embed's bar stays: see kiosk.css
+    try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
+    if (!embedded) foldArrange();                          // (row 2.191) nobody is looking at the bar now
+    // The picker goes with the bar it hangs off. This is the "what if nobody answers"
+    // answer for it: left alone, it puts itself away and the screen is back to what it was
+    // doing, with nothing having been decided on anybody's behalf.
+    toggleScreens(false);
+  }
+  // A PRESS OUTSIDE PUTS IT DOWN (bar_toggle.js `isOutsideBar` argues it). Not while somebody is being shown the bar, is asking it what something
+  // is, is moving panels about, or is on a call, whose controls are on it.
+  let besideBar = false;            // the press was beside the bar, and the pointer has not gone away since
+  const barStays = () => { try { return barHeld || barPinned() || !!callState || !!editorNow() || !!arr.editing?.() || !!kioskEl.querySelector('.k-controls[data-what],.tb-bar[data-what]'); } catch { return true; } };
+  function pressPutsDown(e) {
+    if (embedded || useDashboard || !barShowing() || barStays() || !isOutsideBar(e.target)) return false;      // a placed bar sees to itself
+    besideBar = true; putBarDown();
+    return true;
   }
 
   // *** BAR TOGGLE (2026-10-06; bar_toggle.js argues the key, the two settings and why nobody is stranded). ***
@@ -12178,6 +12231,8 @@ export async function mountKiosk(root, {
     syncCarried();
     try { syncSceneBehind(); } catch { /* before the theme exists */ }
   }));
+  // How long is spent in each module, kept on this device (time_record.js). A dashboard shown inside another page is not somebody using it.
+  if (!embedded) offsScreen.push(startTimeRecord({ bus, screen: profileId, typeOf: (id) => menuPanelRecs().find((r) => r.id === id)?.type || null }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
     let ids;
@@ -12205,7 +12260,7 @@ export async function mountKiosk(root, {
     const slots = (Array.isArray(lay.slots) ? lay.slots : []).filter(Boolean);
     return slots.length === 1 && slots[0] === id;
   }
-  const barQuiet = createBarQuiet({ settings: () => settings.get() || {}, playing: gamePlaying, fills: gameFillsScreen });
+  const barQuiet = createBarQuiet({ settings: () => settings.get() || {}, playing: gamePlaying, fills: gameFillsScreen, needed: () => gameCarriedHidden() });
   const placedBarEl = () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null);
   function barShowing() {
     const placed = placedBarEl();
@@ -12358,7 +12413,7 @@ export async function mountKiosk(root, {
     if (onModuleControl(e.target)) return;   // bar while playing: resting on a module's button near it is aiming at the button
     const r = controlsEl.getBoundingClientRect();
     if (e.clientX >= r.left - BAR_REVEAL_MARGIN_PX && e.clientX <= r.right + BAR_REVEAL_MARGIN_PX
-        && e.clientY >= r.top - BAR_REVEAL_MARGIN_PX) autoPoke();   // bar toggle: unless the bar is to stay away
+        && e.clientY >= r.top - BAR_REVEAL_MARGIN_PX) { if (!besideBar) autoPoke(); } else besideBar = false;   // bar toggle: unless the bar is to stay away
   }
   // *** `mousemove` ALONE MEANT NO TOUCH SCREEN COULD EVER SEE THIS BAR AGAIN. ***
   //
@@ -12454,10 +12509,11 @@ export async function mountKiosk(root, {
   // hidden when this press began sits the rest of it out, so the press stays with what was under it.
   let endWakePress = () => {};
   const pokeOnPress = (e) => {
+    if (pressPutsDown(e)) return;
     const wasHidden = controlsEl.classList.contains('hidden');
     // bar while playing (row 2.65, measured: a touch on a Quiz mix answer tile brought the bar): a press on a module's
     // own control is aimed at it -- no bar, and its 3 s is not stretched. Held still, it brings the bar (`startBarHold`).
-    if (onModuleControl(e.target)) { startBarHold(e, true); return; }
+    if (onModuleControl(e.target) || (wasHidden && onPanelCorner(e.target))) { startBarHold(e, true); return; }
     // bar toggle: held back while the key's quiet period runs (or "only when I ask"); then a hold brings it.
     if (!autoPoke()) { startBarHold(e); return; }
     if (wasHidden && !controlsEl.classList.contains('hidden')) endWakePress = sitOutWakePress(controlsEl, e);
@@ -13038,6 +13094,7 @@ export async function mountKiosk(root, {
     }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
+  offsScreen.push(bus.subscribe(EDGE_TOPIC, (e) => { if (e?.phase === 'down' && !isBarToggleEdge(e.device, e.control)) edgeAt = Date.now(); }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
   for (const t of ['music/now', 'music/controls-changed']) {
     offsScreen.push(bus.subscribe(t, () => { try { syncPlayPause(); } catch { /* not drawn yet */ } }));
@@ -13417,11 +13474,12 @@ export async function mountKiosk(root, {
     const myTurn = async (night) => (vo.askReload ? true : (await askReload('POST', '/turn', { id: myId, night })).go === true);
     const nightly = () => nightNow({ ...account, choice: pickUpChoiceOf(settings.get() || {}) }, vo.clock ? vo.clock() : new Date());
     // A QUESTION WAITING FOR SOMEBODY is not reloaded away, by a press on another screen either.
-    // Not the list of what was missed, which can sit there for days.
+    // Not the list of what was missed, which can sit there for days, and not "in a few minutes" on either side, which can be up for hours
+    // and is there again after the reload (notify.js LATER_KEEP_MS).
     const asking = () => {
       try {
         return (dndHost?.status() || []).some((x) => x.phase === 'warning' || x.phase === 'asking')
-          || [...kioskEl.querySelectorAll('.notify-live:not(.notify-missed) button')].some((b) => b.getClientRects().length > 0);
+          || [...kioskEl.querySelectorAll('.notify-live:not(.notify-missed, .notify-later, .notify-waits) button')].some((b) => b.getClientRects().length > 0);
       } catch { return true; }
     };
     // AT NIGHT, WITH NOBODY THERE TO SEE IT GO WRONG, also never: a screen that shows a talking board (in use or not: it may be somebody's
@@ -13611,7 +13669,7 @@ export async function mountKiosk(root, {
           host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
-          barMayPopUp: () => barMayPopUp(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
+          barMayPopUp: () => barMayPopUp(), barClear: () => barGoneClear(settings.get()), barStays: () => barStays(), barOnlyAsked: () => { try { return barSelfFrom(settings.get() || {}) === BAR_SELF_ASKED; } catch { return false; } }, barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,

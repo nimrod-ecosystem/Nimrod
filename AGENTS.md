@@ -77,6 +77,7 @@ One version of each feature. Full screen once had seven, in seven files, and fix
 before writing a function, a module or a new bus word, look for the one that already does the job:
 
     py -3.13 web/server/register.py --find full screen      (from the repository; any words)
+    py -3.13 web/server/register.py --find "lamp, armchair"   (several things in one run; keep the quotation marks)
     /register.html  or  /api/register                       (on the site; the same list, as a page and as JSON)
 
 The register is read from the code itself every time (`web/server/register.py`): every exported function with the
@@ -90,6 +91,11 @@ To have `--find` search your own notes and lists as well, name a script in `.git
 If a job already has a home, call it. `one_home` lists the jobs that must have exactly one, and
 `web/server/test_one_version.py` fails when a second copy appears. A new job others will want gets its own file and a
 row in `ONE_HOME` (in `register.py`).
+
+**Everything is built from shared pieces: pictures, objects, people, movements, and sounds as well as code.** Look for the piece first
+(`--find lamp`, `--find waving`). If it is there, use it. If not, make it in the site's style, for anybody to use and not for one module, and put
+it in the shared file for its kind (`PIECE_TABLES` in `register.py` names them; 3D things go in `props3d.js`). `--find` reads those files, so it is
+on the list as soon as it is in one. `web/server/test_register.py` names a new table of drawings that has no row there.
 
 The shared parts are listed first, by everyday words: `--find timer`, `--find scoreboard`, `--find settings menu`. A part
 you lift out for others gets a row in `PARTS` (also in `register.py`). Many parts still have copies from before; they are

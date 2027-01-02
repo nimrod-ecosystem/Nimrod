@@ -138,7 +138,12 @@ export function drawLines(stage, { layout, show, keep }) {
     el.addEventListener('pointerup', (e) => { if (!held) return; e.stopPropagation(); const s = held.sizes; drop(); if (s) { keep(s); say(); } });
     el.addEventListener('pointercancel', () => { if (!held) return; drop(); show(null); });
     el.addEventListener('click', (e) => e.stopPropagation());
-    el.addEventListener('dblclick', (e) => { e.stopPropagation(); keep({ ...gridSizes(layout()), [k]: gridSizes({ preset: layout().preset })[k] }); say(); });
+    // The last edge put back is nobody's sizes: nothing kept, and the panels share the room again (panel_give.js).
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      const own = gridSizes({ preset: layout().preset }), back = { ...gridSizes(layout()), [k]: own[k] };
+      keep(JSON.stringify(back) === JSON.stringify(own) ? null : back); say();
+    });
     el.addEventListener('keydown', (e) => {
       const way = (axis === 'col' ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 })[e.key];
       if (!way) return;

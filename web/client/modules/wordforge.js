@@ -46,6 +46,7 @@
 // deterministic in tests, the same injection pattern director.js uses.
 
 import { registerModule } from '../module.js';
+import { createFactOffer, OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createPointsLedger, streakBonus } from '../points.js';
 import { wellAfter, WELL_TRIED } from '../point_rates.js';
 import { createTelemetry } from '../telemetry.js';
@@ -281,6 +282,7 @@ export const DEFAULTS = {
   dailyCap: 0,
   // Which subject a point of credit discharges.
   subject: 'English language arts',
+  dyk: true,           // "Did you know?" and "History" after an answer (between_rounds.js)
   // Row 2.40: draw "N this round" here unless a Scoreboard on the screen shows it. See SETTINGS.
   ownScore: 'auto',
 };
@@ -647,6 +649,7 @@ const SETTINGS = [
   // always shown: one is where you are, the other is something the person needs to be told.
   ownScoreField({ level: 'standard',
     note: 'Points this round and the streak. A Scoreboard on the same screen can show them instead.' }),
+  { ...OFFER_FIELD },
   ...gameMusicFields(),   // row 2.107: the same music rows every game has (DEFAULTS argues the default)
   // (2026-12-13) Harder as you go: the shared ladder's rows (LADDER_KEYS above).
   ...LADDER_ROWS,
@@ -725,6 +728,8 @@ registerModule(
     // A contest writes one row to the per-profile
     // contests log and nothing else — "Got it" still banks the same try points afterwards.
     let contests = null;
+    let offer = null;         // "Did you know?" and "History" after an answer (between_rounds.js): the stops from AFTER_OFFER on
+    const AFTER_OFFER = 2;
     let after = 0;
     let contested = false;
     let contestFailed = false;
@@ -781,6 +786,7 @@ registerModule(
     }
 
     function next() {
+      offer?.close();
       answered = null;
       highlight = 0;
       misses = [];
@@ -917,14 +923,22 @@ registerModule(
     // always did.
     function moveAfter(delta) {
       if (!answered) return;
-      const stops = contested ? 1 : 2;
-      if (stops === 1) { advance(); return; }
-      after = ((after + delta) % stops + stops) % stops;
+      // Back is the only verb that walks these (Next goes on, Mike 2026-09-29), so it goes along them as drawn: what is beside Next is one press away.
+      const stops = [0, ...(offer?.stops() || []).map((_, i) => AFTER_OFFER + i), ...(contested || offer?.open() ? [] : [1])];
+      if (stops.length === 1) { advance(); return; }
+      after = stops[((stops.indexOf(after) - delta) % stops.length + stops.length) % stops.length];
       render();
     }
 
+    function pressOffer(key) {
+      const was = offer.open();
+      offer.press(key);
+      if (was !== offer.open()) { after = 0; render(); }      // a page of its own: Next is lit again
+    }
+
     function pressAfter() {
-      if (after === 1 && !contested) contest(); else advance();
+      if (after >= AFTER_OFFER) pressOffer(offer.stops()[after - AFTER_OFFER]?.key);
+      else if (after === 1 && !contested) contest(); else advance();
     }
 
     // One row in the contests log and a thank-you. Nothing else: the answer, its trial and its
@@ -1020,9 +1034,10 @@ registerModule(
       const afterStops = (nextLabel) => `
              <div class="wf-after">
                <button class="wf-btn wf-primary" data-next${after === 0 ? ' data-on="1"' : ''}>${nextLabel}</button>
-               ${contested ? '' : `<button class="wf-btn wf-contest" data-contest${after === 1 ? ' data-on="1"' : ''}>I think this question is wrong</button>`}
+               ${offer ? offer.html('wf-btn wf-contest', after - AFTER_OFFER) : ''}
+               ${contested || offer?.open() ? '' : `<button class="wf-btn wf-contest" data-contest${after === 1 ? ' data-on="1"' : ''}>I think this question is wrong</button>`}
              </div>
-             ${contested ? `<p class="wf-contested" role="status" data-contested>${contestFailed
+             ${contested && !offer?.open() ? `<p class="wf-contested" role="status" data-contested>${contestFailed
                ? 'Thanks. It could not be saved just now, so it may come up again.'
                : 'Thanks — it’s held back until someone looks at it.'}</p>` : ''}`;
       if (answered) {
@@ -1050,7 +1065,11 @@ registerModule(
         if (q.credit) feedback += `<p class="wf-credit" data-credit>${esc(q.credit)}</p>`;
       }
 
-      host.innerHTML = `
+      if (answered && offer?.open()) {
+        // A fact is up, in the question's place: the card, and the same Next (or "Got it", which still pays).
+        host.innerHTML = `<div data-between data-fact-up="${offer.open()}"></div>${afterStops(answered.correct ? 'Next' : 'Got it')}`;
+        offer.draw(host);
+      } else host.innerHTML = `
         <p class="wf-kind">${q.kind === 'better' ? 'Which is better?' : q.kind === 'blank' ? 'Fill the blank'
           : q.kind === 'given' ? 'Question' : 'What does it mean?'}</p>
         <p class="wf-prompt">${esc(q.prompt)}</p>
@@ -1066,6 +1085,7 @@ registerModule(
       if (nx) nx.addEventListener('click', advance);
       const ct = host.querySelector('[data-contest]');
       if (ct) ct.addEventListener('click', contest);
+      for (const b of host.querySelectorAll('[data-between-act]')) b.addEventListener('click', () => pressOffer(b.dataset.betweenAct));
       const idk = host.querySelector('[data-idk]');
       if (idk) idk.addEventListener('click', () => answer(null));
     }
@@ -1108,6 +1128,9 @@ registerModule(
         // screen is showing Word Forge.
         score = createScoreSource(bus, { source: GAME, label: 'Word Forge: points this round',
           instance: ctx.instanceId || null, onShownChange: () => render() });
+
+        // Word Forge is words and grammar, so a fact about words comes first.
+        offer = createFactOffer(ctx, { source: GAME, on: () => cfg.dyk !== false, topic: () => 'words', changed: () => render() });
 
         // FIRST, so no round is dealt without it (see trivia.js's identical line).
         try {
@@ -1285,6 +1308,7 @@ registerModule(
             dailyCap: Number(snap.dailyCap) >= 0 ? Number(snap.dailyCap) : DEFAULTS.dailyCap,
             subject: typeof snap.subject === 'string' && snap.subject ? snap.subject : DEFAULTS.subject,
             ownScore: ownScoreMode(snap),
+            dyk: snap.dyk !== false,
             // (2026-12-13) The ladder's rows, as saved (the session reads anything missing as ADAPTIVE_DEFAULTS).
             ...Object.fromEntries(LADDER_KEYS.map((k) => [k, snap[k] !== undefined ? snap[k] : DEFAULTS[k]])),
             // Row 2.107: the music rows, as saved (game_music_host.js reads anything it does not know as the default).
@@ -1304,7 +1328,7 @@ registerModule(
       },
 
       onResize() {},
-      onHide() { plays?.rest(); musicHost?.follow(false); state.flush(); },
+      onHide() { offer?.away(); plays?.rest(); musicHost?.follow(false); state.flush(); },
       // Row 2.107: the live "Music from", "Music folder" and "Which favorite" choices (game_music_host.js).
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
       destroy() {
@@ -1312,6 +1336,7 @@ registerModule(
         if (plays) { plays.destroy(); plays = null; }
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;
+        offer?.destroy(); offer = null;
         if (score) { score.destroy(); score = null; }
         if (contests) { contests.destroy(); contests = null; }
         if (ledger) { ledger.destroy(); ledger = null; }

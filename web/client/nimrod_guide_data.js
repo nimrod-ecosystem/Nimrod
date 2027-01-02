@@ -187,7 +187,7 @@ const NODES = [
     id: 'mode', title: 'Game and learning',
     say: 'You can use the site as a game, for learning, or both: they are two switches, each on or off. The game '
       + 'puts a scoreboard on your dashboard and gives you points for doing things, starting with this tour. '
-      + 'Learning adds a second kind of points, School points, for the tour and your lessons, kept apart from '
+      + 'Learning shows a second kind of points, outside points, for what you learn, kept apart from '
       + `the game’s. ${POINTS_DISCLAIMER} With the game on, not everything you can build with is unlocked at the `
       + 'start. That is only for the game’s sake: turning the game off is sandbox mode, and sandbox mode unlocks '
       + 'everything; you can also unlock things one at a time, free or with your points. Nothing already on your '
@@ -207,10 +207,10 @@ const NODES = [
   },
   {
     id: 'mode-game', title: 'The game',
-    say: 'With the game on you earn game points for what you do here, this tour included. Each new step pays once. A '
+    say: 'With the game on you earn inside points for what you do here, this tour included. Each new step pays once. A '
       + '“Nimrod Game” card on the scoreboard keeps the score. The things you can build with unlock as you go. That is '
-      + 'only for the game. Sandbox mode (the game turned off) or a single unlock opens anything sooner. With learning '
-      + 'off, every point you earn is a game point. Press Turn the game on to begin.',
+      + 'only for the game. Sandbox mode (the game turned off) or a single unlock opens anything sooner. Press '
+      + 'Turn the game on to begin.',
     choices: withKeys([
       { label: 'Learning too', to: 'mode-learning' },
       { label: 'Sandbox instead', to: 'mode-sandbox' },
@@ -224,9 +224,9 @@ const NODES = [
   },
   {
     id: 'mode-learning', title: 'Learning',
-    say: 'Learning adds a second kind of points. With it on, the tour and the lessons pay School points. They are kept apart '
-      + 'from the game points, and the scoreboard shows both. It works with the game on or off. In sandbox (the game '
-      + 'turned off) you still earn School points, and nothing is locked. Lesson topics can open as you go (Quest) or all '
+    say: 'Learning shows a second kind of points, outside points. Learning games and lessons pay them. They are kept apart '
+      + 'from the inside points the game uses, and the scoreboard shows both. It works with the game on or off. In sandbox (the game '
+      + 'turned off) you still earn them, and nothing is locked. Lesson topics can open as you go (Quest) or all '
       + 'at once. That is a separate setting, on the settings panel’s Lesson topics page.',
     choices: withKeys([
       { label: 'The game too', to: 'mode-game' },
@@ -258,8 +258,8 @@ const NODES = [
     id: 'points', title: 'Points',
     say: `Points keep score of what you do: a game finished, a lesson watched, a step of this tour. ${POINTS_DISCLAIMER} `
       + 'They cannot be bought, sold or cashed in. With the game on they unlock things to build with, and the scoreboard '
-      + 'shows them. With learning on, the tour and lessons pay School points. That is a second kind of points, kept '
-      + 'apart from the game points. With learning off, every point is a game point.',
+      + 'shows them. Those are inside points. Learning pays outside points too, and the Quests panel has what '
+      + 'they buy. The two are kept apart: spending one leaves the other alone.',
     choices: withKeys([
       { label: 'The game', to: 'mode-game' },
       { label: 'Learning', to: 'mode-learning' },

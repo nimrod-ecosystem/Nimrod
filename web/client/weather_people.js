@@ -124,6 +124,15 @@ export function skyOver(icon, number = '') {
   return { behind: `${falling(icon)}<g data-cloud="${icon}">${bigCloud(100, -114, 4.2, FALLS[icon] ? SKY.rainy : SKY.cloud)}</g>${on()}${icon === 'storm' ? `<g style="--wx-bolt:${SKY.bolt}" stroke="${SKY.edge}" stroke-width="1.5" transform="translate(106 -100) scale(2.3)">${bolt()}</g>` : ''}`, front: '' };
 }
 
+/** The same somebody for a scene that has places for people (scene_people.js): who they are, what they wear and the sky over them, and the scene draws
+ *  them, holding what it holds. `who`: one of CAST, or null for whoever the scene has there. */
+export function personForScene(day, { i = 0, icon = '', number = '', label = '', words = '', who = '' } = {}) {
+  // A background has no panel's colors for the rain and the snow (weather.css): these show on a dark stage and on green grass.
+  const inSight = (s) => (s ? `<g style="--wx-rain:#9fd6ff;--wx-snow:#ffffff;--wx-fog:#dfe7ee">${s}</g>` : ''), sky = skyOver(icon, number);
+  const w = dressFor({ ...day, icon }), id = who === null ? '' : who || personOfDay(day.date, i);
+  return { id, look: CAST[id]?.look || null, outfit: w.outfit, short: w.short, label, number, icon, words, over: { behind: inSight(sky.behind), front: inSight(sky.front) } };
+}
+
 /** One day as somebody dressed for it. `day`: { date, minC, maxC, rainPct }; `icon`: its picture's name; `number`: what is on the cloud or the sun over them;
  *  `label`: the day in words, since the picture is never the only way it is said. `who`: one of CAST, for an hour and not a day (weather_walk.js).
  *  `walk`: they can walk, and stand still while the svg has `data-stand`. */

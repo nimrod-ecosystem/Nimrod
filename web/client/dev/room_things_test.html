@@ -282,11 +282,11 @@ try {
     check('turned on its side, all of it fits again', scene.scale === 1 && !pan.hasAttribute('data-wide') && pan.scrollLeft === 0);
     host.style.width = '360px'; host.style.height = '240px'; scene.fit(); check('a small wide panel shows all of it, as before', Math.abs(scene.scale - 0.375) < 0.001);
     scene.destroy();
-    // The concert stage's middle is left empty, so it says where to start: with players in view (2026-12-27).
+    // The concert stage starts on its big screen, where the singer is (2027-01-02; before there was one there, it started on two players).
     const front = box('phone'); const sc = mountRoomScene(front, presetRecipe('concertPlace'), { bus: createBus(), reducedMotion: true });
-    await until(() => front.querySelector('.cs-player')); sc.fit();
-    const seen = [...front.querySelectorAll('.cs-player')].filter((el) => { const p = el.getBoundingClientRect(), f = front.getBoundingClientRect(), m = p.left + p.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
-    check('*** upright, the concert stage starts with players in view, not on its empty middle ***', J(seen) === J(['guitar', 'drums']), J(seen));
+    await until(() => front.querySelector('.cs-mouth')); sc.fit();
+    const m = front.querySelector('.cs-mouth').getBoundingClientRect(), fb = front.getBoundingClientRect(), mx = m.left + m.width / 2;
+    check('*** upright, the concert stage starts on the singer ***', mx > fb.left && mx < fb.right, `${mx} in ${fb.left}..${fb.right}`);
     sc.showSpot('screen');
     const sp = front.querySelector('.rs-mount[data-spot]').getBoundingClientRect(), fr = front.getBoundingClientRect();
     check('*** ...and with a panel on its screen, it starts there, with all of the panel in view ***', sp.left >= fr.left - 1 && sp.right <= fr.right + 1, `${sp.left}..${sp.right} in ${fr.left}..${fr.right}`);

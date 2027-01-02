@@ -28,7 +28,10 @@ import { isBarSwipeAway, isBarSwipeBack, BAR_SWIPE_MS } from '../bar_toggle.js';
 import { barGroups } from '../transport_bar.js';
 import { createMarkedButtons } from '../panel_buttons.js';
 import { createControlWalk } from '../control_walk.js';
-import { BAR_BUTTON_ACTIONS, SYSTEM_ACTIONS } from '../actions.js';
+import { BAR_BUTTON_ACTIONS, SYSTEM_ACTIONS, verbTopic } from '../actions.js';
+import { EDGE_TOPIC } from '../input.js';
+import { SHELL_STATE, SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -60,13 +63,13 @@ try {
     && !isBarSwipeBack(F(100, 300, 0, -90), F(180, 300, 0, -90), BAR_SWIPE_MS + 1) && !isBarSwipeBack(null, F(1, 1, 0, -90), 100));
   check('...and never throws without both fingers', !isBarSwipeAway(null, F(1, 1, 0, 90), 100) && !isBarSwipeAway(F(1, 1, 0, 90), undefined, 100));
 
-  const open = async (types, { layout = null, full = () => null, width = 0, height = 0, is = '.wh' } = {}) => {
+  const open = async (types, { layout = null, full = () => null, width = 0, height = 0, is = '.wh', row = null } = {}) => {
     const p = await profiles.create('game bar ' + types.join());
     for (const t of types) await profiles.addModule(p.id, t);
     const ids = (await profiles.get(p.id)).modules.map((m) => m.id);
-    if (layout) {
+    if (layout || row) {
       const st = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
-      await st.load(); st.set({ kiosk: { layout: { preset: layout, slots: ids } } }); await st.flush(); st.destroy();
+      await st.load(); st.set({ ...(layout ? { kiosk: { layout: { preset: layout, slots: ids } } } : {}), ...(row || {}) }); await st.flush(); st.destroy();
     }
     const box = document.createElement('div');
     box.className = 'phone';
@@ -78,7 +81,7 @@ try {
       storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, fullscreenElement: () => full(box),
       host: { barItems: () => [], label: () => null, press: () => {}, subscribe: () => () => {}, barHideMs: () => 150 } });
     await until(() => box.querySelector('.tb-bar') && box.querySelector(is), 10000);
-    return { box, bus, k, bar: () => box.querySelector('.tb-bar'), wh: () => box.querySelector('.wh'),
+    return { box, bus, k, id: p.id, bar: () => box.querySelector('.tb-bar'), wh: () => box.querySelector('.wh'),
       own: () => [...box.querySelectorAll('.wh .wh-btn')], game: () => [...box.querySelectorAll('.tb-game button')].filter(seen),
       press: (key) => box.querySelector(`.tb-game [data-game="${key}"]`)?.click(), close: () => { k.destroy(); box.remove(); } };
   };
@@ -118,12 +121,19 @@ try {
     t.bar().dataset.tucked !== '1' && apart(t) && t.game().length > 1);
   t.press('more');
   t.bar().querySelector('[data-act="hidebar"]').click();
-  check('*** Hide: the bar goes, its room goes to the game, and the game has its own buttons back ***',
-    await until(() => t.bar().dataset.tucked === '1' && t.own().length > 1) && t.wh().getBoundingClientRect().height > 560,
+  // (2027-01-02, Mike: "if I hide the transport bar, the buttons go onto the modules. I don't like that at all". It was: they came back.)
+  check('*** Hide: the bar goes, its room goes to the game, and no buttons appear on the game ***',
+    await until(() => t.bar().dataset.tucked === '1') && (await sleep(300), !t.own().length) && t.wh().getBoundingClientRect().height > 560,
     `${t.own().length} ${t.wh().getBoundingClientRect().height}`);
   t.wh().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, clientX: 50, clientY: 200 }));
   await sleep(60);
   check('...a touch on the game does not bring it back', t.bar().dataset.tucked === '1');
+  {
+    const s = createState({ url: profiles.stateURL(t.id, 'settings'), user: USER }); await s.load();
+    s.set({ barGone: 'panel' }); await s.flush();
+    check('*** the setting: a hidden bar hands the game its buttons, as it was ***', await until(() => t.own().length > 1 && t.bar().dataset.tucked === '1', 8000), String(t.own().length));
+    s.destroy();
+  }
   t.own().find((b) => b.dataset.key === 'stop').click();
   check('...and the game’s own buttons work', t.wh().dataset.phase === 'counted');
   t.bus.publish('system/bar-toggle', {});
@@ -138,12 +148,39 @@ try {
   check('*** two fingers down hides it ***', await until(() => t.bar().dataset.tucked === '1' && t.own().length > 0, 1000));
   t.close();
 
+  // A GAME THAT NEEDS ITS BUTTONS, AND A HIDDEN BAR (bar_toggle.js BAR_GONE_FIELD): the ways back.
+  {
+    const g = await open(['word_hands'], { row: { barQuietMs: 0 } });
+    await until(() => g.game().length > 1 && !g.own().length);
+    g.press('solo'); await until(() => g.wh().dataset.phase === 'take');
+    const hide = async () => { g.bus.publish('system/bar-toggle', {}); return until(() => g.bar().dataset.tucked === '1', 1500); };
+    const tap = () => g.wh().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, clientX: 50, clientY: 200 }));
+    check('(setup) hidden until asked for', await hide()); tap(); await sleep(80);
+    check('"until I show it": a tap on the game leaves it hidden, and the game has no extra buttons', g.bar().dataset.tucked === '1' && !g.own().length);
+    // The light goes over the cards first. Each press moves it one on, and the bar comes at the first of its own.
+    const step = async () => { g.bus.publish(EDGE_TOPIC, { phase: 'down', device: 'keyboard', control: 'key:arrowright' }); g.bus.publish(verbTopic('next'), {}); await sleep(60); };
+    await step(); const cards = g.bar().dataset.tucked === '1';
+    for (let i = 0; i < 40 && g.bar().dataset.tucked === '1'; i++) await step();
+    check('a light on a card, which is on the screen, does not bring it', cards);
+    check('*** a switch or an arrow moves the light onto one of its buttons: the bar comes back with them ***', await until(() => g.bar().dataset.tucked !== '1' && g.game().some((b) => b.dataset.lit), 2000), g.game().map((b) => b.textContent).join('|'));
+    g.close();
+    const q = await open(['word_hands'], { row: { barQuietMs: 1 } });
+    await until(() => q.game().length > 1 && !q.own().length);
+    q.press('solo'); await until(() => q.wh().dataset.phase === 'take');
+    q.bus.publish('system/bar-toggle', {}); await until(() => q.bar().dataset.tucked === '1'); await sleep(50);
+    q.wh().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, clientX: 50, clientY: 200 }));
+    check('*** the quiet period over: a tap on a game being played brings its buttons back ***', await until(() => q.bar().dataset.tucked !== '1' && q.game().length > 1, 1500));
+    q.close();
+  }
+
   // *** THE ESCAPE ROOM, FULL SCREEN, BY MOUSE (row 2.786, Mike, 2026-12-25). *** "I would like the picture to fill the full screen, and then
   // like the buttons on it"; "I thought we were putting things like that in the transport bar".
   {
     const er = await open(['escape_room'], { width: 1280, height: 720, is: '.er', full: (b) => b });
     const q = (x) => er.box.querySelector(x), keys = () => er.game().map((b) => b.dataset.game);
     await until(() => q('.ep'), 15000);
+    // Nothing of the room's is on the bar before Start, so in full screen it goes away. Waited for: a Start pressed sooner hid this for weeks, half the time.
+    check('before Start, the bar goes away in full screen', await until(() => er.bar().dataset.tucked === '1'));
     const pressed = q('.er [data-start], .er .gs-btn, .er button'), what = `${pressed?.className} ${pressed?.textContent}`.trim();
     pressed?.click();
     check('*** escape room: looking around, the notebook, the hint and Settings are on the bar ***',
@@ -159,7 +196,26 @@ try {
     q('[data-q="thing:to_bench"]').click();
     check('...and a click in the picture steps up to a thing', await until(() => er.game().some((b) => b.dataset.game === 'way:back')));
     if (new URLSearchParams(location.search).get('look') === 'escape') { document.body.prepend(er.box); await sleep(60000); }
+    // In the middle of play the room lends nothing for a while, and then does again.
+    let id = null; const offId = er.bus.subscribe(SHELL_STATE, (s) => { if (s?.gameBar) id = s.gameBar.id; });
+    const gap = async () => { er.bus.publish(SHELL_STATE, { gameBar: null }); const went = await until(() => er.bar().dataset.tucked === '1'); return went; };
+    const again = () => er.bus.publish(SHELL_GAME_BAR_CHANGED, {});
+    again(); await sleep(60);
+    const went = await gap(); again(); await sleep(400);
+    check('*** buttons that go and come back in the middle of play do not bring the bar up again, and nothing is added to the room ***', went && er.bar().dataset.tucked === '1' && !seen(q('.ep-tools')), `${went} ${er.bar().dataset.tucked}`);
+    er.bus.publish(PLAY_STATE_TOPIC, { id, playing: false }); await gap(); again();
+    check('... and after the game has stopped, the next start does', !!id && await until(() => er.bar().dataset.tucked !== '1' && er.game().length > 1), String(id));
+    offId();
     er.close();
+    const away = await open(['escape_room'], { width: 1280, height: 720, is: '.er', full: (b) => b }), a = (x) => away.box.querySelector(x);
+    await until(() => a('.ep'), 15000);
+    if (away.bar().dataset.tucked === '1') { away.bus.publish('system/bar-toggle', {}); await until(() => away.bar().dataset.tucked !== '1'); }
+    away.bus.publish('system/bar-toggle', {});
+    a('.er [data-start]').click();
+    // (2027-01-02) It stayed away, and the room drew its own. A hidden bar adds nothing to a game now, so it shows itself once for a game not seen before.
+    check('*** put away by its key before a room is started: the bar comes up once with its buttons, and none are in the room ***',
+      await until(() => away.bar().dataset.tucked !== '1' && away.game().length > 1) && !seen(a('.ep-tools')), `tucked ${away.bar().dataset.tucked}`);
+    away.close();
   }
 
   // *** BRICK ADVENTURE, FULL SCREEN (Mike, 2026-12-28): "The where to that's above the buttons. When I play in full screen, the top button ... covers the where to". ***

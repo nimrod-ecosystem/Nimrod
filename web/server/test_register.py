@@ -16,6 +16,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import register  # noqa: E402
 
+PIECES_MUST_BE_LISTED = False
+
 
 class Register(unittest.TestCase):
     @classmethod
@@ -105,6 +107,36 @@ class Register(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace')[-300:])
         self.assertIn('scoreboard', r.stdout.decode('utf-8'))
 
+    def test_several_things_in_one_run(self):
+        self.assertEqual(register.searches(['lamp,', 'arm', 'chair']), [['lamp'], ['arm', 'chair']])
+        self.assertEqual(register.searches(['full', 'screen']), [['full', 'screen']], 'no comma: one search, as before')
+        self.assertEqual(register.searches([',']), [])
+        r = subprocess.run([sys.executable, register.__file__, '--find', 'street lamp, zzqqx'], capture_output=True)
+        out = r.stdout.decode('utf-8')
+        self.assertIn('=== street lamp:', out)
+        self.assertIn('=== zzqqx: nothing', out)
+
+    def test_what_is_kept_is_made_again_when_a_file_changes(self):
+        """In a small made-up copy: a kept answer that is out of date is worse than a slow one."""
+        with tempfile.TemporaryDirectory() as d:
+            web, place = Path(d) / 'web', Path(d) / 'kept'
+            (web / 'client' / 'modules').mkdir(parents=True)
+            (web / 'server').mkdir()
+            place.mkdir()
+            art = web / 'client' / 'props3d.js'
+            art.write_text('export function raft(o = {}) {\n}\n', encoding='utf-8')
+            with mock.patch.multiple(register, WEB=web, CLIENT=web / 'client', APP=web / 'server' / 'app.py'):
+                ids = lambda: [p['id'] for p in register.kept(place)['pieces']]
+                self.assertEqual(ids(), ['raft'])
+                with mock.patch.object(register, 'build', side_effect=AssertionError('read again for nothing')):
+                    self.assertEqual(ids(), ['raft'])
+                art.write_text('export function raft(o = {}) {\n}\nexport function oar(o = {}) {\n}\n', encoding='utf-8')
+                self.assertEqual(ids(), ['raft', 'oar'], 'a changed file')
+                (web / 'client' / 'props3d_sea.js').write_text('export function buoy(o = {}) {\n}\n', encoding='utf-8')
+                self.assertEqual(ids(), ['raft', 'oar', 'buoy'], 'a new file')
+                next(place.iterdir()).write_text('{ half', encoding='utf-8')
+                self.assertEqual(ids(), ['raft', 'oar', 'buoy'], 'a broken kept file is made again')
+
     def test_bus_words_and_routes(self):
         self.assertTrue(any(w['name'] == 'ACTIVATION_TOPIC' for w in self.reg['bus_words']))
         [r] = [r for r in self.reg['routes'] if r['path'] == '/api/register']
@@ -147,6 +179,40 @@ class Register(unittest.TestCase):
 
     # Mike, 2026-12-27: his parts should be as easy to find as anything else. What is kept outside this repo is searched by a
     # script named on that computer only, never here.
+    def test_every_piece_table_is_read(self):
+        """Mike, 2027-01-02: look for the piece before making one. So each table of pieces is found, whole, and each piece has a name."""
+        for rel, table, _ in register.PIECE_TABLES:
+            rows = register.tables(rel).get(table)
+            self.assertTrue(rows, f'{rel} has no table {table}: was it renamed? PIECE_TABLES in register.py')
+        for p in self.reg['pieces']:
+            self.assertTrue(p['piece'] and p['id'] and p['line'], p)
+        for rel, table in register.NOT_PIECES:
+            self.assertIn(table, register.tables(rel), f'{rel} has no {table} now: take its row out of NOT_PIECES')
+
+    def test_an_everyday_word_finds_the_piece(self):
+        for word, rel, pid in (('street lamp', 'roadside.js', 'street'), ('armchair', 'room_parts.js', 'armchair'), ('piano', 'room_parts.js', 'secretPiano'),
+                               ('bookcase', 'props3d.js', 'bookcase'), ('floor lamp', 'props3d.js', 'floorLamp'), ('teapot', 'whodunit.js', 'teapot'),
+                               ('witch', 'character_kit.js', 'halloweenWitch')):
+            hits = [(r['file'], r['id']) for kind, r in register.find(self.reg, word.split()) if kind == 'pieces']
+            self.assertIn((rel, pid), hits, word)
+        again = [r for kind, r in register.find(self.reg, ['bookcase']) if r['file'] == 'props3d.js' and r.get('name') == 'bookcase']
+        self.assertEqual(again, [], 'a 3D thing is shown once, as a piece')
+
+    def test_no_drawings_are_left_out(self):
+        """A new table of drawings is NAMED here and does not fail, so an old gap holds up nobody's release (2027-01-02). Make it fail
+        (PIECES_MUST_BE_LISTED) once the threads that were adding pieces that day are in."""
+        left = [f'{rel} {table} ({n} drawings)' for rel, table, n in register.unlisted_tables()]
+        if left:
+            print('\nNOT FOUND BY --find: ' + '; '.join(left) + '. Give each a row in PIECE_TABLES, or in NOT_PIECES with why (register.py).')
+        if PIECES_MUST_BE_LISTED:
+            self.assertEqual(left, [])
+
+    def test_a_new_table_of_drawings_is_noticed(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'new_art.js').write_text("export const BOATS = {\n  raft: { label: 'Raft', svg: '<path d=\"M0 0\"/>' },\n};\n", encoding='utf-8')
+            with mock.patch.object(register, 'CLIENT', Path(d)):
+                self.assertEqual(register.unlisted_tables(), [('new_art.js', 'BOATS', 1)])
+
     def test_find_goes_on_to_the_places_named_on_this_computer(self):
         with tempfile.TemporaryDirectory() as d:
             clone, script = Path(d) / 'clone', Path(d) / 'my notes.py'

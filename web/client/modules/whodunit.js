@@ -24,6 +24,7 @@
 import { registerModule } from '../module.js';
 import { flowSettings, fill, esc, normalize, readingMs } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '../game_start.js';
 import { ownScoreField } from '../score_source.js';
 import { watchPersonStart, levelOfStart } from '../person_start.js';
@@ -76,7 +77,7 @@ export const LIGHT_LAPS = 3;     // Adventure's number: an empty room does not w
 export const DEFAULTS = Object.freeze({
   lightMoves: 'auto', scanMs: 4000, sayChoice: 'auto',
   level: 'auto', crossOut: 'off', colorClues: true, sayLooks: false, answerBy: 'choices', missesBeforeOffer: 3,
-  autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, ...LINES,
+  dyk: true, autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, ...LINES,
 });
 
 // `twoSwitch` (Select is Yes, Next is No) is left out: there is no yes / no question here to answer with them.
@@ -89,6 +90,7 @@ const SETTINGS = [
     note: 'Starts with the next case. You can also choose it when you press Start.' },
   ...autostartFields({ on: false }),
   ...attractFields({ on: true }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential' }),
   scanField({ key: 'lightMoves', label: 'The light on the faces moves by itself', on: 'Yes, so one button can play', off: 'No: Next moves it, Select presses',
     note: 'It rests after three times round with no press; the next press starts it again.' }),
@@ -438,6 +440,6 @@ registerModule(
     };
 
     return quizModule({ type: GAME, title: TITLE, scoreLabel: `${TITLE} Cases closed`, games: { [GAME]: adapter },
-      defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
   },
 );

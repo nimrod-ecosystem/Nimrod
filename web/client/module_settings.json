@@ -43,6 +43,7 @@
   {"key":"streakEvery","label":"Streak bonus every","kind":"choice","default":5,"options":[{"value":0,"label":"No streak bonus"},{"value":3,"label":"3 in a row"},{"value":5,"label":"5 in a row"},{"value":10,"label":"10 in a row"}]},
   {"key":"streakBonus","label":"Streak bonus points","kind":"number","default":3,"min":0,"max":20},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
   {"key":"mathLevel","label":"How hard","kind":"choice","default":"adaptive","options":[{"value":"adaptive","label":"Starts with counting, and moves up and down by itself"},{"value":"fixed","label":"The sums chosen below"}]},
@@ -165,7 +166,7 @@
   {"key":"view","label":"How the picture follows the vine","kind":"choice","default":"auto","options":[{"value":"auto","label":"As the screen says (a page at a time if it asks for less motion)"},{"value":"smooth","label":"Smoothly"},{"value":"pages","label":"It stands still, then turns the page"}]},
   {"key":"idleMs","label":"Stops by itself when nobody has pressed for","kind":"number","default":45000,"min":15000,"max":600000},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"},
-  {"key":"points","label":"Play points for each vine grown past the garden","kind":"number","default":1,"min":0,"max":20}
+  {"key":"points","label":"Inside points for each vine grown past the garden","kind":"number","default":1,"min":0,"max":20}
  ],
  "bedtime": [
   {"key":"song","label":"The song","kind":"choice","default":"twinkle","options":[{"value":"twinkle","label":"Twinkle, Twinkle, Little Star"},{"value":"brahms","label":"Brahms’s Lullaby"}]},
@@ -216,6 +217,7 @@
   {"key":"attractForMs","label":"The demo plays for","kind":"choice","default":600000,"options":[{"value":120000,"label":"2 minutes, then rests"},{"value":600000,"label":"10 minutes, then rests"},{"value":1800000,"label":"30 minutes, then rests"},{"value":0,"label":"As long as it is open"}]},
   {"key":"attractAfterMs","label":"When a game stops and nobody is playing, the demo comes back","kind":"choice","default":60000,"options":[{"value":0,"label":"Never: the game stays where it stopped"},{"value":30000,"label":"After 30 seconds"},{"value":60000,"label":"After a minute"},{"value":300000,"label":"After 5 minutes"}]},
   {"key":"mixBy","label":"In a mix, change the kind","kind":"choice","default":"question","options":[{"value":"question","label":"Every question"},{"value":"round","label":"Every round"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"roundSize","label":"Questions in a round (for each player)","kind":"choice","default":5,"options":[{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":8,"label":"8"},{"value":10,"label":"10"}]},
   {"key":"quickLookMs","label":"Hide the dots, or the things to remember, after","kind":"choice","default":0,"options":[{"value":0,"label":"Never: take your time"},{"value":2000,"label":"2 seconds"},{"value":4000,"label":"4 seconds"},{"value":8000,"label":"8 seconds"}]},
@@ -290,7 +292,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"wallPoints","label":"Play points for a wall knocked down","kind":"number","default":0,"min":0,"max":20}
+  {"key":"wallPoints","label":"Inside points for a wall knocked down","kind":"number","default":0,"min":0,"max":20}
  ],
  "brickbuilder": [
   {"key":"floorCells","label":"A new model starts on a floor of","kind":"choice","default":16,"options":[{"value":8,"label":"320 mm square (8 × 8 bricks)"},{"value":12,"label":"480 mm square (12 × 12 bricks)"},{"value":16,"label":"640 mm square (16 × 16 bricks)"},{"value":24,"label":"960 mm square (24 × 24 bricks)"},{"value":32,"label":"1280 mm square (32 × 32 bricks)"}]},
@@ -323,7 +325,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"rowPoints","label":"Play points for each row built","kind":"number","default":1,"min":0,"max":20}
+  {"key":"rowPoints","label":"Inside points for each row built","kind":"number","default":1,"min":0,"max":20}
  ],
  "brickmosaic": [
   {"key":"mode","label":"How it is built","kind":"choice","default":"watch","options":[{"value":"watch","label":"By itself, a brick at a time. Calm to watch"},{"value":"press","label":"A press at a time. Nothing is laid without one"}]},
@@ -341,7 +343,7 @@
   {"key":"subfolders","label":"Include every folder inside","kind":"toggle","default":true,"on":"Yes: the pictures in its folders too","off":"No: only the pictures at its top"},
   {"key":"autostart","label":"When it opens","kind":"toggle","default":true,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
-  {"key":"finishPoints","label":"Play points for a picture built a press at a time","kind":"number","default":1,"min":0,"max":20}
+  {"key":"finishPoints","label":"Inside points for a picture built a press at a time","kind":"number","default":1,"min":0,"max":20}
  ],
  "bricks": [
   {"key":"part","label":"Part","kind":"choice","default":"brick","options":[{"value":"brick","label":"Brick"},{"value":"baseplate","label":"Baseplate"},{"value":"flat","label":"Flat-topped plate"},{"value":"lbracket","label":"L bracket"},{"value":"corner3","label":"Three-way corner"},{"value":"plateI","label":"Straight joiner plate"},{"value":"plateL","label":"Corner joiner plate"},{"value":"plateT","label":"T joiner plate"},{"value":"box4","label":"Open box"},{"value":"box3","label":"Box, open front"},{"value":"frame4","label":"Frame, four walls"},{"value":"corner","label":"Large corner"}]},
@@ -367,7 +369,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]},
-  {"key":"buildPoints","label":"Play points for each model built","kind":"number","default":1,"min":0,"max":20}
+  {"key":"buildPoints","label":"Inside points for each model built","kind":"number","default":1,"min":0,"max":20}
  ],
  "buildpieces": [
   {"key":"switches","label":"With two switches","kind":"choice","default":"places","options":[{"value":"places","label":"Pick a piece, then a place for it"},{"value":"buttons","label":"Every button in turn, a cell at a time"}]}
@@ -424,6 +426,7 @@
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it the square?\")"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"askSuit","label":"Name the suit","kind":"choice","default":"always","options":[{"value":"always","label":"For every card, then where it goes"},{"value":"first","label":"Only at the first level"}]},
   {"key":"handSize","label":"Cards in a hand","kind":"choice","default":8,"options":[{"value":4,"label":"4"},{"value":6,"label":"6"},{"value":8,"label":"8"},{"value":10,"label":"10"}]},
@@ -532,6 +535,7 @@
  "crossword": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"level","label":"How hard the words are","kind":"choice","default":"auto","options":[{"value":"auto","label":"Their starting level for games"},{"value":"easy","label":"Easy"},{"value":"medium","label":"Medium"},{"value":"hard","label":"Hard"},{"value":"expert","label":"Expert"}]},
   {"key":"size","label":"How big the grid is","kind":"choice","default":"auto","options":[{"value":"auto","label":"Bigger when the words are harder"},{"value":5,"label":"Small: 5 by 5"},{"value":7,"label":"Medium: 7 by 7"},{"value":9,"label":"Large: 9 by 9"}]},
@@ -570,9 +574,10 @@
   {"key":"bible","label":"Verse of the day: which Bible","kind":"choice","default":"Douay-Rheims","options":[{"value":"any","label":"Whichever has been checked"},{"value":"Douay-Rheims","label":"Douay-Rheims"},{"value":"King James Version","label":"King James Version"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
-  {"key":"mapDates","label":"Map and dates","kind":"choice","default":"press","options":[{"value":"press","label":"When asked, from the bar"},{"value":"always","label":"Always, when a card has a place or a date"}]},
+  {"key":"mapDates","label":"Map and dates","kind":"choice","default":"room","options":[{"value":"room","label":"When there is room for them"},{"value":"press","label":"Only when asked, from the bar"},{"value":"always","label":"Always, however small the panel is"}]},
   {"key":"leads","label":"Map, timeline, and notes beside it","kind":"toggle","default":false,"on":"Show what this card is about","off":"Go their own way"},
   {"key":"onlyDated","label":"Which ones","kind":"toggle","default":false,"on":"Only ones with a date","off":"All of them"},
+  {"key":"star","label":"The star","kind":"choice","default":"more","options":[{"value":"more","label":"Shows more like the ones starred"},{"value":"keep","label":"Only remembers them"},{"value":"off","label":"No star here"}]},
   {"key":"factPoints","label":"Points for each one you open yourself","kind":"choice","default":1,"options":[{"value":0,"label":"None"},{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":5,"label":"5"}]},
   {"key":"showAsk","label":"Show “Ask for more”","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
@@ -699,6 +704,7 @@
   {"key":"pictures","label":"Pictures","kind":"choice","default":"auto","options":[{"value":"auto","label":"Behind the words, or beside them when something is behind the panels already"},{"value":"behind","label":"Behind the words"},{"value":"window","label":"In its own window, beside the words"},{"value":"off","label":"No pictures"}]},
   {"key":"hideWords","label":"Words on the picture","kind":"toggle","default":false,"on":"Hidden, just the picture","off":"Shown"},
   {"key":"withPictures","label":"Which ones","kind":"toggle","default":false,"on":"Only ones with a picture","off":"All of them"},
+  {"key":"star","label":"The star","kind":"choice","default":"more","options":[{"value":"more","label":"Shows more like the ones starred"},{"value":"keep","label":"Only remembers them"},{"value":"off","label":"No star here"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]}
@@ -792,7 +798,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.15,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"townPoints","label":"Play points for each town lit","kind":"number","default":1,"min":0,"max":20}
+  {"key":"townPoints","label":"Inside points for each town lit","kind":"number","default":1,"min":0,"max":20}
  ],
  "lesson_player": [
   {"key":"lessonId","label":"Which lesson","kind":"choice","default":"numbers-0-9","options":[{"value":"numbers-0-9","label":"Numbers 0 to 9"},{"value":"right-to-repair","label":"Right to repair"}]},
@@ -868,7 +874,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"nightPoints","label":"Play points for a night with everybody home","kind":"number","default":1,"min":0,"max":20}
+  {"key":"nightPoints","label":"Inside points for a night with everybody home","kind":"number","default":1,"min":0,"max":20}
  ],
  "livecams": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":true,"on":"It starts by itself","off":"It waits for Start"},
@@ -887,7 +893,7 @@
  ],
  "living_village": [
   {"key":"by","label":"Put the tasks in groups","kind":"choice","default":"urgent","options":[{"value":"urgent","label":"By how soon it matters"},{"value":"when","label":"By the day it is due"},{"value":"cue","label":"Overdue, important, or waiting a while"},{"value":"who","label":"By who it is for"}]},
-  {"key":"clothes","label":"What the people wear","kind":"choice","default":"medieval","options":[{"value":"nimrod","label":"Nimrod"},{"value":"fall","label":"Fall"},{"value":"winter","label":"Winter"},{"value":"halloween","label":"Halloween"},{"value":"christmas","label":"Christmas"},{"value":"steampunk","label":"Steampunk"},{"value":"cozy","label":"Cozy"},{"value":"cyberpunk","label":"Cyberpunk"},{"value":"ocean","label":"Ocean"},{"value":"night","label":"Night"},{"value":"spring","label":"Spring"},{"value":"summer","label":"Summer"},{"value":"newYear","label":"New Year"},{"value":"lunarNewYear","label":"Lunar New Year"},{"value":"valentines","label":"Valentines"},{"value":"stPatricks","label":"St Patricks"},{"value":"easter","label":"Easter"},{"value":"july4","label":"July 4"},{"value":"diwali","label":"Diwali"},{"value":"harvest","label":"Harvest"},{"value":"hanukkah","label":"Hanukkah"},{"value":"medieval","label":"Medieval"}]},
+  {"key":"clothes","label":"What the people wear","kind":"choice","default":"medieval","options":[{"value":"nimrod","label":"Nimrod"},{"value":"fall","label":"Fall"},{"value":"winter","label":"Winter"},{"value":"halloween","label":"Halloween"},{"value":"christmas","label":"Christmas"},{"value":"steampunk","label":"Steampunk"},{"value":"cozy","label":"Cozy"},{"value":"cyberpunk","label":"Cyberpunk"},{"value":"ocean","label":"Ocean"},{"value":"night","label":"Night"},{"value":"spring","label":"Spring"},{"value":"summer","label":"Summer"},{"value":"newYear","label":"New Year"},{"value":"lunarNewYear","label":"Lunar New Year"},{"value":"valentines","label":"Valentines"},{"value":"stPatricks","label":"St Patricks"},{"value":"easter","label":"Easter"},{"value":"july4","label":"July 4"},{"value":"diwali","label":"Diwali"},{"value":"harvest","label":"Harvest"},{"value":"hanukkah","label":"Hanukkah"},{"value":"medieval","label":"Medieval"},{"value":"concert","label":"Concert"}]},
   {"key":"ais","label":"Show the AIs working on this computer","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"sky","label":"The sky follows the time and weather outside","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"shows_flowers","label":"Flowers along the front: what they show","kind":"choice","default":"done.week","options":[{"value":"","label":"Nothing (leave it out)"},{"value":"done.week","label":"Tasks done in the last 7 days"},{"value":"done.today","label":"Tasks done today"},{"value":"done.share","label":"How much of the list is done"},{"value":"open","label":"Tasks still to do"},{"value":"overdue","label":"Overdue tasks"},{"value":"due.today","label":"Tasks due today"},{"value":"ai.working","label":"AIs working"},{"value":"ai.waiting","label":"AIs waiting for an answer"},{"value":"wired.a","label":"The first number connected to this panel"},{"value":"wired.b","label":"The second number connected to this panel"}]},
@@ -962,6 +968,7 @@
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
   {"key":"game","label":"Which game","kind":"choice","default":"animal","options":[{"value":"animal","label":"Name that animal"},{"value":"state","label":"Name that state"},{"value":"person","label":"Name that person"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it a cow?\")"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"personMiss","label":"Name that person: when a name is missed","kind":"choice","default":"gentle","options":[{"value":"gentle","label":"Say whose message it was, and offer to listen again"},{"value":"standard","label":"The usual: \"That is incorrect\", a hint, then the question again"}]},
   {"key":"personWho","label":"Name that person: who to ask about","kind":"choice","default":"both","options":[{"value":"both","label":"Your own people first, then well-known people and characters"},{"value":"own","label":"Only your own people (from recorded messages)"},{"value":"known","label":"Only well-known people and characters"}]},
@@ -1119,7 +1126,7 @@
   {"key":"hint","label":"A star on the best way","kind":"choice","default":"easy","options":[{"value":"easy","label":"At the easy level"},{"value":"on","label":"At every level"},{"value":"off","label":"Never"}]},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"sayAloud","label":"Read the postcards aloud","kind":"toggle","default":false,"on":"Yes","off":"No"},
-  {"key":"tripPoints","label":"Play points for each trip","kind":"number","default":2,"min":0,"max":20}
+  {"key":"tripPoints","label":"Inside points for each trip","kind":"number","default":2,"min":0,"max":20}
  ],
  "pressgame": [
   {"key":"openToMenu","label":"When the panel opens","kind":"toggle","default":true,"on":"Show a start screen first","off":"Start playing straight away"},
@@ -1155,6 +1162,7 @@
   {"key":"mostHistory","label":"School day: the most History counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
   {"key":"mostTopic","label":"School day: the most Following a science topic counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
   {"key":"mostTrivia","label":"School day: the most Trivia and quizzes counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
+  {"key":"mostVideo","label":"School day: the most Learning videos counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
   {"key":"heldToTime","label":"School day: hold a game to about the time it was played","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"rateMath","label":"School day: what Math points count for","kind":"choice","default":1,"options":[{"value":0,"label":"Do not count them"},{"value":0.1,"label":"10 points are 1 minute"},{"value":0.25,"label":"4 points are 1 minute"},{"value":0.5,"label":"2 points are 1 minute"},{"value":1,"label":"1 point is 1 minute"},{"value":2,"label":"1 point is 2 minutes"}]},
   {"key":"rateWords","label":"School day: what Word games points count for","kind":"choice","default":1,"options":[{"value":0,"label":"Do not count them"},{"value":0.1,"label":"10 points are 1 minute"},{"value":0.25,"label":"4 points are 1 minute"},{"value":0.5,"label":"2 points are 1 minute"},{"value":1,"label":"1 point is 1 minute"},{"value":2,"label":"1 point is 2 minutes"}]},
@@ -1166,7 +1174,7 @@
   {"key":"questTrivia","label":"Today’s quests. Trivia: right answers","kind":"choice","default":5,"options":[{"value":0,"label":"Leave this one out"},{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":20,"label":"20"}]},
   {"key":"questFacts","label":"Today’s quests. Did you know: cards to open","kind":"choice","default":5,"options":[{"value":0,"label":"Leave this one out"},{"value":1,"label":"1"},{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"}]},
   {"key":"questBonus","label":"Today’s quests: extra points for finishing one","kind":"choice","default":5,"options":[{"value":0,"label":"None"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":20,"label":"20"}]},
-  {"key":"exchangeRate","label":"Trading School for Play points","kind":"choice","default":1,"options":[{"value":0.5,"label":"2 School for 1 Play"},{"value":1,"label":"1 School for 1 Play"},{"value":2,"label":"1 School for 2 Play"}]},
+  {"key":"exchangeRate","label":"Trading Outside for Inside points","kind":"choice","default":1,"options":[{"value":0.5,"label":"2 Outside for 1 Inside"},{"value":1,"label":"1 Outside for 1 Inside"},{"value":2,"label":"1 Outside for 2 Inside"}]},
   {"key":"inflation","label":"Inflation: reward prices rise over time","kind":"toggle","default":false,"on":"On","off":"Off"},
   {"key":"inflationRate","label":"How much prices rise each time","kind":"choice","default":2,"options":[{"value":1,"label":"1%"},{"value":2,"label":"2%"},{"value":5,"label":"5%"},{"value":10,"label":"10%"}]},
   {"key":"inflationPeriod","label":"How often prices rise","kind":"choice","default":"month","options":[{"value":"week","label":"Every week"},{"value":"month","label":"Every month"},{"value":"year","label":"Every year"}]}
@@ -1178,6 +1186,7 @@
   {"key":"attractForMs","label":"The demo plays for","kind":"choice","default":600000,"options":[{"value":120000,"label":"2 minutes, then rests"},{"value":600000,"label":"10 minutes, then rests"},{"value":1800000,"label":"30 minutes, then rests"},{"value":0,"label":"As long as it is open"}]},
   {"key":"attractAfterMs","label":"When a game stops and nobody is playing, the demo comes back","kind":"choice","default":60000,"options":[{"value":0,"label":"Never: the game stays where it stopped"},{"value":30000,"label":"After 30 seconds"},{"value":60000,"label":"After a minute"},{"value":300000,"label":"After 5 minutes"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it the hat?\")"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"lookMs","label":"Time to look before the curtain","kind":"choice","default":5000,"options":[{"value":3000,"label":"3 seconds"},{"value":5000,"label":"5 seconds"},{"value":8000,"label":"8 seconds"},{"value":15000,"label":"15 seconds"},{"value":"press","label":"Until somebody presses"}]},
   {"key":"play","label":"How to play","kind":"choice","default":"memory","options":[{"value":"memory","label":"From memory: the curtain opens on the new clothes"},{"value":"side","label":"Side by side: before and after, next to each other"}]},
@@ -1232,6 +1241,7 @@
   {"key":"myStart","label":"Your usual starting level for games","kind":"choice","default":"very easy","options":[{"value":"very easy","label":"Very easy: up to grade 2, about 7 or younger"},{"value":"easy","label":"Easy: grades 3 to 5, about 8 to 10"},{"value":"medium","label":"Medium: grades 6 to 12, about 11 to 18"},{"value":"hard","label":"Hard: an adult"}]},
   {"key":"guestStart","label":"Guests start at","kind":"choice","default":"very easy","options":[{"value":"very easy","label":"Very easy: up to grade 2, about 7 or younger"},{"value":"easy","label":"Easy: grades 3 to 5, about 8 to 10"},{"value":"medium","label":"Medium: grades 6 to 12, about 11 to 18"},{"value":"hard","label":"Hard: an adult"}]},
   {"key":"rounds","label":"Rounds in a game","kind":"choice","default":10,"options":[{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":15,"label":"15"},{"value":20,"label":"20"},{"value":0,"label":"No end: keep going"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it Paris?\")"}]},
   {"key":"useTrivia","label":"Trivia questions","kind":"toggle","default":true,"on":"In the mix","off":"Left out"},
@@ -1303,7 +1313,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"legPoints","label":"Play points for each leg run","kind":"number","default":1,"min":0,"max":20}
+  {"key":"legPoints","label":"Inside points for each leg run","kind":"number","default":1,"min":0,"max":20}
  ],
  "rhythm": [
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
@@ -1340,7 +1350,7 @@
   {"key":"attractAfterMs","label":"When a game stops and nobody is playing, the demo comes back","kind":"choice","default":60000,"options":[{"value":0,"label":"Never: the game stays where it stopped"},{"value":30000,"label":"After 30 seconds"},{"value":60000,"label":"After a minute"},{"value":300000,"label":"After 5 minutes"}]},
   {"key":"attractSound","label":"The demo makes its sounds","kind":"toggle","default":false,"on":"Yes","off":"No, it is silent"},
   {"key":"stopWhenIdle","label":"A round with no presses","kind":"toggle","default":true,"on":"Stops the beat","off":"Keeps going"},
-  {"key":"roundPoints","label":"Play points for a good round","kind":"number","default":0,"min":0,"max":10},
+  {"key":"roundPoints","label":"Inside points for a good round","kind":"number","default":0,"min":0,"max":10},
   {"key":"goodRoundPct","label":"A good round is at least","kind":"choice","default":75,"options":[{"value":50,"label":"50% on the beat"},{"value":75,"label":"75% on the beat"},{"value":90,"label":"90% on the beat"},{"value":100,"label":"100% on the beat"}]},
   {"key":"mapButton","label":"Opening maps from this device","kind":"toggle","default":true,"on":"Shown","off":"Hidden"},
   {"key":"playMode","label":"How to play a song","kind":"choice","default":"one","options":[{"value":"one","label":"One button: any press, for every note"},{"value":"two","label":"Two buttons: the map's two colours, left and right"},{"value":"three","label":"Three lanes"},{"value":"four","label":"Four lanes, as a map has them"},{"value":"six","label":"Six: three for each hand"},{"value":"eight","label":"Eight: each hand, and every way to cut"},{"value":"sixteen","label":"Sixteen: each hand, and the slanted cuts too"},{"value":"type","label":"Typing: every note is a letter of a word"}]},
@@ -1430,7 +1440,7 @@
   {"key":"straightThere","label":"A card with only one place","kind":"toggle","default":false,"on":"Goes there as soon as it is picked","off":"Still asks where"},
   {"key":"sayAloud","label":"Say what is lit, and each move","kind":"toggle","default":false,"on":"Yes","off":"No"},
   {"key":"showStats","label":"Moves and time","kind":"toggle","default":false,"on":"Shown","off":"Hidden"},
-  {"key":"winPoints","label":"Play points for a game won","kind":"number","default":0,"min":0,"max":20},
+  {"key":"winPoints","label":"Inside points for a game won","kind":"number","default":0,"min":0,"max":20},
   {"key":"courtCheer","label":"A King cheers when a suit is finished","kind":"choice","default":"on","options":[{"value":"on","label":"Yes, and he says so out loud where this screen speaks"},{"value":"quiet","label":"Yes, without a word"},{"value":"off","label":"No"}]},
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
@@ -1471,7 +1481,7 @@
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]},
   {"key":"pauseOpensMenu","label":"Escape and the Pause command also open the settings","kind":"toggle","default":true,"on":"Yes","off":"No, they only pause"},
-  {"key":"trayPoints","label":"Play points for each tray sorted","kind":"number","default":1,"min":0,"max":20}
+  {"key":"trayPoints","label":"Inside points for each tray sorted","kind":"number","default":1,"min":0,"max":20}
  ],
  "spell_it_out": [
   {"key":"style","label":"How each letter is given","kind":"choice","default":"words","options":[{"value":"words","label":"With a word: M, as in moon"},{"value":"letters","label":"The letter alone"}]},
@@ -1485,6 +1495,7 @@
  "spelling": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"play","label":"What to play","kind":"choice","default":"spell","options":[{"value":"spell","label":"Spell the word"},{"value":"word","label":"Play with a word (beta)"}]},
   {"key":"playLevel","label":"How hard the words are","kind":"choice","default":"medium","options":[{"value":"easy","label":"Easy"},{"value":"medium","label":"Medium"},{"value":"hard","label":"Hard"}]},
@@ -1543,7 +1554,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"linePoints","label":"Play points for each tower built to the line","kind":"number","default":1,"min":0,"max":20}
+  {"key":"linePoints","label":"Inside points for each tower built to the line","kind":"number","default":1,"min":0,"max":20}
  ],
  "stems": [
   {"key":"song","label":"The song","kind":"choice","default":"lantern-street","options":[{"value":"lantern-street","label":"Lantern Street"},{"value":"paper-rockets","label":"Paper Rockets"},{"value":"night-train","label":"Night Train Home"},{"value":"cloud-harbor","label":"Cloud Harbor"},{"value":"pocket-robots","label":"Pocket Robots"},{"value":"copper-canyon","label":"Copper Canyon"},{"value":"scrapyard-parade","label":"Scrapyard Parade"}]},
@@ -1628,6 +1639,7 @@
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
   {"key":"game","label":"Which game","kind":"choice","default":"mix","options":[{"value":"mix","label":"A mix of all four"},{"value":"numbers","label":"Smallest of three numbers"},{"value":"things","label":"Biggest of three things"},{"value":"groups","label":"Name the group"},{"value":"finish","label":"Finish the sentence"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it 3?\")"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"numbersAsk","label":"Numbers: ask for","kind":"choice","default":"smallest","options":[{"value":"smallest","label":"The smallest"},{"value":"biggest","label":"The biggest"},{"value":"both","label":"Either, mixed"}]},
   {"key":"thingsAsk","label":"Things: ask for","kind":"choice","default":"biggest","options":[{"value":"biggest","label":"The biggest"},{"value":"smallest","label":"The smallest"},{"value":"both","label":"Either, mixed"}]},
@@ -1665,6 +1677,7 @@
  "timeline": [
   {"key":"source","label":"What it shows","kind":"choice","default":"auto","options":[{"value":"auto","label":"The chosen data if a Data manager panel is here, else facts, quotes and words"},{"value":"research","label":"Facts, quotes and words through history"},{"value":"data","label":"The data chosen in a Data manager panel"},{"value":"both","label":"Both, on one line"},{"value":"history","label":"What Through history has chosen"}]},
   {"key":"show","label":"Show only these","kind":"choice","default":"all","options":[{"value":"all","label":"Facts, quotes and words"},{"value":"fact","label":"Facts"},{"value":"quote","label":"Quotes"},{"value":"word","label":"Words"},{"value":"verse","label":"Bible verses that have a date"}]},
+  {"key":"look","label":"How it is drawn","kind":"choice","default":"named","options":[{"value":"named","label":"Standard: a sign for each, with a few words beside it"},{"value":"small","label":"Small marks, so that more of them fit"},{"value":"bricks","label":"A castle wall, where each colored brick is something that happened"}]},
   {"key":"scale","label":"Spacing","kind":"choice","default":"auto","options":[{"value":"auto","label":"Choose for me"},{"value":"even","label":"Even: a year is a year"},{"value":"recent","label":"More room for recent times"}]},
   {"key":"familiar","label":"Landmarks and periods under the line","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"street","label":"Buildings along the line","kind":"toggle","default":true,"on":"Yes","off":"No"},
@@ -1733,6 +1746,7 @@
   {"key":"sayChoice","label":"Say the switch choice too","kind":"toggle","default":true,"on":"Yes (the answer it lands on)","off":"Only the question"},
   {"key":"speakSource","label":"Say where the answer comes from","kind":"toggle","default":false,"on":"On","off":"Off"},
   {"key":"spellPace","label":"Spelling questions: how fast the letters are said","kind":"choice","default":"steady","options":[{"value":"steady","label":"Steady (R, H, Y, T, H, M)"},{"value":"slow","label":"Slow (a pause after every letter)"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"afterAnswer","label":"After a right answer","kind":"choice","default":"press","options":[{"value":"press","label":"Wait for Next"},{"value":"read","label":"Go on by itself, once it has been read"}]},
   {"key":"afterBeatMs","label":"After it has been read, wait","kind":"choice","default":2000,"options":[{"value":1000,"label":"1 second"},{"value":2000,"label":"2 seconds"},{"value":3000,"label":"3 seconds"},{"value":5000,"label":"5 seconds"},{"value":8000,"label":"8 seconds"},{"value":12000,"label":"12 seconds"}]},
   {"key":"record","label":"Record answers aloud","kind":"toggle","default":false,"on":"On","off":"Off"},
@@ -1783,7 +1797,7 @@
   {"key":"units","label":"Temperature","kind":"choice","default":"auto","options":[{"value":"auto","label":"Automatic (from the screen’s language)"},{"value":"f","label":"°F, wind in mph"},{"value":"c","label":"°C, wind in km/h"}]},
   {"key":"refreshMin","label":"Check for new weather every","kind":"choice","default":30,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":60,"label":"1 hour"},{"value":120,"label":"2 hours"},{"value":180,"label":"3 hours"}]},
   {"key":"show","label":"Under the weather now, show","kind":"choice","default":"days","options":[{"value":"days","label":"The days"},{"value":"hours","label":"The hours"},{"value":"both","label":"Both"}]},
-  {"key":"daysAs","label":"Show it as","kind":"choice","default":"boxes","options":[{"value":"boxes","label":"Boxes with a picture (standard)"},{"value":"people","label":"People dressed for the weather"},{"value":"houses","label":"Houses, with the weather over them (beta)"},{"value":"graph-temp","label":"A graph of the temperature by hour (beta)"},{"value":"graph-rain","label":"A graph of the chance of rain or snow by hour (beta)"}]},
+  {"key":"daysAs","label":"Show it as","kind":"choice","default":"boxes","options":[{"value":"boxes","label":"Boxes with a picture (standard)"},{"value":"people","label":"People dressed for the weather"},{"value":"houses","label":"Houses, with the weather over them (beta)"},{"value":"graph-temp","label":"A graph of the temperature by hour (beta)"},{"value":"graph-rain","label":"A graph of the chance of rain or snow by hour (beta)"},{"value":"scene","label":"People in the background scene, where it has places for them (beta)"}]},
   {"key":"graphHours","label":"Hours on a graph","kind":"choice","default":24,"options":[{"value":12,"label":"12"},{"value":24,"label":"24"},{"value":48,"label":"48"}]},
   {"key":"falls","label":"Rain and snow move, over the people and houses","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"atOnce","label":"How many at a time","kind":"choice","default":3,"options":[{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"4"},{"value":5,"label":"5"},{"value":6,"label":"6"},{"value":7,"label":"7"},{"value":0,"label":"As many as fit"}]},
@@ -1811,6 +1825,7 @@
   {"key":"attract","label":"While nobody is playing","kind":"toggle","default":true,"on":"The computer plays it (a demo)","off":"It waits, still"},
   {"key":"attractForMs","label":"The demo plays for","kind":"choice","default":600000,"options":[{"value":120000,"label":"2 minutes, then rests"},{"value":600000,"label":"10 minutes, then rests"},{"value":1800000,"label":"30 minutes, then rests"},{"value":0,"label":"As long as it is open"}]},
   {"key":"attractAfterMs","label":"When a game stops and nobody is playing, the demo comes back","kind":"choice","default":60000,"options":[{"value":0,"label":"Never: the game stays where it stopped"},{"value":30000,"label":"After 30 seconds"},{"value":60000,"label":"After a minute"},{"value":300000,"label":"After 5 minutes"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"lightMoves","label":"The light on the faces moves by itself","kind":"choice","default":"auto","options":[{"value":"auto","label":"When scanning is on for you"},{"value":"on","label":"Yes, so one button can play"},{"value":"off","label":"No: Next moves it, Select presses"}]},
   {"key":"scanMs","label":"How long each face stays lit","kind":"choice","default":4000,"options":[{"value":2000,"label":"2 seconds"},{"value":3000,"label":"3 seconds"},{"value":4000,"label":"4 seconds"},{"value":6000,"label":"6 seconds"},{"value":8000,"label":"8 seconds"},{"value":10000,"label":"10 seconds"},{"value":15000,"label":"15 seconds"}]},
@@ -1838,6 +1853,7 @@
   {"key":"attractForMs","label":"The demo plays for","kind":"choice","default":600000,"options":[{"value":120000,"label":"2 minutes, then rests"},{"value":600000,"label":"10 minutes, then rests"},{"value":1800000,"label":"30 minutes, then rests"},{"value":0,"label":"As long as it is open"}]},
   {"key":"attractAfterMs","label":"When a game stops and nobody is playing, the demo comes back","kind":"choice","default":60000,"options":[{"value":0,"label":"Never: the game stays where it stopped"},{"value":30000,"label":"After 30 seconds"},{"value":60000,"label":"After a minute"},{"value":300000,"label":"After 5 minutes"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it the one on the left?\")"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"whoChoices","label":"Characters to choose from","kind":"choice","default":3,"options":[{"value":2,"label":"2"},{"value":3,"label":"3"}]},
   {"key":"lightMoves","label":"The light on the characters","kind":"choice","default":"auto","options":[{"value":"auto","label":"Moves by itself. A press answers the lit one. One switch can play"},{"value":"off","label":"Moves only when told: Next moves it, Select answers"}]},
@@ -1874,6 +1890,7 @@
  "word_builder": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"maxLetters","label":"Letters, at most","kind":"choice","default":"auto","options":[{"value":"auto","label":"By their starting level"},{"value":3,"label":"3 letters"},{"value":4,"label":"4 letters"},{"value":5,"label":"5 letters"},{"value":6,"label":"6 letters"},{"value":7,"label":"7 letters"},{"value":8,"label":"8 letters"},{"value":0,"label":"Any"}]},
   {"key":"play","label":"What to play","kind":"choice","default":"words","options":[{"value":"words","label":"Find the words the letters make"},{"value":"jumble","label":"Jumble: unscramble one word"}]},
@@ -1929,6 +1946,9 @@
   {"key":"game","label":"Which game","kind":"choice","default":"opposites","options":[{"value":"opposites","label":"Opposites/Logic"},{"value":"rhyming","label":"Rhyming"},{"value":"yesno","label":"Yes or no"}]},
   {"key":"answerBy","label":"Answering","kind":"choice","default":"choices","options":[{"value":"choices","label":"Say it, tap it, or step through the answers"},{"value":"yesno","label":"Yes / no questions (\"Is it COLD?\")"}]},
   {"key":"showAsk","label":"Show “Ask for more”","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"star","label":"The star","kind":"choice","default":"more","options":[{"value":"more","label":"Shows more like the ones starred"},{"value":"keep","label":"Only remembers them"},{"value":"off","label":"No star here"}]},
+  {"key":"buttonsAt","label":"Its buttons","kind":"choice","default":"bar","options":[{"value":"bar","label":"On the bar, when this panel is picked"},{"value":"panel","label":"Always on the panel"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"showScore","label":"Score","kind":"toggle","default":true,"on":"Show how many are right so far","off":"No score on screen"},
   {"key":"speak","label":"Say the questions aloud","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"sayChoice","label":"Say the switch choice too","kind":"toggle","default":true,"on":"Yes (\"Is it COLD?\")","off":"Only the question"},
@@ -1976,7 +1996,7 @@
   {"key":"showStats","label":"How you are doing against your other games","kind":"choice","default":"both","options":[{"value":"both","label":"Between rounds, and one line while you play"},{"value":"between","label":"Between rounds"},{"value":"off","label":"Not shown"}]},
   {"key":"statsSpan","label":"Compare a round with","kind":"choice","default":"week","options":[{"value":"week","label":"Your rounds in the last 7 days"},{"value":"month","label":"Your rounds in the last 30 days"},{"value":"year","label":"Your rounds in the last year"},{"value":"all","label":"Your rounds in every game"}]},
   {"key":"meanings","label":"What words mean","kind":"toggle","default":true,"on":"Press a word’s “?” to see","off":"Not shown"},
-  {"key":"dyk","label":"A “Did you know” button between rounds","kind":"toggle","default":true,"on":"Yes","off":"No"},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"Between rounds","off":"Not here"},
   {"key":"wordPoints","label":"Points for each word you set down","kind":"choice","default":1,"options":[{"value":0,"label":"None"},{"value":0.5,"label":"Half a point"},{"value":1,"label":"1"},{"value":2,"label":"2"}]},
   {"key":"contestWho","label":"When a word is not on the list, or has no meaning here, ask","kind":"choice","default":"local","options":[{"value":"local","label":"An AI on this computer or in the house (free), if there is one"},{"value":"any","label":"Also Claude on this account (a paid call, under the account’s daily limit)"},{"value":"off","label":"Nobody: you decide"}]},
   {"key":"onBar","label":"The game’s buttons","kind":"toggle","default":true,"on":"On the bar at the bottom, when the game fills the screen","off":"In the game"},
@@ -1986,6 +2006,7 @@
  "word_trellis": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":false,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
   {"key":"level","label":"How hard the words are","kind":"choice","default":"auto","options":[{"value":"auto","label":"Their starting level for games"},{"value":"easy","label":"Easy: 5 letters"},{"value":"medium","label":"Medium: 6 letters"},{"value":"hard","label":"Hard: 7 letters, some less common words"},{"value":"expert","label":"Expert: 7 letters, rare words too"}]},
   {"key":"showMe","label":"A “Show me a letter” button","kind":"toggle","default":true,"on":"Yes","off":"No"},
@@ -2014,6 +2035,7 @@
   {"key":"streakEvery","label":"Streak bonus every","kind":"choice","default":5,"options":[{"value":0,"label":"No streak bonus"},{"value":3,"label":"3 in a row"},{"value":5,"label":"5 in a row"},{"value":10,"label":"10 in a row"}]},
   {"key":"streakBonus","label":"Streak bonus points","kind":"number","default":3,"min":0,"max":20},
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
+  {"key":"dyk","label":"“Did you know?” and “History” buttons","kind":"toggle","default":true,"on":"After an answer","off":"Not here"},
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]},
@@ -2045,6 +2067,7 @@
   {"key":"stallSwitchMs","label":"If it stays stuck, show something else after","kind":"choice","default":300000,"options":[{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"},{"value":900000,"label":"15 minutes"},{"value":3600000,"label":"1 hour"},{"value":0,"label":"Never"}]},
   {"key":"stallSwitchTo","label":"Show instead","kind":"choice","default":"backup","options":[{"value":"backup","label":"Pictures from this screen’s backup folder"},{"value":"clock","label":"The clock"},{"value":"wallpaper","label":"Moving colors"}]},
   {"key":"stallBackMs","label":"While something else shows, check again every","kind":"choice","default":60000,"options":[{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"}]},
+  {"key":"countsLearning","label":"Count these videos as learning","kind":"toggle","default":false,"on":"Yes","off":"No"},
   {"key":"autoAdvance","label":"Play the next video when one ends","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"showNav","label":"Previous, next and the title on the panel","kind":"toggle","default":false,"on":"Shown","off":"Hidden (the bar’s Back and Next do it)"},
   {"key":"backRestartSec","label":"Back restarts the video once it has played","kind":"choice","default":3,"options":[{"value":3,"label":"3 seconds (the usual)"},{"value":5,"label":"5 seconds"},{"value":10,"label":"10 seconds"},{"value":0,"label":"Never: Back always goes to the video before"}]},

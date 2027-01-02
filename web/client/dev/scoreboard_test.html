@@ -535,6 +535,8 @@ try {
   {
     // A profile: its settings doc, the shared scoreboard row (with the game's card on it), the points ledger.
     const now0 = new Date().toISOString();
+    // Both were earned before inside and outside points were apart (neither says what came inside), so the 6 count as both: 10 inside, as the card
+    // always said (points.js `saysNoInside`).
     const seed = () => [
       { id: 1, kind: 'points', created_at: now0, data: { amount: 4, type: 'Play', source: 'comet' } },
       { id: 2, kind: 'points', created_at: now0, data: { amount: 6, type: 'School', source: 'lessons', minutes: 6 } },
@@ -555,25 +557,25 @@ try {
     {
       const { t, hook, done } = await run({ [GAME_ON_KEY]: true, [LEARNING_ON_KEY]: true });
       check('the card is the game’s, by its label', /Nimrod Game/.test(cardText(t.host)), cardText(t.host));
-      check('*** game and learning on: the number is the game points, and the card names BOTH totals ***',
-        value(t.host) === '4' && /Game points: 4/.test(cardText(t.host)) && /School points: 6/.test(cardText(t.host)), cardText(t.host));
+      check('*** game and learning on: the number is the inside points, and the card names BOTH totals ***',
+        value(t.host) === '10' && /Inside points: 10/.test(cardText(t.host)) && /Outside points: 6/.test(cardText(t.host)), cardText(t.host));
       check('...and it says nothing about being behind (a fact, not a verdict)', !VERDICT.test(cardText(t.host)), cardText(t.host));
       await hook.act({ kind: 'game-mode', mode: 'learning-off' }); await sleep(5);
-      check('*** learning off: ONE total, every point a game point (4 Play + 6 School = 10) ***',
-        value(t.host) === '10' && !/School points/.test(cardText(t.host)), cardText(t.host));
+      check('*** learning off: the inside points alone ***',
+        value(t.host) === '10' && !/Outside points/.test(cardText(t.host)), cardText(t.host));
       await hook.act({ kind: 'game-mode', mode: 'learning' }); await hook.act({ kind: 'game-mode', mode: 'sandbox' }); await sleep(5);
-      check('*** the game off, learning on: School points alone, still shown ***', value(t.host) === '6' && /School points/.test(cardText(t.host)), cardText(t.host));
+      check('*** the game off, learning on: outside points alone, still shown ***', value(t.host) === '6' && /Outside points/.test(cardText(t.host)), cardText(t.host));
       done();
     }
     {
       const { t, done } = await run({ [GAME_MODE_KEY]: 'learning' });
       check('*** a profile saved as the old "learning" mode shows both totals ***',
-        value(t.host) === '4' && /School points: 6/.test(cardText(t.host)), cardText(t.host));
+        value(t.host) === '10' && /Outside points: 6/.test(cardText(t.host)), cardText(t.host));
       done();
     }
     {
       const { t, done } = await run({ [GAME_MODE_KEY]: 'game' });
-      check('...the old "game" mode: one total', value(t.host) === '10' && !/School points/.test(cardText(t.host)), cardText(t.host));
+      check('...the old "game" mode: one total', value(t.host) === '10' && !/Outside points/.test(cardText(t.host)), cardText(t.host));
       done();
     }
   }

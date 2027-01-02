@@ -138,7 +138,8 @@ for who in (me[PAT], card(SKY, "Pat")["id"]):
 check("*** nor is an answer sent in Pat's name ***", all(e["data"]["fromName"] == "Sky" for e in box(ALEX)) and len(box(ALEX)) == 1, str(box(ALEX)))
 check("*** anything but one of the answers is refused ***", answer("rude words", got[0]["id"]).status_code == 400 and len(box(ALEX)) == 1)
 check("*** OK alone: the asker is told it was seen ***", answer(C.SEEN, got[0]["id"]).status_code == 200 and box(ALEX)[-1]["data"]["answer"] == C.SEEN and len(box(ALEX)) == 2)
-check("*** an answer to nothing goes nowhere ***", answer("On my way", 999999).status_code == 200 and len(box(ALEX)) == 2)
+check("*** OK on the reminder \"In a few minutes\" left reaches the asker too ***", answer(C.DONE, got[0]["id"]).status_code == 200 and box(ALEX)[-1]["data"]["answer"] == C.DONE and len(box(ALEX)) == 3)
+check("*** an answer to nothing goes nowhere ***", answer("On my way", 999999).status_code == 200 and len(box(ALEX)) == 3)
 
 section("*** a parent or guardian ***")
 keep = lambda u, who, **b: req("PUT", u, f"/api/people/{who}/come-keep", b)  # noqa: E731

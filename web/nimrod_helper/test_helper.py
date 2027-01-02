@@ -1179,6 +1179,81 @@ def todo_tests(tmp: Path, client: Path):
     check('todo: another list is another file', not err and (root / 'To-do' / 'Shopping.md').exists())
     check('todo: no temporary file left behind', not any(p.name.endswith('.nimrod-tmp') for p in (root / 'To-do').iterdir()))
 
+    # The list open in another program (safe_write.py). A made-up list, and a program of this test's own that holds it.
+    from nimrod_helper import safe_write as SW
+    todo = root / 'To-do'
+    beside = lambda: sorted(p.name for p in todo.iterdir() if '.nimrod-' in p.name)      # noqa: E731
+    line = '- [ ] Kept \u00e9 ^tk001\r\n'
+    (todo / 'Held.md').write_bytes(line.encode('utf-8'))
+    hold = ('import ctypes,sys\n'
+            'k=ctypes.WinDLL("kernel32"); k.CreateFileW.restype=ctypes.c_void_p\n'
+            'h=k.CreateFileW(sys.argv[1],0x80000000,int(sys.argv[2]),None,3,0,None)\n'
+            'print("held" if h not in (None,ctypes.c_void_p(-1).value) else "no",flush=True); sys.stdin.read()\n')
+
+    def held(share, run):
+        """`run()` while another program has the list open, letting others read (1), and write (2), and not swap it (4)."""
+        p = subprocess.Popen([sys.executable, '-c', hold, str(todo / 'Held.md'), str(share)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                             creationflags=0x08000000)
+        try:
+            assert p.stdout.readline().strip() == 'held'
+            return run()
+        finally:
+            p.stdin.close()
+            p.wait(timeout=10)
+
+    if sys.platform == 'win32':
+        txt, err = held(3, lambda: tt.call('add_todo', {'text': 'Added while open', 'list': 'Held'}))
+        now = (todo / 'Held.md').read_bytes().decode('utf-8')
+        check('todo: *** a list open in another program is still added to, and every old line is as it was ***',
+              not err and now.startswith(line) and 'Added while open' in now and beside() == [], (txt, now, beside()))
+        txt, err = held(3, lambda: tt.call('change_todo', {'task': 'tk001', 'done': True, 'list': 'Held'}))
+        check('todo: ...and ticked', not err and '- [x] Kept \u00e9' in (todo / 'Held.md').read_bytes().decode('utf-8') and beside() == [], txt)
+        was = (todo / 'Held.md').read_bytes()
+        txt, err = held(1, lambda: tt.call('add_todo', {'text': 'Not now', 'list': 'Held'}))
+        check('todo: *** open in one that lets nobody write: nothing changes, and it says why ***',
+              err and 'another program has it open' in txt and (todo / 'Held.md').read_bytes() == was and beside() == [], (txt, beside()))
+
+    def no_swap(*_a):
+        raise PermissionError(13, 'Access is denied')
+    f, waits = todo / 'Swap.md', []
+    f.write_bytes(b'old\n')
+    tries = []
+
+    def second(a, b):
+        tries.append(1)
+        if len(tries) < 2:
+            no_swap()
+        os.replace(a, b)
+    check('todo: refused once: tried again, and swapped', SW.save(f, 'new\n', 'old\n', replace=second, sleep=waits.append) == '' and f.read_bytes() == b'new\n' and waits == [SW.WAITS[0]], waits)
+    check('todo: refused each time: written where it is, shorter too, and nothing is left beside it',
+          SW.save(f, 'ab', 'new\n', replace=no_swap, sleep=waits.append) == '' and f.read_bytes() == b'ab' and sum(waits) < 2 and beside() == [], (f.read_bytes(), beside()))
+
+    def raises(run):
+        try:
+            return run() and ''
+        except SW.NotSaved as e:
+            return str(e)
+
+    def theirs(_s):
+        f.write_bytes(b'theirs')
+    said = raises(lambda: SW.save(f, 'mine', 'ab', replace=no_swap, sleep=theirs))
+    check('todo: *** changed by something else while it waited: theirs stays, and it says so ***', 'changed by something else' in said and f.read_bytes() == b'theirs' and beside() == [], said)
+
+    def cut(path, data, mode):
+        if mode == 'r+b':
+            path.write_bytes(data[:3])
+            raise OSError(28, 'No space left on device')
+        SW._put(path, data, mode)
+    said = raises(lambda: SW.save(f, 'mine and more', 'theirs', replace=no_swap, put=cut, sleep=lambda _s: None))
+    check('todo: *** a write that is cut off: the old list is whole beside it, and the error says where ***',
+          f.read_bytes() == b'min' and 'Swap.md.nimrod-before' in said and (todo / 'Swap.md.nimrod-before').read_bytes() == b'theirs', said)
+    txt, err = tt.call('add_todo', {'text': 'Later', 'list': 'Swap'})
+    check('todo: ...the next save leaves that copy alone, and says it is there', not err and 'Swap.md.nimrod-before' in txt and (todo / 'Swap.md.nimrod-before').read_bytes() == b'theirs', txt)
+    SW.save(f, 'again', replace=no_swap, sleep=lambda _s: None)
+    check('todo: ...also when that save has to make a copy of its own', beside() == ['Swap.md.nimrod-before'] and (todo / 'Swap.md.nimrod-before').read_bytes() == b'theirs', beside())
+    for p in ('Held.md', 'Swap.md', 'Swap.md.nimrod-before'):
+        (todo / p).unlink()
+
     # Work handed from one to another (row 2.743): who does it, who checks it, who to tell.
     own = '- [ ] Port the clock ~15m #by/mike #owner/code #kind/code #check/chat #tell/relay #status/check ⏫ ➕ 2026-12-01 ^t3b0e'
     o = T.read_task_line(own)

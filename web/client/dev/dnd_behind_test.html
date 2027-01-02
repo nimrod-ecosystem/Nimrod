@@ -23,6 +23,7 @@
 import { DND_RUN, DND_SAYS, STEP_MS, dndBehindOf, dungeonNow, dressSigns, inStep, signSpot, wearDnd } from '../dnd_behind.js';
 import { DND_FIELDS, dndSignOf, DND_KEY } from '../dnd.js';
 import { createDndHost } from '../dnd_host.js';
+import { mountScene } from '../livescene.js';
 import { SIGN, concertStage, signAt, wordColumns, wordFrame } from '../concert_stage.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -41,7 +42,7 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     check('the background says it by itself, with the dungeon', dndBehindOf({}) === 'dungeon' && dndBehindOf(null) === 'dungeon' && dndBehindOf({ dndBehind: 'nonsense' }) === 'dungeon');
     check('...or in words, or not at all', dndBehindOf({ dndBehind: 'words' }) === 'words' && dndBehindOf({ dndBehind: 'off' }) === 'off');
     const row = DND_FIELDS.find((f) => f.key === 'dndBehind');
-    check('the settings row has those three, and its default is one of them', row.options.map((o) => o.value).join() === 'dungeon,words,off' && row.default === 'dungeon');
+    check('the settings row has those, the dungeon with no words too, and its default is one of them', dndBehindOf({ dndBehind: 'dragon' }) === 'dragon' && row.options.map((o) => o.value).join() === 'dungeon,dragon,words,off' && row.default === 'dungeon');
     check('the sign in front can be the dungeon too', dndSignOf({ dndSign: 'dungeon' }) === 'dungeon' && DND_FIELDS.find((f) => f.key === 'dndSign').options.some((o) => o.value === 'dungeon'));
     check('a light sign that stands still has room for its short words', wordColumns(DND_RUN.short).length - 1 <= SIGN.cols && wordColumns(DND_RUN.words).length - 1 > SIGN.cols);
 
@@ -71,6 +72,9 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     check('no picture goes outside the screen it is on', (() => { const a = spot.getBoundingClientRect(), b = spot.querySelector('.dd').getBoundingClientRect(); return Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1; })());
     const words = spot.querySelector('.dd-words').getBoundingClientRect(), dragon = spot.querySelector('.dd-dragon').getBoundingClientRect(), all = spot.getBoundingClientRect();
     check('the words fit in it, and stand clear of its right side', words.right < all.right - all.width * 0.3 && words.bottom < all.bottom, `${Math.round(words.right - all.left)} of ${Math.round(all.width)}`);
+    const art = spot.querySelector('.dd-dragon > svg').getBoundingClientRect();
+    check('the last letter stands clear of the dragon’s nose', words.right < art.left + art.width * 0.02 - all.width * 0.015, `${Math.round(words.right - all.left)}, nose at ${Math.round(art.left + art.width * 0.02 - all.left)}`);
+    check('the moon is one shape, with no disc over it', !spot.querySelector('.dd circle[fill="#1f2a58"]') && /M80 24a56/.test(spot.innerHTML));
     check('the dragon fits in it', dragon.right <= all.right + 2 && dragon.bottom <= all.bottom + 2);
     const ids = [...document.querySelectorAll('#screen [id]')].map((e) => e.id);
     check('every name inside the drawings is its own', new Set(ids).size === ids.length, ids.filter((x, i) => ids.indexOf(x) !== i).join());
@@ -83,6 +87,8 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     // ---- words, off, and still
     wearDnd(screen, 'words');
     check('in words: the words are on the big screen, and what was there has gone', !spot.querySelector('.dd') && spot.textContent.replace(/\s+/g, ' ').trim() === DND_SAYS && getComputedStyle(stage.querySelector('.cs-led > :not(.dnd-spot)')).display === 'none');
+    wearDnd(screen, 'dragon');
+    check('the dungeon with no words: the dragon is there, and the words are not', !!spot.querySelector('.dd-dragon svg') && !spot.querySelector('.dd-words') && spot.textContent.replace(/[z\s]/g, '') === '');
     wearDnd(screen, 'off');
     check('"Stay as they are" leaves no mark', !('dndBehind' in screen.dataset) && !spot.childNodes.length);
     wearDnd(screen, 'dungeon', { still: true });
@@ -93,6 +99,47 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     stage.classList.remove('ls-still');
     wearDnd(screen, '');
     check('*** over: the screen has its own picture back, and the signs say their own words ***', await until(() => !spot.childNodes.length && getComputedStyle(stage.querySelector('.cs-led > :not(.dnd-spot)')).display !== 'none' && !lit().flat().includes(DND_RUN.color), 3000));
+
+    // ---- the other themes' scenes
+    const seen1 = (e) => getComputedStyle(e).display !== 'none';
+    const world = document.createElement('div'); world.style.cssText = 'position:absolute;inset:0'; screen.append(world);
+    const town = mountScene(world, { scene: 'medieval', overlays: ['rain'], motion: 'gentle' }), whole = () => world.querySelector('[data-dnd-spot="scene"]'), rest = () => [...world.querySelectorAll('.ng > :not(.dnd-spot)')];
+    check('Medieval with it off: the village, and no dungeon', rest().length > 1 && rest().some(seen1) && !seen1(whole()));
+    wearDnd(screen, 'dungeon');
+    check('*** Medieval with it on: the dungeon is the whole scene, and nothing of the village or the rain is drawn ***', !!whole().querySelector('.dd-dragon svg') && !rest().some(seen1));
+    check('...with no words, because the sign in front has them', !whole().querySelector('.dd-words'));
+    for (const [w, h] of [[640, 360], [300, 600], [900, 300]]) {
+      world.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px`;
+      const a = world.getBoundingClientRect(), b = whole().querySelector('.dd').getBoundingClientRect(), d = whole().querySelector('.dd-dragon').getBoundingClientRect(), mid = (d.left + d.right) / 2;
+      check(`it covers a scene ${w} by ${h}, at its own shape, with the dragon in view, its nose too`, b.left <= a.left + 1 && b.right >= a.right - 1 && b.top <= a.top + 1 && b.bottom >= a.bottom - 1 && Math.abs(b.width / b.height - 31 / 18) < 0.02 && mid > a.left && mid < a.right && d.left + d.width * 0.02 > a.left, [a.width, a.height, b.left - a.left, b.width, b.height, mid - a.left].map(Math.round).join());
+    }
+    // ---- words on a clear panel in front of it (kiosk.css), on a page of its own so that the dashboard's styles stay off this one
+    {
+      const f = document.createElement('iframe'); f.style.cssText = 'width:400px;height:300px';
+      f.srcdoc = '<link rel="stylesheet" href="../kiosk.css"><div class="kiosk" data-panel-surface="clear" style="--surface:#fff"><div class="ls"><div class="dnd-spot"></div></div><div class="k-stage"><div class="k-mod">words</div></div></div>';
+      await new Promise((r) => { f.onload = r; document.body.append(f); });
+      const d = f.contentDocument, k = d.querySelector('.kiosk'), spot = d.querySelector('.dnd-spot'), bg = () => f.contentWindow.getComputedStyle(d.querySelector('.k-mod')).backgroundColor, none = (c) => /, 0\)$|\/ 0\)$|^transparent$/.test(c);
+      const told = [], see = (kind, full, scheme) => { spot.dataset.dndSpot = kind; spot.innerHTML = full ? '<i></i>' : ''; k.style.colorScheme = scheme; told.push(`${kind} ${full} ${scheme}: ${bg()}`); return !none(bg()); };
+      check('*** a clear panel gets a cover in front of the dungeon in a light theme, and of the tall signs in both; and none once it is off ***', see('scene', true, 'light') && !see('scene', true, 'dark') && see('tall', true, 'light') && see('tall', true, 'dark')
+        && !see('scene', false, 'light') && !see('tall', false, 'dark'), told.join(' | '));
+      f.remove();
+    }
+    town.set({ overlays: [] });
+    check('a scene drawn again while it is on still has it', !!whole().querySelector('.dd') && !rest().some(seen1));
+    wearDnd(screen, 'words');
+    check('in words, Medieval stays as it is: it has no sign to put words on', !whole().childNodes.length && rest().some(seen1));
+    wearDnd(screen, '');
+    check('over: the village is back', !whole().childNodes.length && rest().some(seen1));
+    world.style.cssText = 'position:absolute;inset:0';
+    town.set({ scene: 'cyberpunk' }); wearDnd(screen, 'dungeon');
+    const tall = [...world.querySelectorAll('[data-dnd-spot="tall"]')];
+    check('*** Cyberpunk: two tall signs say it, a letter to a line, and every letter is inside ***', tall.length === 2 && tall.every((t) => { const b = t.getBoundingClientRect(), l = [...t.querySelectorAll('.dnd-l')].map((x) => x.getBoundingClientRect()); return l.length === 12 && l.every((r, i) => r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && r.left >= b.left - 1 && r.right <= b.right + 1 && (!i || r.top > l[i - 1].top)); }));
+    check('...and the street is still there', rest().some(seen1));
+    wearDnd(screen, '');
+    check('over: the tall signs are gone', tall.every((t) => !seen1(t)));
+    town.set({ sceneSettings: { cyberpunk: { concert: true } } });
+    check('with a concert in the street, its own two signs say it, so the tall ones are left out', !world.querySelector('[data-dnd-spot="tall"]'));
+    town.destroy(); world.remove();
 
     // ---- a person's own words wait, and come back
     screen.dataset.signShows = 'words'; screen.dataset.signWords = 'HI';

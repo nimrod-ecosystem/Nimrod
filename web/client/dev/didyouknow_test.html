@@ -24,7 +24,7 @@ import { createShown } from '../shown.js';
 import { createPlays, memoryPlayStore } from '../plays.js';
 import { mountFactWhere, nearThen } from '../fact_where.js';
 import { loadOrigins, originHtml, withOrigin } from '../word_origin.js';
-import { createFactPoints, factTag, OPEN_MS, ASK_MS, AWAY_MS, readingKind } from '../fact_points.js';
+import { createFactPoints, factTag, readingKind } from '../fact_points.js';
 import { readPack, buildIndex, find, itemLine, sayingOf, writtenAs, inLanguage, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
@@ -64,7 +64,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, factPoints: 1 }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'room', leads: false, onlyDated: false, star: 'more', factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'auto' && dykConfig({ wordLevel: 'all' }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
@@ -304,84 +304,41 @@ check('a word: "First recorded"; a quote with its year: no second date',
     const kept = [];
     const makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {},
       append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
-    const wait = fakeTimers(), cards = fakeTimers();
+    const cards = fakeTimers();
     let worth = 1;
-    const mk = () => createFactPoints({ makeEvents, points: () => worth, setTimer: wait.setTimer, clearTimer: wait.clearTimer });
+    const mk = () => createFactPoints({ makeEvents, points: () => worth });
     const fp = mk();
     const el = document.createElement('div');
     const p = mountDidYouKnow(el, { getIndex: async () => ix, state: memState({ sameOrder: true }), facts: fp, setTimer: cards.setTimer, clearTimer: cards.clearTimer });
     await settle();
-    check('showing up pays nothing', !wait.q.length && !kept.length);
+    check('showing up pays nothing', !kept.length);
     cards.fire(); await settle();
-    check('*** a card that comes by itself pays nothing ***', !wait.q.length && !kept.length);
-    el.querySelector('[data-dyk-act="next"]').click();
+    check('*** a card that comes by itself pays nothing ***', !kept.length);
+    el.querySelector('[data-dyk-act="next"]').click(); await settle();
     const id = p.current().id;
-    check('a press waits before it pays', wait.q.length === 1 && wait.q[0].ms === OPEN_MS && !kept.length);
-    el.querySelector('[data-dyk-act="next"]').click(); el.querySelector('[data-dyk-act="prev"]').click();
-    check('flipping past keeps one wait, for the card that is up', wait.q.length === 1 && p.current().id === id);
-    wait.fire(); await settle();
-    check('*** left up, it pays one School point, marked with the fact ***', kept.length === 1 && kept[0].data.amount === 1 && kept[0].data.type === 'School' && kept[0].data.source === 'didyouknow' && kept[0].data.tags.includes(factTag(id)), J(kept));
-    el.querySelector('[data-dyk-act="say"]').click(); wait.fire(); await settle();
+    check('*** one somebody moves to pays one School point at once, marked with the fact ***', kept.length === 1 && kept[0].data.amount === 1 && kept[0].data.type === 'School' && kept[0].data.source === 'didyouknow' && kept[0].data.tags.includes(factTag(id)), J(kept));
+    el.querySelector('[data-dyk-act="say"]').click(); await settle();
     check('the same one is not paid twice', kept.length === 1);
-    const other = mk(); other.opened({ id, text: 'x' }); wait.fire(); await settle();
+    const other = mk(); other.opened({ id, text: 'x' }); await settle();
     check('...nor from another panel, or after a reload', kept.length === 1);
-    el.querySelector('[data-dyk-act="next"]').click();
-    cards.fire(); await settle();
-    check('a card that moves on by itself first ends the wait', !wait.q.length && kept.length === 1);
-    worth = 0; el.querySelector('[data-dyk-act="next"]').click();
-    check('set to none, nothing waits and nothing is paid', !wait.q.length);
-    p.destroy(); fp.destroy(); other.destroy();
-  }
-
-  section('*** cards that come by themselves count for somebody who is there, and not for an empty room (Mike, 2027-01-02) ***');
-  {
-    let kept = [], t = 1e12, wait = fakeTimers(), asks = [];
-    const makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {},
-      append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
-    const mk = (o = {}) => { kept = []; asks = []; wait = fakeTimers(); return createFactPoints({ makeEvents, clock: () => t, onAsk: (on) => asks.push(on), setTimer: wait.setTimer, clearTimer: wait.clearTimer, ...o }); };
-    const card = (n) => ({ id: `c${n}`, text: `Card ${n}` }), MIN = 60000, total = () => kept.reduce((n, e) => n + e.data.amount, 0);
-    const run = (fp, from, n, each = MIN) => { for (let i = from; i < from + n; i++) { fp.came(card(i)); t += each; } };
-
-    let fp = mk(); run(fp, 1, 60); fp.closed(); await settle();
-    check('*** an hour with nobody there: nothing, and nobody is asked ***', !kept.length && !asks.length);
-
-    fp = mk(); fp.opened(card(0)); wait.fire(); await settle(); t += MIN;
-    run(fp, 1, 180); await settle();
-    check('*** somebody presses once and walks away for three hours: the one card they opened, and no more ***', total() === 1, J(kept));
-    check('...it asked, and then stopped asking', J(asks) === J([true, false]), J(asks));
-    fp.there(); await settle();
-    check('...and a press three hours later does not bring them back', total() === 1);
-
-    fp = mk(); fp.there();
-    for (let k = 0; k < 12; k++) { run(fp, k * 5, 5); fp.there(); await settle(); }
-    fp.came(card(99)); fp.there(); await settle();
-    check('*** an hour of reading with a press every five minutes is an hour ***', Math.round(total()) >= 59 && total() <= 60, String(total()));
-    check('one entry a press, and not one a card, each card marked as read', kept.length <= 13 && kept[1].data.tags.filter((x) => x.startsWith('fact:')).length >= 4, J([kept.length, kept[1]?.data.tags]));
-    fp.came(card(1)); t += MIN; fp.came(card(98)); fp.there(); await settle();
-    check('a card counted already is not counted again', total() <= 60);
-
-    fp = mk(); fp.there(); run(fp, 1, 8, 15000); fp.closed(); fp.there(); await settle();
-    check('a card up for a quarter of a minute is a quarter of a minute', total() === 2, String(total()));
-    fp = mk(); fp.there(); fp.came(card(1)); t += 3 * MIN; fp.closed(); fp.there(); await settle();
-    check('...and one up for three is one', total() === 1, String(total()));
-    fp = mk(); fp.there(); fp.away(true); run(fp, 1, 5); fp.away(false); fp.there(); await settle();
-    check('a panel that is not on the screen counts nothing', !kept.length);
-    check('there is as long to answer as there was before it asked', AWAY_MS >= 2 * ASK_MS);
-    fp = mk({ kindOf: (it) => (it.id === 'c1' ? 'history' : 'topic') }); fp.there(); run(fp, 1, 2); fp.closed(); fp.there(); await settle();
-    check('*** what was read says which hour it is for ***', J(kept.map((e) => e.data.tags[1])) === J(['read:history', 'read:topic']), J(kept));
+    for (let i = 0; i < 3; i++) el.querySelector('[data-dyk-act="next"]').click();
+    await settle();
+    check('*** moved through quickly, each one counts ***', kept.length === 4 && new Set(kept.map((e) => e.data.tags[2])).size === 4, J(kept.map((e) => e.data.tags)));
+    for (let i = 0; i < 3; i++) el.querySelector('[data-dyk-act="prev"]').click();
+    await settle();
+    check('...and going back over them does not', kept.length === 4);
+    for (let i = 0; i < 5; i++) { cards.fire(); await settle(); }
+    check('*** left to go by itself after a press, nothing more is paid, and nobody is asked ***', kept.length === 4 && !/Still reading/.test(el.textContent));
+    worth = 0; el.querySelector('[data-dyk-act="next"]').click(); await settle();
+    check('set to none, nothing is paid', kept.length === 4);
+    const hist = []; worth = 1;
+    const kinds = createFactPoints({ makeEvents: () => ({ ...makeEvents(), get: () => ({ events: hist }), append: async (kind, data) => { hist.push({ id: hist.length + 1, kind, data, created_at: new Date().toISOString() }); } }), kindOf: (it) => (it.id === 'c1' ? 'history' : 'topic') });
+    kinds.opened({ id: 'c1', text: 'one' }); kinds.opened({ id: 'c2', text: 'two' }); await settle(); kinds.destroy();
+    check('*** what was read says which hour it is for ***', J(hist.map((e) => e.data.tags[1])) === J(['read:history', 'read:topic']), J(hist));
     check('a science topic somebody picked is a topic, in Did you know and in history; anything else is where it was read',
       readingKind(['science'], { chosen: true }) === 'topic' && readingKind(['math'], { chosen: true, history: true }) === 'topic' && readingKind(['science']) === 'facts'
       && readingKind(['science'], { history: true }) === 'history' && readingKind(['arts'], { chosen: true }) === 'facts');
-
-    // On the panel itself.
-    fp = mk(); const el = document.createElement('div'), cards = fakeTimers();
-    const p = mountDidYouKnow(el, { getIndex: async () => ix, state: memState({ sameOrder: true }), facts: fp, setTimer: cards.setTimer, clearTimer: cards.clearTimer });
-    await settle(); el.querySelector('[data-dyk-act="next"]').click();
-    for (let i = 0; i < 7; i++) { t += MIN; cards.fire(); }
-    check('*** after some minutes the panel says a press is wanted ***', /Still reading/.test(el.querySelector('[data-dyk-still]')?.textContent || ''), el.innerHTML.slice(0, 200));
-    el.querySelector('[data-dyk-act="next"]').click(); await settle();
-    check('*** the press counts what went by, and the words go ***', !el.querySelector('[data-dyk-still]') && kept.length === 1 && total() > 0, J(kept));
-    p.destroy(); fp.destroy();
+    p.destroy(); fp.destroy(); other.destroy();
   }
 
   section('*** a map and a timeline beside a card that has a place or a date (row 2.907; Mike, 2026-12-30) ***');
@@ -397,7 +354,7 @@ check('a word: "First recorded"; a quote with its year: no second date',
     check('no date, no line', nearThen(dated, id('none')).length === 0);
 
     const stage = document.getElementById('stage'), timers = fakeTimers();
-    const st = memState({ sameOrder: true, show: 'fact' });
+    const st = memState({ sameOrder: true, show: 'fact', mapDates: 'press' });
     const p = mountDidYouKnow(stage, { getIndex: async () => dated, state: st, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
     await settle();
     const go = (x) => { for (let i = 0; i < 12 && p.current().id !== x; i++) p.next(); return p.current().id === x; };
@@ -441,7 +398,32 @@ check('a word: "First recorded"; a quote with its year: no second date',
     check('*** Always: open by itself, a line and no map for one with no place, and no button to ask ***', await wait(() => stage.querySelector('.fw-line .tl-mark')) && !stage.querySelector('[data-fw-map]') && !btn());
     go('none');
     check('...and one with neither has the whole panel', !box() && !stage.querySelector('.dyk-both'));
+    // 2027-01-02, Mike: "I think a lot of [the facts] have the timeline and map, but we're just not putting them on."
+    st.set({ mapDates: 'room' }); stage.style.width = '900px'; stage.style.height = '520px'; p.refresh(); go('both');
+    const parts = () => [!!stage.querySelector('[data-fw-map]'), !!stage.querySelector('[data-fw-line]')].join();
+    check('*** room: the map and the line come by themselves, and can be put away ***', await wait(() => parts() === 'true,true') && btn()?.textContent === 'Hide map and dates', parts());
+    p.where(); check('...put away, the card has the whole panel, and the button brings them back', !box() && !stage.querySelector('.dyk-both') && btn()?.textContent === 'Map and dates');
+    p.where(); check('...and they are back', !!box() && btn()?.textContent === 'Hide map and dates');
+    p.next(); go('both'); stage.style.height = '330px';
+    check('*** room for one only: the map, since the card says the date ***', await wait(() => parts() === 'true,false') && btn()?.textContent === 'Map and dates', parts());
+    p.where(); check('...and asked for, both', await wait(() => parts() === 'true,true'));
+    p.next(); go('both'); stage.style.width = '420px'; stage.style.height = '200px';
+    check('*** a small panel keeps its card, and the button ***', await wait(() => !box()) && /^Map and dates$/.test(btn()?.textContent || ''));
+    stage.style.width = '900px'; stage.style.height = '520px';
+    check('made bigger, they come', await wait(() => parts() === 'true,true'));
+    go('none'); check('...and not for one with neither', !box() && !btn());
+    stage.style.width = stage.style.height = '';
     p.destroy();
+    {
+      // In a game: a box as high as its words, in a panel that has room or has not
+      const panel = document.createElement('div'); panel.style.cssText = 'width:900px;height:600px;overflow:auto'; const el = document.createElement('div'); el.className = 'br-card'; panel.append(el); document.body.append(panel);
+      const g = mountDidYouKnow(el, { getIndex: async () => dated, state: memState({ sameOrder: true, show: 'fact' }), maps: 'room', within: panel, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+      await settle(); for (let i = 0; i < 12 && g.current().id !== 'both'; i++) g.next();
+      check('*** between rounds of a game: they come where there is room, with no button ***', await wait(() => el.querySelector('[data-fw-map] canvas') && el.querySelector('.fw-line .tl-mark')) && !el.querySelector('[data-dyk-act="where"]') && !g.buttons().some((b) => b.key === 'where') && panel.scrollHeight <= panel.clientHeight + 1, J([el.clientHeight, panel.scrollHeight]));
+      panel.style.height = '150px'; g.next(); for (let i = 0; i < 12 && g.current().id !== 'both'; i++) g.next();
+      check('...and not where the game would have to scroll for them', !el.querySelector('.fw') && g.current().id === 'both');
+      g.destroy(); panel.remove();
+    }
     const small = mountDidYouKnow(stage, { getIndex: async () => dated, state: memState({ sameOrder: true, show: 'fact', mapDates: 'always' }), maps: false, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
     await settle();
     let shown = false; for (let i = 0; i < 5; i++) { shown ||= !!box() || !!btn(); small.next(); }

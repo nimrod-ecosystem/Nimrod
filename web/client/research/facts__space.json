@@ -331,6 +331,11 @@
      "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/moon_tree.html",
      "title": "The Moon Trees",
      "publisher": "NASA Space Science Data Coordinated Archive"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Moon_tree",
+     "title": "Moon tree",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -849,6 +854,11 @@
      "url": "https://en.wikipedia.org/wiki/Zond_5",
      "title": "Zond 5",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.discovermagazine.com/the-sciences/the-first-earthlings-around-the-moon-were-two-soviet-tortoises",
+     "title": "The First Earthlings Around the Moon Were Two Soviet Tortoises",
+     "publisher": "Discover Magazine"
     }
    ],
    "status": "verified",
@@ -1111,6 +1121,11 @@
      "url": "https://phys.org/news191604289.html",
      "title": "Lost Reflector Found on the Moon",
      "publisher": "Phys.org"
+    },
+    {
+     "url": "https://arxiv.org/abs/1009.5720",
+     "title": "Laser Ranging to the Lost Lunokhod 1 Reflector",
+     "publisher": "arXiv"
     }
    ],
    "status": "verified",

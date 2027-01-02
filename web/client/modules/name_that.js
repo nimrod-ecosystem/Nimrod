@@ -77,6 +77,7 @@ import {
 } from '../media_sources.js';
 import { flowSettings, answerByField, fill, esc, normalize, shuffle } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { difficultyLevel } from '../packs.js';
@@ -137,7 +138,7 @@ export const DEFAULTS = Object.freeze({
   // aloud the moment it opened, to whoever was in the room: the "Brain games just starts talking" that game_start.js
   // was written to stop, in a game that had not opted in. Same defaults as every other quiz game; game_start.js argues
   // them. No demo row: there is no demo question to show yet, and a setting that does nothing is a lie.
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   // The ladder's own defaults (adaptive_play.js argues each).
   ...ADAPTIVE_DEFAULTS,
@@ -163,6 +164,7 @@ const SETTINGS = [
     options: [{ value: 'animal', label: 'Name that animal' }, { value: 'state', label: 'Name that state' },
               { value: 'person', label: 'Name that person' }] },
   answerByField({ on: 'choices', example: 'Is it a cow?' }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   { key: 'personMiss', label: 'Name that person: when a name is missed', kind: 'choice', default: 'gentle',
     level: 'standard',
@@ -913,6 +915,7 @@ function factory(ctx) {
   }
 
   const view = {
+    topic: (s) => ({ animal: 'animals', state: 'geography', person: 'history' })[s.game] || '',
     init(a) { api = a; },
     onConfig(cfg) {
       cfgNow = cfg;
@@ -956,7 +959,7 @@ function factory(ctx) {
   };
 
   const inner = quizModule({ type: GAME, title: 'Name that', scoreLabel: 'Name that: right answers',
-    games, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+    games, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
   // The test escape hatch: the ladder, the same object the module plays with.
   inner.__session = session;
   return inner;
