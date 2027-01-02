@@ -74,7 +74,39 @@ try {
   check('*** a press ends it ***', await until(() => !el.querySelector('.ww'), 2000));
   say('tell me the weather'); await new Promise((r) => setTimeout(r, 500));
   check('the same words from a television do nothing', !el.querySelector('.ww'));
-  st.destroy?.(); k.destroy?.();
+
+  section('two whole screens that act together (row 2.951), each for somebody else, and the real server between them');
+  {
+    const pat = await profiles.addPerson('Pat'), p2 = await profiles.create('Pat’s screen', pat.id); await profiles.addModule(p2.id, 'clock');
+    const el2 = document.createElement('div'); el2.style.cssText = 'position:relative;width:1000px;height:600px'; document.body.append(el2);
+    const store = mem(); store.setItem('nimrod:device-id', 'second-screen'); store.setItem('nimrod:device-name', 'Second screen');
+    const bus2 = createBus(), spoken2 = [];
+    const k2 = await mountKiosk(el2, { user: USER, profileId: p2.id, profiles, bus: bus2, storage: store, session: mem(), navigate: () => {}, reloadPage: () => {} });
+    { const o = k2.output(), real = o.say; o.say = (t, ...x) => { spoken2.push(t); return real.call(o, t, ...x); }; }
+    const H = { headers: { 'X-Dev-User': USER, 'Content-Type': 'application/json' } }, on = async () => (await (await realFetch('/api/me/screens-on', H)).json()).screens;
+    check('(setup) both are on', await until(async () => (await on()).length === 2), JSON.stringify(await on()));
+    const first = (await on()).find((s) => s.id !== 'second-screen');
+    spoken.length = 0;
+    await until(async () => { if (!el.querySelector('.ww')) { say('computer please tell me the weather'); await new Promise((r) => setTimeout(r, 1500)); } return !!el.querySelector('.ww'); });
+    check('*** until they are put together, asking one leaves the other alone ***', !!el.querySelector('.ww') && !el2.querySelector('.ww'));
+    el.querySelector('.ww').parentElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    const had = await (await realFetch('/api/me/screens-together', H)).json();
+    await realFetch('/api/me/screens-together', { ...H, method: 'PUT', body: JSON.stringify({ data: { groups: [{ screens: [first, { id: 'second-screen', name: 'Second screen' }] }] }, base_version: had.version }) });
+    spoken.length = 0;
+    check('*** put together: ask one, and it is on both ***', await until(async () => { if (!el2.querySelector('.ww')) { say('computer please tell me the weather'); await new Promise((r) => setTimeout(r, 2500)); } return !!el.querySelector('.ww') && !!el2.querySelector('.ww'); }, 20000), `${!!el.querySelector('.ww')} ${!!el2.querySelector('.ww')}`);
+    check('...with the same people', await until(() => el2.querySelectorAll('.ww-one').length > 2 && [...el2.querySelectorAll('.ww-words')].map((e) => e.textContent).join() === [...el.querySelectorAll('.ww-words')].map((e) => e.textContent).join()));
+    check('*** and only the one that was asked talks ***', spoken.some((t) => /^Now in Springfield/.test(t)) && !spoken2.some((t) => /Springfield|degrees/.test(t)), JSON.stringify(spoken2));
+    el2.querySelector('.ww').parentElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    check('*** a press on the other ends it on both ***', await until(() => !el.querySelector('.ww') && !el2.querySelector('.ww'), 3000));
+    const groups = async () => (await (await realFetch('/api/me/screens-together', H)).json()).data.groups.length;
+    const row = () => [...document.querySelectorAll('button')].find((b) => /^This screen and Second screen/.test(b.textContent.trim()));
+    bus.publish('system/settings', { row: 'set:together:second-screen', open: true });
+    check('*** Settings has a switch for the other screen, and it turns it off ***', await until(() => row(), 6000) && await until(async () => { if (await groups() === 0) return true; row()?.click(); await new Promise((r) => setTimeout(r, 1200)); return await groups() === 0; }, 8000), `${row()?.textContent} ${await groups()}`);
+    check('...and on again, from here', await until(async () => { if (await groups() === 1) return true; row()?.click(); await new Promise((r) => setTimeout(r, 1200)); return await groups() === 1; }, 8000), `${row()?.textContent} ${await groups()}`);
+    window.two = { k, k2, el, el2, bus, bus2 };
+    if (!new URLSearchParams(location.search).has('stay')) k2.destroy?.();
+  }
+  st.destroy?.(); if (!new URLSearchParams(location.search).has('stay')) k.destroy?.();
   finish();
 } catch (err) { finish(err); }
 </script>

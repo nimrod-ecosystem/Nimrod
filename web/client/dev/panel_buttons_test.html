@@ -399,7 +399,7 @@ try {
     check(`[${W}] (setup) one is open`, await until(() => / of /.test(top()) && !!of(notes, '[data-hs-act="say"]'), 20000), top());
     check(`[${W}] *** no row of buttons on any of the three ***`, await until(() => ![past, map, notes].some((c) => seen(of(c, '.dyk-bar'))), 4000));
     touch(of(past, '[data-hs-top]'));
-    check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?An earlier one,A later one,Read it,Choose$/.test(words()), 4000), words());
+    check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?An earlier one,A later one,Read it,Choose,Auto scroll$/.test(words()), 4000), words());
     await twoRows(W, 'Through history', bars()[0]);
     const was = top(); on(on('next')?.disabled ? 'prev' : 'next')?.click();
     check(`[${W}] ...another one, and the panel says which`, await until(() => top() !== was, 3000), top());

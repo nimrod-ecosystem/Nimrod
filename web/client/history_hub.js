@@ -20,17 +20,25 @@ import { find, extentOf, itemLine, placeWords } from './research_index.js';
 import { matchesQuery } from './sort_filter.js';
 import { pick, record } from './rng.js';
 import { panelPlays } from './plays.js';
+import { readingKind } from './fact_points.js';
 
 export const AREAS = Object.freeze([
   { id: 'all', label: 'Everything' }, { id: 'sayings', label: 'Religion and philosophy' }, { id: 'religion', label: 'Religion' },
-  { id: 'philosophy', label: 'Philosophy' }, { id: 'science', label: 'Science and inventions' }, { id: 'math', label: 'Math' },
+  { id: 'philosophy', label: 'Philosophy' }, { id: 'science', label: 'Science and inventions' }, { id: 'inventions', label: 'Inventions and engineering' }, { id: 'space', label: 'Space' },
+  { id: 'living', label: 'Animals, nature, and the body' }, { id: 'math', label: 'Math' },
   { id: 'literature', label: 'Words and literature' }, { id: 'arts', label: 'Art, music, and film' }, { id: 'history', label: 'People and daily life' }].map(Object.freeze));
 const SAYINGS = ['religion', 'philosophy'];
 const TOPIC_AREA = Object.freeze({ science: 'science', space: 'science', nature: 'science', animals: 'science', 'the ocean': 'science',
   'the human body': 'science', inventions: 'science', math: 'math', 'words and languages': 'literature', literature: 'literature',
   art: 'arts', music: 'arts', 'film and tv': 'arts' });
+// ONE TOPIC TO FOLLOW (Mike, 2027-01-02: "If you wanted to follow a science topic ... any science or technology or engineering"). Three narrower
+// parts of Science and inventions, by the facts' own topics. An item's `areasOf` stays the wide one, which is what it is counted under.
+const NARROW = Object.freeze({ inventions: ['inventions'], space: ['space'], living: ['animals', 'nature', 'the ocean', 'the human body'] });
 /** The parts of history an item is in. PURE. */
 export const areasOf = (item) => (item.areas?.length ? item.areas : item.kind === 'verse' ? ['religion'] : [TOPIC_AREA[item.topic] || 'history']);
+
+/** What reading `item` is for the day's hours, with this choice: following one topic of science or math, or history. PURE. */
+export const readingOf = (item, choice) => readingKind(areasOf(item), { history: true, chosen: ['science', 'math'].includes(choice?.area) || Object.hasOwn(NARROW, choice?.area || '') });
 
 // WHOSE. A Bible verse has no `tradition` of its own, so it is the Bible's: both Jews and Christians have it, and this says neither.
 export const BIBLE = 'The Bible';
@@ -39,10 +47,28 @@ export const traditionOf = (item) => item.tradition || (item.kind === 'verse' ? 
 export const TRADITIONS = Object.freeze([BIBLE, 'Ancient Egyptian', 'Buddhist', 'Confucian', 'Dakota', 'Greek and Roman', 'Hindu', 'Japanese', 'Jewish', 'Muslim',
   'Nahua (Aztec)', 'Sikh', 'Taoist', 'Yoruba', 'Zoroastrian']);
 
+// A PLACE AND A TIME (Mike, 2027-01-02: "pick a place and time and scroll through it"). An item has a point on the map and no country, so a
+// place is everything within AROUND_KM of one: about from Florence to Naples or to Milan and back again, London to Edinburgh, or New York to
+// Washington and Boston. The label says "Around", because that is what it is. The places are those with the most to go through (2027-01-02), and
+// one with nothing in it is not offered; any other place is a word in the search.
+export const AROUND_KM = 550;
+export const PLACES = Object.freeze([
+  { id: 'florence', label: 'Around Florence and Rome', lat: 43.77, lon: 11.25 }, { id: 'london', label: 'Around London', lat: 51.51, lon: -0.13 },
+  { id: 'paris', label: 'Around Paris', lat: 48.86, lon: 2.35 }, { id: 'newyork', label: 'Around New York', lat: 40.71, lon: -74.01 },
+  { id: 'chicago', label: 'Around Chicago', lat: 41.88, lon: -87.63 }, { id: 'california', label: 'Around Los Angeles and San Francisco', lat: 35.9, lon: -120.3 },
+  { id: 'jerusalem', label: 'Around Jerusalem and Cairo', lat: 31.78, lon: 35.22 }, { id: 'china', label: 'Around Chang’an, in China', lat: 34.31, lon: 108.86, km: 1100 },
+  { id: 'japan', label: 'Around Kyoto and Tokyo', lat: 35.01, lon: 135.77 }].map(Object.freeze));
+// The ends are round numbers near the turns the timeline's own periods have (time_landmarks.js). Something with a span is in each time it touches.
+export const AGES = Object.freeze([{ id: 'ancient', label: 'Before AD 500', from: -Infinity, to: 500 }, { id: 'middle', label: '500 to 1300', from: 500, to: 1300 },
+  { id: 'renaissance', label: '1300 to 1600', from: 1300, to: 1601 }, { id: 'early', label: '1600 to 1800', from: 1601, to: 1800 },
+  { id: 'c1800', label: 'The 1800s', from: 1800, to: 1900 }, { id: 'c1900', label: '1900 to 1950', from: 1900, to: 1950 },
+  { id: 'now', label: '1950 to now', from: 1950, to: Infinity }].map(Object.freeze));
+
 /** A choice with every value checked. PURE. */
 export function cleanChoice(c = {}) {
   return { area: AREAS.some((a) => a.id === c?.area) ? c.area : 'all', whose: TRADITIONS.includes(c?.whose) ? c.whose : '',
-    q: typeof c?.q === 'string' ? c.q.trim().slice(0, 80) : '', ...(c?.pics === true ? { pics: true } : {}) };
+    q: typeof c?.q === 'string' ? c.q.trim().slice(0, 80) : '', ...(c?.pics === true ? { pics: true } : {}),
+    ...(PLACES.some((p) => p.id === c?.place) ? { place: c.place } : {}), ...(AGES.some((a) => a.id === c?.age) ? { age: c.age } : {}) };
 }
 
 const byDate = (x, y) => (x.e ? 0 : 1) - (y.e ? 0 : 1) || (x.e && y.e ? x.e.a - y.e.a : 0) || (x.item.id < y.item.id ? -1 : x.item.id > y.item.id ? 1 : 0);
@@ -57,7 +83,9 @@ const searched = (it) => [itemLine(it), it.note, it.topic, traditionOf(it), it.p
 export function choose(all, choice, pictured = () => false) {
   const c = cleanChoice(choice);
   const want = c.area === 'sayings' ? SAYINGS : [c.area];
-  return all.filter(({ item }) => (c.area === 'all' || areasOf(item).some((a) => want.includes(a)))
+  const narrow = NARROW[c.area], near = PLACES.find((p) => p.id === c.place), age = AGES.find((a) => a.id === c.age);
+  return all.filter(({ item, e }) => (c.area === 'all' || (narrow ? narrow.includes(item.topic) : areasOf(item).some((a) => want.includes(a))))
+    && (!near || (item.place && kmApart(near, item.place) <= (near.km || AROUND_KM))) && (!age || (e && e.a < age.to && e.b > age.from))
     && (!c.pics || pictured(item.id)) && (!c.whose || traditionOf(item) === c.whose) && (!c.q || matchesQuery(searched(item), c.q)));
 }
 
@@ -130,7 +158,8 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
   }
   const note = () => { if (sel && sel !== noted) { noted = sel; if (log) log.played(sel); else seen = record(seen, sel, clock()); } };
   let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, opened = false, day = 0, all = null, list = null, guest = null;
-  const subs = new Set(), touched = new Set(), maps = new Set();
+  const subs = new Set(), touched = new Set(), maps = new Set(), scrollers = new Set();
+  let scrolling = false;
   const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
   const pool = () => {
     if (all) return all;
@@ -216,6 +245,13 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
      *  puts it in the middle. Somebody pressed it, so a slideshow holds still. */
     onPlace(fn) { maps.add(fn); tell(); return () => { maps.delete(fn); tell(); }; },
     mapped: () => maps.size > 0,
+    /** AUTO SCROLL (Mike, 2027-01-02). The panel that can go along by itself says so here (modules/history.js), and any of the others may start it.
+     *  `scrolling()`: it is going, or held for a moment: the timeline keeps the open one in its middle then, and goes along. */
+    onScroll(fn) { scrollers.add(fn); return () => { scrollers.delete(fn); }; },
+    canScroll: () => scrollers.size > 0,
+    scroll() { for (const fn of [...scrollers]) { try { fn(); } catch (err) { console.error('history hub: scroll', err); } } },
+    scrolling: () => scrolling,
+    setScrolling(on) { if (scrolling === !!on) return; scrolling = !!on; tell(); },
     toPlace() { hub.touch(); for (const fn of [...maps]) { try { fn(); } catch (err) { console.error('history hub: the map', err); } } return maps.size > 0; },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     status: () => status, choice: () => choice, items: chosen, all: pool,
@@ -223,6 +259,12 @@ export function createHistoryHub({ rand = Math.random, clock = Date.now } = {}) 
     /** { at, of }: which of how many, from 1. */
     where: () => ({ at: chosen().findIndex((x) => x.item.id === sel) + 1, of: chosen().length }),
     /** The parts of history and the peoples that have something in them now. */
+    /** How many each place and time has with the rest of the choice as it is, so the two can be picked together. The search is left out:
+     *  it changes with every letter. */
+    counts() {
+      const { area, whose, pics, place, age } = choice, n = (patch) => choose(pool(), { area, whose, pics, place, age, ...patch }, pictured).length;
+      return { place: Object.fromEntries(PLACES.map((p) => [p.id, n({ place: p.id })])), age: Object.fromEntries(AGES.map((a) => [a.id, n({ age: a.id })])) };
+    },
     offers() {
       return { areas: AREAS.map((a) => ({ ...a, count: choose(pool(), { area: a.id, pics: choice.pics }, pictured).length })).filter((a) => a.count),
         whose: TRADITIONS.map((t) => ({ id: t, label: t, count: choose(pool(), { whose: t, pics: choice.pics }, pictured).length })).filter((t) => t.count) };
