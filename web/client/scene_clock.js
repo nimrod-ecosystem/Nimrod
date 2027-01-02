@@ -16,7 +16,7 @@ const PLACES = Object.freeze({
   winter: Object.freeze({ style: 'left:27%;width:38%;top:52%;height:45%', upright: 'left:12%;width:72%;top:58%;height:38%', before: '.ng-seed', load: () => import('./scene_clock_art.js').then((m) => m.createSnowClock) }),
   // The near end of the street. His sign is lit, so he is over the shade at the street's edges, which grayed it (10 to 1 under it, measured). A concert there takes the street, as in Winter.
   // Do not disturb's two signs are on the walls beside him (livescene.js dndSigns), and end at 76 down: on an upright screen his is below them.
-  cyberpunk: Object.freeze({ style: 'left:31%;width:38%;top:50%;height:46%', upright: 'left:14%;width:72%;top:58%;height:40%', before: '.dnd-spot', load: () => import('./scene_clock_sign.js').then((m) => m.createSignClock) }),
+  cyberpunk: Object.freeze({ style: 'left:31%;width:38%;top:50%;height:46%', upright: 'left:14%;width:72%;top:60%;height:40%', before: '.dnd-spot', load: () => import('./scene_clock_sign.js').then((m) => m.createSignClock) }),
 });
 /** Does this scene have a place for a clock? `own`: that scene's own choices; a concert takes the clearing for its band. Pure. */
 export const sceneHasClock = (id, own = null) => Object.prototype.hasOwnProperty.call(PLACES, id) && own?.concert !== true;
