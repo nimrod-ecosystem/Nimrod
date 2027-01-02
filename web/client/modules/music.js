@@ -1301,6 +1301,13 @@ registerModule(
         loadSources();
       },
       onResize() {},
+      // THE ROOM IT NEEDS (panel_give.js): as tall as its list of favorites is now, so a short list gives the rest away. With a picture or Spotify's player
+      // showing, that takes its part of whatever height there is, so there is no one height to say.
+      room: () => {
+        const list = mount.querySelector('.mu');
+        if (!list || mount.querySelector('[data-stage]:not([hidden]),[data-sp-stage]:not([hidden])')) return null;
+        return { least: [320, list.scrollHeight], best: [320, list.scrollHeight] };      // 320: a phone's width, which the panel is drawn for
+      },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;

@@ -409,6 +409,9 @@ export function mountModule(type, ctx) {
     // panel is being edited, `[{ id, label, el, keys? | fields? }]`. Optional like the rest; null (no
     // opinion) for a module that has none, and the whole panel is then the one thing to choose.
     editTargets: () => (typeof instance.editTargets === 'function' ? instance.editTargets() : null),
+    // THE ROOM IT NEEDS (panel_give.js): { least: [w, h], best: [w, h] } in CSS pixels, asked each time a dashboard settles its sizes. Optional:
+    // null is a module with no opinion, and what is in it is measured.
+    room:     () => (typeof instance.room === 'function' ? instance.room() : null),
     destroy:  () => {
       // First, and outside the try: an observer left running holds the mount element and the
       // module's closure alive, which is the exact shape the soak meter caught three of.

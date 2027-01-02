@@ -1001,6 +1001,14 @@ registerModule(
         timer = setTick(paint, 1000);
       },
       onResize() {},
+      // THE ROOM IT NEEDS (panel_give.js). modules.css draws the time at 30% of the panel's height or 16% of its width and stops at 6rem, so over
+      // 20rem by 37.5rem it only has more space round it. At the least, the date (6% of the height) is 12 px, the smallest the site uses for a
+      // line meant to be read, and the time is 60. The other kinds have buttons or rows of cities, and are measured.
+      room: () => {
+        if ((cfg.mode || 'clock') !== 'clock') return null;
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        return { least: [20 * rem, 12.5 * rem], best: [37.5 * rem, 20 * rem] };
+      },
       onHide() {},
       destroy() {
         clearTick(timer); timer = null;

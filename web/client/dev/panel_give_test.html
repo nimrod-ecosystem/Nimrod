@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>panels share the room by what is in them</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  /* The kiosk pinned to a box the size of the screen being checked, at the page's top left (fit_box_test's way). */
+  .box{position:absolute;left:0;top:0;overflow:hidden;border:0}
+  .box .kiosk{position:absolute}
+  body.look{margin:0} body.look > :is(h1,p,#results,#summary){visibility:hidden;position:fixed}
+</style>
+</head>
+<body>
+<h1>panels share the room by what is in them</h1>
+<p>Mike, 2027-01-02: <i>“use some give as needed”</i>. panel_give.js: the search on made-up numbers, then a real dashboard with a clock over the weather beside one large panel. To look at it: <code>#look=1920x1080&amp;share=equal</code>, or without the share.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+import { shareOut, edgesOf, GIVE, TIMED } from '../panel_give.js';
+import { gridSizes, normalizeLayout, shareOf, withShare, withSizes } from '../layout.js';
+
+// PRETEND WEATHER, and no question to the real service.
+const realFetch = window.fetch.bind(window);
+const day = (n) => new Date(Date.now() + n * 864e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const FORECAST = (() => {
+  const time = [], t = [], code = [], rain = [], isDay = [];
+  for (let h = 0; h < 48; h++) { time.push(`${day(h < 24 ? 0 : 1)}T${String(h % 24).padStart(2, '0')}:00`); t.push(10 + (h % 24) / 2); code.push(2); rain.push(10); isDay.push(h % 24 >= 7 && h % 24 < 19 ? 1 : 0); }
+  return { current: { time: `${day(0)}T${String(new Date().getHours()).padStart(2, '0')}:00`, interval: 900, temperature_2m: -4, apparent_temperature: -8, weather_code: 73, is_day: 1, wind_speed_10m: 16.1 },
+    hourly: { time, temperature_2m: t, weather_code: code, precipitation_probability: rain, is_day: isDay },
+    daily: { time: [0, 1, 2, 3, 4, 5, 6].map(day), weather_code: [73, 63, 2, 0, 3, 45, 95], temperature_2m_max: [1, 8, 12, 15, 10, 5, 18], temperature_2m_min: [-6, 0, 3, 4, 1, -1, 9], precipitation_probability_max: [90, 80, 25, 0, 20, 30, 70] } };
+})();
+let weatherAfter = 0;
+window.fetch = async (url, o) => {
+  if (!/open-meteo\.com/.test(String(url?.url || url))) return realFetch(url, o);
+  if (weatherAfter) await new Promise((r) => setTimeout(r, weatherAfter));
+  return new Response(JSON.stringify(FORECAST), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` }));
+}
+function section(t) { out.append(Object.assign(document.createElement('h2'), { textContent: t })); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const J = (x) => JSON.stringify(x);
+const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+
+const USER = 'give-' + Math.floor(Math.random() * 1e6);
+const profiles = createProfilesClient({ user: USER });
+async function writeRow(pid, key, patch) {
+  const h = createState({ url: profiles.stateURL(pid, key), user: USER });
+  try { await h.load().catch(() => {}); h.set(patch); await h.flush(); } finally { h.destroy(); }
+}
+/** A dashboard of `types`, mounted in a W x H box. `layout`: what is saved beside its slots. */
+async function open(types, W, H, { preset = 'main', layout = {}, rows = {} } = {}) {
+  const p = await profiles.create('give'), ids = [];
+  for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  const own = { weather: { place: '40.7,-74', units: 'f' }, ...rows };
+  for (const [i, t] of types.entries()) if (own[t]) await writeRow(p.id, ids[i], own[t]);
+  await writeRow(p.id, 'settings', { kiosk: { layout: { preset, slots: ids, ...layout } } });
+  const box = Object.assign(document.createElement('div'), { className: 'box' });
+  box.style.width = `${W}px`; box.style.height = `${H}px`;
+  document.body.append(box);
+  const kiosk = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus: createBus(), makeState: (key, o = {}) => createState({ url: profiles.stateURL(p.id, key), user: USER, ...o }),
+    storage: memStore(), session: memStore(), navigate: () => {}, reloadPage: () => {}, dashboardDefault: false });
+  const grid = () => box.querySelector('.k-stage.k-grid'), cell = (i) => grid()?.querySelector(`:scope > .k-cell[data-slot="${i}"]`);
+  await until(() => types.every((t, i) => cell(i)?.querySelector('.k-mod')), 15000);
+  const scrolls = (i) => { const c = cell(i); return [...c.querySelectorAll('.mod-host, .mod-host *')].some((el) => el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)); };
+  const size = (i) => { const r = cell(i).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+  const weatherHere = () => until(() => !!box.querySelector('.wx-temp'), 15000);
+  return { box, kiosk, ids, grid, cell, scrolls, size, weatherHere, sizes: () => types.map((t, i) => size(i)), done() { try { kiosk.destroy(); } catch { /* gone */ } box.remove(); } };
+}
+
+const look = new URLSearchParams(location.hash.slice(1)).get('look');
+if (look) {
+  const q = new URLSearchParams(location.hash.slice(1)), [W, H] = look.split('x').map(Number);
+  document.body.classList.add('look');
+  const k = await open((q.get('types') || 'didyouknow,clock,weather').split(','), W, H, { preset: q.get('preset') || 'main', layout: q.get('share') ? { share: q.get('share') } : {}, rows: { didyouknow: { sameOrder: true }, weather: { place: '40.7,-74', units: 'f', ...JSON.parse(q.get('wx') || '{}') }, clock: { seconds: !!q.get('seconds') } } });
+  if (k.cell(0) && k.ids.length && /weather/.test(q.get('types') || 'weather')) await k.weatherHere();
+  await sleep(Number(q.get('wait')) || 1500);
+  window.looked = { runs: performance.getEntriesByName(TIMED).map((m) => ({ ms: Math.round(m.duration), ...m.detail })), sizes: k.sizes(), scrolls: k.ids.map((id, i) => k.scrolls(i)), fitted: [...k.box.querySelectorAll('[data-fitted]')].map((e) => e.style.getPropertyValue('--fitted')) };
+  document.getElementById('summary').textContent = '1 passed, 0 failed';
+} else try {
+  section('the search, on made-up panels');
+  {
+    const own = gridSizes({ preset: 'main' }), edges = edgesOf('main');
+    check('the level edge comes before the upright one, each once', J(edges.map((e) => e.axis)) === J(['row', 'col']) && edgesOf('strip').length === 3, J(edges));
+    let looks = 0;
+    const fine = shareOut(own, edges, () => { looks += 1; return { ok: true, need: 0, brake: 0 }; });
+    check('*** everything fits: nothing moves, after one look ***', fine === own && looks === 1);
+    // The bottom small one needs 60% of the height. The top one may go to 30.
+    const need60 = ({ rows }) => ({ ok: rows[0] >= 30, need: Math.max(0, 60 - rows[1]) / 60, brake: 0 });
+    const a = shareOut(own, edges, need60);
+    check('*** the top one gives what the bottom one needs, and no more; the large one is not touched ***', J(a) === J({ cols: own.cols, rows: [40, 60] }), J(a));
+    // It needs 80: the top one stops at its least, and the large one gives width, which makes the words lower.
+    const both = ({ rows, cols }) => ({ ok: rows[0] >= 30 && cols[0] >= own.cols[0] * (1 - GIVE), need: Math.max(0, 80 - (cols[1] - own.cols[1]) * 2 - rows[1]) / 80, brake: 0 });
+    const b = shareOut(own, edges, both);
+    check('*** then the large one gives a little width ***', both(b).need === 0 && both(b).ok && b.cols[1] > own.cols[1] && b.rows[1] > 50, J(b));
+    let tried = 0;
+    const never = shareOut(own, edges, ({ rows, cols }) => { tried += 1; return { ok: Math.min(...rows) >= 20 && Math.min(...cols) >= 20, need: 1, brake: 0 }; });
+    check('a list that would scroll whatever it got takes nothing', J(never) === J(own), J(never));
+    check(`*** and that is found out in a few looks, not one for each place an edge could go *** (${tried})`, tried <= 30, String(tried));
+    // Nothing is lacking, but the bottom one would like 60% of the height, and the top one has all it likes at 45.
+    const like60 = ({ rows, cols }) => ({ ok: true, need: 0, brake: 0, want: Math.max(0, 60 - rows[1]) / 60, spare: rows[0] >= 45 && cols[0] === own.cols[0] });
+    const c = shareOut(own, edges, like60);
+    check('*** all fits, and one would like more: it gets what is spare, and no more; the large one is not touched ***', J(c) === J({ cols: own.cols, rows: [45, 55] }), J(c));
+    // The bottom one needs 80 and the top one stops at 30, with no width to be had: 70 is as far as it goes.
+    const part = (was) => ({ rows }) => ({ ok: rows[0] >= 30, need: (80 - rows[1]) / 80, brake: 0, scrolls: rows[1] < was ? 1 : 0 });
+    check('*** it would still not fit: nothing moves for half a gain ***', J(shareOut(own, [edges[0]], part(0))) === J(own));
+    check('...but it does when that stops it scrolling', shareOut(own, [edges[0]], part(65)).rows[1] === 70, J(shareOut(own, [edges[0]], part(65))));
+    const J2 = J(shareOut(own, edges, both));
+    check('the same again is the same answer', J2 === J(b));
+  }
+  section('what is saved');
+  {
+    const L = { preset: 'main', slots: ['a', 'b', 'c'] };
+    check('nobody chose: by what is in them, and nothing new on the layout', shareOf(L) === 'fit' && !('share' in normalizeLayout(L, ['a', 'b', 'c'])));
+    check('equal portions is kept', normalizeLayout(withShare(L, true), ['a', 'b', 'c']).share === 'equal' && shareOf(withShare(L, true)) === 'equal');
+    check('sizes set by hand win over both', shareOf(withSizes(withShare(L, true), { cols: [60, 40], rows: [50, 50] })) === 'hand');
+    check('rubbish is the usual', !('share' in normalizeLayout({ ...L, share: 'x' }, ['a', 'b', 'c'])));
+  }
+  for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 800]]) {
+    section(`*** a clock over the weather, beside a large panel: ${W} × ${H} ***`);
+    const e = await open(['didyouknow', 'clock', 'weather'], W, H, { layout: { share: 'equal' } });
+    await e.weatherHere(); await sleep(800);
+    const was = e.sizes(), barWas = e.scrolls(2);
+    check(`equal portions: the two small ones are the same height (${J(was)}; the weather ${barWas ? 'scrolls' : 'fits'})`, Math.abs(was[1][1] - was[2][1]) <= 1);
+    e.done();
+    const k = await open(['didyouknow', 'clock', 'weather'], W, H);
+    await k.weatherHere(); await sleep(1200);
+    const now = k.sizes();
+    check(`*** by what is in them: the weather does not scroll *** (${J(now)})`, !k.scrolls(2), J(now));
+    check('the clock is never under the size its date can be read at', now[1][1] >= Math.min(was[1][1], 200) - 2 && now[1][0] >= Math.min(was[1][0], 320) - 2, J(now));
+    check('the large one gave a fifth of its width at most', now[0][0] >= was[0][0] * (1 - GIVE) - 2, J(now));
+    check('nothing was saved', !k.kiosk.slotLayout().sizes && !k.kiosk.slotLayout().share, J(k.kiosk.slotLayout()));
+    k.done();
+  }
+  section('*** the weather with its hours and its days, in a small window ***');
+  {
+    const rows = { weather: { place: '40.7,-74', units: 'f', show: 'both' } }, daysShow = (k) => !!k.cell(2).querySelector('.wx-days')?.getClientRects().length;
+    const e = await open(['didyouknow', 'clock', 'weather'], 1280, 720, { rows, layout: { share: 'equal' } });
+    await e.weatherHere(); await sleep(800);
+    const was = e.sizes(), had = daysShow(e); e.done();
+    const k = await open(['didyouknow', 'clock', 'weather'], 1280, 720, { rows });
+    await k.weatherHere(); await sleep(1200);
+    const now = k.sizes();
+    check(`*** equal portions ${had ? 'show' : 'hide'} its days; the clock gives what it has to spare, and they show, with no scrolling *** (${J(was)} to ${J(now)})`,
+      daysShow(k) && !k.scrolls(2) && now[2][1] > was[2][1] && now[1][1] >= 320 - 2 && Math.abs(now[0][0] - was[0][0]) <= 1, J(now));
+    k.done();
+  }
+  section('*** it does not work for nothing: a clock that shows its seconds, as it opens ***');
+  {
+    performance.clearMeasures(TIMED);
+    const k = await open(['didyouknow', 'clock', 'weather'], 1280, 720, { rows: { clock: { seconds: true }, weather: { place: '40.7,-74', units: 'f', show: 'both' } } });
+    await k.weatherHere(); await sleep(2500);
+    const clock = k.cell(1).innerText, runs = () => performance.getEntriesByName(TIMED).length, a = runs();
+    await sleep(5000);
+    check(`*** five seconds of a ticking clock, and it was not worked out again *** (${a} before, ${runs() - a} after)`, a > 0 && runs() === a && k.cell(1).innerText !== clock, `${a} ${runs()}`);
+    const was = k.sizes();
+    k.cell(2).querySelector('.wx-now').insertAdjacentHTML('afterend', '<p style="height:60px">More</p>'); await sleep(800);
+    check('something new in a panel: it is worked out again', runs() > a, `${J(was)} ${J(k.sizes())}`);
+    k.done();
+  }
+  section('*** it holds still ***');
+  {
+    weatherAfter = 1500;
+    const k = await open(['didyouknow', 'clock', 'weather'], 1280, 720);
+    await sleep(300);
+    const before = J(k.sizes());
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await k.weatherHere(); await sleep(1200);
+    check('a press while it opens: the weather comes later, and no edge moves', J(k.sizes()) === before, `${before} ${J(k.sizes())}`);
+    window.dispatchEvent(new Event('resize')); await sleep(600);
+    check('a resize that changed nothing moves nothing', J(k.sizes()) === before, J(k.sizes()));
+    weatherAfter = 0;
+    k.done();
+  }
+  section('*** sized by hand, and the other choice ***');
+  {
+    const hand = { main: { cols: [60, 40], rows: [70, 30] } };
+    const k = await open(['didyouknow', 'clock', 'weather'], 1280, 720, { layout: { sizes: hand } });
+    await k.weatherHere(); await sleep(800);
+    const r = k.sizes();
+    check('*** somebody’s own sizes stay exactly as they left them ***', Math.abs(r[0][0] - 768) <= 2 && Math.abs(r[1][1] - 504) <= 2 && J(k.kiosk.slotLayout().sizes) === J(hand), J(r));
+    k.kiosk.menu.open(); k.kiosk.menu.setSubject('level:screen'); k.kiosk.menu.showTab('module');
+    k.kiosk.menu.focusRow('layout-pick'); k.kiosk.menu.select();
+    const row = (id) => k.kiosk.menu.items().find((i) => i.id === id);
+    check('the menu has both choices, and neither is the one now', !!row('share:fit') && !!row('share:equal') && !/now/.test(row('share:fit').hint + row('share:equal').hint), J([row('share:fit'), row('share:equal')]));
+    k.kiosk.menu.focusRow('share:equal'); k.kiosk.menu.select(); await sleep(300);
+    const q = k.sizes();
+    check('*** Equal portions: the layout’s own, saved ***', Math.abs(q[1][1] - q[2][1]) <= 1 && k.kiosk.slotLayout().share === 'equal' && !k.kiosk.slotLayout().sizes && /now/.test(row('share:equal').hint), J([q, k.kiosk.slotLayout()]));
+    k.kiosk.menu.focusRow('share:fit'); k.kiosk.menu.select(); await sleep(300);
+    check('*** and back: shared by what is in them, at once ***', !k.scrolls(2) && !k.kiosk.slotLayout().share, J([k.sizes(), k.kiosk.slotLayout()]));
+    k.kiosk.menu.close();
+    const edge = k.grid().querySelector('.pl[data-pl="row"]'), shown = k.grid().style.gridTemplateRows;
+    edge.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    const saved = k.kiosk.slotLayout().sizes?.main?.rows, from = shown.split(' ').map(parseFloat);
+    check('an edge moved by hand starts from where it is drawn', !!saved && Math.abs(saved[0] - (from[0] / (from[0] + from[1]) * 100 + 5)) < 0.3, J([shown, saved]));
+    k.done();
+  }
+  section('every ready-made layout: no panel is squeezed');
+  for (const preset of ['side', 'stack', 'quad', 'three', 'twoone', 'onethree', 'strip']) {
+    const n = { side: 2, stack: 2, three: 3, twoone: 3 }[preset] || 4, types = ['weather', 'clock', 'music', 'didyouknow'].slice(0, n);
+    const e = await open(types, 1280, 720, { preset, layout: { share: 'equal' } }); await e.weatherHere(); await sleep(600); const was = e.sizes(), barsWas = types.filter((t, i) => e.scrolls(i)); e.done();
+    const k = await open(types, 1280, 720, { preset }); await k.weatherHere(); await sleep(900);
+    const now = k.sizes(), bars = types.filter((t, i) => k.scrolls(i));
+    check(`${preset}: ${J(was)} to ${J(now)}; scrolling before: ${barsWas.join(', ') || 'none'}, now: ${bars.join(', ') || 'none'}`, bars.length <= barsWas.length && now.every(([w, h], i) => w >= Math.min(was[i][0] * (1 - GIVE), 318) - 3 && h >= Math.min(was[i][1] * (1 - GIVE), 198) - 3), bars.join());
+    k.done();
+  }
+} catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) })); }
+if (!look) document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>
