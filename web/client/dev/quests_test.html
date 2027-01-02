@@ -41,7 +41,7 @@ import { DEFAULT_CURRENCIES } from '../points.js';
 import { getManifest } from '../module.js';
 import { fieldsFor, fieldValue } from '../settings_fields.js';
 import '../modules/sprint.js';
-import { RATES, DAY_SETTINGS, MARK_MINUTES, DEFAULT_LEARNING, dayConfig, creditOf, schoolDay, minutesSince, lastMarked, markAward, unmarkAward, sayMinutes } from '../school_day.js';
+import { kindOfEntry, RATES, DAY_SETTINGS, MARK_MINUTES, DEFAULT_LEARNING, dayConfig, creditOf, schoolDay, minutesSince, lastMarked, markAward, unmarkAward, sayMinutes } from '../school_day.js';
 import { GOALS, goalConfig, goalsToday, questTag, GOAL_SETTINGS } from '../quest_goals.js';
 import { dayKey } from '../points.js';
 
@@ -139,11 +139,24 @@ const MIN = 60000;
       check('*** Trivia’s points count, the ones it kept as Bonus too ***', M('trivia', { type: 'Bonus', amount: 2 }) === 1 && M('trivia', { amount: 2 }) === 1);
       const a = { ...ev('marked', markAward('Reading', 30)), id: 7 }, b = { ...ev('word_hands', { amount: 25 }), id: 8 }, old = { ...ev('marked', markAward('Reading', 60), new Date(2026, 11, 23, 12)), id: 6 };
       const d = schoolDay([old, a, b], c, day);
-      check('today adds up, with what it was for; yesterday is not in it', d.minutes === 55 && d.need === 240 && d.left === 185 && J(d.parts) === J([{ name: 'Reading', minutes: 30 }, { name: 'Word Hands', minutes: 25 }]), J(d));
+      check('today adds up, with what it was for; yesterday is not in it', d.minutes === 55 && d.need === 240 && d.left === 185 && J(d.parts) === J([{ name: 'Reading', minutes: 30 }, { name: 'Word games', minutes: 25 }]), J(d));
       const back = { ...ev('marked', unmarkAward(d.marked[0])), id: 9 };
       const e = schoolDay([old, a, b, back], c, day);
       check('*** taken back: the minutes and the points are both gone, and the log keeps both ***', e.minutes === 25 && !e.marked.length && pointsValue(a) + pointsValue(back) === 0 && sumMinutes([a, back]) === 0, J(e));
       check('the last one marked is offered again, on another day too, and not one taken back', J(lastMarked([old, a])) === J({ what: 'Reading', minutes: 30 }) && J(lastMarked([old, a, back])) === J({ what: 'Reading', minutes: 60 }) && lastMarked([b]) === null);
+      {
+        // A day after the limits began. 90 minutes of each kind, and a book.
+        const L = new Date(2027, 0, 4, 12), on = dayKey(L), fact = (read, n) => ev('didyouknow', { amount: n, tags: ['didyouknow', ...(read ? [`read:${read}`] : [])] }, L);
+        const lots = [ev('wordforge', { amount: 50 }, L), ev('word_hands', { amount: 40 }, L), ev('algebra', { amount: 90 }, L), fact('', 90), fact('history', 90), fact('topic', 90), ev('marked', markAward('Reading', 90), L)].map((e, i) => ({ ...e, id: i + 1 }));
+        const min = (x, n) => x.parts.find((p) => p.name === n)?.minutes, x = schoolDay(lots, c, on);
+        check('*** an hour a day at most of each: word games together, math, Did you know, history, a science topic ***', ['Word games', 'Math games', 'Did you know', 'History', 'Following a science topic'].every((n) => min(x, n) === 60), J(x.parts));
+        check('...time marked by hand has no most, and the day adds up', min(x, 'Reading') === 90 && x.minutes === 390 && !x.parts.find((p) => p.name === 'Reading').full && x.parts.find((p) => p.name === 'History').full === true, J(x));
+        check('*** each limit is a setting, and can be off ***', min(schoolDay(lots, dayConfig({ mostWords: 30, mostMath: 0 }), on), 'Word games') === 30 && min(schoolDay(lots, dayConfig({ mostWords: 30, mostMath: 0 }), on), 'Math games') === 90);
+        check('the week holds to the same limits, day by day', minutesSince([...lots, ...lots.map((e) => ({ ...e, id: e.id + 20, created_at: new Date(2027, 0, 5, 12).toISOString() }))], c, new Date(2027, 0, 4).getTime()) === 780);
+        const before = [{ ...ev('algebra', { amount: 90 }, new Date(2027, 0, 2, 12)), id: 1 }];
+        check('*** a day before the limits is as it was ***', schoolDay(before, c, '2027-01-02').minutes === 90);
+        check('a quiz is a kind of its own, and every game that counts has a kind', kindOfEntry({ source: 'quiz_mix' }).id === 'trivia' && RATES.every((r) => r.sources.every((s) => kindOfEntry({ source: s }))) && kindOfEntry({ source: 'sprint' }) === null);
+      }
       check('the week is the same rule', minutesSince([old, a, b, back], c, new Date(2026, 11, 21).getTime()) === 85);
       check('a full day is full and no more', schoolDay([{ ...ev('marked', markAward('Project', 600)), id: 1 }], c, day).share === 1);
       check('settings that make no sense fall back', dayConfig({ hoursPerDay: 'x', rateHands: -3, learning: ['', ' '] }).hours === 4 && dayConfig({ rateHands: -3 }).rates.hands === 1 && dayConfig({ learning: [' '] }).learning.length === DEFAULT_LEARNING.length && dayConfig({ learning: ['Piano'] }).learning[0] === 'Piano');

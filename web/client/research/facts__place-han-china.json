@@ -142,6 +142,13 @@
     "source_url": "https://baike.baidu.com/en/item/Fangmatan%20Tomb%20Complex/108709",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Fangmatan, near Tianshui, China",
+    "lat": 34.5815,
+    "lon": 105.7248,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Science_and_technology_of_the_Han_dynasty"
    }
   },
   {
@@ -468,6 +475,13 @@
     "source_url": "https://24histories.com/hanshu/003",
     "problem": "The Book of Han has the walls finished in the ninth month of Emperor Hui's fifth year, which is 190 BC, not 191. It also gives the number of workers for each of two call-ups.",
     "fix": "Changed the year to 190 BC, and gave the two call-ups."
+   },
+   "place": {
+    "name": "Chang'an, China",
+    "lat": 34.3083,
+    "lon": 108.8583,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Chang'an"
    }
   },
   {
@@ -612,6 +626,13 @@
     "source_url": "http://www.art-and-archaeology.com/china/hunan/pm02.html",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Mawangdui, China",
+    "lat": 28.2086,
+    "lon": 113.0217,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mawangdui"
    }
   },
   {
@@ -659,6 +680,13 @@
     "source_url": "https://chinaheritageguide.com/artifacts/bronze-galloping-horse",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Wuwei, Gansu, China",
+    "lat": 37.929,
+    "lon": 102.638,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Flying_Horse_of_Gansu"
    }
   },
   {
@@ -768,6 +796,13 @@
     "source_url": "https://www.smithsonianmag.com/smart-news/model-looms-are-missing-link-chinas-textile-history-180962990/",
     "problem": "Patterned silk came before these looms. The paper dates some to the Warring States period, so these looms did not lead to it.",
     "fix": "Changed that link to the silk traded along the Silk Road, which the paper does tie to looms like these."
+   },
+   "place": {
+    "name": "Chengdu, China",
+    "lat": 30.66,
+    "lon": 104.0633,
+    "known": "record",
+    "source": "https://www.cambridge.org/core/product/50DDD53B5889E6FF4C88FD75F0271C33/core-reader"
    }
   },
   {

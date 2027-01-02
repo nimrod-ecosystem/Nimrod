@@ -595,7 +595,7 @@ registerModule(
       return `<div class="q-day" data-day>
         <p class="q-item-name">School day: ${esc(sayMinutes(d.minutes))} of ${esc(sayMinutes(d.need))}</p>
         <span class="q-track" role="progressbar" aria-label="School day" aria-valuemin="0" aria-valuemax="${d.need}" aria-valuenow="${Math.min(d.need, Math.floor(d.minutes))}"><i style="width:${Math.floor(d.share * 100)}%"></i></span>
-        <p class="q-item-note">${d.share >= 1 ? 'Done for today.' : `${esc(sayMinutes(Math.ceil(d.left)))} to go.`}${d.parts.length ? ` ${d.parts.map((p) => `${esc(p.name)}: ${esc(sayMinutes(p.minutes))}`).join(' · ')}` : ''}</p>
+        <p class="q-item-note">${d.share >= 1 ? 'Done for today.' : `${esc(sayMinutes(Math.ceil(d.left)))} to go.`}${d.parts.length ? ` ${d.parts.map((p) => `${esc(p.name)}: ${esc(sayMinutes(p.minutes))}${p.full ? ' (the most for a day)' : ''}`).join(' · ')}` : ''}</p>
         <div class="q-day-btns"><button type="button" class="q-collect" data-mark>Mark learning time</button>
           ${last ? `<button type="button" class="q-ask-btn" data-mark-again>Add ${esc(last.what)}, ${esc(sayMinutes(last.minutes))}</button>` : ''}
           ${shown.map((m) => `<button type="button" class="q-ask-btn" data-unmark="${esc(m.id)}">Take back ${esc(m.what)}, ${esc(sayMinutes(m.minutes))}</button>`).join('')}</div></div>`;

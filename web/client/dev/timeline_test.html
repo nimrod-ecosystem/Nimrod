@@ -56,6 +56,7 @@ const PACK = { schema: RESEARCH_SCHEMA, name: 'test', items: [
 ] };
 const INDEX = buildIndex([readPack(PACK)]);
 const NOW = new Date(2026, 10, 28);
+async function until(f) { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return !!f(); }
 const NOW_Y = 2026 + 10 / 12;
 
 try {
@@ -208,6 +209,41 @@ try {
     log.length = 0; row = { ...row, sel: 'f1' }; p.refresh();
     check('changed from somewhere else, the wait ends', J(log) === J(['-']), J(log));
     p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the buildings of a place and time, along the line (2027-01-02)');
+  {
+    const { STREETS, streetFor, streetAlong, streetPicture } = await import('../time_street.js');
+    const one = STREETS[0], along = streetAlong(one, 1400, 1500, 20);
+    check('*** only for its own place, and its own years ***', streetFor({ place: 'florence' }, 1400, 1500) === one && !streetFor({ place: 'florence' }, 1700, 1900) && !streetFor({ place: 'london' }, 1400, 1500) && !streetFor({}, 1400, 1500));
+    check('they stand at even steps, one past each end, and the same one at the same year from any view', along.length === 8 && Math.abs(along[0].x + 0.2) < 1e-9 && Math.abs(along.at(-1).x - 1.2) < 1e-9 && along.every((b, k) => !k || Math.abs(b.x - along[k - 1].x - 0.2) < 1e-9)
+      && streetAlong(one, 1410, 1510, 20).find((b) => b.n === along[2].n)?.id === along[2].id && !streetAlong(one, 1400, 1500, 0).length, J(along));
+    check('each is one picture, made once', one.row.every((id) => streetPicture(one, id) === streetPicture(one, id) && streetPicture(one, id).w > 1 && streetPicture(one, id).url.startsWith('data:image/svg+xml,')));
+    const box = document.createElement('div'); box.style.cssText = 'width:640px;height:420px'; document.body.append(box);
+    const items = [1415, 1420, 1435, 1450, 1465, 1501].map((y, k) => ({ id: `f${k}`, kind: 'fact', text: `In Florence, ${y}.`, topic: 'history', tags: [], sources: [], status: 'verified', when: { from: String(y), to: String(y), precision: 'year', about: false } }));
+    let at = 1, going = true, choice = { area: 'all', place: 'florence' };
+    const past = { items: () => items.map((item) => ({ item, e: extentOf(item.when) })), current: () => items[at], choice: () => choice, status: () => 'ready', scrolling: () => going, touch() {}, open() {} };
+    let row = { source: 'history' };
+    const p = mountTimeline(box, { getIndex: async () => INDEX, getHistory: () => past, getWeights: async () => null, state: { get: () => row, set: (x) => { row = { ...row, ...x }; } }, now: () => NOW });
+    await until(() => box.querySelector('[data-tl-scene]'));
+    const pics = () => [...box.querySelectorAll('.tl-street img')], scene = () => box.querySelector('[data-tl-scene]');
+    await Promise.all(pics().map((i) => i.decode().catch(() => {})));
+    check('*** they are drawn, and every picture loads ***', pics().length >= 3 && pics().every((i) => i.naturalWidth > 1), pics().map((i) => i.naturalWidth).join());
+    const r = (q) => box.querySelector(q).getBoundingClientRect();
+    check('*** the line, its dates, and the words are under the picture, not on it ***', r('.tl-mark').top >= r('.tl-street').bottom - 12 && r('.tl-rule').top > r('.tl-street').bottom && r('[data-tl-one]').top >= r('.tl-rule').bottom - 1, J([r('.tl-street').bottom, r('.tl-mark').top]));
+    check('a sign says the year that is open, and the small words say what the buildings are', box.querySelector('.tl-sign').textContent === '1420' && /Florence/.test(box.querySelector('[data-tl-says]').textContent));
+    check('all of it is in the panel', r('.tl-buttons').bottom <= box.getBoundingClientRect().bottom + 1);
+    at = 2; p.refresh();
+    check('*** going along, the next slides in ***', !!box.querySelector('[data-tl-glide]') || matchMedia('(prefers-reduced-motion: reduce)').matches);
+    check('...and it is in the middle', Math.abs(parseFloat(box.querySelector('.tl-sel').style.left) - 50) < 8, box.querySelector('.tl-sel').style.left);
+    row = { ...row, street: false }; p.refresh(); check('turned off, there are none', !scene());
+    row = { ...row, street: true }; choice = { area: 'all' }; p.refresh(); check('anywhere, there are none', !scene());
+    p.destroy();
+    choice = { area: 'all', place: 'florence' };
+    const calm = mountTimeline(box, { getIndex: async () => INDEX, getHistory: () => past, getWeights: async () => null, still: () => true, state: { get: () => row, set() {} }, now: () => NOW });
+    await until(() => scene()); at = 3; calm.refresh();
+    check('*** with less movement asked for, nothing slides ***', !!scene() && !box.querySelector('[data-tl-glide]') && !box.getAnimations({ subtree: true }).length);
+    calm.destroy(); box.remove();
   }
 
   section('the module');

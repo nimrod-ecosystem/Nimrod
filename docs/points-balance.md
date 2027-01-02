@@ -62,3 +62,6 @@ points easy". When a learning game pays, how well it went decides what lands, an
 minutes really played are the ceiling: up to a quarter more than the time, math up to twice. Half of what goes over is still points to
 spend, but not school time. An arcade game, and a module somebody made, lands at most a point a minute. The game's own score is kept beside it.
 Chores pay into the same School points. Add a new source to that table; the older table above says what each paid before.
+
+Since 2027-01-02 each kind of learning counts for at most an hour of the school day (`web/client/school_day.js` `KINDS`), and each limit is a
+setting. Points past it can still be spent. Cards that come by themselves count once somebody presses afterwards (`web/client/fact_points.js`).
