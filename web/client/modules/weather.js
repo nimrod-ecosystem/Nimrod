@@ -531,6 +531,14 @@ registerModule(
        really stand there, and this panel is over every one of them, the row they stand for is marked, and weather.css leaves it out of a
        see-through panel. Beside them, or over some, it keeps the row: another panel can be in front of the rest (seen with one panel of four). A solid one keeps it, because it
        hides whoever is behind it. The same for the weather now, where somebody is that (`inSceneNow`). insteadHtml has what the people do not say. */
+    // A scene came up, however long it took, or went, or has other places now.
+    let placesWas = '';
+    function lookAgain() {
+      if (dead || asking || look() !== 'scene') return;
+      if (JSON.stringify(places()) !== placesWas) { render(); return; }
+      try { toScene(); } catch (e) { console.error('weather: in the scene', e); }
+      markStanding();
+    }
     const overThem = () => { const r = mount.getBoundingClientRect(), at = peopleSpots(mount.ownerDocument);
       return sentMany > 0 && at.length >= sentMany && at.every((p) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom); };
     /* THE CORNER CLOCK over the whole dashboard (kiosk.css `.k-clock`) lies over a panel's corner. A panel the clock is put on gives up a strip for it
@@ -549,13 +557,23 @@ registerModule(
       wx.style.setProperty('--wx-clock-l', over && left ? `${Math.round((c.right - r.left) / zoom)}px` : '0px');
       wx.style.setProperty('--wx-clock-r', over && !left ? `${Math.round((r.right - c.left) / zoom)}px` : '0px');
     }
+    /* One clear row, or none: on a phone with the corner clock they wrapped up over the people. Clear of the faces too: a face is the two heights
+       of its number's line under that number, or less, in each scene there is (measured in pictures, 2027-01-02). */
+    function roomForWords(wx) {
+      const at = [...wx.querySelectorAll('.wx-low')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+      if (!at.length) return true;
+      const words = [...wx.querySelectorAll('.wx-low > *')].map((e) => e.getBoundingClientRect());
+      return at.every((r) => Math.abs(r.bottom - at[0].bottom) < 2 || Math.abs(r.top - at[0].top) < 2)
+        && !peopleSpots(mount.ownerDocument).some((p) => words.some((r) => r.top < p.y + 2 * p.h && r.bottom > p.y - p.h / 2 && r.left < p.x + p.w / 2 && r.right > p.x - p.w / 2));
+    }
     function markStanding() {
       const wx = rootEl?.querySelector('.wx');
       if (!wx || asking) return;
       const was = wx.dataset.inScene || '', is = look() === 'scene' && shown() && places() && peopleStand(ctx.instanceId || 'weather') && overThem() ? (showing() === 'hours' ? 'hours' : 'days') : '';
       if (is) wx.dataset.inScene = is; else delete wx.dataset.inScene;
       wx.toggleAttribute('data-in-scene-now', !!is && !!places()?.now);
-      if (is) besideClock(wx);
+      delete wx.dataset.noWords;
+      if (is) { besideClock(wx); if (!roomForWords(wx)) wx.dataset.noWords = '1'; }
       if (is !== was) paintLit();                       // a switch is not left on a day that has just gone
     }
     const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);
@@ -758,6 +776,7 @@ registerModule(
       const g = shown();
       rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}"${cfg.falls === false || calm() ? ' data-still' : ''}${look() === 'people' || look() === 'houses' ? ' data-figures' : ''}>${g ? forecastHtml(g) : setupHtml()}</div>`;
       own.changed();
+      placesWas = JSON.stringify(places());
       try { toScene(); } catch (e) { console.error('weather: in the scene', e); }
       markStanding();
       paintLit();
@@ -859,7 +878,7 @@ registerModule(
         // Another theme, another background: looked at again once it is up (it fades in, livescene.js FADE_MS).
         // The same when the scene's own choices change, such as a concert standing in Winter.
         for (const topic of ['screen/theme-picked', 'screen/scene-changed']) bus.subscribe(topic, () => { if (look() === 'scene') setT(() => { if (!dead) render(); }, FADE_MS + 200); });
-        offPeople = onPeopleDrawn(() => { if (!dead) markStanding(); });   // ours are up now, or another panel's people took the places or gave them back
+        offPeople = onPeopleDrawn(lookAgain);   // ours are up now, or another panel's people took the places or gave them back
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
         carryOver();
         if (place().kind === 'none') myPlace?.want();

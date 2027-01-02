@@ -54,13 +54,16 @@ function drawnSoon() {             // once what is being drawn has been: a scene
   if (due || !watching.size) return;
   due = true; setTimeout(() => { due = false; for (const fn of [...watching]) { try { fn(); } catch (err) { console.error('scene_people', err); } } }, 0);
 }
-/** fn() after the people in the scene were drawn: others, none, or a scene that has just come up. For a panel that looks where they stand. */
+/** livescene.js says so each time it draws a scene or takes one down, whichever scene it is, so nobody has to ask again in a while. */
+export const sceneDrawn = () => drawnSoon();
+/** fn() after the scene or the people in it were drawn: others, none, or a scene that has just come up, however late. For a panel that looks
+    whether there are places, and where the people stand. */
 export function onPeopleDrawn(fn) { watching.add(fn); return () => watching.delete(fn); }
-/** Where the numbers over the people are, on a page: [{ x, y }], the ones on the screen only. */
+/** Where the numbers over the people are, on a page: [{ x, y, w, h }], the ones on the screen only, and not a scene's that is fading out. */
 export function peopleSpots(doc = document) {
   const { innerWidth: w = 0, innerHeight: h = 0 } = doc.defaultView || {};
-  return [...doc.querySelectorAll('.ls[data-scene] [data-print]')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0)
-    .map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })).filter((p) => p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h);
+  return [...doc.querySelectorAll('.ls[data-scene] [data-print]')].filter((e) => !e.closest('.ls-ghost')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0)
+    .map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height })).filter((p) => p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h);
 }
 
 /** fn(people or null) at once, and again at each change. Gives back what stops it. */
