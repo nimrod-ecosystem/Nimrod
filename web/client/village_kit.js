@@ -356,18 +356,21 @@ export function sceneSvg(recipe = {}, { assetBase = '../../assets/', selected = 
      standing on it back to front */
   const band = (it) => { const d = it.piece && PIECES[it.piece]; return d && d.sky ? 0 : d && d.ground ? 1 : 2; };
   items.sort((a, b) => (band(a.it) - band(b.it)) || ((a.it.ground ?? a.it.y) - (b.it.ground ?? b.it.y)));
-  const out = [];
+  const out = [], tops = [];
   let handles = '';
   out.push(`<defs><linearGradient id="vg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient>${GRAIN}</defs>`);
   out.push(`<rect width="1600" height="900" fill="url(#vg-sky)"${editable ? ' data-bg="1"' : ''}/>`);
   if (t.night) out.push(Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 397) % 1600}" cy="${(i * 211) % 420}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity=".8"/>`).join(''));
   if (look === 'crafted') out.push(`<rect width="1600" height="900" fill="url(#vg-grain)" opacity=".6"/>`);
   for (const { it, i } of items) {
+    // `art`: a drawing that is not one of the pieces, on the cast's own 200 by 320. `top`: the part of it that the night's dimming leaves bright.
     const def = it.piece ? PIECES[it.piece] : { vb: [200, 320] };
     if (!def) continue;
     const k = it.scale ?? 1, w = (def.vb[0] + 8) * k, h = (def.vb[1] + 8) * k;
     const x = it.x - w / 2, y = it.y - h;
-    const inner = pieceSvg(it, P, t, look, { assetBase, castSvg }).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
+    const own = (art) => `<svg viewBox="0 0 200 320" overflow="visible">${art}</svg>`;
+    if (it.top) tops.push(own(it.top).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `));
+    const inner = (it.art ? own(it.art) : pieceSvg(it, P, t, look, { assetBase, castSvg })).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
     const flipT = it.flip ? ` transform="translate(${2 * it.x} 0) scale(-1 1)"` : '';
     /* rotation turns the piece about its centre */
     const rot = it.rot ? ` transform="rotate(${it.rot} ${it.x} ${it.y - h / 2})"` : '';
@@ -378,6 +381,7 @@ export function sceneSvg(recipe = {}, { assetBase = '../../assets/', selected = 
     if (editable && i === selected) handles = handleSvg(i, x, y, w, h, rot);
   }
   if (t.veil) out.push(`<rect width="1600" height="900" fill="${t.veil}" pointer-events="none"/>`);
+  out.push(...tops);
   if (look === 'crafted' && recipe.frame !== false) out.push(`<path d="M0 0H1600V900H0Z M28 28V872H1572V28Z" fill-rule="evenodd" fill="${P.card}" pointer-events="none"/><path d="M28 28V872H1572V28Z" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="10" pointer-events="none"/><path d="M0 0H1600V900H0Z M28 28V872H1572V28Z" fill-rule="evenodd" fill="url(#vg-grain)" pointer-events="none"/>`);
   out.push(handles);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="${(recipe.label || 'Village scene').replace(/"/g, '')}">${STYLE}${out.join('')}</svg>`;

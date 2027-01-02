@@ -77,7 +77,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_SELF_ASKED, barSelfFrom, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -163,6 +163,7 @@ import { BAR_PLACE_FIELD } from './room_bar.js';
 import { LIBRARY_TYPE } from './library.js';
 // 2026-10-02: a game tells the shell whether it is playing, so the bar's Pause / Play follows it.
 import { PLAY_STATE_TOPIC } from './game_start.js';
+import { startTimeRecord } from './time_record.js';
 // 2026-10-02: "3D detail on this device", a screen row (arrangement.js hands it to the 3D room).
 import { DETAIL_FIELD } from './room_lod.js';
 import { attachMixer, MIXER_FIELDS } from './mixer.js';
@@ -12178,6 +12179,8 @@ export async function mountKiosk(root, {
     syncCarried();
     try { syncSceneBehind(); } catch { /* before the theme exists */ }
   }));
+  // How long is spent in each module, kept on this device (time_record.js). A dashboard shown inside another page is not somebody using it.
+  if (!embedded) offsScreen.push(startTimeRecord({ bus, screen: profileId, typeOf: (id) => menuPanelRecs().find((r) => r.id === id)?.type || null }));
   function gamePlaying() {
     if (callState || barGames.size === 0) return false;
     let ids;
@@ -13611,7 +13614,7 @@ export async function mountKiosk(root, {
           host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
-          barMayPopUp: () => barMayPopUp(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
+          barMayPopUp: () => barMayPopUp(), barOnlyAsked: () => { try { return barSelfFrom(settings.get() || {}) === BAR_SELF_ASKED; } catch { return false; } }, barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,

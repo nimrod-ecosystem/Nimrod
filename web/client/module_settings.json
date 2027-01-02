@@ -165,7 +165,7 @@
   {"key":"view","label":"How the picture follows the vine","kind":"choice","default":"auto","options":[{"value":"auto","label":"As the screen says (a page at a time if it asks for less motion)"},{"value":"smooth","label":"Smoothly"},{"value":"pages","label":"It stands still, then turns the page"}]},
   {"key":"idleMs","label":"Stops by itself when nobody has pressed for","kind":"number","default":45000,"min":15000,"max":600000},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"},
-  {"key":"points","label":"Play points for each vine grown past the garden","kind":"number","default":1,"min":0,"max":20}
+  {"key":"points","label":"Inside points for each vine grown past the garden","kind":"number","default":1,"min":0,"max":20}
  ],
  "bedtime": [
   {"key":"song","label":"The song","kind":"choice","default":"twinkle","options":[{"value":"twinkle","label":"Twinkle, Twinkle, Little Star"},{"value":"brahms","label":"Brahms’s Lullaby"}]},
@@ -290,7 +290,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"wallPoints","label":"Play points for a wall knocked down","kind":"number","default":0,"min":0,"max":20}
+  {"key":"wallPoints","label":"Inside points for a wall knocked down","kind":"number","default":0,"min":0,"max":20}
  ],
  "brickbuilder": [
   {"key":"floorCells","label":"A new model starts on a floor of","kind":"choice","default":16,"options":[{"value":8,"label":"320 mm square (8 × 8 bricks)"},{"value":12,"label":"480 mm square (12 × 12 bricks)"},{"value":16,"label":"640 mm square (16 × 16 bricks)"},{"value":24,"label":"960 mm square (24 × 24 bricks)"},{"value":32,"label":"1280 mm square (32 × 32 bricks)"}]},
@@ -323,7 +323,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"rowPoints","label":"Play points for each row built","kind":"number","default":1,"min":0,"max":20}
+  {"key":"rowPoints","label":"Inside points for each row built","kind":"number","default":1,"min":0,"max":20}
  ],
  "brickmosaic": [
   {"key":"mode","label":"How it is built","kind":"choice","default":"watch","options":[{"value":"watch","label":"By itself, a brick at a time. Calm to watch"},{"value":"press","label":"A press at a time. Nothing is laid without one"}]},
@@ -341,7 +341,7 @@
   {"key":"subfolders","label":"Include every folder inside","kind":"toggle","default":true,"on":"Yes: the pictures in its folders too","off":"No: only the pictures at its top"},
   {"key":"autostart","label":"When it opens","kind":"toggle","default":true,"on":"It starts by itself","off":"It waits for Start"},
   {"key":"autostartAlone","label":"When it is the only thing on the screen","kind":"choice","default":"same","options":[{"value":"same","label":"The same as above"},{"value":"on","label":"It starts by itself"},{"value":"off","label":"It waits for Start"}]},
-  {"key":"finishPoints","label":"Play points for a picture built a press at a time","kind":"number","default":1,"min":0,"max":20}
+  {"key":"finishPoints","label":"Inside points for a picture built a press at a time","kind":"number","default":1,"min":0,"max":20}
  ],
  "bricks": [
   {"key":"part","label":"Part","kind":"choice","default":"brick","options":[{"value":"brick","label":"Brick"},{"value":"baseplate","label":"Baseplate"},{"value":"flat","label":"Flat-topped plate"},{"value":"lbracket","label":"L bracket"},{"value":"corner3","label":"Three-way corner"},{"value":"plateI","label":"Straight joiner plate"},{"value":"plateL","label":"Corner joiner plate"},{"value":"plateT","label":"T joiner plate"},{"value":"box4","label":"Open box"},{"value":"box3","label":"Box, open front"},{"value":"frame4","label":"Frame, four walls"},{"value":"corner","label":"Large corner"}]},
@@ -367,7 +367,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]},
-  {"key":"buildPoints","label":"Play points for each model built","kind":"number","default":1,"min":0,"max":20}
+  {"key":"buildPoints","label":"Inside points for each model built","kind":"number","default":1,"min":0,"max":20}
  ],
  "buildpieces": [
   {"key":"switches","label":"With two switches","kind":"choice","default":"places","options":[{"value":"places","label":"Pick a piece, then a place for it"},{"value":"buttons","label":"Every button in turn, a cell at a time"}]}
@@ -792,7 +792,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.15,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"townPoints","label":"Play points for each town lit","kind":"number","default":1,"min":0,"max":20}
+  {"key":"townPoints","label":"Inside points for each town lit","kind":"number","default":1,"min":0,"max":20}
  ],
  "lesson_player": [
   {"key":"lessonId","label":"Which lesson","kind":"choice","default":"numbers-0-9","options":[{"value":"numbers-0-9","label":"Numbers 0 to 9"},{"value":"right-to-repair","label":"Right to repair"}]},
@@ -868,7 +868,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"nightPoints","label":"Play points for a night with everybody home","kind":"number","default":1,"min":0,"max":20}
+  {"key":"nightPoints","label":"Inside points for a night with everybody home","kind":"number","default":1,"min":0,"max":20}
  ],
  "livecams": [
   {"key":"autostart","label":"When it opens","kind":"toggle","default":true,"on":"It starts by itself","off":"It waits for Start"},
@@ -1119,7 +1119,7 @@
   {"key":"hint","label":"A star on the best way","kind":"choice","default":"easy","options":[{"value":"easy","label":"At the easy level"},{"value":"on","label":"At every level"},{"value":"off","label":"Never"}]},
   {"key":"sounds","label":"Sounds","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"sayAloud","label":"Read the postcards aloud","kind":"toggle","default":false,"on":"Yes","off":"No"},
-  {"key":"tripPoints","label":"Play points for each trip","kind":"number","default":2,"min":0,"max":20}
+  {"key":"tripPoints","label":"Inside points for each trip","kind":"number","default":2,"min":0,"max":20}
  ],
  "pressgame": [
   {"key":"openToMenu","label":"When the panel opens","kind":"toggle","default":true,"on":"Show a start screen first","off":"Start playing straight away"},
@@ -1155,6 +1155,7 @@
   {"key":"mostHistory","label":"School day: the most History counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
   {"key":"mostTopic","label":"School day: the most Following a science topic counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
   {"key":"mostTrivia","label":"School day: the most Trivia and quizzes counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
+  {"key":"mostVideo","label":"School day: the most Learning videos counts for in a day","kind":"choice","default":60,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":45,"label":"45 minutes"},{"value":60,"label":"1 hour"},{"value":90,"label":"1 hour 30 minutes"},{"value":120,"label":"2 hours"},{"value":0,"label":"No limit"}]},
   {"key":"heldToTime","label":"School day: hold a game to about the time it was played","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"rateMath","label":"School day: what Math points count for","kind":"choice","default":1,"options":[{"value":0,"label":"Do not count them"},{"value":0.1,"label":"10 points are 1 minute"},{"value":0.25,"label":"4 points are 1 minute"},{"value":0.5,"label":"2 points are 1 minute"},{"value":1,"label":"1 point is 1 minute"},{"value":2,"label":"1 point is 2 minutes"}]},
   {"key":"rateWords","label":"School day: what Word games points count for","kind":"choice","default":1,"options":[{"value":0,"label":"Do not count them"},{"value":0.1,"label":"10 points are 1 minute"},{"value":0.25,"label":"4 points are 1 minute"},{"value":0.5,"label":"2 points are 1 minute"},{"value":1,"label":"1 point is 1 minute"},{"value":2,"label":"1 point is 2 minutes"}]},
@@ -1166,7 +1167,7 @@
   {"key":"questTrivia","label":"Today’s quests. Trivia: right answers","kind":"choice","default":5,"options":[{"value":0,"label":"Leave this one out"},{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":20,"label":"20"}]},
   {"key":"questFacts","label":"Today’s quests. Did you know: cards to open","kind":"choice","default":5,"options":[{"value":0,"label":"Leave this one out"},{"value":1,"label":"1"},{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"}]},
   {"key":"questBonus","label":"Today’s quests: extra points for finishing one","kind":"choice","default":5,"options":[{"value":0,"label":"None"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":20,"label":"20"}]},
-  {"key":"exchangeRate","label":"Trading School for Play points","kind":"choice","default":1,"options":[{"value":0.5,"label":"2 School for 1 Play"},{"value":1,"label":"1 School for 1 Play"},{"value":2,"label":"1 School for 2 Play"}]},
+  {"key":"exchangeRate","label":"Trading Outside for Inside points","kind":"choice","default":1,"options":[{"value":0.5,"label":"2 Outside for 1 Inside"},{"value":1,"label":"1 Outside for 1 Inside"},{"value":2,"label":"1 Outside for 2 Inside"}]},
   {"key":"inflation","label":"Inflation: reward prices rise over time","kind":"toggle","default":false,"on":"On","off":"Off"},
   {"key":"inflationRate","label":"How much prices rise each time","kind":"choice","default":2,"options":[{"value":1,"label":"1%"},{"value":2,"label":"2%"},{"value":5,"label":"5%"},{"value":10,"label":"10%"}]},
   {"key":"inflationPeriod","label":"How often prices rise","kind":"choice","default":"month","options":[{"value":"week","label":"Every week"},{"value":"month","label":"Every month"},{"value":"year","label":"Every year"}]}
@@ -1303,7 +1304,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"legPoints","label":"Play points for each leg run","kind":"number","default":1,"min":0,"max":20}
+  {"key":"legPoints","label":"Inside points for each leg run","kind":"number","default":1,"min":0,"max":20}
  ],
  "rhythm": [
   {"key":"ownScore","label":"Score","kind":"choice","default":"auto","options":[{"value":"auto","label":"On this panel, unless a scoreboard shows it"},{"value":"always","label":"On this panel, always"},{"value":"off","label":"Not on this panel"}]},
@@ -1340,7 +1341,7 @@
   {"key":"attractAfterMs","label":"When a game stops and nobody is playing, the demo comes back","kind":"choice","default":60000,"options":[{"value":0,"label":"Never: the game stays where it stopped"},{"value":30000,"label":"After 30 seconds"},{"value":60000,"label":"After a minute"},{"value":300000,"label":"After 5 minutes"}]},
   {"key":"attractSound","label":"The demo makes its sounds","kind":"toggle","default":false,"on":"Yes","off":"No, it is silent"},
   {"key":"stopWhenIdle","label":"A round with no presses","kind":"toggle","default":true,"on":"Stops the beat","off":"Keeps going"},
-  {"key":"roundPoints","label":"Play points for a good round","kind":"number","default":0,"min":0,"max":10},
+  {"key":"roundPoints","label":"Inside points for a good round","kind":"number","default":0,"min":0,"max":10},
   {"key":"goodRoundPct","label":"A good round is at least","kind":"choice","default":75,"options":[{"value":50,"label":"50% on the beat"},{"value":75,"label":"75% on the beat"},{"value":90,"label":"90% on the beat"},{"value":100,"label":"100% on the beat"}]},
   {"key":"mapButton","label":"Opening maps from this device","kind":"toggle","default":true,"on":"Shown","off":"Hidden"},
   {"key":"playMode","label":"How to play a song","kind":"choice","default":"one","options":[{"value":"one","label":"One button: any press, for every note"},{"value":"two","label":"Two buttons: the map's two colours, left and right"},{"value":"three","label":"Three lanes"},{"value":"four","label":"Four lanes, as a map has them"},{"value":"six","label":"Six: three for each hand"},{"value":"eight","label":"Eight: each hand, and every way to cut"},{"value":"sixteen","label":"Sixteen: each hand, and the slanted cuts too"},{"value":"type","label":"Typing: every note is a letter of a word"}]},
@@ -1430,7 +1431,7 @@
   {"key":"straightThere","label":"A card with only one place","kind":"toggle","default":false,"on":"Goes there as soon as it is picked","off":"Still asks where"},
   {"key":"sayAloud","label":"Say what is lit, and each move","kind":"toggle","default":false,"on":"Yes","off":"No"},
   {"key":"showStats","label":"Moves and time","kind":"toggle","default":false,"on":"Shown","off":"Hidden"},
-  {"key":"winPoints","label":"Play points for a game won","kind":"number","default":0,"min":0,"max":20},
+  {"key":"winPoints","label":"Inside points for a game won","kind":"number","default":0,"min":0,"max":20},
   {"key":"courtCheer","label":"A King cheers when a suit is finished","kind":"choice","default":"on","options":[{"value":"on","label":"Yes, and he says so out loud where this screen speaks"},{"value":"quiet","label":"Yes, without a word"},{"value":"off","label":"No"}]},
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
@@ -1471,7 +1472,7 @@
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.55,"label":"Louder"}]},
   {"key":"pauseOpensMenu","label":"Escape and the Pause command also open the settings","kind":"toggle","default":true,"on":"Yes","off":"No, they only pause"},
-  {"key":"trayPoints","label":"Play points for each tray sorted","kind":"number","default":1,"min":0,"max":20}
+  {"key":"trayPoints","label":"Inside points for each tray sorted","kind":"number","default":1,"min":0,"max":20}
  ],
  "spell_it_out": [
   {"key":"style","label":"How each letter is given","kind":"choice","default":"words","options":[{"value":"words","label":"With a word: M, as in moon"},{"value":"letters","label":"The letter alone"}]},
@@ -1543,7 +1544,7 @@
   {"key":"music","label":"Music","kind":"choice","default":"same","options":[{"value":"same","label":"The same as other games (Music in games, in the Sound settings)"},{"value":"songs","label":"Nimrod’s songs: need nothing"},{"value":"mine","label":"Your music (the Music folder in your Nimrod folder)"},{"value":"folder","label":"From a folder of music you choose"},{"value":"favourite","label":"A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel"},{"value":"nature","label":"Nature sounds: rain, waves, the woods"},{"value":"off","label":"No music"}]},
   {"key":"musicNature","label":"Which sounds","kind":"choice","default":"beach","options":[{"value":"storm","label":"Storm"},{"value":"beach","label":"Beach"},{"value":"cozy","label":"Rain and a fire"},{"value":"camp","label":"Campfire"},{"value":"woods","label":"Woods"},{"value":"night","label":"Summer night"},{"value":"fan","label":"Just a fan"}]},
   {"key":"musicVolume","label":"How loud the music is","kind":"choice","default":0.3,"options":[{"value":0.15,"label":"Very quiet"},{"value":0.3,"label":"Quiet"},{"value":0.5,"label":"Medium"}]},
-  {"key":"linePoints","label":"Play points for each tower built to the line","kind":"number","default":1,"min":0,"max":20}
+  {"key":"linePoints","label":"Inside points for each tower built to the line","kind":"number","default":1,"min":0,"max":20}
  ],
  "stems": [
   {"key":"song","label":"The song","kind":"choice","default":"lantern-street","options":[{"value":"lantern-street","label":"Lantern Street"},{"value":"paper-rockets","label":"Paper Rockets"},{"value":"night-train","label":"Night Train Home"},{"value":"cloud-harbor","label":"Cloud Harbor"},{"value":"pocket-robots","label":"Pocket Robots"},{"value":"copper-canyon","label":"Copper Canyon"},{"value":"scrapyard-parade","label":"Scrapyard Parade"}]},
@@ -1783,7 +1784,7 @@
   {"key":"units","label":"Temperature","kind":"choice","default":"auto","options":[{"value":"auto","label":"Automatic (from the screen’s language)"},{"value":"f","label":"°F, wind in mph"},{"value":"c","label":"°C, wind in km/h"}]},
   {"key":"refreshMin","label":"Check for new weather every","kind":"choice","default":30,"options":[{"value":15,"label":"15 minutes"},{"value":30,"label":"30 minutes"},{"value":60,"label":"1 hour"},{"value":120,"label":"2 hours"},{"value":180,"label":"3 hours"}]},
   {"key":"show","label":"Under the weather now, show","kind":"choice","default":"days","options":[{"value":"days","label":"The days"},{"value":"hours","label":"The hours"},{"value":"both","label":"Both"}]},
-  {"key":"daysAs","label":"Show it as","kind":"choice","default":"boxes","options":[{"value":"boxes","label":"Boxes with a picture (standard)"},{"value":"people","label":"People dressed for the weather"},{"value":"houses","label":"Houses, with the weather over them (beta)"},{"value":"graph-temp","label":"A graph of the temperature by hour (beta)"},{"value":"graph-rain","label":"A graph of the chance of rain or snow by hour (beta)"}]},
+  {"key":"daysAs","label":"Show it as","kind":"choice","default":"boxes","options":[{"value":"boxes","label":"Boxes with a picture (standard)"},{"value":"people","label":"People dressed for the weather"},{"value":"houses","label":"Houses, with the weather over them (beta)"},{"value":"graph-temp","label":"A graph of the temperature by hour (beta)"},{"value":"graph-rain","label":"A graph of the chance of rain or snow by hour (beta)"},{"value":"scene","label":"People in the background scene, where it has places for them (beta)"}]},
   {"key":"graphHours","label":"Hours on a graph","kind":"choice","default":24,"options":[{"value":12,"label":"12"},{"value":24,"label":"24"},{"value":48,"label":"48"}]},
   {"key":"falls","label":"Rain and snow move, over the people and houses","kind":"toggle","default":true,"on":"On","off":"Off"},
   {"key":"atOnce","label":"How many at a time","kind":"choice","default":3,"options":[{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"4"},{"value":5,"label":"5"},{"value":6,"label":"6"},{"value":7,"label":"7"},{"value":0,"label":"As many as fit"}]},
@@ -2045,6 +2046,7 @@
   {"key":"stallSwitchMs","label":"If it stays stuck, show something else after","kind":"choice","default":300000,"options":[{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"},{"value":900000,"label":"15 minutes"},{"value":3600000,"label":"1 hour"},{"value":0,"label":"Never"}]},
   {"key":"stallSwitchTo","label":"Show instead","kind":"choice","default":"backup","options":[{"value":"backup","label":"Pictures from this screen’s backup folder"},{"value":"clock","label":"The clock"},{"value":"wallpaper","label":"Moving colors"}]},
   {"key":"stallBackMs","label":"While something else shows, check again every","kind":"choice","default":60000,"options":[{"value":30000,"label":"30 seconds"},{"value":60000,"label":"1 minute"},{"value":300000,"label":"5 minutes"}]},
+  {"key":"countsLearning","label":"Count these videos as learning","kind":"toggle","default":false,"on":"Yes","off":"No"},
   {"key":"autoAdvance","label":"Play the next video when one ends","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"showNav","label":"Previous, next and the title on the panel","kind":"toggle","default":false,"on":"Shown","off":"Hidden (the bar’s Back and Next do it)"},
   {"key":"backRestartSec","label":"Back restarts the video once it has played","kind":"choice","default":3,"options":[{"value":3,"label":"3 seconds (the usual)"},{"value":5,"label":"5 seconds"},{"value":10,"label":"10 seconds"},{"value":0,"label":"Never: Back always goes to the video before"}]},

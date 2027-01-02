@@ -155,7 +155,7 @@ const SETTINGS = [
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   // Row 2.107 (2026-10-18): the same music rows every game has (game_music_host.js): the same as other games by default.
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] }),
-  { key: 'rowPoints', label: 'Play points for each row built', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'rowPoints', label: 'Inside points for each row built', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means rows pay nothing.' },
 ];
 

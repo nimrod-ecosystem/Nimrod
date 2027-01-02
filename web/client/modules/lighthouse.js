@@ -62,7 +62,7 @@ const SETTINGS = [
     level: 'standard', onLabel: 'Yes', offLabel: 'No, they only pause' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] }),
-  { key: 'nightPoints', label: 'Play points for a night with everybody home', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'nightPoints', label: 'Inside points for a night with everybody home', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means nights pay nothing.' },
 ];
 const TONES = { turn: [294, 60, 'sine'], whale: [131, 700, 'sine'], all: [784, 420, 'triangle'], dawn: [392, 420, 'sine'] };

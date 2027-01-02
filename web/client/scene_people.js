@@ -18,6 +18,7 @@
 /** The scenes with places. `most`: how many people fit; `now`: it has one special place too. */
 const PLACES = Object.freeze({
   concert: Object.freeze({ most: 5, now: true }),
+  medieval: Object.freeze({ most: 5, now: false }),     // at their stalls and carts, along the front of the village
 });
 /** The scenes a concert can stand in, when a screen asks for one (kiosk.js SCENE_CONCERT_FIELD): the band is then that scene's places. */
 export const CONCERT_SCENES = Object.freeze(['winter']);

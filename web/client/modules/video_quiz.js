@@ -720,7 +720,7 @@ registerModule(
       if (need) {
         const unit = cfg.requireBy === 'points' ? 'points' : 'correct answers';
         need.textContent = has && minutes
-          ? `This video: ${plural(minutes, 'minute')} · ${needFor(minutes)} ${unit} needed · pays ${plural(minutes, 'School point')}`
+          ? `This video: ${plural(minutes, 'minute')} · ${needFor(minutes)} ${unit} needed · pays ${plural(minutes, 'outside point')}`
           : '';
       }
       const make = tqEl.querySelector('[data-tq-make]');
@@ -843,7 +843,7 @@ registerModule(
         const target = TARGETS[cfg.questionsTo] ?? TARGETS.both;
         const pay = {
           paying: 'Recording the points…',
-          paid: `You earned ${plural(s.minutes, 'School point')} for this video.`,
+          paid: `You earned ${plural(s.minutes, 'outside point')} for this video.`,
           already: 'This video’s points were already earned, so this round was practice.',
           failed: `The points could not be recorded${s.payError ? ` (${esc(s.payError)})` : ''}.`,
         }[s.payState] || '';

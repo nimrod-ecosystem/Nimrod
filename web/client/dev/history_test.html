@@ -251,17 +251,17 @@ try {
     check('*** one switch: Go on, and the same button pauses it ***', lit && going === 'Pause' && act(s, 'hold').textContent === 'Go on', J([lit, going, act(s, 'hold').textContent]));
     act(s, 'end').click(); const last = id(); go(3600000); check('*** Stop stops it, and the usual buttons are back ***', id() === last && box().hidden && !five.scrolling() && !act(s, 'choose').hidden);
     for (const x of [s, c, t]) { x.h.destroy(); x.el.remove(); } check('gone, no timer is left', !timers.size && !five.canScroll(), timers.size);
-    // What goes by counts for somebody who is there (fact_points.js). Once each for good, so this is a hub of its own.
+    // What goes by does not count; a press on the same panel does (fact_points.js). Once each for good, so this is a hub of its own.
     const kept = [], makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {}, append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
     const six = createHistoryHub({ clock: () => 1e12 + now }), r = mount(HISTORY_TYPE, { place: 'florence', scrollPace: 'slow' }, { historyHub: six, makeEvents, clock: () => 1e12 + now, ...clock });
-    await until(() => six.status() === 'ready');
-    const ask = () => !r.el.querySelector('[data-hs-ask]').hidden, hold = () => r.el.querySelector('[data-hs-act="hold"]').textContent;
-    r.press('scroll'); for (let i = 0; i < 400 && !ask(); i++) go(1000);
-    check('*** after a while with no press it asks if somebody is still reading, and goes on ***', ask() && hold() === 'Pause' && /Still reading/.test(r.el.querySelector('[data-hs-ask]').textContent), J([now, hold()]));
-    await new Promise((f) => setTimeout(f, 30)); const before = kept.length;
-    r.bus.publish('history/next', {}); await until(() => kept.length > before);
-    const e = kept.at(-1)?.data;
-    check('*** one press answers, what went by counts as history, and nothing stops for it ***', !ask() && hold() === 'Pause' && e?.tags.includes('read:history') && e.tags.filter((x) => x.startsWith('fact:')).length >= 2, J([hold(), kept.map((x) => x.data.tags)]));
+    await until(() => six.status() === 'ready'); await tick();
+    r.press('scroll'); await new Promise((f) => setTimeout(f, 30)); const first = kept.length, by = new Set();
+    for (let i = 0; i < 400; i++) { go(1000); by.add(six.current()?.id); }
+    await new Promise((f) => setTimeout(f, 30));
+    check('*** auto scroll goes by, and nothing that came by itself counts ***', by.size > 1 && kept.length === first, J([by.size, first, kept.length]));
+    r.press('end'); const had = () => kept.some((x) => x.data.tags.includes(`fact:${six.current().id}`));
+    for (let i = 0; i < 3 && kept.length === first; i++) { r.press(i % 2 ? 'next' : 'prev'); if (!had()) await until(() => kept.length > first); }
+    check('*** ...and Previous or Next, pressed, counts at once, as history ***', kept.length === first + 1 && kept.at(-1).data.tags.includes('read:history') && kept.at(-1).data.tags.includes(`fact:${six.current().id}`), J(kept.map((x) => x.data.tags)));
     r.h.destroy(); r.el.remove(); check('...and no timer is left', !timers.size, timers.size);
   }
 
@@ -431,9 +431,9 @@ try {
     h4.open(h4.items()[0].item.id); await fire();
     check('opened, but not by a press here: nothing', !kept.length, J(kept));
     a.press('next'); const id = h4.current().id; await fire();
-    check('*** Later, and left up: one School point, marked with it ***', kept.length === 1 && kept[0].data.type === 'School' && kept[0].data.tags.includes(`fact:${id}`), J(kept));
-    a.press('next'); h4.shuffle(); await fire();
-    check('*** changed by itself before it was read: nothing ***', kept.length === 1, J(kept));
+    check('*** Later: one School point at once, marked with it ***', kept.length === 1 && kept[0].data.type === 'School' && kept[0].data.tags.includes(`fact:${id}`), J(kept));
+    h4.shuffle(); await fire();
+    check('*** changed by itself: nothing ***', kept.length === 1, J(kept));
     b.press('shuffle'); await fire();
     check('Shuffle, pressed, is a press', kept.length === 2 || kept.filter((x) => x.data.tags.includes(`fact:${h4.current().id}`)).length === 1, J(kept));
     for (const x of [a, b]) { x.h.destroy(); x.el.remove(); }
