@@ -23,7 +23,8 @@ export const SCENE_NOW_URL = '/api/me/scene-start';
 const KEY = 'nimrod:scene-start';
 // How long a dashboard is given to have its Music panel up with the person's list, as the bar's Music gives one (music_section.js OPENING_MS),
 // twice over for a page that has only just opened on a Pi; then how long a song has to start. HIDDEN_MS: a tab nobody sees lets one in sight go first.
-export const PANEL_MS = 30000, PLAY_MS = 15000, ASK_MS = 500, HIDDEN_MS = 1500;
+// LIGHTS_MS: how long the dashboard waits for the lights, so that the page does not go while they are being sent. Several times what a hub takes.
+export const PANEL_MS = 30000, PLAY_MS = 15000, LIGHTS_MS = 4000, ASK_MS = 500, HIDDEN_MS = 1500;
 /** Never changed, whatever the scene says. */
 export const HARD = Object.freeze(['call', 'intercom', 'checkin', 'unlocked', 'recording', 'gone']);
 
@@ -116,7 +117,9 @@ export function createSceneRun({ ask, tell, state, board, go, mayGo = () => '', 
     let got = null;
     try { got = await ask(); } catch { return; }          // offline: the next word from the site asks again
     if (dead || !got) return;
-    await Promise.all([got.lights ? light(got.lights) : null, got.screen ? mine(got.screen) : null]);
+    const lit = got.lights ? light(got.lights) : null;
+    if (lit && got.screen) await Promise.race([lit.catch(() => {}), wait(LIGHTS_MS)]);
+    await Promise.all([lit, got.screen && !dead ? mine(got.screen) : null]);
   }
   return {
     /** Asked when the page opens and when the site says so. One at a time; a word that comes meanwhile is looked at after. */

@@ -53,6 +53,7 @@ const CSS = `
 .sp input[type=checkbox]{width:24px;height:24px;flex:none}
 .sp button{min-height:44px}
 .sp h3{margin:12px 0 0;font-size:1em;overflow-wrap:anywhere}
+.sp .sc-how{margin-left:0}
 .sp-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 `;
 
