@@ -380,7 +380,7 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
 import { takePreviewLayout } from './preview.js';
 import { pageTheme, applyTheme, listThemes, themeOptions, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
 import { syncScene, sceneLights, shownScene } from './livescene.js';
-import { OLD_CONCERT_KEY, SCENE_SET_KEY, setChoices, setField, setIn } from './scene_sets.js';
+import { OLD_CONCERT_KEY, SCENE_SET_KEY, setChoices, setField, setIn, setsFor } from './scene_sets.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
@@ -5628,6 +5628,15 @@ export async function mountKiosk(root, {
       lookWrite('theme', id); rememberThemePick(id);
       try { syncShownTheme(); menu?.refresh?.(); } catch (err) { console.error('kiosk: a theme from the bar', err); }
       bus.publish('screen/theme-picked', { theme: id });
+    },
+    // The Themes tab's second choice: what stands in the theme's scene (scene_sets.js). Written where the settings' row for it writes.
+    sets: () => {
+      const scene = paintedTheme(shownTheme())?.scene;
+      return { now: setIn(sceneRow(), scene), list: setsFor(scene), where: listThemes().filter((t) => setsFor(paintedTheme(t.id)?.scene).length).map((t) => t.label) };
+    },
+    pickSet: (id) => {
+      lookWrite(SCENE_SET_KEY, id);
+      try { syncShownTheme(); menu?.refresh?.(); } catch (err) { console.error('kiosk: a set from the bar', err); }
     },
     // The Modules tab's small clock: what the menu's two rows say, and what they do.
     clock: () => (hostHandles('smallclock') || canAddHere() ? { corner: smallClockNow(), corners: SMALL_CLOCK_FIELD.options, on: clockOnNow(), places: clockPlaces() } : null),

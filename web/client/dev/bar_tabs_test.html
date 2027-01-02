@@ -338,6 +338,29 @@ try {
     check(`${which}*** a screen that keeps it dark: no theme color on it ***`, BAR_VARS.every((v) => !k.style.getPropertyValue(v)), ground());
     st.destroy(); t.close(); document.documentElement.setAttribute('style', was || '');
   }
+  // What stands in the theme's scene (Mike, 2027-01-02).
+  for (const [placed, width] of [[false, 1100], [true, 1100], [false, 390]]) {
+    const which = `a set, ${placed ? 'the placed bar' : 'the plain bar'} ${width}: `;
+    const t = await open(['calculator', 'clock'], { placed, width, row: { theme: 'winter' } });
+    await t.go('themes');
+    const b = () => t.key('set'), rows = (c) => [...t.bar().querySelectorAll(`${c} button`)].filter(seen), low = () => Math.round(t.bar().querySelector('.bt-tabs').getBoundingClientRect().bottom - t.bar().getBoundingClientRect().bottom), was = low();
+    check(`${which}*** one button, in the fifth place, says there is none yet ***`, t.at(5) === b() && !b().disabled && b().textContent === 'Set: none' && !rows('.bt-sets').length && rows('.bt-looks').length > 4, t.places().join('|'));
+    b().click(); await sleep(80);
+    check(`${which}*** pressed: None and the concert are where the themes were, None is marked, and nothing else moves ***`, rows('.bt-sets').map((x) => x.dataset.set).join() === 'none,concert' && !rows('.bt-looks').length && t.key('set-none').getAttribute('aria-pressed') === 'true' && low() === was, `${rows('.bt-sets').length} ${rows('.bt-looks').length} ${low()} ${was}`);
+    check(`${which}*** the concert has a picture of it ***`, await until(() => t.key('set-concert').querySelector('img')?.naturalWidth > 0, 8000));
+    check(`${which}...and the line says what this is`, /What’s in the scene/.test(t.line()), t.line());
+    check(`${which}nothing outside the bar, over another, or cut off`, !inside(t).length && !laid(t) && !spill(t).length, `${inside(t).map((x) => x.textContent)} ${laid(t)} ${spill(t)}`);
+    t.key('set-concert').click();
+    check(`${which}*** a press puts it in the scene, marks it, and keeps it ***`, await until(() => t.key('set-concert').getAttribute('aria-pressed') === 'true' && b().textContent === 'Set: a concert', 4000), b().textContent);
+    b().click(); await sleep(60); check(`${which}pressed again: the themes are back`, !rows('.bt-sets').length && rows('.bt-looks').length > 4);
+    t.bar().querySelector('[data-look="warm"]').click();
+    check(`${which}*** a theme with no room for one: gray, and it says which have ***`, await until(() => b().disabled, 4000) && /Themes that have: \w/.test(b().title) && t.at(5) === b(), `${b().disabled} ${b().title}`);
+    t.bar().querySelector('[data-look="winter"]').click();
+    check(`${which}*** back in Winter, the concert is still the one ***`, await until(() => !b().disabled && b().textContent === 'Set: a concert', 4000), b().textContent);
+    b().click(); await sleep(60); t.key('set-none').click(); check(`${which}None takes it away`, await until(() => b().textContent === 'Set: none', 4000), b().textContent);
+    t.close();
+  }
+
   // A starter set of modules, and starter dashboards (Mike, 2027-01-02).
   for (const [placed, width] of [[false, 1100], [true, 1100], [false, 390]]) {
     const which = `${placed ? 'the placed bar' : 'the plain bar'} ${width}: `;

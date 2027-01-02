@@ -25,6 +25,11 @@
 //     handy"): after the panels, "+ Clock" and the rest the dashboard does not have. One goes in the panel that is picked, and a way back to what
 //     was there stands first after it. FOR in the rows, over a button that opens them: they are to be at hand. AGAINST: up to four more stops for
 //     a switch, so they come after every panel. Nothing is added to the dashboard: the panel shows something else, as after Switch module.
+//   A SET, beside the theme (Mike, 2027-01-02: "that could be in the themes tab ... you can select your theme. You could also select like the set"):
+//     what stands in the theme's scene, like a concert (scene_sets.js). One button that says which it is now, and its choices take the place of
+//     the themes' rows while it is open, each with a picture, for "set" alone tells nobody what it is. FOR one button: one more stop for a switch,
+//     however many sets there come to be. Where nothing can stand in a theme it is gray, and says which themes have room, so that it does not
+//     come and go as themes are tried.
 //   STARTER DASHBOARDS behind one button on Dashboards (Mike, the same day: "a starter button and it kicks over to those"). Their rows are where
 //     the panels' are, so nothing else moves, and the button puts them away. Four of them were mixed in with somebody's own, behind More.
 //   EIGHT is how many hardware buttons somebody may have (bar_numbers.js), and two rows of four on a phone.
@@ -147,9 +152,9 @@ function ensureCss(doc) {
     + `.v-dock-bottom>.v-chrome:has(>${W}){width:100%}`
     + `${W} :is(.k-actions,.tb-actions:not(.tb-game),.k-mods,.tb-mods,.k-call,.tb-call,[data-picked-bar]){display:contents!important}`
     // Every panel, on the Modules tab: small buttons, in rows of their own. 44 pixels tall, a fingertip.
-    + `${W} :is(.bt-looks,.bt-starts){display:none}`
-    + `:is(${W}[data-tab-now="modules"] :is(.k-mods,.tb-mods),${W}[data-tab-now="themes"] .bt-looks,${W}[data-tab-now="dashboards"] .bt-starts[data-open]):not([hidden]){display:grid!important;grid-column:1/-1;grid-row:3;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 6px;margin:0;padding:0;border:0}`
-    + `:is(${N}[data-tab-now="modules"] :is(.k-mods,.tb-mods),${N}[data-tab-now="themes"] .bt-looks,${N}[data-tab-now="dashboards"] .bt-starts[data-open]):not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}`
+    + `${W} :is(.bt-looks,.bt-starts,.bt-sets){display:none}`
+    + `:is(${W}[data-tab-now="modules"] :is(.k-mods,.tb-mods),${W}[data-tab-now="themes"] :is(.bt-looks:not([data-away]),.bt-sets[data-open]),${W}[data-tab-now="dashboards"] .bt-starts[data-open]):not([hidden]){display:grid!important;grid-column:1/-1;grid-row:3;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 6px;margin:0;padding:0;border:0}`
+    + `:is(${N}[data-tab-now="modules"] :is(.k-mods,.tb-mods),${N}[data-tab-now="themes"] :is(.bt-looks:not([data-away]),.bt-sets[data-open]),${N}[data-tab-now="dashboards"] .bt-starts[data-open]):not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));gap:0 5px}`
     + `${W} [data-tab-off],${W} [data-picked-name],${W} [data-act="arrange"]{display:none!important}`
     + `${W} .tb-game{grid-column:1/-1;grid-row:1}${W} [data-bar-menu]{grid-column:1/-1;grid-row:2;margin-bottom:4px}`
     + `${W} :is([data-place],[data-list],[data-tab],[data-always]){min-width:0!important;max-width:none!important;margin:6px 0 0!important;padding:3px 5px;box-sizing:border-box;min-height:44px;font-size:.92rem;line-height:1.15;`
@@ -162,6 +167,9 @@ function ensureCss(doc) {
     + `${W} button[data-place]:hover:not(:disabled){background:var(--bar-hover,#1f382b)}`
     // Which one it is now: a tick and a thick edge, not a color alone.
     + `${W} button:is([data-place],[data-list]):is(.on,[aria-current="true"]:not([data-bar-scan]),[aria-pressed="true"]){box-shadow:inset 0 0 0 3px var(--bar-text,#f3f7f4)}${W} button:is([data-place],[data-list]):is(.on,[data-now])::before{content:"✓ "}`
+    + `${W} .bt-sets button{position:relative}${W} .bt-sets button::before{position:absolute;left:7px;top:3px}`      // the tick, in the corner: over the picture it made the row taller
+    // A set's picture over its name. 54 pixels: a stage and the people on it can be told apart, and the row is not twice a theme's.
+    + `${W} .bt-sets img,${W} .bt-sets i{display:block;box-sizing:border-box;width:96px;max-width:100%;height:54px;margin:2px auto 3px;object-fit:cover;border-radius:6px}${W} .bt-sets i{border:2px dashed var(--bar-edge,#6d8277)}`
     + `${W} .bt-handy[data-list]{border-style:dashed;font-weight:400}`
     + `${W} .k-dot[data-list].k-off{border-style:dashed;font-weight:400}${W} .k-dot[data-list].on{background:var(--bar-pick,var(--accent));color:var(--bar-on-pick,var(--on-accent))}`
     + `${W} .bt-slot{border:1px dotted var(--bar-line,#44554b);border-radius:9px;min-height:48px}${W} .tb-status[data-place]{width:auto!important;height:auto!important;color:var(--bar-text,#f3f7f4)}`
@@ -262,6 +270,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     pictures: mk('pictures', 'With pictures', 'every theme with a picture of it, and making your own, in the settings', () => shell.themeMenu()),
     darkbar: mk('darkbar', 'Keep the bar dark', '', () => { shell.barDark(!shell.barDark()); sync(); tell(E.darkbar, 'press'); }),
   });
+  E.set = mk('set', 'Set', '', () => openSets(!setOpen));
   E.clock = mk('clock', 'Small clock', 'a small clock in a corner of the dashboard, or of one module', () => { clock.toggle(); sync(); });
   E.starters = mk('starters', 'Starters', 'ready-made dashboards to start from, like one of your health, and one that puts things on a timeline', () => openStarts(!starting));
   for (const k of ['lists', 'moods', 'every', 'clock']) E[k].dataset.opens = 'menu';         // the switch's walk goes into the rows (transport_bar.js)
@@ -313,6 +322,42 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     shell.pickTheme(id);
     sync(); safe(show);
     told = null; tell(lookOf(id) || E.auto, 'press');
+  }
+  // What stands in the theme's scene.
+  const stands = doc.createElement('div');
+  stands.className = 'bt-sets'; stands.setAttribute('role', 'group'); stands.setAttribute('aria-label', 'what is in the scene');
+  let setOpen = false, setSig = null;
+  const setsNow = () => (has('sets') ? safe(() => shell.sets()) : null);
+  function openSets(on1) {
+    if (setOpen === on1) return;
+    setOpen = on1; page = 0; if (!on1) toNow = true;
+    sync(); keep(); safe(show);
+    told = null; if (on1) say('What’s in the scene', 'Press one to see it on this screen. It shows in every theme with room for it.'); else idle();
+  }
+  // A picture is drawn as an image, apart from the page: the same stage may be standing behind the bar, and the two would share their parts.
+  async function picture(s, box) {
+    try { const svg = await s.picture(); if (!dead && box.isConnected) { const im = doc.createElement('img'); im.alt = ''; im.src = `data:image/svg+xml,${encodeURIComponent(svg)}`; box.replaceWith(im); } } catch (err) { console.error('bar tabs: a set’s picture', err); }
+  }
+  function drawSets() {
+    const m = setsNow(); if (!m) return;
+    const room = (m.where || []).map((w) => themeName(w).name);      // the first three are named: what fits on the line
+    const list = m.list || [], now = list.find((s) => s.id === m.now), sig = list.map((s) => s.id).join();
+    if (!list.length) setOpen = false;
+    off(E.set, !list.length);
+    put(E.set, now ? `Set: ${now.label.toLowerCase()}` : 'Set');
+    E.set.title = list.length ? 'what’s in the scene, like a band on a stage. Press to see them' : `what’s in the scene, like a band on a stage. This theme has no room for one. Themes that have: ${room.slice(0, 3).join(', ')}${room.length > 3 ? `, and ${room.length - 3} more` : ''}`;
+    attr(E.set, 'aria-expanded', String(setOpen)); attr(stands, 'data-open', setOpen); attr(looks, 'data-away', setOpen);
+    if (!setOpen) return;
+    if (sig !== setSig) {
+      setSig = sig;
+      const made = list.map((s) => {
+        const b = mk(`set-${s.id}`, s.label, s.what, () => { shell.pickSet(s.id); sync(); safe(show); told = null; tell(b, 'press'); }), box = doc.createElement('i');
+        b.dataset.set = s.id; b.prepend(box); return [s, b, box];
+      });
+      stands.replaceChildren(...made.map(([, b]) => b));
+      for (const [s, , box] of made) if (s.picture) picture(s, box);
+    }
+    for (const b of stands.children) { const on1 = b.dataset.set === m.now; attr(b, 'aria-pressed', String(on1)); attr(b, 'data-now', on1); }
   }
   const lookOf = (id) => [...looks.children].find((b) => b.dataset.look === id) || null;
   const themeVars = (id) => { const v = paintedTheme(id)?.vars || {}; return { ...v, '--on-accent': v['--accent'] ? onColor(v['--accent']) : '' }; };
@@ -379,7 +424,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     },
     sound: () => [[sec().music?.only ? E.lists : null, sec().music?.only ? E.moods : null, E.down, E.up, E.mute, E.solo, E.every], []],
     ask: () => [[E.ai, E.what, has('askMore') ? E.askmore : null, doc.documentElement.dataset[COMMENT_FLAG] === 'on' ? E.comment : null, E.change, null, null], []],
-    themes: () => [[E.wasTheme, E.auto, has('themeMenu') ? E.pictures : null, has('barDark') ? E.darkbar : null, null, null, null], []],
+    themes: () => [[E.wasTheme, E.auto, has('themeMenu') ? E.pictures : null, has('barDark') ? E.darkbar : null, has('sets') ? E.set : null, null, null], []],
   };
 
   /* ---------- drawing ---------- */
@@ -449,9 +494,9 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     const [fixed, rest] = LAYOUT[tab]();
     const p = turned(fixed, rest) || pageOf(fixed, rest, page), page0 = page;
     // Modules and Themes: every one in its own rows, and More in its place when there are more than those rows hold.
-    if (tab === 'themes') drawLooks();
+    if (tab === 'themes') { drawLooks(); drawSets(); }
     if (tab === 'modules') drawHandy();
-    const box = tab === 'modules' ? mods : tab === 'themes' ? looks : tab === 'dashboards' && starting ? starts : null;
+    const box = tab === 'modules' ? mods : tab === 'themes' ? (setOpen ? stands : looks) : tab === 'dashboards' && starting ? starts : null;
     attr(starts, 'data-open', box === starts);
     const panels = box ? [...box.children].filter((b) => b.tagName === 'BUTTON') : [], per = wide === false ? 4 : 8;
     const zoom = Number(win.getComputedStyle(root).zoom) || 1, fits = per * listRows(per, (around.clientHeight || 0) / zoom, wide === false);
@@ -467,14 +512,14 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     order();
     const hang = inCall(true)[0] || null, keep = new Map([[hang, 'hang'], ...[...(whoStays() ? ['gohome', 'who'] : ['gohome']), 'hush', 'settings', 'fs', 'hidebar'].map((k) => [up(act(k)), k]), [has('pin') ? E.pin : null, 'pin']]);
     attr(root, 'data-hang', !!hang); attr(root, 'data-who', whoStays() && !!up(act('who'))); attr(root, 'data-tab-now', tab);
-    const all = [...actions.children, ...mods.children, ...looks.children, ...starts.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
+    const all = [...actions.children, ...mods.children, ...looks.children, ...stands.children, ...starts.children, ...actions.querySelectorAll('[data-call-controls] button,[data-picked-bar] button'), ...hostButtons()];
     for (const el of all) {
       if (el.matches('[data-call-controls],[data-picked-bar],.bt-slot') || el === info) continue;
       const i = places.indexOf(el), k = keep.get(el), l = shown.indexOf(el);
       attr(el, 'data-always', k || null); attr(el, 'data-place', i >= 0 ? i + 1 : null); attr(el, 'data-list', l >= 0 ? l + 1 : null); attr(el, 'data-tab-off', i < 0 && l < 0 && !k);
     }
     const grown = shown.length ? `${tab} ${shown.length}/${per} ${around.clientWidth}x${around.clientHeight}` : '';
-    for (const m of [mods, looks, starts]) attr(m, 'data-bar-grown', !!grown && m === box);
+    for (const m of [mods, looks, stands, starts]) attr(m, 'data-bar-grown', !!grown && m === box);
     if (grown !== grew) { grew = grown; placeMenus(root); }
     slots.forEach((s, i) => { attr(s, 'data-place', places[i] ? null : i + 1); attr(s, 'data-tab-off', !!places[i]); });
     // Home's own Save stands in the ordinary one's place, and is never off: it is lit while something is not saved (transport_bar.js drawHost).
@@ -620,7 +665,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     if (TABS.some((t) => t.id === shell?.kept?.tab)) { tab = shell.kept.tab; page = shell.kept.page || 0; if (tab === 'dashboards') readBoards(); if (tab === 'ask') readWho(); }
     ensureCss(doc);
     before = [...actions.children];
-    root.prepend(strip); root.append(looks, starts, info, ...slots);
+    root.prepend(strip); root.append(looks, stands, starts, info, ...slots);
     actions.append(...Object.values(E));
     for (const [t, fn] of Object.entries(LISTEN)) root.addEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
     root.addEventListener('click', pressedOwn, true);
@@ -644,8 +689,8 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     eye?.disconnect(); eye = null; doc.removeEventListener(THEME_PAINTED_EVENT, soon);
     for (const [t, fn] of Object.entries(LISTEN)) root.removeEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
     root.removeEventListener('click', pressedOwn, true); swap = null;
-    looks.replaceChildren(); looks.removeAttribute('data-bar-grown'); lookSig = null; starts.replaceChildren(); starts.removeAttribute('data-bar-grown'); starting = false; handySig = '';
-    for (const el of [strip, looks, starts, info, ...slots, ...Object.values(E), ...boardEls, ...handyEls]) el.remove();
+    looks.replaceChildren(); looks.removeAttribute('data-bar-grown'); lookSig = null; looks.removeAttribute('data-away'); stands.replaceChildren(); for (const a of ['data-bar-grown', 'data-open']) stands.removeAttribute(a); setOpen = false; setSig = null; starts.replaceChildren(); starts.removeAttribute('data-bar-grown'); starting = false; handySig = '';
+    for (const el of [strip, looks, stands, starts, info, ...slots, ...Object.values(E), ...boardEls, ...handyEls]) el.remove();
     boardEls = []; handyEls = []; boards = null; away = null; tab = TABS[0].id; page = 0;
     mods.removeAttribute('data-bar-grown'); mods.style.maxHeight = mods.style.overflow = ''; if (grew) { grew = ''; placeMenus(root); }
     for (const a of ['data-tabs', 'data-tab-now', 'data-hang', 'data-who', 'data-what']) root.removeAttribute(a);
@@ -660,7 +705,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   /** Show a tab. */
   function open(id) {
     if (dead || !TABS.some((t) => t.id === id)) return;
-    if (id !== tab) { foldRest(); clock?.fold(); starting = false; }
+    if (id !== tab) { foldRest(); clock?.fold(); starting = false; setOpen = false; }
     if (id === 'themes' && id !== tab) { tried = false; toNow = true; }
     away = null; tab = id; page = 0; sync(); keep(); safe(show);
     if (!active) return;
