@@ -63,7 +63,7 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
 import { CLOCK_ON_KEY, CLOCK_ON_ALL, CLOCK_ON_FIELD, clockOnOf, clockOnOptions } from './clock_place.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, BAR_ORDER_FIELD, BAR_ORDER_KEY, barOrderFrom, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
@@ -354,7 +354,8 @@ import { devicePage, deviceKinds, kindsToShow, DEVICE_PAGES, DEVICE_PAGE_PREFIX 
 import { DEVICE_TARGETS_KEY } from './device_targets.js';
 import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
-import { SCENES_KEY } from './scenes.js';
+import { SCENES_KEY, SCENE_START_TOPIC } from './scenes.js';
+import { createSceneRun, runLights, SCENE_NOW_URL } from './scene_run.js';   // a scene that sets several screens: this one's part
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
 import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, CURSOR_DEFAULTS, SIZE_MIN as CURSOR_MIN, SIZE_MAX as CURSOR_MAX, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
@@ -4314,6 +4315,7 @@ export async function mountKiosk(root, {
   // The listening cue starts on its defaults (the visual cue on, the tone off, duck): the person's own
   // row replaces them once whoever this screen is for has been resolved (below).
   attachListen({});
+  let barOrderWas = barOrderFrom(settings.get());
   const barTheme = watchBarTheme(kioskEl, { dark: () => barLookFrom(settings.get()) === 'dark', plain: () => barLookFrom(settings.get()) === 'plain' });
   settings.subscribe((s) => {
     applyKioskTheme(shownTheme());
@@ -4328,6 +4330,10 @@ export async function mountKiosk(root, {
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
     try { syncPin(); } catch { /* not built yet: it is read once it is, below */ }
     try { plainTabs?.sync(); if (useDashboard) bus.publish(SHELL_STATE, { barTabs: true }); } catch { /* not built yet */ }
+    if (barOrderFrom(s) !== barOrderWas) {
+      barOrderWas = barOrderFrom(s);
+      try { renderMods(); if (useDashboard) bus.publish(SHELL_STATE, { [BAR_ORDER_KEY]: barOrderWas }); } catch { /* not built yet: it is read when it is */ }
+    }
     try { paintGroups(); if (useDashboard) bus.publish(SHELL_STATE, { arrangeAlways: arrangeOpenFrom(s || {}, arrangeOpenDefault) }); } catch { /* not built yet */ }
     try { const was = audio.mutesAlarms(); if (audio.setMuteAlarms((s || {})[MUTE_ALARMS_KEY]) !== was) renderHush(); } catch { /* the default stands */ }
     // A volume or a mix changed from the menu, or from another device, is heard now.
@@ -4509,7 +4515,7 @@ export async function mountKiosk(root, {
     // own, lit, saying its name, and Back / Next dim. transport_bar.js does both, for both bars.)
     const piece = focusedPiece();
     try { paintSave(); paintSwap(); paintNotifySpace(); } catch { /* declared later; harmless before first render */ }
-    drawChips(modsEl, barModel(arr, runtime, { audio }));
+    drawChips(modsEl, barModel(arr, runtime, { audio, order: barOrderFrom(settings.get()) }));
     try { soundSection?.paint(); } catch { /* declared later; harmless before first render */ }
     try { paintPieceInert(controlsEl, piece); } catch { /* not drawn yet */ }
     // Switch module: dimmed with no panel to switch (D16: never hidden) -- and while a piece of the room is
@@ -6029,7 +6035,7 @@ export async function mountKiosk(root, {
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
     [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
     [ARRANGE_OPEN_FIELD.key]: ['devices', 2],   // (row 2.191) under "The bar", with how it comes and goes
-    [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2],   // tabs on the bar, under "The bar"
+    [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2], [BAR_ORDER_KEY]: ['devices', 2],   // tabs on the bar, under "The bar"
     [BAR_PERSON_KEY]: ['devices', 2],   // (ruling 34) the person button
     [BAR_SIZE_FIELD.key]: ['devices', 2],   // (2026-11-08) the bar's size, under "The bar"
     [BAR_PLAY_FIELD.key]: ['devices', 2],   // bar while playing (row 2.65): under "The bar" with the other two
@@ -6925,6 +6931,7 @@ export async function mountKiosk(root, {
     // First under "The bar", so the old bar is easy to get back (Mike, 2027-01-01: "leave an option to switch between the old version for now").
     { ...BAR_TABS_FIELD, default: !!barTabsDefault },
     ...(barTabsNow().on ? [{ ...BAR_LINE_FIELD, options: BAR_LINE_FIELD.options.map((o) => ({ ...o })) }] : []),
+    { ...BAR_ORDER_FIELD, options: BAR_ORDER_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_LOOK_FIELD, options: BAR_LOOK_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
@@ -13388,7 +13395,7 @@ export async function mountKiosk(root, {
     };
     // RELOAD ALL WHEN IDLE (screen_idle.js argues it). Music is asked of the panel that plays it: a song on another device is not on `audio`.
     let musicNow = null, soundFree = false;
-    soundNeedsNoPress().then((ok) => { soundFree = ok; });
+    const soundKnown = soundNeedsNoPress().then((ok) => { soundFree = ok; return ok; });
     const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
     const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
     // What the account chose about screens updating by themselves, as last heard ({} until then: nothing by itself).
@@ -13446,6 +13453,34 @@ export async function mountKiosk(root, {
     if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
     offsScreen.push(() => reloadAll.destroy());
     reloadAll.start();
+    // A SCENE STARTED SOMEWHERE THAT HAS A PART FOR THIS SCREEN (scene_run.js argues what is left alone). A change made from elsewhere goes
+    // through the guard a phone's press does: the dashboard that opens cannot start a camera or a microphone by it.
+    if (push || vo.scene) {
+      const askScene = vo.scene?.ask || (async (method, path = '', body = null) => {
+        const r = await fetch(`${SCENE_NOW_URL}${path}`, { method, cache: 'no-store', headers: { ...authHeaders(user), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}) });
+        if (!r.ok) throw Object.assign(new Error(`scene: ${r.status}`), { status: r.status });
+        return r.json();
+      });
+      const hasBoard = () => { try { return menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || !!kioskEl.querySelector('.ab-surface'); } catch { return true; } };
+      const sceneRun = createSceneRun({ bus, session: session || (typeof sessionStorage !== 'undefined' ? sessionStorage : null), local: typeof localStorage !== 'undefined' ? localStorage : null, hidden: () => document.visibilityState === 'hidden',
+        ask: () => askScene('GET', `?id=${encodeURIComponent(myId || 'none')}`), tell: (body) => askScene('POST', '/did', { id: myId, ...body }),
+        state: () => ({ hold: versionHold(), recording: vRecording, question: asking(), playing: musicOn() || quietKindNow() === 'video', board: hasBoard() }),
+        board: () => profileId,
+        mayGo: (id) => (screenLocked() ? 'locked' : keptNow(storage) && !lastDashList.some((d) => d.id === id) ? 'kept' : ''),
+        go: async (id) => { let went = null; remoteGuard?.run(() => { toggleScreens(false); went = switchScreen(id); }, { board: true }); return went; },
+        canSound: async () => (await soundKnown) || !!navigator.userActivation?.hasBeenActive,
+        lights: (items) => { const base = haBridgeFrom(); return base ? runLights(createHaClient({ base }), items) : null; } });
+      offsScreen.push(() => sceneRun.destroy());
+      if (push) offsScreen.push(push.subscribe(SCENE_NOW_URL, () => { sceneRun.look(); }));
+      offsScreen.push(bus.subscribe(SCENE_START_TOPIC, (p) => {
+        if (!p?.id) return;
+        try { p.claim?.(); } catch { /* its own */ }
+        askScene('POST', '', { person_id: p.person || screenPersonNow() || '', scene_id: p.id, from_id: myId })
+          .then(() => { sayNote(`Starting ${p.name || 'the scene'}`); sceneRun.look(); }, (err) => sayNote(err?.status === 409 ? 'That scene has no screens or lights yet.' : 'That did not reach the site. Try again.'));
+      }));
+      Promise.resolve(vo.scene?.ready).then(() => sceneRun.look());
+    }
     const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
     let newer = null, saidHere = false;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
@@ -13590,6 +13625,7 @@ export async function mountKiosk(root, {
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)
           bigger: () => biggerState(),
           editPanel: () => editPanelState(), // row 2.191: ✎ Edit panel at mount (then SHELL_STATE `editPanel`)
+          barOrder: () => barOrderFrom(settings.get()),      // how it lists the panels (then SHELL_STATE `barOrder`)
           barTabs: () => barTabsNow(), tabs: barTabShell,      // the bar's buttons in tabs (then SHELL_STATE `barTabs`, and `barTab` to open one)
           arrangeAlways: () => { try { return arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault); } catch { return false; } },   // row 2.191
           // row 2.109: what its Save and ⇄ Swap show at mount (then SHELL_STATE `save` / `swap`).

@@ -41,7 +41,7 @@
 
 import { registerModule } from '../module.js';
 import {
-  barModel, drawChips, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, paintShuffle, paintPickedBar, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, BAR_ORDER_KEY, drawHelpButton, helpOn, paintPlayPause, paintBigger, paintSmaller, paintShuffle, paintPickedBar, drawCallControls, pieceOf, paintPieceInert, PIECE_SWITCH_TITLE,
   sitOutWakePress, paintSave, paintSwap, paintNotifySpace, paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeWaiting, paintMediaButtons, paintWho, WHO_ACT,
 } from '../transport_bar.js';
 import {
@@ -406,7 +406,7 @@ registerModule(
     function draw() {
       if (!root) return;
       const a = arrangement();
-      drawChips(modsEl, barModel(a, ctx.router ? { router: ctx.router } : null, { audio: ctx.audio || null }));
+      drawChips(modsEl, barModel(a, ctx.router ? { router: ctx.router } : null, { audio: ctx.audio || null, order: ctx.shell?.barOrder?.() }));
       // Panel ▸ only on an arranged screen with more than one panel to move between -- the plain
       // bar's own rule (kiosk.js `syncPanelBtn`).
       const n = (ctx.router?.reachable?.() || []).length;
@@ -574,6 +574,7 @@ registerModule(
           if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('barTabs' in s) tabs?.sync();
+          if (BAR_ORDER_KEY in s) draw();
           if (s.barTab) {
             if (gameOn() && !moreOpen) { moreOpen = true; draw(); }      // asked for over a game: its bar is folded, and the tab would open out of sight
             tabs?.open(s.barTab);
