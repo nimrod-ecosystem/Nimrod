@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>between_rounds — "Did you know?" and "History" after an answer — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .live{border:1px solid #e4e0c2;margin-top:12px;background:var(--surface-alt,#fff);width:960px;height:540px;overflow:auto;container-type:size;container-name:cell}
+</style>
+</head>
+<body>
+<h1>between_rounds.js</h1>
+<p>The two offers a game makes after an answer: the part by itself, then Trivia, Word Forge and Math with the real facts.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage"></div>
+
+<script type="module">
+import '../modules/trivia.js';
+import '../modules/wordforge.js';
+import '../modules/algebra.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { sharedResearch } from '../research_load.js';
+import { find } from '../research_index.js';
+import { createFactOffer, OFFERS, OFFER_FIELD, topicsNear, historyPool } from '../between_rounds.js';
+import { mountNextFact } from '../modules/didyouknow.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(20); } return false; };
+const row = (v = {}) => { const subs = new Set(); let s = v; return { get: () => s, set: (p) => { s = { ...s, ...p }; for (const f of subs) f(s); }, load: async () => s, flush: async () => {}, startPolling() {},
+  subscribe: (f) => { subs.add(f); f(s); return () => subs.delete(f); }, destroy() {} }; };
+let n = 0;
+function rig(type, saved = {}, extra = {}) {
+  const host = document.createElement('div'); host.className = 'live'; document.getElementById('stage').append(host);
+  const store = {}, bus = createBus(), said = [], rows = {}, state = row(saved);
+  const makeEvents = (name) => ({ load: async () => {}, get: () => ({ events: store[name] || [] }), subscribe: () => () => {}, flush: async () => {}, startPolling() {}, destroy() {},
+    append: async (kind, data) => { const e = { id: ++n, kind, data, created_at: new Date().toISOString() }; (store[name] ||= []).push(e); return e; } });
+  const ctx = { mount: host, bus, state, makeEvents, makeState: (k) => (rows[k] ||= row()), instanceId: `t${++n}`, profileId: `between${n}`, output: { say: (t) => { said.push(t); return said.length; }, cancel() {} }, ...extra };
+  const inst = type ? mountModule(type, ctx) : null;
+  inst?.init();
+  const $ = (q) => host.querySelector(q);
+  const click = (q) => { const el = $(q); if (!el) throw new Error(`no ${q}: ${host.textContent.slice(0, 200)}`); el.click(); };
+  return { host, bus, store, said, ctx, state, inst, $, click, facts: () => (store.points || []).filter((e) => e.data.source === 'didyouknow'), done() { inst?.destroy(); host.remove(); } };
+}
+const labels = (t) => [...t.host.querySelectorAll('[data-between-act]')].map((b) => b.textContent.replace(/^\u25B8\s*/, ''));
+
+(async () => {
+try {
+  const index = await sharedResearch();
+  const facts = find(index, { kind: 'fact' });
+
+  section('what a game calls a subject, and what the facts call it');
+  {
+    const topics = new Set(facts.map((f) => f.topic));
+    const near = ['Nature', 'Science', 'Words', 'Literature', 'Ancient world', 'Mythology', 'Religions', 'Art', 'Food', 'Music', 'Sports', 'Film and TV', 'Geography', 'History'];
+    check('*** each leads to facts there are ***', near.every((s) => topicsNear(s).length && topicsNear(s).every((t) => topics.has(t))), J(near.filter((s) => !topicsNear(s).every((t) => topics.has(t)))));
+    check('no subject: any fact will do', topicsNear('').length === 0 && topicsNear(null).length === 0);
+    const pool = historyPool(index);
+    check('*** History is dated facts, and no scripture in the middle of a game ***', pool.length > 100 && pool.every((x) => x.kind === 'fact' && x.when), String(pool.length));
+  }
+
+  section('the part by itself');
+  {
+    const t = rig(null);
+    let on = true, draws = 0, subject = 'Sports';
+    const o = createFactOffer(t.ctx, { source: 'a_game', on: () => on, topic: () => subject, changed: () => { draws += 1; } });
+    check('two offers, and nothing is open or paid', J(o.stops().map((s) => s.label)) === J(OFFERS.map((x) => x.label)) && o.open() === null && !t.facts().length);
+    on = false; check('*** the one row takes both off ***', o.stops().length === 0 && o.press('fact') === false && o.open() === null); on = true;
+    check('a key that is not one of its own is left to the game', o.press('next') === false);
+    o.press('fact'); check('pressed, it is open at once', o.open() === 'fact' && o.current() === null);
+    check('...and the card comes', await wait(() => o.current()));
+    const first = o.current();
+    check('*** the first is on what the question was about ***', first.topic === 'sports', J(first));
+    check('*** one opened counts, once, by the honor system ***', await wait(() => t.facts().length === 1) && t.facts()[0].data.tags.includes(`fact:${first.id}`) && t.facts()[0].data.tags.includes('read:facts'), J(t.facts()));
+    check('nothing is read aloud unless the game speaks', t.said.length === 0);
+    o.press('say'); check('"Read it aloud" does', t.said.length === 1 && t.said[0].length > 10, J(t.said));
+    o.press('another'); const second = o.current();
+    check('another one: another, on the topic too, and it counts', second.id !== first.id && second.topic === 'sports' && await wait(() => t.facts().length === 2), J(second));
+    o.close(); check('closed, the offers are back', o.open() === null && o.stops().length === 2);
+    o.press('history'); await wait(() => o.current());
+    const h = o.current();
+    check('*** History opens a dated fact, and it counts as history ***', !!h?.when && h.kind === 'fact' && await wait(() => t.facts().length === 3) && t.facts()[2].data.tags.includes('read:history'), J([h, t.facts().at(-1)]));
+    check('*** and not one this person has just had ***', ![first.id, second.id].includes(h.id));
+    o.close(); o.press('fact'); o.close(); const was = t.facts().length; await sleep(120);
+    check('*** closed before it came: nothing is paid, nothing is open ***', t.facts().length === was && o.open() === null);
+    subject = ''; o.press('fact'); check('no subject: still a card', await wait(() => o.current()));
+    o.destroy(); check('destroyed: nothing to press', o.stops().length === 0 && o.press('fact') === false);
+    t.done();
+  }
+  {
+    // All of a topic seen: any other will do, rather than the same few again.
+    const few = { ...index, items: index.items.filter((x) => x.kind === 'fact' && (x.topic === 'sports' ? x.id === facts.find((f) => f.topic === 'sports').id : x.topic === 'music')) };
+    const el = document.createElement('div'), c = mountNextFact(el, { profileId: 'few', instanceId: 'few' }, { getIndex: async () => few, near: (x) => x.topic === 'sports' });
+    await c.ready; const a = c.current().topic; c.next(); const b = c.current().topic; c.destroy();
+    check('*** the topic first, then any once those are used up ***', a === 'sports' && b === 'music', J([a, b]));
+  }
+
+  const BANK = 'What is 1? | one | two | three | four\nWhat is 2? | two | one | three | four\nWhat is 3? | three | one | two | four';
+  section('Trivia');
+  {
+    const t = rig('trivia', { contentSource: 'bank', bankText: BANK, speak: false }, { rand: () => 0.3 });
+    await wait(() => t.$('[data-opt]'));
+    const p = () => t.inst.impl.__probe();
+    check('*** nothing is offered while the question is open ***', labels(t).length === 0);
+    const at = p().at; t.host.querySelectorAll('[data-opt]')[p().question.correctIndex].click();
+    check('*** after a right answer: both, and Next is still the one that is lit ***', J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]').dataset.on === '1');
+    t.bus.publish('trivia/prev'); t.bus.publish('trivia/select');
+    check('*** one switch opens it: Back, then Select ***', t.$('[data-fact-up="fact"]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.slice(0, 200));
+    check('the question waits under it, and Next is lit again', p().at === at && t.$('[data-next]').dataset.on === '1' && !t.$('[data-opt]'));
+    check('it counts', await wait(() => t.facts().length === 1));
+    const words = t.$('.br-card').textContent; t.click('[data-between-act="another"]');
+    check('another one, by touch', t.$('.br-card').textContent !== words && !!t.$('[data-fact-up]'));
+    t.bus.publish('trivia/next');
+    check('*** Next goes on with the game, and the card is gone ***', p().at === at + 1 && p().answered === null && !t.$('[data-fact-up]') && !!t.$('[data-opt]'));
+    t.state.set({ dyk: false }); t.host.querySelectorAll('[data-opt]')[p().question.correctIndex].click();
+    check('the row off: not offered', labels(t).length === 0 && !!t.$('[data-next]'));
+    t.done();
+  }
+  {
+    let armed = [];
+    const t = rig('trivia', { contentSource: 'bank', bankText: BANK, speak: false, afterAnswer: 'read' }, { rand: () => 0.3, setTimer: (fn) => { const x = { fn }; armed.push(x); return x; }, clearTimer: (x) => { armed = armed.filter((y) => y !== x); } });
+    await wait(() => t.$('[data-opt]'));
+    const p = () => t.inst.impl.__probe(), at = p().at;
+    t.host.querySelectorAll('[data-opt]')[p().question.correctIndex].click();
+    t.click('[data-between-act="history"]');
+    for (const x of armed.splice(0)) x.fn();
+    check('*** set to go on by itself: it waits while one is read ***', p().at === at && !!t.$('[data-fact-up="history"]'));
+    t.done();
+  }
+
+  section('Word Forge');
+  {
+    const t = rig('wordforge', { contentSource: 'bank' }, { rand: () => 0.3 });
+    await wait(() => t.$('[data-opt]')); await sleep(60);
+    const p = () => t.inst.impl.__probe();
+    t.bus.publish('wordforge/answer', p().question.answer);
+    await wait(() => p().answered); await sleep(40);
+    check('both are offered, Next lit', J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]').dataset.on === '1');
+    const at = p().at; t.bus.publish('wordforge/prev'); t.bus.publish('wordforge/prev'); t.bus.publish('wordforge/select');
+    check('*** History by one switch ***', !!t.$('[data-fact-up="history"]') && await wait(() => t.$('.br-card .dyk-when')), t.host.textContent.slice(0, 200));
+    t.click('[data-next]'); await sleep(30);
+    check('Next goes on', p().at === at + 1 && !t.$('[data-fact-up]'));
+    t.bus.publish('wordforge/answer', p().question.answer); await sleep(40);
+    t.click('[data-between-act="fact"]'); await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word'));
+    check('*** a fact about words comes first here ***', await wait(() => t.facts().length >= 2) && facts.find((f) => t.facts().at(-1).data.tags.includes(`fact:${f.id}`))?.topic === 'words and languages', J(t.facts().at(-1)));
+    t.done();
+  }
+
+  section('Math, with the calculator and at Beginner');
+  {
+    const t = rig('algebra', { pool: 'warm' }, { rand: () => 0.3 });
+    await wait(() => t.$('[data-idk]')); t.click('[data-idk]');
+    check('both are offered after an answer', J(labels(t)) === J(OFFERS.map((x) => x.label)));
+    t.click('[data-between-act="fact"]');
+    check('the card takes the problem\u2019s place', await wait(() => t.$('.al-fact .dyk-text, .al-fact .dyk-word')) && !t.$('.al-calc'));
+    t.click('[data-next]'); await wait(() => t.$('.al-calc'));
+    check('"Got it" still pays the try, and goes on', (t.store.points || []).some((e) => e.data.source === 'algebra') && !!t.$('.al-calc') && !t.$('.al-fact'));
+    t.done();
+  }
+  {
+    let armed = [];
+    const t = rig('algebra', { pool: 'beginner', speak: false, sound: false }, { rand: () => 0.3, setTimer: (fn, ms) => { const x = { fn, ms }; armed.push(x); return x; }, clearTimer: (x) => { armed = armed.filter((y) => y !== x); } });
+    await sleep(30); t.bus.publish('algebra/select');
+    const s = () => t.inst.impl.__probe();
+    await wait(() => s().phase === 'asking');
+    t.$(`[data-pick="${s().item.answer}"]`)?.click();
+    check('right', s().phase === 'celebrate', J(s().phase));
+    const serial = s().serial;
+    check('both are offered, Next lit', J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]').dataset.on === '1');
+    t.bus.publish('algebra/prev'); check('Back lights the first', t.$('[data-between-act="fact"]').dataset.on === '1' && !t.$('[data-next]').dataset.on);
+    for (const x of armed.splice(0)) x.fn();
+    check('*** walking them stops the clock ***', s().serial === serial);
+    t.bus.publish('algebra/select');
+    check('*** Select opens it ***', !!t.$('[data-between]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.slice(0, 200));
+    t.bus.publish('algebra/select');
+    check('*** Select again is Next: on to the next sum ***', s().serial === serial + 1 && !t.$('[data-between]'), J([s().serial, serial, s().phase]));
+    t.$(`[data-pick="${s().item.answer}"]`)?.click(); t.bus.publish('algebra/next');
+    check('*** Next goes straight on, as it always did ***', s().serial === serial + 2);
+    t.done();
+  }
+
+  section('the row');
+  for (const type of ['trivia', 'wordforge', 'algebra']) {
+    const f = (getManifest(type).settings || []).filter((x) => x.key === OFFER_FIELD.key);
+    check(`${type} has it, once, on by default`, f.length === 1 && f[0].default === true, J(f));
+  }
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

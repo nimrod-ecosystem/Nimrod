@@ -45,6 +45,7 @@ import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusicHost } from './game_music_host.js';
 import { followPanelSpeaker } from './speakers.js';
 import { shortSoundLevel } from './audio_bus.js';
+import { createFactOffer } from './between_rounds.js';
 
 // How often the computer makes a move in a quiz demo: long enough to read the answer it has lit, quick
 // enough that the panel looks alive. Argued, not a setting (nobody's play changes with it).
@@ -143,7 +144,7 @@ const CSS = `
  * Every value is ready HTML; an empty one is left out.
  */
 export function afterAnswerHtml({ phase = 'celebrate', question = '', answer = '', explain = '', more = '', source = '',
-  points = '', next = 'Next question', waits = false } = {}) {
+  points = '', next = 'Next question', waits = false, others = '', lit = true } = {}) {
   const part = (name, html, tag = 'div', cls = '') => (html ? `<${tag}${cls ? ` class="${cls}"` : ''} data-part="${name}"${
     name === 'explain' && phase === 'answer' ? ' data-revealed' : ''}>${html}</${tag}>` : '');
   return `<div class="wg-right qz-after" data-after="${esc(phase)}"${waits ? ' data-waits' : ''}>`
@@ -154,8 +155,8 @@ export function afterAnswerHtml({ phase = 'celebrate', question = '', answer = '
     + part('more', more)
     + part('source', source)
     + part('points', points)
-    + (next ? `<div class="wg-btns" data-part="next"><button type="button" class="wg-btn" data-act="continue" data-stop="0" data-next data-on="1">${
-      esc(next)}</button></div>` : '')
+    + (next ? `<div class="wg-btns" data-part="next"><button type="button" class="wg-btn" data-act="continue" data-stop="0" data-next${lit ? ' data-on="1"' : ''}>${
+      esc(next)}</button>${others}</div>` : '')
     + '</div>';
 }
 
@@ -208,6 +209,8 @@ export function ensureQuizStyle(doc = (typeof document !== 'undefined' ? documen
  *                      `api.award({ item, answer })` pays a right answer's points for a part of a question. }
  *   spec.extraTopics { next: [...], prev: [...], select: [...], skip: [...] } — more bus topics that
  *                    drive the same moves (Math keeps `algebra/submit` answering as select)
+ *   spec.facts       true: "Did you know?" and "History" after an answer (between_rounds.js; its row is OFFER_FIELD). `view.topic(s, cfg)`:
+ *                    what the question was about, when it has a subject
  *   spec.startGate   true: open waiting for Start (the header). Absent = starts at once, as before.
  *   spec.autostart   the module's default for the `autostart` setting (false for a game)
  *
@@ -447,10 +450,26 @@ export function quizModule(spec) {
     // The view's own layer (Quiz mix's "Play together" sheet) takes a move first, when it wants one.
     const viewMove = (m) => { try { return view.onMove?.(m, api) === true; } catch (err) { console.error(`${type}: move`, err); return false; } };
     const onNext = () => { if (viewMove('next')) return; if (gateInput()) return; if (boardActive()) { board.next(); render(); } else engine.next(); };
-    const onPrev = () => { if (viewMove('prev')) return; if (gateInput()) return; if (boardActive()) { board.prev(); render(); } else engine.prev(); };
+    // "DID YOU KNOW?" AND "HISTORY" AFTER AN ANSWER (between_rounds.js), for a game whose spec says `facts: true`. Next goes on, as it did;
+    // Back goes along these, from the one beside Next, and round to Next; Select presses the lit one: Trivia's way (Mike, 2026-09-29). Walking or opening one stops the clock.
+    const offer = spec.facts ? createFactOffer(ctx, { source: type, on: () => cfg.dyk !== false, topic: () => view.topic?.(engine.snapshot(), cfg) || '',
+      say: (t) => say([t]), aloud: () => !!cfg.speak, changed: () => render() }) : null;
+    let offerLit = -1;            // which of them the switch is on; -1: Next
+    const offered = () => (offer && begun && ['celebrate', 'answer'].includes(engine.snapshot().phase) ? offer.stops() : []);
+    function pressOffer(key) {
+      engine.hold();
+      const was = offer.open();
+      offer.press(key);
+      if (was !== offer.open()) { offerLit = -1; render(); }
+    }
+    const onPrev = () => { if (viewMove('prev')) return; if (gateInput()) return;
+      const n = offered().length;
+      if (n) { engine.hold(); offerLit = offerLit + 1 < n ? offerLit + 1 : -1; render(); if (cfg.sayChoice) say([offered()[offerLit]?.label || engine.stops()[0]?.label]); return; }
+      if (boardActive()) { board.prev(); render(); } else engine.prev(); };
     const onSelect = () => {
       if (viewMove('select')) return;
       if (gateInput()) return;
+      if (offerLit >= 0 && offered()[offerLit]) { pressOffer(offered()[offerLit].key); return; }
       if (!boardActive()) { engine.select(); return; }
       const k = board.select();
       if (k) handleKey(k); else render();
@@ -552,7 +571,7 @@ export function quizModule(spec) {
       }
       // A new question or a new phase starts the board over, at the top.
       const key = `${s.serial}:${s.phase}`;
-      if (key !== lastKey) { lastKey = key; board.reset(); }
+      if (key !== lastKey) { lastKey = key; board.reset(); offerLit = -1; offer?.close(); }
 
       const root = mount.querySelector('[data-quiz-root]');
       const askEl = root.querySelector('[data-ask]');
@@ -643,13 +662,17 @@ export function quizModule(spec) {
         const wrong = f ? `<p class="wg-say wg-soft" data-feedback="wrong">${f.via === 'voice'
           ? fillHtml(cfg.wrongLine, { heard: q(f.heard) }) : esc(f.text)}</p>` : '';
         st = `${wrong}<p class="wg-say" data-offer>${esc(cfg.twoMissLine)}</p>${btns(stops, s.highlight)}`;
+      } else if (offered().length && offer.open()) {
+        // A fact is up, in the answer's place, with the same Next.
+        st = afterAnswerHtml({ phase: 'fact', answer: '<div data-between></div>', next: stops[0]?.label || s.nextLabel,
+          others: offer.html('wg-btn', offerLit), lit: offerLit < 0 });
       } else if (s.phase === 'celebrate' || s.phase === 'answer') {
         // A right answer, or a revealed one: the same parts in the same order (`afterAnswerHtml`), and the Next
         // button. The next question follows by itself after THE WAIT AFTER AN ANSWER (quiz_flow.js), or on Next.
         ask = esc(verdictLine(s.phase, cfg));
         st = afterAnswerHtml({ phase: s.phase, question: askedHtml(s), answer: pairHtml(s), explain: explainHtml(s),
           more: viewPart('moreHtml', s), source: viewPart('sourceHtml', s), points: viewPart('pointsHtml', s) + scoreHtml(s),
-          next: stops[0]?.label || s.nextLabel, waits: !!s.waitsForNext });
+          next: stops[0]?.label || s.nextLabel, waits: !!s.waitsForNext, others: offered().length ? offer.html('wg-btn', offerLit) : '', lit: offerLit < 0 });
         if (s.phase === 'celebrate') {
           extra = STARS.map(([l, t], i) => `<span class="wg-star" style="left:${l}%;top:${t}%;animation-delay:${i * 60}ms"></span>`).join('')
             + `<img class="wg-cat" src="${CAT_URL}" alt="">`;
@@ -676,6 +699,7 @@ export function quizModule(spec) {
       catch (err) { console.error(`${type}: turn`, err); }
       askEl.innerHTML = turn + ask;
       stEl.innerHTML = st;
+      offer?.draw(stEl);
       footEl.innerHTML = foot;
       extraEl.innerHTML = extra;
       paintOverlay(root);
@@ -759,6 +783,8 @@ export function quizModule(spec) {
           if (gate && (!begun || paused) && mount.contains(e.target)) { gateInput(); return; }
           const a = e.target.closest?.('button[data-act]');
           if (a) { engine.press(a.dataset.act); return; }
+          const o = e.target.closest?.('button[data-between-act]');
+          if (o && offer) { pressOffer(o.dataset.betweenAct); return; }
           const p = e.target.closest?.('button[data-pick]');
           if (p) { engine.answer(p.dataset.pick, 'touch'); return; }
           const k = e.target.closest?.('button[data-k]');
@@ -805,6 +831,7 @@ export function quizModule(spec) {
       onHide() {
         hidden = true;
         plays.rest();          // a game nobody can see is not being played
+        offer?.away();
         if (!begun) stopDemo();
         reannounce(); state?.flush?.(); try { view.onHide?.(api); } catch { /* noop */ }
       },
@@ -822,6 +849,7 @@ export function quizModule(spec) {
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;
         stopDemo();
         reannounce();
+        offer?.destroy();
         engine.destroy();
         speech.destroy();
         try { view.destroy?.(api); } catch { /* gone */ }

@@ -35,7 +35,7 @@ import { spellAloud } from '../spell_aloud.js';
 import { askButton, ASK_LABEL, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { linksOpenHere } from '../page_links.js';
-import { createShown } from '../shown.js';
+import { createShown, shownKey } from '../shown.js';
 import { createFactPoints, FACT_POINTS_FIELD, readingKind } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
@@ -244,10 +244,11 @@ export function cardWords(item) {
 
 /**
  * The panel, apart from the module runtime (the suites drive this). `getIndex()` resolves an index; `say(text)` speaks;
+ * `near(item)`: those to show first, while one of them is new to this person. `pool(index, wordsAllowed)`: what there is, in place of the panel's own choice.
  * `state` is `{ get, set }` (the panel's own row: its settings). `shown`: what this person has been shown (shown.js).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random, shown = createShown({}, DYK_TYPE, { rand }),
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, near = null, pool = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -335,7 +336,8 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   function take() {
     const ids = list.map((x) => x.id);
     if (!trail.length) trail = shown.lately(ids);
-    const id = shown.next(ids);
+    const had = near ? shown.stats() : {}, close = near ? list.filter((x) => near(x) && !had[shownKey(x.id)]?.last).map((x) => x.id) : [];
+    const id = shown.next(close.length ? close : ids);
     if (id == null) return;
     trail = [...trail, id].slice(-TRAIL_MAX);
     at = trail.length - 1;
@@ -351,6 +353,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   function allowedIn(ix, seed) {
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
+    if (pool) return ix ? pool(ix, allowed) : [];
     const all = ix ? find(ix, dykQuery(cfg(), seed, { wordsAllowed: allowed })) : [];
     let who = null;
     try { who = start(); } catch { who = null; }
@@ -534,9 +537,10 @@ async function keepPool(ctx, settings, { first = false } = {}) {
  * A card for a game: { ready, next, say, current, destroy }, drawn in `mount`. It never moves on by itself, and shows no verse of the
  * day (there is one a day, not a next one). `next` after `ready` is one they have not been shown.
  * Its words are at the person's own level, from their card (Mike, 2026-12-26: "you pick it on your user"), not at the game's.
+ * `near`, `pool`: as mountDidYouKnow's (between_rounds.js). With a `pool` their own choice of kinds and topics is not asked.
  * `start`: the game's own watchPersonStart, when it has one: already read, so the first card is not a basic word for a moment.
  */
-export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, getIndex = sharedResearch } = {}) {
+export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, near = null, pool = null, getIndex = sharedResearch } = {}) {
   const panel = live.filter((p) => dykConfig(p.state.get?.()).show !== 'verse').at(-1);
   const row = panel ? null : ownRow(ctx);
   let mine = {};
@@ -547,14 +551,14 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, get
     const s = { ...(from.get?.() || {}) };
     // Before 2026-12-26 "All levels" was the default and was kept with any other choice, so on their row it says nothing.
     if (row && s.wordLevel === 'all' && !s.levelSaid) s.wordLevel = 'auto';
-    return { ...s, everyMs: 0, readAloud: false, showAsk: false, ...(s.show === 'verse' ? { show: 'all' } : {}) };
+    return { ...s, everyMs: 0, readAloud: false, showAsk: false, ...(pool || s.show === 'verse' ? { show: 'all' } : {}), ...(pool ? { sameOrder: false } : {}) };
   } };
   let card = null, dead = false;
   const theirs = start || watchPersonStart(ctx, { onChange: () => card?.refresh() });
   const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
     if (dead) return;
     const walked = dykConfig(state.get()).sameOrder;
-    card = mountDidYouKnow(mount, { getIndex, state, say, shown, instanceId: panel ? panel.id : 'own', wordsAllowed, maps: false, start: () => theirs.word() });
+    card = mountDidYouKnow(mount, { getIndex, state, say, shown, instanceId: panel ? panel.id : 'own', wordsAllowed, near, pool, maps: false, start: () => theirs.word() });
     if (panel) card.setExtra(panel.extra());
     await card.ready;
     if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already

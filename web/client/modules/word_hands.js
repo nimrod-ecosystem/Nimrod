@@ -52,12 +52,11 @@ import { contestAI, askAboutWord, askMeaning, noFreeHere, claudeIfReady } from '
 import { lookUp, askedItem, noCardWords, watchMeaningShown, MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS } from '../word_meaning.js';
 import { cardHtml as meaningHtml, cardWords as meaningWords } from './didyouknow.js';
 import { barSvg } from './charts.js';
-import { mountNextFact } from './didyouknow.js';
+import { createFactOffer, OFFER_FIELD } from '../between_rounds.js';
 import { creditWords } from '../definition_credit.js';
 import { searchWays, waysLabel, betterLine, whenWords } from '../word_hands_ways.js';
 import { hubModel, hubHtml, hubItems, hubPress, hubWords, newView, watchHubShown, HUB_OPEN, HUB_CSS } from '../word_hands_hub.js';
 import { createPointsLedger } from '../points.js';
-import { createFactPoints } from '../fact_points.js';
 import { passScores, friendLines, FRIEND_SCORES_CHANGED } from '../score_pass.js';
 import { createTurnClient } from '../turn_client.js';
 import { friendGame, friendRound, layFor, layOf, gameWords } from '../word_hands_friend.js';
@@ -145,7 +144,7 @@ const SETTINGS = [
     options: SPANS.map((s) => ({ value: s.value, label: `Your rounds in ${s.label}` })) },
   { key: 'meanings', label: 'What words mean', default: true, level: 'standard', onLabel: 'Press a word’s “?” to see', offLabel: 'Not shown',
     note: 'A Data info panel on the same screen shows it instead of the game.' },
-  { key: 'dyk', label: 'A “Did you know” button between rounds', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+  { ...OFFER_FIELD, onLabel: 'Between rounds',
     note: 'It shows the next one a Did you know panel on this screen would have, or the next of your own. Its words are at the level on your card (Games start at).' },
   { key: 'wordPoints', label: 'Points for each word you set down', kind: 'choice', default: 1, level: 'standard',
     options: [{ value: 0, label: 'None' }, { value: 0.5, label: 'Half a point' }, { value: 1, label: '1' }, { value: 2, label: '2' }],
@@ -215,8 +214,8 @@ registerModule(
     let meaning = null;        // the word being read about: { word, item, state: 'looking' | 'found' | 'none' | 'failed' | 'asking' }
     let meaningWatch = null, offMeaning = () => {};
     let hub = null, hubRows = [], hubWatch = null;      // the stats, while they are looked at: the view (word_hands_hub.js)
-    let fact = null, factEl = null;                      // the "Did you know", while it is
-    let ledger = null, facts = null;
+    let offer = null;                                    // "Did you know?" and "History" (between_rounds.js)
+    let ledger = null;
     let ways = null, waysUp = false, pressing = false, litKey = null;    // the other ways out of the round just counted: { of: g.results, found }, and are they on show
     let themeWatch = null;
     // A game with somebody. `friends`: { <game id>: { seen (rounds looked at), kept (rounds in the results), end, lay } }.
@@ -234,6 +233,8 @@ registerModule(
     const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
     const theirStart = watchPersonStart(ctx, { onChange: () => { if (!dead && rootEl && !g) render(); } });
+    offer = createFactOffer(ctx, { source: GAME, on: () => cfg.dyk !== false, wordsAllowed: () => wordLevel.get(), start: theirStart, cls: 'wh-fact wm',
+      aloud: () => !!cfg.sayAloud, changed: () => { if (!dead && rootEl) render(); } });
     // The researched words join the common ones when they arrive, as in Word builder; the kept lists are then made again.
     let vocabs = new Map();
     const stopShared = whenSharedWords((m) => {
@@ -272,7 +273,8 @@ registerModule(
     // While a word is being read about, a switch walks the words; the table under it still takes a touch.
     function walk() {
       if (hub) return [...hubItems(hubNow()), { key: 'stats', label: g ? 'Back to the game' : 'Back' }];
-      if (fact) return [{ key: 'factnext', label: 'Another one' }, { key: 'factsay', label: 'Read it aloud' }, { key: 'fact', label: 'Back to the game' }];
+      // The score is still under it, so there is a way back to that.
+      if (offer?.open()) return [...offer.stops().map((s) => ({ key: `fact:${s.key}`, label: s.label })), { key: 'factback', label: 'Back to the game' }];
       if (!g || chatting || throwing || !(reading || (meaning && !meaningWatch?.shown()))) return gameItems();
       const items = canAskMeaning() ? [{ key: 'asknow', label: 'Ask Nimrod what it means' }] : [];
       if (claude && meaning?.state === 'none' && (!canAskMeaning() || meaning.unanswered)) items.push({ key: 'askclaude', label: 'Ask Claude what it means (uses AI credit)' });
@@ -352,7 +354,7 @@ registerModule(
       }
       if (wordsShown().length) add('read', 'What words mean');
       if (g.phase === 'counted' || g.phase === 'over') {
-        if (cfg.dyk !== false) add('fact', 'Did you know?');
+        for (const s of offer?.stops() || []) add(`fact:${s.key}`, s.label);
         if (g.phase === 'over') add('stats', 'Your stats');      // between rounds: how that round went, and no more (Mike, 2026-12-24)
       }
       if (barsNow()?.ever) add('span', `Compare with ${nextSpan().label}`);
@@ -460,16 +462,6 @@ registerModule(
       return `<div class="wh-sheet" data-ways><table class="wh-table"><caption>You got ${plural(got, 'point')} this round</caption><thead><tr><th>Points</th><th>Words</th><th>When</th></tr></thead><tbody>${rows}</tbody></table>`
         + `${from ? `<p class="wh-span">Your turns before turn ${from + 1} were not kept.</p>` : ''}</div>`;
     }
-
-    function openFact() {
-      factEl = mount.ownerDocument.createElement('div');
-      factEl.className = 'wh-fact wm';
-      const f = fact = mountNextFact(factEl, ctx, { wordsAllowed: () => wordLevel.get(), start: theirStart, say: (t) => ctx.output?.say?.(t, { source: GAME }) });
-      f.ready.then(() => { if (fact === f) seeFact(); });
-    }
-    /** A fact somebody pressed for is up: it may earn a point (fact_points.js), and is said when the game speaks. */
-    function seeFact() { const it = fact.current(); facts?.closed(); if (it) facts?.opened(it); if (cfg.sayAloud) fact.say(); }
-    function closeFact() { if (!fact) return; facts?.closed(); fact.destroy(); fact = null; factEl = null; }
 
     const nextSpan = () => SPANS[(SPANS.indexOf(spanOf(cfg.statsSpan)) + 1) % SPANS.length];
     /** The round beside your others, and beside the average of each friend who shares their scores (score_pass.js). */
@@ -590,7 +582,7 @@ registerModule(
       const same = was && was.phase === g.phase && was.round === g.round;
       if (g.phase === 'counted' && f.tries?.round === g.round) g.tries = f.tries.list;
       if (same && was.results && JSON.stringify(was.results) === JSON.stringify(g.results)) g.results = was.results;      // the same round, read again
-      if (!same) { hub = null; closeFact(); }      // the table moved on: it is not left behind the stats or a fact
+      if (!same) { hub = null; offer?.close(); }      // the table moved on: it is not left behind the stats or a fact
       if (!same) { throwing = false; confirmNew = false; lines = g.phase === 'over' && g.endedBy !== 'played' ? [] : null; }
       if (g.phase === 'counted' && (f.kept || 0) <= f.seen) { f.kept = f.seen + 1; keepRound(); }
       friends = { ...friends, [friendId]: f };
@@ -731,10 +723,10 @@ registerModule(
       }
       if (key.startsWith('fact')) {
         stopReading(); confirmNew = false;
-        if (key === 'factsay') { fact.say(); return; }
-        if (key === 'factnext') { fact.next(); seeFact(); return; }
-        if (fact) closeFact(); else openFact();
-        if (lit >= 0) lit = fact ? 0 : Math.max(0, walk().findIndex((i) => i.key === 'fact'));
+        const was = offer.open(), k = key.slice(5);
+        if (key === 'factback') offer.close(); else offer.press(k);
+        // Opened by a switch: the first button is lit. Closed: back on the one that opened it.
+        if (lit >= 0 && was !== offer.open()) lit = offer.open() ? 0 : Math.max(0, walk().findIndex((i) => i.key === `fact:${was}`));
         render();
         return;
       }
@@ -1008,7 +1000,7 @@ registerModule(
       syncChat();
       const n = g ? Math.max(1, R.me(g).hand.length) : 1;
       cols = colsNow(n);
-      const table = hub ? `<div class="wh-sheet">${hubHtml(hubNow())}</div>` : fact ? '<div class="wh-sheet" data-fact></div>' : !g ? `<h2 class="wh-title">${TITLE}</h2>`
+      const table = hub ? `<div class="wh-sheet">${hubHtml(hubNow())}</div>` : offer?.open() ? '<div class="wh-sheet" data-between></div>' : !g ? `<h2 class="wh-title">${TITLE}</h2>`
         : waysOpen() ? waysHtml()
         : g.phase === 'counted' || g.phase === 'over' ? countedHtml()
           : tableHtml(new Set(gameItems().map((i) => i.key)), onKey, ptsNow());
@@ -1018,7 +1010,7 @@ registerModule(
       rootEl.innerHTML = `<div class="wh" data-phase="${g ? (throwing ? 'throw' : g.phase) : 'start'}" style="--wh-cols:${cols};--wh-rows:${Math.ceil(n / cols)}${deckStyle()}">${meaningBox()}${table}
         <div class="wh-bar"><p class="wh-say" role="status" aria-live="polite">${esc(lineNow())}</p>
           ${own ? `<p class="wh-score" data-score>You: ${plural(R.me(g).total, 'point')}</p>` : ''}<div class="wh-btns">${btns}</div></div></div>`;
-      if (fact) rootEl.querySelector('[data-fact]').append(factEl);
+      offer?.draw(rootEl);
       chatEl?.querySelectorAll('[data-cv-act="quick"],[data-cv-act="close"]').forEach((b) => {
         if (chatting && onKey === (b.dataset.cvAct === 'close' ? 'chat' : `say:${b.dataset.id}`)) b.dataset.on = '1'; else delete b.dataset.on;
       });
@@ -1123,7 +1115,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ g, items: walk().map((i) => i.key), litKey: lit >= 0 ? walk()[lit].key : null, throwing, stats: { ...stats }, cfg: { ...cfg }, cols, carried, contest: contest && { ...contest }, reading, hub: hub && hubNow(), fact: fact && { item: fact.current() }, ways: waysNow(), waysUp: waysOpen(), meaning: meaning && { ...meaning }, rounds: rounds.length, lines: linesNow(), friendId, friends: { ...friends }, chat: chat?.__probe() || null, chatNew, chatting }),
+      __probe: () => ({ g, items: walk().map((i) => i.key), litKey: lit >= 0 ? walk()[lit].key : null, throwing, stats: { ...stats }, cfg: { ...cfg }, cols, carried, contest: contest && { ...contest }, reading, hub: hub && hubNow(), fact: offer?.open() ? { kind: offer.open(), item: offer.current() } : null, ways: waysNow(), waysUp: waysOpen(), meaning: meaning && { ...meaning }, rounds: rounds.length, lines: linesNow(), friendId, friends: { ...friends }, chat: chat?.__probe() || null, chatNew, chatting }),
       // The bar's side of it (kiosk.js gameBarState): what it may show, a press there, and whether it is showing them.
       barButtons: () => (dead || cfg.onBar === false ? null : buttonsNow()),
       barPress: (key) => activate(walk().find((i) => i.key === key)),
@@ -1135,7 +1127,7 @@ registerModule(
         rootEl = mount.querySelector('[data-wh-root]');
         chatEl = mount.querySelector('[data-wh-chat]');
         const look = mount.ownerDocument.createElement('style');
-        look.textContent = `${MEANING_CSS}${HUB_CSS}.wh-fact{width:100%;font-size:clamp(16px,3.4cqmin,30px)}.wh-fact .dyk{container-type:normal;height:auto;overflow:visible;padding:0}.wh-fact .dyk-card{flex:none;overflow:visible}.wh-fact .dyk-bar{display:none}.wh-fact.wm .dyk-head{display:block;font-weight:700;margin:0}`;
+        look.textContent = `${MEANING_CSS}${HUB_CSS}.wh-fact.wm .dyk-head{display:block;font-weight:700;margin:0}`;
         mount.append(look);
         themeWatch = watchTheme(mount, () => render());
         mount.addEventListener('click', onClick);
@@ -1165,7 +1157,7 @@ registerModule(
         });
         hubWatch = watchHubShown(bus, () => {});
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); facts = createFactPoints({ makeEvents: ctx.makeEvents, bus }); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); }
           catch (err) { console.error('word_hands: points', err); }
         }
         apply(state?.get?.() || {});
@@ -1198,12 +1190,12 @@ registerModule(
         render();
       },
       onResize() { if (!dead && rootEl && g && (chat || colsNow(Math.max(1, R.me(g).hand.length)) !== cols)) render(); },
-      onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
+      onHide() { offer?.away(); try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;
         globalThis.removeEventListener?.(FRIEND_SCORES_CHANGED, friendScores);
         try { offMeaning(); meaningWatch?.destroy(); if (meaning) { meaning = null; tellMeaning(); } } catch { /* gone */ }
-        try { closeFact(); hubWatch?.destroy(); facts?.destroy(); ledger?.destroy(); } catch { /* gone */ }
+        try { offer?.destroy(); hubWatch?.destroy(); ledger?.destroy(); } catch { /* gone */ }
         try { turns?.destroy(); chat?.destroy(); chatWatch?.destroy(); } catch { /* gone */ }
         chat = null;
         mount.removeEventListener('click', onClick);
