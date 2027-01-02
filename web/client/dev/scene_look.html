@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- LOOKS AT one moving scene by itself, for an artwork check (docs: ARTWORK_CHECKED.md, private). Not a test.
      ?scene=winter   ?time=dawn|day|dusk|night   ?weather=clear|cloudy|rain|snow   ?concert=1 a concert standing in it   ?dnd=dungeon|words
-     ?motion=still|calm|light|gentle   ?people=5 that many in the band, and one on the big screen   the size is the browser window's -->
+     ?motion=still|calm|light|gentle   ?at=3 everything that moves, held at that second   ?people=5 that many in the band, and one on the big screen   the size is the browser window's -->
 <html><head><meta charset="utf-8"><title>scene look</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../live_notices.css">
 <style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0;overflow:hidden}</style></head>
@@ -16,5 +16,7 @@ if (n) setScenePeople('look', { list: Array.from({ length: n }, (_, i) => ({ id:
 window.look = mountScene(stage, { scene, overlays: [], motion: ask.get('motion') || 'gentle',
   sky: time || weather ? { time: time || 'day', weather: weather || 'clear' } : null, sceneSettings: ask.get('concert') ? { [scene]: { concert: true } } : null });
 if (ask.get('dnd')) wearDnd(stage, ask.get('dnd'));
+const at = ask.get('at');
+if (at !== null) setTimeout(() => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = Number(at) * 1000; } }, 1500);      // after the picture has been put together
 document.title = 'scene look: up';
 </script></body></html>
