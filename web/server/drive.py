@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from play_relay import parse_follow, parse_play   # watching along (row 2.79): the `play` and `follow` messages
 from screen_access import parse_lend, parse_see_answer   # who may see a screen; a temporary permission (2026-10-12)
 import bar_relay   # a screen's own bar on a phone, and the phone as its trackpad (row 2.795)
+import screens_together   # screens that act together (row 2.951)
 from game_rooms import parse_call_ask   # "play this game together", asked from a call (2026-10-12)
 
 # The verb vocabulary, mirrored from the client's actions.js. Deliberately duplicated as a
@@ -263,6 +264,10 @@ class Rooms:
     def get(self, user: str, person_id: str) -> Room | None:
         return self._rooms.get((user, person_id))
 
+    def screens_of(self, user: str) -> list:
+        """Every screen connected on this account, whoever it is for, a helper's too (row 2.951): app.py _own_screens leaves those out."""
+        return [c for (u, _), room in self._rooms.items() if u == user for c in room.screens]
+
     def counts(self, user: str, person_id: str) -> dict:
         room = self.get(user, person_id)
         return {
@@ -346,6 +351,9 @@ def parse_message(raw: dict) -> dict | None:
         # a screen's own bar on a phone, a press on it, and the trackpad (row 2.795): checked and rebuilt there. Who may
         # send which, and to whom it goes, is app.py's.
         return bar_relay.PARSERS[kind](raw)
+    if kind == "together":
+        # screens that act together (row 2.951): rebuilt there; from a screen only, and to whom, is app.py's.
+        return screens_together.parse_together(raw)
     if kind == "ping":
         # A page may tag its ping with a number (`n`) so it can match the answer to the question and time the round
         # trip (play_sync.js, the clock difference). Only a small whole number is echoed; anything else is ignored.

@@ -119,6 +119,18 @@ try {
     w.done();
   }
   {
+    // A panel that follows the shared settings, with a place in its own row: what it saves goes to the shared row, and its own still has it.
+    const r = row(), kept = { place: '82501', chosenPlace: { query: '82501', ...zip.place } }, shared = {}, subs = new Set(), wrong = []; let saves = 0;
+    const state = { get: () => ({ ...shared, ...kept }), set(p) { saves += 1; Object.assign(shared, p); for (const f of [...subs]) f(state.get()); }, subscribe(f) { subs.add(f); return () => subs.delete(f); } };
+    const real = console.error; console.error = (...x) => { wrong.push(x.map(String).join(' ')); };
+    const host = box(), myPlace = createMyPlace({ row: () => r }), inst = mountModule('weather', { mount: host, bus: createBus(), state, events: null, personId: null, instanceId: 'w-shared', myPlace, fetch: fakeFetch, lang: 'en-US' });
+    try { inst.init(); } catch (err) { wrong.push(String(err)); }
+    try { state.set({ hours: 4 }); } catch (err) { wrong.push(String(err)); }
+    console.error = real;
+    check('*** a place it cannot clear is carried over once, not round and round ***', saves === 2 && !wrong.length && r.get()[MY_PLACE_KEY]?.lat === 43, `${saves} saves ${wrong[0] || ''}`);
+    inst.destroy(); host.remove();
+  }
+  {
     const r = row(); n = calls.length;
     const w = weather({}, r);
     await sleep(50);

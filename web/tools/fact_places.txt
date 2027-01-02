@@ -249,3 +249,42 @@ words-and-languages__118|Philae, Egypt|Philae|Philae
 words-and-languages__130|Westfjords, Iceland|Westfjords|Westfjords;Iceland
 words-and-languages__131|Hacıosman, Turkey|Manyas|Manyas;Hacı Osman;Hacıosman;Haci Osman
 words-and-languages__134|Boonville, California|Boonville, California|Boonville
+# Renaissance Italy, Han China, and America in 1943 (2027-01-02), for going through one place and time by itself.
+place-renaissance-italy__001|Florence, Italy|Florence|Florence
+place-renaissance-italy__002|Florence, Italy|Florence Cathedral|Florence
+place-renaissance-italy__003|Florence, Italy|Florence|Florence
+place-renaissance-italy__005|Santa Maria Novella, Florence|Santa Maria Novella|Santa Maria Novella
+place-renaissance-italy__006|Florence, Italy|Florence|Florence
+place-renaissance-italy__007|Venice, Italy|Venice|Venice
+place-renaissance-italy__008|Florence, Italy|Florence|Florence
+place-renaissance-italy__009|Ospedale degli Innocenti, Florence|Ospedale degli Innocenti|Innocenti
+place-renaissance-italy__010|San Marco, Florence|San Marco, Florence|San Marco
+place-renaissance-italy__011|Venice, Italy|Venice|Venice
+place-renaissance-italy__012|Subiaco, Italy|Subiaco, Lazio|Subiaco
+place-renaissance-italy__013|Florence, Italy|Florence|Florence
+place-renaissance-italy__014|Venice, Italy|Venice|Venice
+place-renaissance-italy__015|Venice, Italy|Venice|Venice
+place-renaissance-italy__016|Florence, Italy|Florence|Florence
+place-renaissance-italy__017|Murano, near Venice|Murano|Murano
+place-renaissance-italy__018|Florence, Italy|Florence|Florence
+place-renaissance-italy__020|Florence, Italy|Florence|Florence
+place-renaissance-italy__021|Florence, Italy|Florence|Florence
+place-renaissance-italy__022|near Milan, Italy|Milan|Milan
+place-renaissance-italy__023|Tolfa, Italy|Tolfa|Tolfa
+place-renaissance-italy__025|Florence Baptistery, Italy|Florence Baptistery|Florence
+place-renaissance-italy__026|Florence, Italy|Florence|Florence
+place-han-china__003|Fangmatan, near Tianshui, China|Tianshui|Fangmatan
+place-han-china__010|Chang'an, China|Chang'an|Chang'an;Chang’an
+place-han-china__013|Mawangdui, China|Mawangdui|Mawangdui
+place-han-china__014|Wuwei, Gansu, China|Wuwei, Gansu|Wuwei
+place-han-china__016|Chengdu, China|Chengdu|Chengdu
+place-america-1943__001|White House, Washington, DC|White House|White House
+place-america-1943__010|Peoria, Illinois|Peoria, Illinois|Peoria
+place-america-1943__011|Rutgers University, New Jersey|Rutgers University|Rutgers
+place-america-1943__012|Philadelphia, Pennsylvania|Philadelphia|Philadelphia
+place-america-1943__013|Wrigley Field, Chicago|Wrigley Field|Wrigley Field
+place-america-1943__014|St. James Theatre, New York|St. James Theatre|St. James
+place-america-1943__015|New York, United States|New York City|New York
+place-america-1943__017|Peoria, Illinois|Peoria, Illinois|Peoria
+place-america-1943__022|Grand Coulee Dam, Washington State|Grand Coulee Dam|Grand Coulee
+place-america-1943__023|MIT, Cambridge, Massachusetts|Massachusetts Institute of Technology|MIT

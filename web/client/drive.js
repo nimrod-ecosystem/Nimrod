@@ -169,6 +169,7 @@ export function connectDrive({
   const barAskSubs = new Set();     // a screen: somebody has its bar open, or nobody does any more
   const barInputSubs = new Set();   // a screen: a press on it, or the trackpad
   const showsSubs = new Set();      // a driver: what is on a screen, in words, for a note
+  const togetherSubs = new Set();   // a screen: another one of its group (row 2.951, screens_together.js)
   const showsAskSubs = new Set();   // a screen: a phone asks for that
   let watchingBar = false;          // what this driver last asked for, sent again on every reconnect
   const fanBar = (subs, m) => { for (const fn of [...subs]) { try { fn(m); } catch (err) { console.error('drive: bar', err); } } };
@@ -291,6 +292,7 @@ export function connectDrive({
       // The bar on a phone (row 2.795). Handed to its own listeners, never to the bus: what a press does is looked up
       // among the buttons this screen is showing (screen_bar.js).
       if (role === 'driver' && (msg.type === 'bar' || msg.type === 'bar-gone')) { fanBar(barSubs, msg); return; }
+      if (role === 'screen' && msg.type === 'together' && typeof msg.run === 'string') { fanBar(togetherSubs, msg); return; }
       if (role === 'screen' && msg.type === 'bar-ask') { fanBar(barAskSubs, { on: msg.on === true }); return; }
       if (role === 'driver' && msg.type === 'shows') { fanBar(showsSubs, msg); return; }
       if (role === 'screen' && msg.type === 'shows-ask') { fanBar(showsAskSubs, msg); return; }
@@ -538,6 +540,7 @@ export function connectDrive({
     lend,
     askGame,
     watchBar, pressBar, pad, sendBar, askShows, sendShows,
+    sendTogether: (m) => role === 'screen' && sendRaw({ ...m, type: 'together' }), onTogether: listen(togetherSubs),
     onShows: listen(showsSubs), onShowsAsk: listen(showsAskSubs),
     onBar: listen(barSubs), onBarAsk: listen(barAskSubs), onBarInput: listen(barInputSubs),
     /** A caller asking this screen to open a game on the call (`{ game, name }`). Screens only. Returns an unsubscribe. */
@@ -594,7 +597,7 @@ export function connectDrive({
       groupSubs.clear();
       playSubs.clear();
       followSubs.clear();
-      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear(); showsSubs.clear(); showsAskSubs.clear();
+      barSubs.clear(); barAskSubs.clear(); barInputSubs.clear(); togetherSubs.clear(); showsSubs.clear(); showsAskSubs.clear();
       accessSubs.clear();
       for (const [, waits] of lendWaits) for (const w of waits) { clearTimer(w.timer); w.resolve(null); }
       lendWaits.clear();
