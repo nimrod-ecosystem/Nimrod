@@ -212,7 +212,7 @@ const SETTINGS = [
     note: 'When the time is up, the turn passes to the next player.' },
   { key: 'pointsFor', label: 'Right answers earn points for', kind: 'choice', default: 'first', level: 'advanced',
     options: [{ value: 'first', label: 'The first player only' }, { value: 'all', label: 'Every player' }],
-    note: 'These are the same points every question game gives. They are game points, or School points while Learning is on.' },
+    note: 'These are the same points every question game gives. They are outside points, and as many inside points.' },
   ...flowSettings({ lines: LINES, labels: LINE_LABELS }),
 ];
 

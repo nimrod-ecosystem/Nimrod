@@ -549,8 +549,8 @@ a || b || c`);
     // genuinely be a fraction, so the comparison has to go through the same formatter the
     // board itself uses rather than expect an exact raw match.
     check('the quest board shows the game’s points in the balance',
-      qHost.querySelector('[data-balance]').textContent === fmtPoints(ledger.total()),
-      `${qHost.querySelector('[data-balance]').textContent} vs ${fmtPoints(ledger.total())} (raw ${ledger.total()})`);
+      qHost.querySelector('[data-currency="school"] [data-amount]').textContent === fmtPoints(ledger.total()),
+      `${qHost.querySelector('[data-currency="school"] [data-amount]').textContent} vs ${fmtPoints(ledger.total())} (raw ${ledger.total()})`);
     check('the progress dashboard lists the game',
       [...pHost.querySelectorAll('[data-game]')].some((b) => b.dataset.game === GAME),
       [...pHost.querySelectorAll('[data-game]')].map((b) => b.dataset.game).join(','));
