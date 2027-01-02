@@ -463,7 +463,7 @@ function drawPieceChip(modsEl, piece, focus) {
  * The model both bars draw from, read fresh from an arrangement (`arrangement.js`) and an input
  * runtime-like object (`{ router }`). Pure reads; nothing is kept.
  */
-export function barModel(arr, runtime, { audio = null } = {}) {
+export function barModel(arr, runtime, { audio = null, order = BAR_ORDER_FIELD.default } = {}) {
   if (!arr) return null;
   // 2026-10-02: with the scan on a PIECE of the dashboard's room (arrangement.js `focusedTarget`), that piece
   // is what is lit -- its own chip, `piece` -- and no panel's.
@@ -479,6 +479,7 @@ export function barModel(arr, runtime, { audio = null } = {}) {
     runtime: runtime || null,
     focusPlaced: arr.focusPlaced, showUnplaced: arr.showUnplaced, showPrimary: arr.showPrimary,
     instanceTitle: arr.instanceTitle,
+    order,                                        // how the panels are listed (`panelsInOrder`)
     audio,                                        // 2026-10-02: a TV's sound, on its chip
   };
 }
@@ -528,11 +529,43 @@ function drawSoundToggle(modsEl, rec, audio) {
 // stage, because on a grid there is nothing to swap. Same button, two meanings, and the
 // difference is a property of the screen rather than of the control — which is what keeps it
 // one bar instead of two.
+// *** WHAT ORDER THE PANELS ARE LISTED IN (row 2.894, 2027-01-02, beta). *** Mike: "When you see the modules in the dashboards, when you see them
+// on the transport bar, I think maybe that should go alphabetical too ... alphabetical would be easier to scan and find what you're looking for
+// ... But there could be a setting somewhere". It was the order they were put on the dashboard, which nobody looking at the bar can see.
+// FOR THE ALPHABET: a name is found without reading them all, and a panel put on or off the screen does not move the others (PRIORITY.md #3).
+// AGAINST: a new module goes in the middle, so the ones after it move one along. That is once, when somebody changes the dashboard.
+// Panel ▸ and the switch lap keep going across the screen as they did, so the lit button can jump about in this list as they go.
+// NO "MOST USED": what is counted (kiosk.js `switchCounts`) is how often a module was CHOSEN from the library, not how often its panel is used, so
+// a list by it would say something untrue. It would also move by itself, under a switch.
+export const BAR_ORDER_KEY = 'barOrder';
+export const BAR_ORDER_FIELD = Object.freeze({
+  key: BAR_ORDER_KEY, label: 'The order of the modules on the bar', kind: 'choice', level: 'standard', default: 'name',
+  options: Object.freeze([Object.freeze({ value: 'name', label: 'Alphabetical' }), Object.freeze({ value: 'place', label: 'As they are arranged on the dashboard' }),
+    Object.freeze({ value: 'added', label: 'The order they were added' })]),
+});
+export const barOrderFrom = (row) => (BAR_ORDER_FIELD.options.some((o) => o.value === row?.[BAR_ORDER_KEY]) ? row[BAR_ORDER_KEY] : BAR_ORDER_FIELD.default);
+
+/** The ids on a layout, across and then down: its panels in their slots, then those placed freely, a row at a time. PURE. */
+export function placeOrder(layout) {
+  const free = (layout?.placed || []).filter((e) => e?.id).map((e) => ({ id: e.id, x: Number(e.x) || 0, y: Number(e.y) || 0, h: Number(e.h) || 0 })).sort((a, b) => a.y - b.y);
+  const rows = [];
+  // Nobody lines panels up to the pixel: one that starts above the middle of the row's first is in that row.
+  for (const e of free) { const r = rows[rows.length - 1]; if (r && e.y <= r[0].y + r[0].h / 2) r.push(e); else rows.push([e]); }
+  return [...(layout?.slots || []).filter(Boolean), ...rows.flatMap((r) => r.sort((a, b) => a.x - b.x).map((e) => e.id))];
+}
+/** `list` in the order asked for. Two with one name, and those not on the screen when it goes by place, keep the order they were added. PURE. */
+export function panelsInOrder(list, order, { nameOf = (d) => d.type, idOf = (d) => d.id, layout = null } = {}) {
+  if (order === 'name') return [...list].sort((a, b) => String(nameOf(a)).localeCompare(String(nameOf(b)), undefined, { sensitivity: 'base', numeric: true }));
+  if (order !== 'place' || !layout) return [...list];
+  const at = new Map(placeOrder(layout).map((id, i) => [id, i])), of = (d) => at.get(idOf(d)) ?? at.size;
+  return [...list].sort((a, b) => of(a) - of(b));
+}
+
 /** Draw the chips into `modsEl` (emptied first). `m` is a `barModel`. */
 export function drawChips(modsEl, m) {
   if (!modsEl || !m) return;
   const { layout, profile, slotRecs, placedRecs = [], stageDefs, primary, focusId, runtime,
-          focusPlaced, showUnplaced, showPrimary, instanceTitle } = m;
+          focusPlaced, showUnplaced, showPrimary, instanceTitle, order } = m;
   modsEl.innerHTML = '';
   if (layout) {
     // *** ONE STABLE ORDER, FROM `profile.modules`, WHETHER A PANEL IS PLACED OR NOT. ***
@@ -550,6 +583,7 @@ export function drawChips(modsEl, m) {
     // scanning this bar with one switch, a button that moves is a press spent on the wrong
     // thing -- which is exactly what the same-position rule exists to prevent.
     //
+    // (2027-01-02: now in the order chosen, `panelsInOrder` above. Alphabetical and added keep this rule.)
     // `profile.modules` is the stable identity order both halves were already derived from,
     // so ordering by it costs nothing and cannot reshuffle: being placed or unplaced becomes
     // a STATE the chip carries (`k-off`), not a position it moves to.
@@ -584,7 +618,8 @@ export function drawChips(modsEl, m) {
     const focusable = new Set((runtime?.router?.reachable?.() || []).map((m) => m.id));
     // Stage R: placed in a slot OR placed freely -- both are on the screen, both are focused by a press.
     const placedIds = new Set([...layout.slots.filter(Boolean), ...(layout.placed || []).map((p) => p.id)]);
-    for (const def of profile.modules) {
+    const recOf = (id) => slotRecs.find((r) => r.id === id) || placedRecs.find((r) => r.id === id);
+    for (const def of panelsInOrder(profile.modules, order, { layout, nameOf: (d) => { const r = recOf(d.id); return r ? r.title || r.type : instanceTitle(d); } })) {
       // An unplaced camera is the mirror overlay, not a panel, the same exclusion `unplacedDefs` makes.
       // *** THE CLOCK GETS A BUTTON (2026-11-29). *** Mike: "Clock doesn't show up with the other modules in a
       // dashboard on the transport bar. It needs to so you can swap it in/out." It was left off twice over: an
@@ -594,7 +629,7 @@ export function drawChips(modsEl, m) {
       if (def.type === 'camera') continue;
       const placed = placedIds.has(def.id);
       if (placed) {
-        const rec = slotRecs.find((r) => r.id === def.id) || placedRecs.find((r) => r.id === def.id);
+        const rec = recOf(def.id);
         if (!rec) continue;
         // NOT `continue` any more -- see D16 above. The chip is drawn either way, and says
         // which kind of chip it is instead of disappearing.
@@ -628,12 +663,14 @@ export function drawChips(modsEl, m) {
     return;
   }
 
-  stageDefs.forEach((d, j) => {
+  // One at a time on this screen, so there is no arrangement to go by: that choice is the order they come up in.
+  const titleOf = (d) => { try { return getManifest(d.type)?.title || ''; } catch { return ''; } };
+  panelsInOrder(stageDefs.map((d, j) => [d, j]), order, { nameOf: ([d]) => titleOf(d) || d.type, idOf: ([d]) => d.id }).forEach(([d, j]) => {
     const b = document.createElement('button');
     b.className = 'k-dot' + (j === primary ? ' on' : '');
     // The module's own title ("YouTube", "Your people's cards"), as the classic path's chips use; its type, capitalised
     // by the CSS, only for a module with no title (2026-10-17: a page part's chip read "Page_people").
-    const title = (() => { try { return getManifest(d.type)?.title || ''; } catch { return ''; } })();
+    const title = titleOf(d);
     b.textContent = title || d.type;
     if (title) b.style.textTransform = 'none';
     b.dataset.i = j;

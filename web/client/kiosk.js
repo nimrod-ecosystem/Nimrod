@@ -63,7 +63,7 @@ import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID,
 import { CLOCK_ON_KEY, CLOCK_ON_ALL, CLOCK_ON_FIELD, clockOnOf, clockOnOptions } from './clock_place.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
-  barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
+  barModel, drawChips, BAR_ORDER_FIELD, BAR_ORDER_KEY, barOrderFrom, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
   paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
@@ -4298,6 +4298,7 @@ export async function mountKiosk(root, {
   // The listening cue starts on its defaults (the visual cue on, the tone off, duck): the person's own
   // row replaces them once whoever this screen is for has been resolved (below).
   attachListen({});
+  let barOrderWas = barOrderFrom(settings.get());
   const barTheme = watchBarTheme(kioskEl, { dark: () => barLookFrom(settings.get()) === 'dark', plain: () => barLookFrom(settings.get()) === 'plain' });
   settings.subscribe((s) => {
     applyKioskTheme(shownTheme());
@@ -4312,6 +4313,10 @@ export async function mountKiosk(root, {
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
     try { syncPin(); } catch { /* not built yet: it is read once it is, below */ }
     try { plainTabs?.sync(); if (useDashboard) bus.publish(SHELL_STATE, { barTabs: true }); } catch { /* not built yet */ }
+    if (barOrderFrom(s) !== barOrderWas) {
+      barOrderWas = barOrderFrom(s);
+      try { renderMods(); if (useDashboard) bus.publish(SHELL_STATE, { [BAR_ORDER_KEY]: barOrderWas }); } catch { /* not built yet: it is read when it is */ }
+    }
     try { paintGroups(); if (useDashboard) bus.publish(SHELL_STATE, { arrangeAlways: arrangeOpenFrom(s || {}, arrangeOpenDefault) }); } catch { /* not built yet */ }
     try { const was = audio.mutesAlarms(); if (audio.setMuteAlarms((s || {})[MUTE_ALARMS_KEY]) !== was) renderHush(); } catch { /* the default stands */ }
     // A volume or a mix changed from the menu, or from another device, is heard now.
@@ -4493,7 +4498,7 @@ export async function mountKiosk(root, {
     // own, lit, saying its name, and Back / Next dim. transport_bar.js does both, for both bars.)
     const piece = focusedPiece();
     try { paintSave(); paintSwap(); paintNotifySpace(); } catch { /* declared later; harmless before first render */ }
-    drawChips(modsEl, barModel(arr, runtime, { audio }));
+    drawChips(modsEl, barModel(arr, runtime, { audio, order: barOrderFrom(settings.get()) }));
     try { soundSection?.paint(); } catch { /* declared later; harmless before first render */ }
     try { paintPieceInert(controlsEl, piece); } catch { /* not drawn yet */ }
     // Switch module: dimmed with no panel to switch (D16: never hidden) -- and while a piece of the room is
@@ -6012,7 +6017,7 @@ export async function mountKiosk(root, {
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
     [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
     [ARRANGE_OPEN_FIELD.key]: ['devices', 2],   // (row 2.191) under "The bar", with how it comes and goes
-    [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2],   // tabs on the bar, under "The bar"
+    [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2], [BAR_ORDER_KEY]: ['devices', 2],   // tabs on the bar, under "The bar"
     [BAR_PERSON_KEY]: ['devices', 2],   // (ruling 34) the person button
     [BAR_SIZE_FIELD.key]: ['devices', 2],   // (2026-11-08) the bar's size, under "The bar"
     [BAR_PLAY_FIELD.key]: ['devices', 2],   // bar while playing (row 2.65): under "The bar" with the other two
@@ -6906,6 +6911,7 @@ export async function mountKiosk(root, {
     // First under "The bar", so the old bar is easy to get back (Mike, 2027-01-01: "leave an option to switch between the old version for now").
     { ...BAR_TABS_FIELD, default: !!barTabsDefault },
     ...(barTabsNow().on ? [{ ...BAR_LINE_FIELD, options: BAR_LINE_FIELD.options.map((o) => ({ ...o })) }] : []),
+    { ...BAR_ORDER_FIELD, options: BAR_ORDER_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_LOOK_FIELD, options: BAR_LOOK_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
@@ -13547,6 +13553,7 @@ export async function mountKiosk(root, {
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)
           bigger: () => biggerState(),
           editPanel: () => editPanelState(), // row 2.191: ✎ Edit panel at mount (then SHELL_STATE `editPanel`)
+          barOrder: () => barOrderFrom(settings.get()),      // how it lists the panels (then SHELL_STATE `barOrder`)
           barTabs: () => barTabsNow(), tabs: barTabShell,      // the bar's buttons in tabs (then SHELL_STATE `barTabs`, and `barTab` to open one)
           arrangeAlways: () => { try { return arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault); } catch { return false; } },   // row 2.191
           // row 2.109: what its Save and ⇄ Swap show at mount (then SHELL_STATE `save` / `swap`).
