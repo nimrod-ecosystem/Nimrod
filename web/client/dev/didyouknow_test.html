@@ -64,7 +64,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, star: 'more', factPoints: 1 }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'room', leads: false, onlyDated: false, star: 'more', factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'auto' && dykConfig({ wordLevel: 'all' }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
@@ -354,7 +354,7 @@ check('a word: "First recorded"; a quote with its year: no second date',
     check('no date, no line', nearThen(dated, id('none')).length === 0);
 
     const stage = document.getElementById('stage'), timers = fakeTimers();
-    const st = memState({ sameOrder: true, show: 'fact' });
+    const st = memState({ sameOrder: true, show: 'fact', mapDates: 'press' });
     const p = mountDidYouKnow(stage, { getIndex: async () => dated, state: st, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
     await settle();
     const go = (x) => { for (let i = 0; i < 12 && p.current().id !== x; i++) p.next(); return p.current().id === x; };
@@ -398,7 +398,32 @@ check('a word: "First recorded"; a quote with its year: no second date',
     check('*** Always: open by itself, a line and no map for one with no place, and no button to ask ***', await wait(() => stage.querySelector('.fw-line .tl-mark')) && !stage.querySelector('[data-fw-map]') && !btn());
     go('none');
     check('...and one with neither has the whole panel', !box() && !stage.querySelector('.dyk-both'));
+    // 2027-01-02, Mike: "I think a lot of [the facts] have the timeline and map, but we're just not putting them on."
+    st.set({ mapDates: 'room' }); stage.style.width = '900px'; stage.style.height = '520px'; p.refresh(); go('both');
+    const parts = () => [!!stage.querySelector('[data-fw-map]'), !!stage.querySelector('[data-fw-line]')].join();
+    check('*** room: the map and the line come by themselves, and can be put away ***', await wait(() => parts() === 'true,true') && btn()?.textContent === 'Hide map and dates', parts());
+    p.where(); check('...put away, the card has the whole panel, and the button brings them back', !box() && !stage.querySelector('.dyk-both') && btn()?.textContent === 'Map and dates');
+    p.where(); check('...and they are back', !!box() && btn()?.textContent === 'Hide map and dates');
+    p.next(); go('both'); stage.style.height = '330px';
+    check('*** room for one only: the map, since the card says the date ***', await wait(() => parts() === 'true,false') && btn()?.textContent === 'Map and dates', parts());
+    p.where(); check('...and asked for, both', await wait(() => parts() === 'true,true'));
+    p.next(); go('both'); stage.style.width = '420px'; stage.style.height = '200px';
+    check('*** a small panel keeps its card, and the button ***', await wait(() => !box()) && /^Map and dates$/.test(btn()?.textContent || ''));
+    stage.style.width = '900px'; stage.style.height = '520px';
+    check('made bigger, they come', await wait(() => parts() === 'true,true'));
+    go('none'); check('...and not for one with neither', !box() && !btn());
+    stage.style.width = stage.style.height = '';
     p.destroy();
+    {
+      // In a game: a box as high as its words, in a panel that has room or has not
+      const panel = document.createElement('div'); panel.style.cssText = 'width:900px;height:600px;overflow:auto'; const el = document.createElement('div'); el.className = 'br-card'; panel.append(el); document.body.append(panel);
+      const g = mountDidYouKnow(el, { getIndex: async () => dated, state: memState({ sameOrder: true, show: 'fact' }), maps: 'room', within: panel, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+      await settle(); for (let i = 0; i < 12 && g.current().id !== 'both'; i++) g.next();
+      check('*** between rounds of a game: they come where there is room, with no button ***', await wait(() => el.querySelector('[data-fw-map] canvas') && el.querySelector('.fw-line .tl-mark')) && !el.querySelector('[data-dyk-act="where"]') && !g.buttons().some((b) => b.key === 'where') && panel.scrollHeight <= panel.clientHeight + 1, J([el.clientHeight, panel.scrollHeight]));
+      panel.style.height = '150px'; g.next(); for (let i = 0; i < 12 && g.current().id !== 'both'; i++) g.next();
+      check('...and not where the game would have to scroll for them', !el.querySelector('.fw') && g.current().id === 'both');
+      g.destroy(); panel.remove();
+    }
     const small = mountDidYouKnow(stage, { getIndex: async () => dated, state: memState({ sameOrder: true, show: 'fact', mapDates: 'always' }), maps: false, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
     await settle();
     let shown = false; for (let i = 0; i < 5; i++) { shown ||= !!box() || !!btn(); small.next(); }

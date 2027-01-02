@@ -92,4 +92,3 @@ export function createFactPoints({ makeEvents, bus = null, points = () => 1, kin
     destroy() { if (!dead) closed(); dead = true; try { ledger?.destroy(); } catch { /* gone */ } ledger = null; },
   };
 }
-export const ASK_WORDS = '';      // Through history's line, until its own change is in

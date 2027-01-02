@@ -59,11 +59,12 @@ export const DYK_BIBLES = Object.freeze(['any', 'Douay-Rheims', 'King James Vers
 // Every minute, argued: a fact or a quote is read in well under a minute, and a screen people glance at changes often enough
 // to be worth a glance; slower for a panel that sits in a corner, never faster than 15 s (a card must be readable).
 export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 900000]);
-// (2026-12-30, row 2.907) A map and a line through time beside a card that has a place or a date (fact_where.js). From the bar by default:
-// they take half the panel, and most panels are small. AGAINST: nobody sees a map they did not ask for; "Always" is one row away.
-export const DYK_MAP_DATES = Object.freeze(['press', 'always']);
+// (2026-12-30, row 2.907) A map and a line through time beside a card that has a place or a date (fact_where.js). It was from the bar by default,
+// because they take half the panel and most panels are small. 2027-01-02 (Mike: "we're just not putting them on"): by themselves where there is
+// room. AGAINST: a slower machine has a map to draw with many of the cards; "only when asked" is one row away.
+export const DYK_MAP_DATES = Object.freeze(['room', 'press', 'always']);
 export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'auto', onlyChecked: true, everyMs: 60000,
-  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'press', leads: false, onlyDated: false, star: STAR_FIELD.default, factPoints: FACT_POINTS_FIELD.default });
+  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', mapDates: 'room', leads: false, onlyDated: false, star: STAR_FIELD.default, factPoints: FACT_POINTS_FIELD.default });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
 
@@ -88,9 +89,9 @@ export const DYK_SETTINGS = [
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
     note: DYK_CREDITS },
-  { key: 'mapDates', label: 'Map and dates', kind: 'choice', default: 'press', level: 'standard',
-    options: [{ value: 'press', label: 'When asked, from the bar' }, { value: 'always', label: 'Always, when a card has a place or a date' }],
-    note: 'A map with the place on it, and a timeline with what else was happening then. A card with neither shows neither.' },
+  { key: 'mapDates', label: 'Map and dates', kind: 'choice', default: 'room', level: 'standard',
+    options: [{ value: 'room', label: 'When there is room for them' }, { value: 'press', label: 'Only when asked, from the bar' }, { value: 'always', label: 'Always, however small the panel is' }],
+    note: 'A map with the place on it, and a timeline with what else was happening then. A card with neither shows neither. With room, they are beside the card between rounds of a game too.' },
   { key: 'leads', label: 'Map, timeline, and notes beside it', default: false, level: 'standard', onLabel: 'Show what this card is about', offLabel: 'Go their own way',
     note: 'For a dashboard with Map of history, What else was happening, or a Timeline that shows what Through history has chosen. Pressing something there shows it here.' },
   { key: 'onlyDated', label: 'Which ones', default: false, level: 'standard', onLabel: 'Only ones with a date', offLabel: 'All of them',
@@ -113,7 +114,7 @@ export function dykConfig(s = {}) {
   const c = { ...DYK_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
   if (!DYK_SHOW.includes(c.show)) c.show = 'all';
   if (!DYK_BIBLES.includes(c.bible)) c.bible = 'any';
-  if (!DYK_MAP_DATES.includes(c.mapDates)) c.mapDates = 'press';
+  if (!DYK_MAP_DATES.includes(c.mapDates)) c.mapDates = DYK_DEFAULTS.mapDates;
   c.everyMs = DYK_EVERY.includes(Number(c.everyMs)) ? Number(c.everyMs) : DYK_DEFAULTS.everyMs;
   const lv = Number(c.wordLevel);
   if (!WORD_RANGES[c.wordLevel]) c.wordLevel = c.wordLevel === 'all' ? 'all' : Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'auto';
@@ -251,7 +252,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings). `shown`: what this person has been shown (shown.js).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random, shown = createShown({}, DYK_TYPE, { rand }),
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, stars = null, showStar = true, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, near = null, pool = null, maps = true, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, stars = null, showStar = true, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, near = null, pool = null, maps = true, within = null, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -285,42 +286,89 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     } catch (err) { console.error('didyouknow: more', err); if (more === mine) closeMore(); }
   }
   // THE MAP AND THE DATES (row 2.907; fact_where.js): beside the card, which stays up. Opened by a press it is for that card, and the next one
-  // closes it; "Always" opens it for each that has a place or a date. A verse with more to say has its own (above). `maps: false`: a small
-  // card in a game, with no bar to ask from.
-  let openFor = null;    // the card it was pressed open on
-  let side = null;       // { id, el, view }
-  const hasWhere = (it) => maps && !leads() && !!it && !canMore(it) && !!(it.place || it.when);
+  // closes it. "Always" opens it for each that has a place or a date. A verse with more to say has its own (above). `maps: false`: neither, ever.
+  // BY THEMSELVES, WHERE THERE IS ROOM (Mike, 2027-01-02: "I think a lot of [the facts] have the timeline and map, but we're just not putting them
+  // on", the default now). Room is measured, not guessed: the words still fit beside them, and each has its least height. With room for one
+  // it is the map, because the card says the date already. In a game (`maps: 'room'`) they only come by themselves: there is no bar to ask from.
+  let openFor = null, shutFor = null;    // the card they were pressed open on, and the one they were put away from
+  let side = null;       // { id, parts, el, view }
+  const hasWhere = (it) => !!maps && !leads() && !!it && !canMore(it) && !!(it.place || it.when);
+  const partsOf = (it) => [it.place ? 'place' : '', it.when ? 'when' : ''].filter(Boolean);
+  const allShown = (it) => side?.id === it.id && side.parts.length === partsOf(it).length;
   const whereLabel = (it) => { const what = it.place && it.when ? 'map and dates' : it.place ? 'map' : 'dates';
-    return openFor === it.id ? `Hide ${what}` : what.charAt(0).toUpperCase() + what.slice(1); };
-  const whereAsked = (it) => hasWhere(it) && cfg().mapDates === 'press';
+    return allShown(it) ? `Hide ${what}` : what.charAt(0).toUpperCase() + what.slice(1); };
+  const whereAsked = (it) => maps === true && hasWhere(it) && cfg().mapDates !== 'always';
   function dropSide() { side?.view?.destroy(); side = null; }
-  /** Its box, made at the first draw and put back at every later one, so a card drawn again does not load its map again. */
-  function sideFor(it) {
-    if (!hasWhere(it) || (cfg().mapDates !== 'always' && openFor !== it.id)) { dropSide(); return null; }
-    if (side?.id === it.id) return side.el;
+  // The least heights are modules.css .fw-map's and .fw-line's, with the small words under each (one line, and two); narrower than this, the line's years run into each other.
+  const LEAST = { place: 110 + 22, when: 150 + 40 }, LEAST_WIDE = 240;
+  const least = (parts) => parts.reduce((n, p) => n + LEAST[p], 0);
+  // In a game the card is as high as its words (modules.css .br-card), so the box has its own height, and there is room when nothing around it, up to the
+  // game's own panel (`within`), has more in it than it can show.
+  const fits = (card, el, parts) => {
+    if (el.clientWidth < LEAST_WIDE) return false;
+    if (!within) return card.scrollHeight <= card.clientHeight + 1 && el.clientHeight >= least(parts);
+    if (!within.contains(mount)) return false;
+    for (let e = mount.parentElement; e; e = e.parentElement) { if (e.clientHeight && e.scrollHeight > e.clientHeight + 1) return false; if (e === within) break; }
+    return true;
+  };
+  const sizeNow = () => [mount.clientWidth, mount.parentElement?.clientWidth, mount.parentElement?.clientHeight].join(' ');
+  let seatedAt = '';
+  /** Puts the map and the dates beside the card that is drawn, or takes them away. A box that is there already is kept, so its map is not loaded again. */
+  function seat(it) { place(it); seatedAt = sizeNow(); }
+  function place(it) {
+    const card = mount.querySelector?.('[data-dyk-card]');
+    if (!card) { dropSide(); return; }
+    card.parentElement.classList.contains('dyk-both') && card.parentElement.replaceWith(card);
+    const all = hasWhere(it) ? partsOf(it) : [], asked = !!it && openFor === it.id, set = cfg().mapDates;
+    const always = set === 'always' && maps === true;
+    const ways = !all.length ? [] : asked || always ? [all] : set === 'press' || shutFor === it.id ? [] : all.length > 1 ? [all, ['place']] : [all];
+    const both = mount.ownerDocument.createElement('div');
+    both.className = 'dyk-both';
+    for (const parts of ways) {
+      const same = side?.id === it.id && side.parts.join() === parts.join();
+      const el = same ? side.el : mount.ownerDocument.createElement('div');
+      if (!same) { el.className = 'fw'; el.setAttribute('data-dyk-where-box', ''); }
+      if (!both.isConnected) { card.replaceWith(both); both.append(card); }
+      if (within) el.style.minHeight = `${least(parts)}px`;
+      both.append(el);
+      if (asked || always || fits(card, el, parts)) { if (!same) fill(it, parts, el); label(it); return; }
+      el.remove();
+    }
+    if (both.isConnected) both.replaceWith(card);
     dropSide();
-    const mine = side = { id: it.id, el: mount.ownerDocument.createElement('div'), view: null };
-    mine.el.className = 'fw';
-    mine.el.setAttribute('data-dyk-where-box', '');
+    label(it);
+  }
+  const label = (it) => { const b = mount.querySelector?.('.dyk > .dyk-bar [data-dyk-act="where"]'); if (b && it) b.textContent = whereLabel(it); };
+  function fill(it, parts, el) {
+    dropSide();
+    const mine = side = { id: it.id, parts, el, view: null };
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
-    Promise.resolve().then(loadWhere).then((mod) => { if (!torn && side === mine) mine.view = mod.mountFactWhere(mine.el, { item: it, index, wordsAllowed: allowed, now }); })
-      .catch((err) => { console.error('didyouknow: map and dates', err); if (side === mine) mine.el.textContent = 'The map and dates did not load.'; });
-    return mine.el;
+    const item = { ...it, ...(parts.includes('place') ? {} : { place: null }), ...(parts.includes('when') ? {} : { when: null }) };
+    Promise.resolve().then(loadWhere).then((mod) => { if (!torn && side === mine) mine.view = mod.mountFactWhere(el, { item, index, wordsAllowed: allowed, now }); })
+      .catch((err) => { console.error('didyouknow: map and dates', err); if (side === mine) el.textContent = 'The map and dates did not load.'; });
   }
+  // A panel made bigger or smaller, or one that had no size yet when its card was drawn.
+  const watch = maps && typeof ResizeObserver === 'function' && mount ? new ResizeObserver(() => {
+    if (torn || more || sizeNow() === seatedAt) return;
+    seat(current());
+    bar?.changed();
+  }) : null;
+  watch?.observe(mount);
   // A PLACE NAME PRESSED (Mike, 2026-12-30: "maybe clicking on, any location in the text could center the map"): the map beside the card, or this
   // dashboard's, goes there; with none open, this opens it. Only the place an item gives as its own: a town in the middle of a sentence is
   // only a word here, and guessing which Cambridge it is would put some of them in the wrong country.
-  const placeGoes = (it) => !!it?.place && (leads() ? hub.mapped() : hasWhere(it) && ['press', 'always'].includes(cfg().mapDates));
+  const placeGoes = (it) => !!it?.place && (leads() ? hub.mapped() : maps === true && hasWhere(it));
   function goPlace() {
     const it = current();
     if (torn || more || !placeGoes(it)) return;
-    if (leads()) hub.toPlace(); else if (side) { side.view?.center(); arm(); } else toggleWhere();
+    if (leads()) hub.toPlace(); else if (side?.parts.includes('place')) { side.view?.center(); arm(); } else toggleWhere();
   }
   function toggleWhere() {
     const it = current();
     if (torn || more || !whereAsked(it)) return;
-    openFor = openFor === it.id ? null : it.id;
+    const hide = allShown(it);
+    openFor = hide ? null : it.id; shutFor = hide ? it.id : null;
     if (openFor) facts?.opened(it);
     render();
     arm();               // a whole turn to look at it
@@ -437,13 +485,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="next"${list.length > 1 ? '' : ' disabled'}>Next</button>`}
         ${askHtml(c)}
       </div></div>`;
-    const box = sideFor(it);
-    if (box) {
-      const both = mount.ownerDocument.createElement('div'), card = mount.querySelector('[data-dyk-card]');
-      both.className = 'dyk-both';
-      card.replaceWith(both);
-      both.append(card, box);
-    }
+    seat(it);
     bar?.changed();
   }
   /** The same buttons for the bar under the screen (panel_buttons.js), in the order of the ones above. Next and Previous say of what:
@@ -465,7 +507,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   function sayPressed() { facts?.opened(current()); sayNow(); }
   function move(d, { auto = false } = {}) {
     if (!list.length) return;
-    openFor = null;
+    openFor = shutFor = null;
     // Previous, from one that was pressed on another panel, goes back to the card that was up.
     const back = !!guest && d < 0;
     const to = pos() % list.length + (back ? 0 : d);
@@ -524,7 +566,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     /** The facts from what was asked for (a new list replaces the last). */
     setExtra(items) { extra = Array.isArray(items) ? items : []; if (!base || torn) return; index = joined(); recompute(); render(); arm(); },
     current, size: () => list.length, ready, extra: () => extra,
-    destroy() { torn = true; offStars(); for (const off of offHub) off(); dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; offStars(); for (const off of offHub) off(); watch?.disconnect(); dropSide(); more?.view?.destroy(); more = null; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -572,7 +614,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, nea
   const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
     if (dead) return;
     const walked = dykConfig(state.get()).sameOrder;
-    card = mountDidYouKnow(mount, { getIndex, state, say, shown, stars, showStar: false, instanceId: panel ? panel.id : 'own', wordsAllowed, near, pool, maps: false, start: () => theirs.word() });
+    card = mountDidYouKnow(mount, { getIndex, state, say, shown, stars, showStar: false, instanceId: panel ? panel.id : 'own', wordsAllowed, near, pool, maps: 'room', within: ctx.mount, start: () => theirs.word() });
     if (panel) card.setExtra(panel.extra());
     await card.ready;
     if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already
