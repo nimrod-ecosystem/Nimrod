@@ -234,6 +234,9 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     rows.forEach((row, y) => row.forEach((c, x) => { g.fillStyle = c || '#171a24'; g.beginPath(); g.arc((x + 0.5) * DOT, (y + 0.5) * DOT, DOT * 0.38, 0, 7); g.fill(); }));
     for (const c of canvases.slice(1)) { const h = c.getContext('2d'); h.clearRect(0, 0, c.width, c.height); h.drawImage(canvases[0], 0, 0); }
   };
+  // A browser can take a canvas's picture away and give it back empty (the test browser did, twice in three seconds). A sign that stands
+  // still has nothing new to draw, so it would stay dark: forget what it last drew, and the next picture draws it again.
+  for (const c of canvases) c.addEventListener('contextrestored', () => { last = ''; });
   const quiet = () => !!box.closest('.ls-still') || !!view.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const safe = () => !!box.closest('[data-photosafe]');
   // "Calm" stretches every length written in the scene (livescene.js); the sign reads how much from the first light. Its own words
