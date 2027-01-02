@@ -2288,6 +2288,15 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     __lsh("span", { key: key + 'r', style: { left: '-4%', right: '-4%', top: `calc(${top}% - 3px)`, bottom: 0, clipPath: clip, background: rim, filter: blur ? `blur(${blur}px)` : undefined } }),
     __lsh("span", { key: key + 'f', style: { left: '-4%', right: '-4%', top: top + '%', bottom: 0, clipPath: clip, background: fill, filter: blur ? `blur(${blur}px)` : undefined } }),
   ];
+  const SPRING_HILL = 'polygon(0 40%,12% 22%,26% 34%,42% 10%,58% 28%,74% 8%,88% 24%,100% 14%,100% 100%,0 100%)',
+    VALENTINE_HILL = 'polygon(0 40%,18% 20%,38% 36%,58% 14%,80% 30%,100% 16%,100% 100%,0 100%)',
+    HAUNTED_HILL = 'polygon(0 50%,14% 32%,30% 46%,52% 18%,70% 36%,86% 22%,100% 40%,100% 100%,0 100%)';
+  /** How far down a hill's edge is at `x`, all in percent of the scene, so that what stands on it does (a hill is 8% wider than the scene). */
+  const hillAt = (top, clip, x) => {
+    const pts = [...clip.matchAll(/([\d.]+)%? ([\d.]+)%?/g)].map((m) => [+m[1], +m[2]]).filter((_, i, all) => i < all.length - 2), at = ((x + 4) / 108) * 100;
+    const i = Math.max(1, pts.findIndex(([px]) => px >= at)), [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return top + (y0 + ((y1 - y0) * (at - x0)) / (x1 - x0)) * (100 - top) / 100;
+  };
   /* `glow` and `sun` are the file's own now (above GROUND_THEMES): Winter's day wears the same sun. */
   const moonGlow = (...at) => { const g = glow('mh', ...at); g.dataset.moon = ''; return g; };
   const cloud = (key, t, w, delay, dur, op = 0.9, c = '#ffffff') => (
@@ -2389,9 +2398,9 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
   const springMeadow = (H, extra) => [
     ...sun('sun', 72, 8, 7, '#fff8de', 'rgba(255,244,210,.8)'),
     cloud('c1', 10, 26, 10, 160), cloud('c2', 20, 18, 80, 200, 0.8), cloud('c3', 6, 14, 130, 240, 0.7),
-    ...hill('h1', H - 14, 'polygon(0 40%,12% 22%,26% 34%,42% 10%,58% 28%,74% 8%,88% 24%,100% 14%,100% 100%,0 100%)', '#a9c7b0', '#d8e8dc', 1.4),
+    ...hill('h1', H - 14, SPRING_HILL, '#a9c7b0', '#d8e8dc', 1.4),
     haze('hz1', 'rgba(232,242,236,.55)', H - 12 + '%', '14%', 8),
-    ...[[8, 3], [20, 4], [33, 3], [60, 4], [82, 3], [94, 4]].flatMap(([l, w], i) => fullTree('ft' + i, l, H - 18, H - 2, w, '#7a6a58', '#5e5140', ['#d9e6c4', '#f2d6dc', '#e6e9c8'], { blur: 1, seed: i, cw: 7 })),
+    ...[[8, 3], [20, 4], [33, 3], [60, 4], [82, 3], [94, 4]].flatMap(([l, w], i) => fullTree('ft' + i, l, hillAt(H - 14, SPRING_HILL, l) - 15, hillAt(H - 14, SPRING_HILL, l) + 1, w, '#7a6a58', '#5e5140', ['#d9e6c4', '#f2d6dc', '#e6e9c8'], { blur: 1, seed: i, cw: 7 })),
     ...hill('h2', H, 'polygon(0 24%,20% 8%,46% 20%,70% 4%,100% 18%,100% 100%,0 100%)', 'linear-gradient(180deg,#9cc485,#7fb06c 60%,#6c9e5c)', '#bfdcaa'),
     ...[[18, 6], [74, 7]].flatMap(([l, w], i) => fullTree('nt' + i, l, H - 30, H + 10, w, '#6b5a48', '#4e4234', ['#f4c6d2', '#f8dbe2', '#eeb3c4', '#fbe7ec'], { seed: i + 2, cw: 15 })),
     ...extra,
@@ -2444,9 +2453,9 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
         moonGlow(6, -6, 34, 46, 'rgba(255,200,120,.5)', 26),
         __lsh("span", { key: "moon", 'data-moon': '', style: { left: '14%', top: '6%', width: '15%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle at 40% 38%,#fff1c8,#f7c97a 60%,#e8a85a)' } }),
         cloud('mc1', 26, 26, 40, 220, 0.22, '#5a4f80'), cloud('mc2', 32, 20, 140, 260, 0.18, '#5a4f80'),
-        ...hill('h1', 46, 'polygon(0 50%,14% 32%,30% 46%,52% 18%,70% 36%,86% 22%,100% 40%,100% 100%,0 100%)', '#221a36', '#3c2f58', 1),
-        house('house', 52, 52, 9, 14, '#120e1c', '#120e1c', '#ffbf5a'),
-        __lsh("span", { key: "tower", style: { left: '59.5%', top: '33%', width: '3%', height: '13%', background: '#120e1c' } }, __lsh("span", { style: { position: 'absolute', left: '-30%', right: '-30%', top: '-60%', height: '70%', background: '#120e1c', clipPath: 'polygon(50% 0,100% 100%,0 100%)' } }), __lsh("span", { className: "ng-lit", style: { position: 'absolute', left: '30%', width: '40%', top: '30%', height: '22%', background: '#ffbf5a', animationDuration: '9s' } })),
+        ...hill('h1', 46, HAUNTED_HILL, '#221a36', '#3c2f58', 1),
+        house('house', 52, hillAt(46, HAUNTED_HILL, 62.5), 9, 14, '#120e1c', '#120e1c', '#ffbf5a'),
+        __lsh("span", { key: "tower", style: { left: '59.5%', top: hillAt(46, HAUNTED_HILL, 62.5) - 19 + '%', width: '3%', height: '13%', background: '#120e1c' } }, __lsh("span", { style: { position: 'absolute', left: '-30%', right: '-30%', top: '-60%', height: '70%', background: '#120e1c', clipPath: 'polygon(50% 0,100% 100%,0 100%)' } }), __lsh("span", { className: "ng-lit", style: { position: 'absolute', left: '30%', width: '40%', top: '30%', height: '22%', background: '#ffbf5a', animationDuration: '9s' } })),
         haze('hz', 'rgba(70,56,100,.45)', '50%', '16%', 10),
         ...[[30, 7, 54, 70], [40, 5, 58, 70], [74, 6, 55, 72]].flatMap(([l, w, t, b], i) => tree({ key: 'bm' + i, l, w, top: t, base: b, color: '#2a2040', dark: '#1e1630', branches: 4, lean: (i % 2 ? 1 : -1) * 2, seed: i, blur: 0.6 })),
         ...[[7, 16, 30], [93, 14, 34]].flatMap(([l, w, t], i) => tree({ key: 'bt' + i, l, w, top: t, base: 100, color: '#1a1226', dark: '#0e0a16', branches: 6, lean: (i % 2 ? -1 : 1) * 3, seed: i + 1 })),
@@ -2467,7 +2476,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
       render: () => [
         ...sun('sun', 64, 30, 10, '#fff0c8', 'rgba(255,214,140,.9)'),
         ...hill('far', 42, 'polygon(0 50%,16% 36%,34% 48%,52% 30%,70% 44%,88% 32%,100% 42%,100% 100%,0 100%)', '#b0703a', '#d89a5a', 1.2),
-        ...Array.from({ length: 14 }, (_, i) => __lsh("span", { key: 'tl' + i, style: { left: i * 7.4 + '%', top: 44 - (spread(i, 2) % 5) + '%', width: '7%', height: 7 + (spread(i, 2) % 5) + '%', borderRadius: '50% 50% 0 0', background: ['#a8481c', '#c46a2a', '#8a3e1a'][i % 3], filter: 'blur(1.2px)' } })),
+        ...Array.from({ length: 14 }, (_, i) => __lsh("span", { key: 'tl' + i, style: { left: i * 7.4 + '%', top: 44 - (spread(i, 2) % 5) + '%', width: '7%', height: 9 + (spread(i, 2) % 5) + '%', borderRadius: '50% 50% 0 0', background: ['#a8481c', '#c46a2a', '#8a3e1a'][i % 3], filter: 'blur(1.2px)' } })),
         haze('hz', 'rgba(255,214,150,.5)', '44%', '12%', 8),
         __lsh("span", { key: "field", style: { left: 0, right: 0, top: '52%', bottom: 0, background: 'linear-gradient(180deg,#c8964a,#a87434 50%,#8a5a26)' } }),
         __lsh("span", { key: "rows", style: { left: '-40%', right: '-40%', top: '52%', bottom: 0, backgroundImage: 'repeating-linear-gradient(90deg,transparent 0 28px,rgba(90,50,10,.28) 28px 34px)', transform: 'perspective(260px) rotateX(58deg)', transformOrigin: '50% 0' } }),
@@ -2561,8 +2570,8 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
       render: () => [
         ...sun('sun', 44, 26, 12, '#fff2ea', 'rgba(255,232,224,.9)'),
         cloud('c1', 12, 22, 40, 210, 0.7, '#fff3f5'), cloud('c2', 22, 16, 150, 240, 0.6, '#fff3f5'),
-        ...hill('h1', 50, 'polygon(0 40%,18% 20%,38% 36%,58% 14%,80% 30%,100% 16%,100% 100%,0 100%)', '#d896aa', '#ecc0cc', 1.2),
-        ...[[12, 3], [28, 2.6], [70, 3], [88, 2.6]].flatMap(([l, w], i) => fullTree('vt' + i, l, 40, 58, w, '#8a5a6a', '#6a4252', ['#f4c6d2', '#eeb3c4', '#fbe2e8'], { blur: 1, seed: i, cw: 8 })),
+        ...hill('h1', 50, VALENTINE_HILL, '#d896aa', '#ecc0cc', 1.2),
+        ...[[12, 3], [28, 2.6], [70, 3], [88, 2.6]].flatMap(([l, w], i) => fullTree('vt' + i, l, hillAt(50, VALENTINE_HILL, l) - 17, hillAt(50, VALENTINE_HILL, l) + 1, w, '#8a5a6a', '#6a4252', ['#f4c6d2', '#eeb3c4', '#fbe2e8'], { blur: 1, seed: i, cw: 8 })),
         ...hill('h2', 66, 'polygon(0 22%,26% 6%,52% 20%,78% 4%,100% 16%,100% 100%,0 100%)', 'linear-gradient(180deg,#c9849a,#b06e86)', '#e2a8ba'),
         ...rising('ht', 14, HEART, ['#e0587a', '#f28aa4', '#c93a62', '#ffffff']),
         vignette('transparent', 'rgba(120,40,70,.14)'),
