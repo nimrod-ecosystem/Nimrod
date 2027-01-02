@@ -85,7 +85,7 @@ import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } fro
 import { moveKeeping } from './dom_move.js';
 import { createClockPlace, clockOnOf } from './clock_place.js';   // the corner clock on one panel (row 2.954)
 import { drawTabs } from './panel_tabs.js';     // panels that share one place (row 2.878)
-import { giveRoom, watchRoom } from './panel_give.js';   // panels share the room by what is in them, until somebody sizes them
+import { giveRoom, watchRoom, roomSign } from './panel_give.js';   // panels share the room by what is in them, until somebody sizes them
 import { WAKE_VERBS } from './panel_ring.js';
 import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
@@ -698,6 +698,7 @@ export function createArrangement({
   const canSize = () => corners && !embedded && !!layoutStore && !!layout && !isPagePreset(layout.preset);
   // What nobody has sized is shared by what is in it (panel_give.js): `given`, for this screen now, drawn and never saved.
   let given = null, giving = null, settleLater = false;
+  const inPlaces = () => slotRecs.map((r) => ({ mount: r.el, room: () => r.instance?.room?.() }));
   const shownLayout = () => (given && layout ? withSizes(layout, given) : layout);
   function settleSizes() {
     if (!canSize() || !stageEl.classList.contains('k-grid')) return;
@@ -706,11 +707,11 @@ export function createArrangement({
     settleLater = !!promoted;
     if (promoted || ('stackOnPhone' in stageEl.dataset && matchMedia('(max-width:600px)').matches)) return;
     given = null;
-    given = giveRoom(stageEl, { layout, show: showSizes, panels: slotRecs.map((r) => ({ mount: r.el, room: () => r.instance?.room?.() })) });
+    given = giveRoom(stageEl, { layout, show: showSizes, panels: inPlaces() });
   }
   function roomOpened() {
     if (!canSize()) return;
-    giving = giving || watchRoom({ stage: stageEl, root: stageEl.ownerDocument, bus, verbs: WAKE_VERBS.map(verbTopic), settle: settleSizes });
+    giving = giving || watchRoom({ stage: stageEl, root: stageEl.ownerDocument, bus, verbs: WAKE_VERBS.map(verbTopic), settle: settleSizes, sign: () => roomSign(stageEl, inPlaces()) });
     giving.opened();
   }
   /** Panels that share the room by what is in them ('fit'), or keep the layout's own portions ('equal'). Sizes set by hand are let go. Saved. */
