@@ -401,6 +401,8 @@ try {
     touch(of(past, '[data-hs-top]'));
     check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?An earlier one,A later one,Read it,☆ Interesting,Choose,Auto scroll$/.test(words()), 4000), words());
     await twoRows(W, 'Through history', bars()[0]);
+    // Its Previous and Next have the bar's own places when a switch is on this panel too, and that is what leaves the star one of the rest.
+    check(`[${W}] *** ...and the star has a place of its own there, not behind More ***`, await until(() => seen(on('star')), 4000), `${k.box.querySelector('[data-picked-nav]') ? 'nav' : 'no nav'} ${[...k.box.querySelectorAll('button[data-place]')].filter(seen).map((b) => b.dataset.place + ':' + b.textContent).join()}`);
     const was = top(); on(on('next')?.disabled ? 'prev' : 'next')?.click();
     check(`[${W}] ...another one, and the panel says which`, await until(() => top() !== was, 3000), top());
     on('choose')?.click();
