@@ -1,0 +1,57 @@
+// scene_sets.js — WHAT STANDS IN A THEME'S SCENE: a concert, and later an office or a town (row 2.841, 2027-01-02).
+//
+// Mike: the theme is where you are, and the set is what stands there. Any set can go with any theme, drawn with that theme's things. This file is the
+// one list of them, and what a set asks of a theme. Nothing is drawn or loaded here, so a menu can read it.
+//
+// A SET
+//   id, label, what     its name, and what somebody sees, in plain words: "set" alone tells nobody anything (Mike)
+//   picture             async () => SVG markup, a small picture to pick it by. Null for None
+//   places              how many people stand in it, and whether it has one special place (scene_people.js sends them)
+//   own                 the scenes that are this set already, so it is not offered there
+//
+// WHAT A SET ASKS OF A THEME: a spot, for now. `spots[scene]` is where it stands, in percent of the screen: { left, width, top, bottom }. What is in
+// front of it there is the scene's own business (livescene.js puts Winter's near trees over the band). A theme with no spot does not offer that set.
+// A set that is a room will ask for walls and a floor instead, and brings its own until a theme has some.
+//
+// TO ADD ONE: an entry here, and the drawing in livescene.js where the scene draws its set.
+
+const set = (o) => Object.freeze({ picture: null, places: null, own: [], spots: {}, ...o });
+export const NO_SET = 'none';
+export const SETS = Object.freeze([
+  set({ id: NO_SET, label: 'None', what: 'The theme’s own scene, with nothing added' }),
+  set({ id: 'concert', label: 'A concert', what: 'A band, a singer, lights, and two signs', places: Object.freeze({ most: 5, now: true }), own: ['concert'],
+    picture: () => import('./concert_stage.js').then((m) => m.stageStillSvg()),
+    // Winter: the clearing between its trees. Cyberpunk: the street, short of its two nearest walls.
+    spots: Object.freeze({ winter: Object.freeze({ left: 13, width: 72, top: 12, bottom: 5 }), cyberpunk: Object.freeze({ left: 9, width: 82, top: 10, bottom: 3 }) }) }),
+]);
+
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const setById = (id) => SETS.find((s) => s.id === id) || null;
+/** Where a set stands in a scene, or null when it cannot. */
+export const setSpot = (id, scene) => { const s = setById(id); return s && has(s.spots, scene) ? s.spots[scene] : null; };
+/** The sets somebody can pick in this scene, None first. Empty when there is nothing to pick. */
+export const setsFor = (scene) => { const fit = SETS.filter((s) => setSpot(s.id, scene)); return fit.length ? [SETS[0], ...fit] : []; };
+/** The scenes one set can stand in. */
+export const scenesFor = (id) => Object.keys(setById(id)?.spots || {});
+
+/** What is kept: a set's id. One choice for every theme, so it stays when the theme is changed, and shows wherever it can stand. */
+export const SCENE_SET_KEY = 'sceneSet';
+/** The name it had for a few hours on 2027-01-02, a yes or no. Still read, for anybody who said yes then. */
+export const OLD_CONCERT_KEY = 'sceneConcert';
+/** The set in a scene, from a screen's row: its id, or 'none'. PURE. */
+export function setIn(row, scene) {
+  const picked = typeof row?.[SCENE_SET_KEY] === 'string' ? row[SCENE_SET_KEY] : row?.[OLD_CONCERT_KEY] === true ? 'concert' : NO_SET;
+  return setSpot(picked, scene) ? picked : NO_SET;
+}
+/** Every scene's own choices that come from the set: { winter: { set: 'concert', concert: true } }. PURE. */
+export function setChoices(row) {
+  const out = {};
+  for (const scene of new Set(SETS.flatMap((s) => Object.keys(s.spots)))) { const id = setIn(row, scene); if (id !== NO_SET) out[scene] = { set: id, [id]: true }; }
+  return out;
+}
+/** The settings row for a scene, or null when no set can stand there. */
+export function setField(scene) {
+  const list = setsFor(scene);
+  return list.length ? { key: SCENE_SET_KEY, label: 'What’s in the scene (beta)', kind: 'choice', level: 'standard', default: NO_SET,
+    options: list.map((s) => ({ value: s.id, label: s.id === NO_SET ? s.label : `${s.label}: ${s.what.charAt(0).toLowerCase()}${s.what.slice(1)}` })) } : null;
+}

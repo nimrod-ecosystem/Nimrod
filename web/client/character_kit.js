@@ -104,6 +104,10 @@ export const OUTFITS = {
   blacksmithApron: {"theme":"medieval","label":"Leather apron","top":"waistcoat","bottom":"trousers","shoes":"boots","c":{"top":"#6b4a32","top2":"#3a2614","accent":"#8a8f96","bottom":"#3a3530","shoes":"#2a1a10","metal":"#8a8f96"}},
   farmerSmock: {"theme":"medieval","label":"Farmer’s smock","top":"tunic","bottom":"trousers","shoes":"boots","hat":"sunhat","c":{"top":"#c8b48a","top2":"#8a7450","bottom":"#5a6a3a","shoes":"#4a2e1a","hat":"#e2c46a","hat2":"#8a5a32","metal":"#a8794e"}},
   librarianRobe: {"theme":"medieval","label":"Scholar’s robe","top":"coat","bottom":"trousers","shoes":"shoes","hat":"coif","c":{"top":"#4a3a6a","top2":"#2f2448","shirt":"#efe2c8","bottom":"#2f2448","shoes":"#2a1a10","hat":"#4a3a6a","hat2":"#c9a24a","metal":"#c9a24a"}},
+  // (Design, 2026-12-31, row 2.841) Stage clothes, in the stage's own violet and amber. Pieces the kit already draws; theme 'concert' is
+  // left off OUTFIT_THEMES on purpose, so no deck or court looks for it, and these come last in the wardrobe's order.
+  stageJacket: { theme: 'concert', label: 'Stage jacket', top: 'coat', bottom: 'trousers', shoes: 'boots', c: { top: '#454a7e', top2: '#8d7be0', shirt: '#efe6d2', bottom: '#14121f', shoes: '#20242e', metal: '#e8a34c' } },
+  stageDress: { theme: 'concert', label: 'Stage dress', top: 'dress', bottom: 'tights', shoes: 'boots', c: { top: '#3a2f6a', top2: '#e8a34c', bottom: '#14121f', shoes: '#20242e', accent: '#e8a34c', metal: '#e8a34c' } },
 };
 export const OUTFIT_THEMES = ['medieval', 'nimrod', 'cozy', 'spring', 'summer', 'fall', 'winter', 'night', 'ocean', 'steampunk', 'cyberpunk', 'newYear', 'lunarNewYear', 'valentines', 'stPatricks', 'easter', 'july4', 'halloween', 'diwali', 'harvest', 'hanukkah', 'christmas'];
 

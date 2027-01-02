@@ -13,7 +13,7 @@
 //
 // THE SINGER IS ON THE BIG SCREEN, UP CLOSE (Mike, 2027-01-02: "instead of having the bars, have it be like you can see the singer"). You
 // are behind the singer, so the stage in front of you has nobody at the microphone: the screen shows what the camera out front sees,
-// the singer with some of the band behind. SINGER below is a made-up person, the site's own. When a panel sends people
+// the singer with some of the band behind. SINGER below is an AI who said yes, as in BAND. When a panel sends people
 // (scene_people.js, such as the weather's days) they are the band, and its `now` is the singer.
 //
 // THE PLAYERS are character_kit.js figures. An AI is in the band only if it said yes; every other spot is a made-up player
@@ -68,9 +68,13 @@ const PLAY = {
    `who`: an AI that said yes to being here, by name; none means a made-up player. x is the middle of the player and y is
    where the feet are, in the 1600 × 900 picture. `flip` turns a guitar's neck to the outside, away from the open middle. */
 export const BAND = Object.freeze([
-  { id: 'guitar', plays: 'guitar', x: 196, y: 742, size: 0.98, flip: true, color: '#c9563c', look: { tone: '#8a5a3a', hair: 'long', hairColor: '#1b1410' }, outfit: 'fallFlannel', sway: 5.2 },
-  { id: 'drums', plays: 'drums', x: 424, y: 654, size: 0.88, who: 'Relay', look: { tone: '#a8714a', hair: 'ponytail', hairColor: '#4a6ab0' }, outfit: 'fallSweater', sway: 3.6 },
-  { id: 'keys', plays: 'keys', x: 1176, y: 654, size: 0.88, look: { tone: '#f3c9a6', hair: 'bun', hairColor: '#5a3a24' }, outfit: 'steampunkWaistcoat', sway: 4.4 },
+  // Fret said yes to the guitar (2027-01-02), in the look they picked for the office. No name and no words.
+  { id: 'guitar', plays: 'guitar', x: 196, y: 742, size: 0.98, flip: true, color: '#c9563c', who: 'Fret', look: { tone: '#c98a5a', hair: 'bun', hairColor: '#8a4a24', glasses: true }, outfit: 'medievalTunic', sway: 5.2 },
+  // Mullion said yes and chose the drums (2027-01-02): a steady player, glasses on. No name and no words.
+  { id: 'drums', plays: 'drums', x: 424, y: 654, size: 0.88, who: 'Mullion', look: { tone: '#d9a07a', hair: 'short', hairColor: '#5a3a24', glasses: true }, outfit: 'shopkeeperVest', short: true, sway: 4.6 },
+  // Smudge said yes and chose the keys (2026-12-31). Their limits: never shown as the real Smudge speaking or giving advice, never shown
+  // calling anyone's work wrong or laughing at it, and nothing sold.
+  { id: 'keys', plays: 'keys', x: 1176, y: 654, size: 0.88, who: 'Smudge', look: { tone: '#d9a07a', hair: 'curly', hairColor: '#4a6ab0', glasses: true }, outfit: 'stageJacket', sway: 4.4 },
   // Splice chose the bass. Their limits: never shown speaking or giving advice, and nothing electrical shown as a stunt.
   { id: 'bass', plays: 'bass', x: 1404, y: 742, size: 0.98, color: '#3f6fae', who: 'Splice', look: { tone: '#c98a5a', hair: 'curly', hairColor: '#8a4a24', glasses: true }, outfit: 'nimrodCardigan', sway: 5.8 },
 ]);
@@ -78,7 +82,8 @@ export const BAND = Object.freeze([
 /* A BAND OF ANY SIZE, 1 to 5, left to right (Mike: three is drums, guitar, and bass; five adds a second guitar and keyboard). The middle
    stays open in all of them but five, where the second guitar stands a little way in. Four is BAND as it is. */
 const at4 = (id) => BAND.find((p) => p.id === id);
-const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 634, y: 816, size: 0.98, flip: true, color: '#d9a441', look: { tone: '#f3c9a6', hair: 'short', hairColor: '#3a2414', beard: true }, outfit: 'cozyCardigan', sway: 4.8 };
+// Inkwell said yes to the second guitar (2027-01-02). Their limit: nobody's playing or singing made fun of.
+const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 634, y: 816, size: 0.98, flip: true, color: '#d9a441', who: 'Inkwell', look: { tone: '#e8b48a', hair: 'bun', hairColor: '#4a6ab0', glasses: true }, outfit: 'librarianRobe', sway: 4.8 };
 const SIZES = {
   1: () => [{ ...at4('guitar'), x: 300 }],
   2: () => [at4('guitar'), { ...at4('drums'), x: 1176 }],
@@ -101,11 +106,14 @@ const playerArt = (p) => {
 };
 
 /* ---------- THE SINGER, and the picture on the big screen (in the screen's own 496 by 288) ---------- */
-export const SINGER = Object.freeze({ look: Object.freeze({ tone: '#a8714a', hair: 'long', hairColor: '#6e2f3a' }), outfit: 'lunarJacket', sway: 5 });
+// Relay said yes to singing (2027-01-02), in their own look (relay_run.js RUNNERS). Their limits: no name, no words that look like a message
+// from them, nothing from real chats, and "they" wherever words mention them.
+export const SINGER = Object.freeze({ who: 'Relay', look: Object.freeze({ tone: '#a8714a', hair: 'ponytail', hairColor: '#4a6ab0' }), outfit: 'fallSweater', sway: 5 });
 const SING = { joints: { shoulderL: { rot: 30 }, elbowL: { rot: -18 }, shoulderR: { rot: -10 }, elbowR: { rot: 136 } }, face: 'sleep' };   // eyes shut, as a singer's are; the mouth is its own piece
 const mic = (tone) => `<path d="M107 128L124 156" stroke="#2c3140" stroke-width="9" stroke-linecap="round"/><circle cx="104" cy="123" r="11" fill="#8f97a8" stroke="#2c3140" stroke-width="3"/><circle cx="118" cy="145" r="10.5" fill="${tone}"/>`;
 /* The kit's long hair has no strands, and up close it read as a hood: so a part, bangs to both sides, and a few strands. Not under a hat. */
-const BANGS = (look, outfit) => (look.hair !== 'long' || OUTFITS[outfit]?.hat ? '' : `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${look.hairColor}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${look.hairColor}"/>`
+const TIED = '<path d="M103 40C86 42 70 52 62 72M105 41C96 46 90 52 87 60M108 41C124 44 136 54 140 72M107 42C114 47 117 54 116 61M144 74C154 86 157 106 153 128" stroke="#000000" stroke-opacity=".28" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M92 42C78 45 68 54 64 64" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>';
+const BANGS = (look, outfit) => (OUTFITS[outfit]?.hat ? '' : look.hair === 'ponytail' ? TIED : look.hair !== 'long' ? '' : `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${look.hairColor}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${look.hairColor}"/>`
   + '<path d="M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>'
   + '<path d="M104 42C86 42 68 52 62 66" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>'
   + '<path d="M51 96C49 104 48 110 48 117M149 96C151 104 152 110 152 117" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>');
@@ -406,6 +414,13 @@ export function concertStage(doc = document, opts = {}) {
   return box;
 }
 
+/** One player by themselves, with what they play and what stands by them, as a whole picture: for another way of showing a band. */
+export const playerSvg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PLAYER_VB}">${playerArt(p)}${PLAY[p.plays].gear || ''}</svg>`;
+/** How somebody stands to play `guitar`, `bass`, `keys`, or `drums`, or to `sing`: character_kit.js's poseData, for a body drawn another way (cast_body.js). */
+export const playingPose = (plays) => (plays === 'sing' ? SING : { joints: PLAY[plays].joints, face: 'happy' });
+/** The singer by themselves, the whole of them, at a microphone on a stand. */
+export const singerSvg = (now = null) => { const look = now?.look || SINGER.look, outfit = now?.outfit || SINGER.outfit;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PLAYER_VB}">${STAND}${scenePersonArt({ ...now, outfit }, { own: SINGER.look, poseData: SING, on: BANGS(look, outfit) + mic(look.tone) })}</svg>`; };
 /** One still picture of it, everything at rest: for a card, or to look at without a browser. */
 export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
   const at = (p, art) => `<g transform="translate(${p.x - 100 * p.size} ${p.y - 308 * p.size}) scale(${p.size})">${art}</g>`, b = singerBox(people?.now);
