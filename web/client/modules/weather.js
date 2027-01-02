@@ -557,7 +557,7 @@ registerModule(
       wx.style.setProperty('--wx-clock-l', over && left ? `${Math.round((c.right - r.left) / zoom)}px` : '0px');
       wx.style.setProperty('--wx-clock-r', over && !left ? `${Math.round((r.right - c.left) / zoom)}px` : '0px');
     }
-    /* One clear row, or none: on a phone with the corner clock they wrapped up over the people. Clear of the faces too: a face is the two heights
+    /* One clear row: on a phone with the corner clock, and a small stage at the bottom too, they wrapped up over the people. Clear of the faces too: a face is the two heights
        of its number's line under that number, or less, in each scene there is (measured in pictures, 2027-01-02). */
     function roomForWords(wx) {
       const at = [...wx.querySelectorAll('.wx-low')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
@@ -572,8 +572,9 @@ registerModule(
       const was = wx.dataset.inScene || '', is = look() === 'scene' && shown() && places() && peopleStand(ctx.instanceId || 'weather') && overThem() ? (showing() === 'hours' ? 'hours' : 'days') : '';
       if (is) wx.dataset.inScene = is; else delete wx.dataset.inScene;
       wx.toggleAttribute('data-in-scene-now', !!is && !!places()?.now);
-      delete wx.dataset.noWords;
-      if (is) { besideClock(wx); if (!roomForWords(wx)) wx.dataset.noWords = '1'; }
+      // Along the bottom; where there is no clear row for them there, at the top; and where there is none there either, not at all.
+      delete wx.dataset.words;
+      if (is) { besideClock(wx); for (const where of ['top', 'none']) { if (roomForWords(wx)) break; wx.dataset.words = where; } }
       if (is !== was) paintLit();                       // a switch is not left on a day that has just gone
     }
     const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);

@@ -738,8 +738,12 @@ try {
       const w = t.host.style.width; t.host.style.width = '90px'; stage.querySelectorAll('i').forEach((e, i) => { e.style.width = '10px'; e.style.left = `${5 + i * 20}px`; }); t.inst.impl.onResize();
       const none = lows().length === 0 && row(t) === 0; t.host.style.width = w; stand(now); t.inst.impl.onResize();
       check('*** where they do not fit in one row, the small words are left out, and come back with the room ***', none && lows().length === 4, `${none} ${lows().length}`);
-      stage.querySelectorAll('i').forEach((e) => { e.style.top = '440px'; }); t.inst.impl.onResize(); const faces = lows().length === 0; stand(now); t.inst.impl.onResize();
-      check('...and where a face is', faces && lows().length === 4);
+      const at = () => lows()[0]?.getBoundingClientRect().top; const low = at();
+      stage.querySelectorAll('i').forEach((e) => { e.style.top = '440px'; }); t.inst.impl.onResize(); const high = at(), many = lows().length;
+      check('*** with the people right at the bottom, they are at the top, over nobody ***', low > 240 && high < 240 && many === 4, `${low} ${high} ${many}`);
+      stage.querySelectorAll('i').forEach((e, i) => { e.style.top = i % 2 ? '440px' : '20px'; e.style.height = '60px'; e.style.left = `${5 + i * 150}px`; e.style.width = '140px'; }); t.inst.impl.onResize(); const faces = lows().length === 0;
+      stand(now); t.inst.impl.onResize();
+      check('...and nowhere, where somebody is at the top too', faces && lows().length === 4);
     }
     t.pub('next'); t.pub('prev');
     t.pub('ask'); await flush(); check('...and a switch still lands on each day', onDay && t.probe().lit === 0 && lows()[0].dataset.on === '1', String(t.probe().lit));
