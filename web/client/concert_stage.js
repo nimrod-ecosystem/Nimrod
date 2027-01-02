@@ -276,6 +276,9 @@ const CSS = `
 /* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
    stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
 @container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
+/* In another scene the whole of it shows, standing at the bottom of the spot that scene gives it. */
+.cs.cs-set{overflow:visible}
+.cs-set>.cs-in{left:50%;top:auto;bottom:0;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw);translate:-50% 0}
 .cs-in>*,.cs-in svg{position:absolute;display:block}
 .cs-in svg{inset:0;width:100%;height:100%;overflow:visible}
 .cs-all{inset:0}

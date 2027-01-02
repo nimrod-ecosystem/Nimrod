@@ -19,8 +19,11 @@
 const PLACES = Object.freeze({
   concert: Object.freeze({ most: 5, now: true }),
 });
-/** { most, now } for a scene with places for people, or null. */
-export const scenePlaces = (sceneId) => (Object.prototype.hasOwnProperty.call(PLACES, sceneId) ? PLACES[sceneId] : null);
+/** The scenes a concert can stand in, when a screen asks for one (kiosk.js SCENE_CONCERT_FIELD): the band is then that scene's places. */
+export const CONCERT_SCENES = Object.freeze(['winter']);
+/** { most, now } for a scene with places for people, or null. `own`: that scene's own choices ({ concert, ... }), where the caller has them. */
+export const scenePlaces = (sceneId, own = null) => (own?.concert === true && CONCERT_SCENES.includes(sceneId) ? PLACES.concert
+  : Object.prototype.hasOwnProperty.call(PLACES, sceneId) ? PLACES[sceneId] : null);
 
 const sent = new Map();          // from -> people, the last to speak at the end
 const listening = new Set();
