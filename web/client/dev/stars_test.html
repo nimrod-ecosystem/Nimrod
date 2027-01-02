@@ -102,15 +102,16 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     const box = document.getElementById('box'), ds = createStars({ personId: 'd' }, { storage: fakeStorage() });
     let row = { everyMs: 0 };
     const state = { get: () => row, set: (p) => { row = { ...row, ...p }; } };
-    const facts = { n: 0, opened() {}, came() {}, there() { this.n++; }, asking: () => false };
+    const facts = { n: 0, opened() { this.n++; }, closed() {} };
     const dyk = mountDidYouKnow(box, { getIndex: async () => buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: pool })]), state, stars: ds, facts, shown: createShown({ plays: createPlays({ store: memoryPlayStore() }), personId: 'd' }, 'didyouknow') });
     await dyk.ready;
     const btn = () => box.querySelector('[data-dyk-act="star"]');
     const was = dyk.current()?.id;
     check('the star is among the buttons the bar is given', dyk.buttons().some((q) => q.key === 'star' && q.on === false), J(dyk.buttons()));
+    const paid = facts.n;
     btn()?.click();
     check('pressed: starred, the same card still up', ds.has(dyk.current()) && dyk.current().id === was && btn()?.getAttribute('aria-pressed') === 'true' && dyk.buttons().find((q) => q.key === 'star').on === true);
-    check('it earned nothing and answered nothing', facts.n === 0, String(facts.n));
+    check('it earned nothing', facts.n === paid, `${paid} to ${facts.n}`);
     dyk.next();
     check('the next card is not starred', dyk.current().id !== was && btn()?.getAttribute('aria-pressed') === 'false');
     row = { ...row, star: 'off' }; dyk.refresh();
