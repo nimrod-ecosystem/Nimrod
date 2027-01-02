@@ -229,6 +229,7 @@ import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, dndSignOf, dndMovingOf, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { dndBehindOf, wearDnd } from './dnd_behind.js';
 import { MINE_KEY, setMine, movingBook } from './moving_stuff.js';   // materials that move, as boxes and wires (Mike, 2027-01-01)
 import { createPaints } from './fill_paint.js';
 import { createStatusLight } from './status_light.js';
@@ -1170,7 +1171,7 @@ export async function mountKiosk(root, {
       motion: motion === 'light' && !embedded ? 'still' : motion, sceneSettings });
     // (2026-12-02) The theme the Do not disturb picture is drawn for (dnd_art.js): what is painted, not the choice.
     artThemeId = resolved;
-    try { dndHost?.paint(); } catch { /* declared later; not built yet */ }
+    try { dndHost?.paint(); wearBehind(); } catch { /* declared later; not built yet */ }
     try { notifyHost?.paint(); } catch { /* declared later; not built yet */ }
     // Subtitles follow the theme's subtitle style (theme.js `--subtitles-style`). In a try: `subtitles`
     // is a later `let`, and the first theme is applied before it exists.
@@ -11124,6 +11125,11 @@ export async function mountKiosk(root, {
     })().catch((err) => console.error('kiosk: the picture for do not disturb', err));
     return '';
   }
+  // While anybody's is on, the signs in the background say it too (dnd_behind.js).
+  function wearBehind() {
+    const on = (dndHost?.status() || []).some((x) => x.phase === 'on');
+    try { wearDnd(kioskEl, on ? dndBehindOf(settings.get() || {}) : '', { still: on && (askCalm() || STILL_ART.includes(sceneMotion())) }); } catch (err) { console.error('kiosk: signs in the background', err); }
+  }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
@@ -11175,7 +11181,7 @@ export async function mountKiosk(root, {
         label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
         // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
         // A notification held while this person's is on shows the moment it ends (notify_host.js).
-        onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
+        onChange: (st) => { wearBehind(); try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
           // (status_light.js) amber only while THIS screen's person's own is on (not its warning, not paused).
           try { statusLight?.set('dnd', (st?.people || []).some((p) => p.id === viewer && p.phase === 'on')); } catch { /* not load-bearing */ } },
         // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
@@ -11194,6 +11200,7 @@ export async function mountKiosk(root, {
           return askList(row?.askTo, { owner: pid, people: list, groups });
         },
       });
+      offsScreen.push(settings.subscribe(() => { if (kioskEl.dataset.dndBehind != null || dndHost?.status().some((x) => x.phase === 'on')) { dndHost?.paint(); wearBehind(); } }));
     } catch (err) { console.error('kiosk: do not disturb', err); }
   }
   let personOff = null;
