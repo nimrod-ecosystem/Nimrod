@@ -49,7 +49,7 @@ import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg, SKY 
 import { OUTFITS } from '../character_kit.js';
 import { DAY_HOUSES, dayHouseSvg } from '../weather_houses.js';
 import { mountScene } from '../livescene.js';
-import { onScenePeople } from '../scene_people.js';
+import { onScenePeople, setScenePeople } from '../scene_people.js';
 import { medievalBackdropSvg, peoplePieces } from '../medieval_theme.js';
 import { castSvg } from '../cast.js';
 import { contrast, THEMES, applyTheme } from '../theme.js';
@@ -708,6 +708,27 @@ try {
     check('each is somebody, dressed for it, with the sky and the number over them', now.list.every((p) => p.look && OUTFITS[p.outfit] && p.over.behind.includes(`data-print="${p.number}"`) && p.label && p.words) && new Set(now.list.map((p) => p.id)).size === 3);
     check('the singer is the scene’s own, in clothes for the weather', now.now.look === null && !!OUTFITS[now.now.outfit]);
     check('*** the numbers stay in the panel as words too ***', t.qa('.wx-dtemps').length === 3 && !t.q('[data-weather-noplaces]'));
+    // The panel's own days were drawn across the people's faces (2027-01-02). `--see-twice` is what kiosk.css sets on a see-through panel.
+    const row = (m) => m.qa('.wx-day').filter((b) => b.getClientRects().length).length;
+    check('a solid panel keeps its days, because it hides who is behind it', row(t) === 3 && t.q('.wx').dataset.inScene === 'days');
+    t.pub('next'); const onDay = t.probe().lit === 0;
+    t.host.style.setProperty('--see-twice', 'none');
+    check('*** a see-through panel leaves out the days the people stand for, and keeps the weather now ***', row(t) === 0 && t.q('.wx-temp').getClientRects().length > 0, String(row(t)));
+    t.pub('ask'); await flush(); check('...and a switch is not left on a day that is not there', onDay && t.probe().lit === -1, String(t.probe().lit));
+    { const first = now.list[0].label; t.pub('next'); await flush(); check('*** ...and next moves the people on ***', now.list.length > 0 && now.list[0].label !== first, `${first} ${now.list[0].label}`); t.pub('back'); await flush(); }
+    t.state.set({ show: 'both' }); await flush();
+    check('the hours are not in the scene, so they stay', row(t) === 0 && t.q('.wx-hours').getClientRects().length > 0);
+    t.state.set({ show: 'hours' }); await flush();
+    check('with the hours standing there, the hours go', t.q('.wx-hours').getClientRects().length === 0);
+    t.state.set({ show: 'days' }); await flush();
+    setScenePeople('another', { list: [now.list[0]] });
+    check('*** another panel’s people have the places: the days come back ***', row(t) === 3);
+    setScenePeople('another', null);
+    check('...and go again when they leave', row(t) === 0);
+    t.state.set({ daysAs: 'boxes' }); await flush(); const std = row(t) === 3; t.state.set({ daysAs: 'scene' }); await flush();
+    check('Standard has its days', std);
+    { const was = stage.dataset.scene; stage.dataset.scene = 'ocean'; t.pub('ask'); await flush(); check('*** a background with no places: the days are there ***', row(t) === 3 && !now); stage.dataset.scene = was; t.pub('ask'); await flush(); }
+    t.host.style.removeProperty('--see-twice');
     const n = told; t.pub('ask'); t.pub('ask'); await flush();
     check('nothing new to show, nothing sent again', told === n);
     t.state.set({ atOnce: 7 }); await flush();

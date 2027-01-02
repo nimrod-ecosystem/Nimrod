@@ -33,6 +33,9 @@ const listening = new Set();
 /** Who is in the scene now: { list, now }, or null for the scene's own people. */
 export const scenePeople = () => [...sent.values()].pop() || null;
 
+/** True while the people this panel sent are the ones the scene is given, and not another panel's. Whether the scene has places is scenePlaces'. */
+export const peopleStand = (from) => sent.has(from) && [...sent.keys()].pop() === from;
+
 /** A panel sends its people, or null to take them back. The last panel to send is the one shown. True when what is shown changed. */
 export function setScenePeople(from, people) {
   const before = JSON.stringify(scenePeople()), list = Array.isArray(people?.list) ? people.list.filter(Boolean) : [], now = people?.now || null;
