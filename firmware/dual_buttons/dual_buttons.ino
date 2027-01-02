@@ -23,7 +23,7 @@
 // knob) for MENU_MS. Then red shows the next setting and blue chooses it: Speak (always / only when no screen hears it /
 // never), Loudness, Brightness, Screen off, Pressing the screen, Swap colours, Connect to Nimrod, Forget Wi-Fi and pairing, Done. With no press for MENU_IDLE_MS it
 // closes by itself, so it is never left open on somebody who cannot close it. ON THE CORE2 (2027-01-01) no single press and
-// no hold opens them, the power button's included: they take a short sequence of the power button (KnockCode.h), and a
+// no hold opens them, the power button's included: they take five short presses of the power button (KnockCode.h), and a
 // very long hold of anything inside them goes back to Yes and No (LEAVE_HOLD_MS).
 //
 // CONNECT TO NIMROD (the shared steps are NimrodDevice's): join "Nimrod buttons setup" on a phone and give it the home
@@ -88,7 +88,7 @@
 #include <M5Unified.h>
 #include <NimrodDevice.h>
 #include <Preferences.h>
-#include "KnockCode.h"   // (2027-01-01) the Core2's way into the settings
+#include "KnockCode.h"   // (2027-01-01) the Core2's way into the game and the settings
 
 const uint32_t BOTH_MS = 250;
 const uint32_t DEBOUNCE_MS = 30;
@@ -103,7 +103,7 @@ const char *OFF_NAME[] = { "after 30 seconds", "after 1 minute", "after 5 minute
 const uint8_t LOUDNESS[] = { 96, 160, 255 };
 const char *LOUDNESS_NAME[] = { "Quiet", "Medium", "Loud" };
 enum Speak { SPEAK_ALWAYS = 0, SPEAK_NO_SCREEN = 1, SPEAK_NEVER = 2 };
-enum Item { I_PLAY, I_WAY, I_BALL, I_SPEAK, I_LOUD, I_BRIGHT, I_OFF, I_SCREEN, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_DONE };
+enum Item { I_PLAY, I_WAY, I_BALL, I_SPEAK, I_LOUD, I_BRIGHT, I_OFF, I_SCREEN, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_TURNOFF, I_DONE };
 const char *SPEAK_NAME[] = { "Always", "Only with no screen", "Never" };
 // Orange for Problem: white words on it at about 5 to 1 (dark enough to read), and not the red of No.
 const uint16_t COL_BLUE = 0x1A9F, COL_RED = 0xC8A3, COL_PURPLE = 0x780F, COL_ORANGE = 0xB280;   // RGB565
@@ -350,7 +350,7 @@ bool down(int pin, int idle) { return pin >= 0 && digitalRead(pin) != idle; }
 // all. A setting ("Pressing the screen"), on by default, as Mike asked.
 // WITH IT ON, A HELD SCREEN MUST NOT OPEN THE SETTINGS: a palm resting there would, and in the settings a held press
 // chooses, so a resting palm could choose "Forget Wi-Fi and pairing". So the settings open from the Core2's POWER button
-// (a sequence, KnockCode.h; held 4 s it is still power off, which the power chip does by itself), and on a host with no power button by holding the screen for
+// (five short presses, KnockCode.h; held 4 s it starts again, holdRestarts below), and on a host with no power button by holding the screen for
 // SCREEN_MENU_MS (argued: far longer than a press that means "No"; the AtomS3R and the Dial are not the Core2 she uses).
 // In the settings and the chooser, with no dual button, the screen alone works them: tap = next, hold = choose.
 //   SCREEN_MENU_MS 8000  CHOOSE_HOLD_MS 800 (a deliberate hold, longer than a tap, short enough not to feel stuck)
@@ -371,7 +371,7 @@ int screenAs = SCREEN_DEFAULT;
 bool screenOn() { return screenAs != SCREEN_NOTHING; }
 bool screenWas = false;
 bool powerClicked = false;   // latched: M5.update() is called from more than one place, and a click lasts one update
-KnockCode knock;             // the Core2's way into the settings
+KnockCode knock;             // the Core2's way into the game and the settings
 //   LEAVE_HOLD_MS 3000   on the Core2, anything held this long in the settings closes them, and is then said as its word.
 //                        Well past the 0.8 s that chooses, so a deliberate choice is not taken for it.
 const uint32_t LEAVE_HOLD_MS = 3000;
@@ -694,7 +694,7 @@ void ready() {
   d.setFont(small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
   d.setTextColor(0xAD55, TFT_BLACK);
   d.drawString(active < 0 && !hasJoy && !hasScroll && !screenOn() ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
-  // Not said on the Core2: the sequence is for whoever sets it up (KnockCode.h).
+  // Not said on the Core2: the presses are for whoever sets it up (KnockCode.h).
   if (!small && !hasPowerButton()) d.drawString(String("Settings: ") + menuGesture(), cx, h * 228 / 240);
 }
 
@@ -729,7 +729,7 @@ String sentLine(const nimrod::Sent &s) {
 
 void act(const char *word, const char *said, uint16_t colour) {
   Serial.printf("Nimrod buttons: %s\n", word);
-  knock.spoil(millis());   // a word in between: the sequence starts over
+  knock.spoil(millis());   // a word in between: the count starts over
   bright();
   bool sending = nimrod::paired() && nimrod::online();
   // Just out of standby, the Wi-Fi is joining again: the word now, and sent once it is back (up to WAKE_JOIN_MS).
@@ -752,7 +752,21 @@ void act(const char *word, const char *said, uint16_t colour) {
   showWord(said, colour, sentLine(s));
 }
 
-#include "play_view.h"   // (2027-01-01) Brick breaker, from the settings only
+#include "play_view.h"   // (2027-01-01) Brick breaker
+
+// ---- THE POWER BUTTON HELD (2027-01-01) ------------------------------------------------------------------------------------
+// Held about 4 seconds, the Core2's power chip switched the box off by itself, and a button held by accident is ordinary
+// use. Mike was asked whether it should start the box again instead, and said to go ahead. The Core2 v1.1's chip (AXP2101)
+// does either: register 0x22, bit 1 is "the held power key counts", bit 0 is "start again" (1) or "switch off" (0), as
+// XPowersLib's enableLongPressShutdown and setLongPressRestart have it. Then "Turn off" in the settings is the way to
+// switch it off. The older Core2's chip (AXP192) has no such choice, so there it stays off, and the item is not shown.
+bool holdRestarts = false;
+void setHoldRestarts() {
+  if (!hasPowerButton() || M5.Power.getType() != m5::Power_Class::pmic_t::pmic_axp2101) return;
+  const uint8_t reg = 0x22, bits = 0x03;
+  holdRestarts = M5.Power.Axp2101.bitOn(reg, bits) && (M5.Power.Axp2101.readRegister8(reg) & bits) == bits;
+  Serial.printf("Nimrod buttons: the power button held %s\n", holdRestarts ? "starts it again" : "switches it off");
+}
 
 // ---- the settings --------------------------------------------------------------------------------------------------------
 void saveSettings() {
@@ -787,6 +801,7 @@ String itemLine(int it) {
     case I_JOY: return String("Joystick turned: ") + (joyTurn * 90) + " degrees";
     case I_CONNECT: return nimrod::paired() ? String("Connected: ") + nimrod::personName() : "Connect to Nimrod";
     case I_FORGET: return "Forget Wi-Fi and pairing";
+    case I_TURNOFF: return "Turn off";
     default: return "Done";
   }
 }
@@ -810,7 +825,9 @@ void settings() {
   if (hasScroll) items[n++] = I_WHEEL;
   if (hasJoy) items[n++] = I_JOY;
   if (canPlay()) { items[n++] = I_PLAY; items[n++] = I_WAY; items[n++] = I_BALL; }
-  items[n++] = I_CONNECT; items[n++] = I_FORGET; items[n++] = I_DONE;
+  items[n++] = I_CONNECT; items[n++] = I_FORGET;
+  if (holdRestarts) items[n++] = I_TURNOFF;
+  items[n++] = I_DONE;
   int i = 0;
   while (hostHeld() || screenDown()) delay(10);
   waitLetGo();
@@ -839,6 +856,7 @@ void settings() {
       case I_JOY: joyTurn = (joyTurn + 1) % 4; saveSettings(); break;
       case I_CONNECT: if (!nimrod::paired()) connectNow(); break;
       case I_FORGET: nimrod::forgetAll(); break;   // starts again
+      case I_TURNOFF: nimrod::face("Turning off", "Press the power button", "to turn it on"); delay(1500); useSave(); M5.Power.powerOff(); break;
       default: ready(); return;
     }
   }
@@ -850,6 +868,7 @@ void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;   // the USB setup (Improv) talks at this rate; M5Unified does not open it unasked
   M5.begin(cfg);
+  setHoldRestarts();
   findUnits();   // before the ports: a port with a unit on it is the unit's
   findPorts();
   local.begin("buttons", false);
@@ -894,10 +913,12 @@ void loop() {
   // The site's "Add a device" page, over the USB cable: the Wi-Fi, then the link that pairs it.
   if (nimrod::serveUsb(chooseByButtons, hostHeld)) { ready(); return; }
   // The settings. Another host: its own button held.
-  // The Core2: three presses of its power button, a pause, two more. One press only lights the screen.
+  // The Core2: three short presses of its power button for the game, five for the settings. One only lights the screen.
   if (hasPowerButton()) {
     if (powerClicked) { powerClicked = false; bright(); }
-    if (knock.opened(millis())) { settings(); knock.clear(); return; }
+    const int k = knock.opened(millis());
+    if (k == KnockCode::GAME && canPlay()) { playBricks(); ready(); knock.clear(); return; }
+    if (k == KnockCode::SETTINGS) { settings(); knock.clear(); return; }
   } else if (!screenOn()) {
     if (M5.BtnA.wasPressed()) aDownAt = millis();
     if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }

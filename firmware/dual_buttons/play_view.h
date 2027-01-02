@@ -1,7 +1,7 @@
-// play_view.h - Brick breaker on the Core2, opened from the settings ("Play Brick breaker"; 2027-01-01). Included by
+// play_view.h - Brick breaker on the Core2, opened by three presses of the power button (2027-01-01). Included by
 // dual_buttons.ino, whose buttons, wheel, light and settings it uses. The rules are TiltBricks.h.
 //
-// YES AND NO COME FIRST. The game is only reached through the settings, which take a sequence of the power button to open
+// YES AND NO COME FIRST. The game is only reached by three short presses of the power button, or through the settings
 // (KnockCode.h), and it gives the device back by itself: a press of the dual button ends it and is said as its word, and so
 // is the screen or the wheel held for PLAY_HOLD_MS; the power button ends it; and so does PLAY_IDLE_MS with nobody at it.
 // A short tap is the game's while it is open. Tipping counts as somebody only while the ball flies: carried about with the
