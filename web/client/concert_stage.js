@@ -93,7 +93,10 @@ export const bandFor = (people) => (people?.list?.length ? bandOf(people.list.le
 
 const playerArt = (p) => {
   const k = PLAY[p.plays], who = p.guest || p, look = who.look || p.look;
-  return scenePersonArt(who, { own: p.look, poseData: { joints: k.joints, face: 'happy' }, on: k.on({ ...p, look }), flip: p.flip, label: !!p.guest });
+  const body = scenePersonArt({ ...who, over: null }, { own: p.look, poseData: { joints: k.joints, face: 'happy' }, on: k.on({ ...p, look }), flip: p.flip, label: false });
+  // The person is in the dim of the stage (cs-dim). What is over them, such as a cloud and its number, is there to be read, so it is not.
+  const { behind = '', front = '' } = (p.guest && who.over) || {};
+  return `${behind}<g class="cs-dim">${body}</g>${front}${p.guest && who.label ? sceneText(who.label, 100, behind || front ? -128 : 14, 40) : ''}`;
 };
 
 /* ---------- THE SINGER, and the picture on the big screen (in the screen's own 496 by 288) ---------- */
@@ -162,7 +165,9 @@ ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}
 const lampsArt = () => LIGHTS.map((l) => `<rect x="${l.x - 17}" y="82" width="34" height="8" rx="3" fill="#4a5164"/><rect x="${l.x - 13}" y="${LAMP_Y - 6}" width="26" height="24" rx="8" fill="#1a1e2a" stroke="#59627a" stroke-width="3" transform="rotate(${-l.lean} ${l.x} ${LAMP_Y})"/><circle cx="${l.x}" cy="${LAMP_Y + 6}" r="6" fill="#fff4dc"/>`).join('')
   + [[118, 836, 1], [1482, 836, -1]].map(([x, y, d]) => `<path d="M${x - 44 * d} ${y + 26}L${x - 38 * d} ${y - 18}H${x + 22 * d}L${x + 44 * d} ${y + 26}Z" fill="#0c0e16" stroke="#262c3b" stroke-width="3"/>`).join('');
 /* The front of the stage goes dark: whatever stands in front of the screen is the bright thing. */
-const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050a" stop-opacity="0"/><stop offset="1" stop-color="#04050a" stop-opacity=".85"/></linearGradient><radialGradient id="csMid"><stop offset="0" stop-color="#04050a" stop-opacity=".6"/><stop offset=".6" stop-color="#04050a" stop-opacity=".4"/><stop offset="1" stop-color="#04050a" stop-opacity="0"/></radialGradient></defs><ellipse cx="800" cy="700" rx="300" ry="250" fill="url(#csMid)"/><rect y="690" width="1600" height="210" fill="url(#csFront)"/>`;
+/* Dark in the middle, so words there can be read: under the players, so that nobody who stands there is darkened too. */
+const midArt = () => `<defs><radialGradient id="csMid"><stop offset="0" stop-color="#04050a" stop-opacity=".6"/><stop offset=".6" stop-color="#04050a" stop-opacity=".4"/><stop offset="1" stop-color="#04050a" stop-opacity="0"/></radialGradient></defs><ellipse cx="800" cy="700" rx="300" ry="250" fill="url(#csMid)"/>`;
+const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050a" stop-opacity="0"/><stop offset="1" stop-color="#04050a" stop-opacity=".85"/></linearGradient></defs><rect y="690" width="1600" height="210" fill="url(#csFront)"/>`;
 
 /* ---------- THE LIGHT SIGN: 32 dots by 8, on the front of each riser. Both show the same thing. ----------
    It moves as the real sign made of light tiles does (firmware/nimrod_sign): the words come in from the right, 10 columns a
@@ -286,7 +291,7 @@ const CSS = `
 /* While the place is being edited, a press on a sign chooses the signs, through what is drawn in front of them. */
 [data-editing] .cs-in>*{pointer-events:none}
 [data-editing] .cs-in>.cs-sign{pointer-events:auto}
-.cs-player svg,.cs-gear svg{filter:brightness(.82)}
+.cs-dim,.cs-gear svg{filter:brightness(.82)}
 .cs-beam{width:${(BEAM_W / STAGE_W) * 100}%;height:${(BEAM_H / STAGE_H) * 100}%;margin-left:${-(BEAM_W / STAGE_W) * 50}%;transform-origin:50% 0;transform:rotate(var(--lean))}
 .cs-player{transform-origin:50% 95%}
 .cs-led{overflow:hidden;border-radius:3px}
@@ -352,6 +357,7 @@ export function stageHtml({ people = null, hall = true, band = bandFor(people) }
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
     + SIGNS.map(([x, y]) => `<canvas class="cs-sign" width="${SIGN.cols * DOT}" height="${SIGN.rows * DOT}" style="left:${pct(x, STAGE_W)};top:${pct(y, STAGE_H)};width:${pct(SIGN_W, STAGE_W)};height:${pct(SIGN_H, STAGE_H)}"></canvas>`).join('')
     + `<div class="cs-haze" style="top:46%;animation-duration:46s"></div>`
+    + (hall ? `<div class="cs-all">${svg(midArt(), FULL)}</div>` : '')
     + bandHtml(band) + (hall ? '' : frontHtml(people?.now))
     + `<div class="cs-haze cs-near" style="top:62%;animation-duration:34s;animation-delay:-15s"></div>`
     + `${hall ? `<div class="cs-all">${svg(frontArt(), FULL)}</div>` : ''}</div>`;
@@ -396,7 +402,7 @@ export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
     + `<svg x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">${crewArt(band)}<g transform="translate(${b.x} ${b.y}) scale(${CLOSE})">${singerArt(people?.now)}<ellipse cx="${MOUTH.x}" cy="${MOUTH.y}" rx="${MOUTH.w / 2}" ry="${MOUTH.h * 0.35}" fill="#7a2e2a"/></g>${saysArt(people?.now)}</svg>`
     + LIGHTS.map((l, i) => `<g transform="translate(${l.x} ${LAMP_Y}) rotate(${-l.lean}) translate(${-BEAM_W / 2} 0)">${beamArt(l, i)}</g>`).join('') + lampsArt()
     + SIGNS.map(([x, y]) => wordFrame(wordColumns(SIGN.words), 0, '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
-    + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
+    + midArt() + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
 }
 
 /* THE SIGN'S LETTERS (FONT, above) are from Adafruit's glcdfont and come with this notice:
