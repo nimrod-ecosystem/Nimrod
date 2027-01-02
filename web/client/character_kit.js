@@ -179,6 +179,15 @@ function hairFront(style, col) {
   }
 }
 
+/* The site's, 2027-01-02: bangs and a few strands, for a figure shown large, where plain hair reads as a hood. Asked for with `strands: true`. */
+function hairStrands(style, col) {
+  const dark = (d, o) => `<path d="${d}" stroke="#000000" stroke-opacity="${o}" stroke-width="2" fill="none" stroke-linecap="round"/>`, light = (d) => `<path d="${d}" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (style === 'ponytail') return dark('M103 40C86 42 70 52 62 72M105 41C96 46 90 52 87 60M108 41C124 44 136 54 140 72M107 42C114 47 117 54 116 61M144 74C153 86 156 102 154 118', '.28') + light('M92 42C78 45 68 54 64 64');
+  if (style !== 'long') return '';
+  return `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${col}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${col}"/>`
+    + dark('M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73M51 96C49 104 48 110 48 117M149 96C151 104 152 110 152 117', '.3') + light('M104 42C86 42 68 52 62 66');
+}
+
 /* ---------- hats: theme hats, and the four ROLE signatures ---------- */
 function hat(kind, c) {
   switch (kind) {
@@ -378,6 +387,7 @@ export function figureBody(look = {}, opts = {}) {
   if (L.glasses) s.push(`<circle cx="84" cy="86" r="12" fill="none" stroke="#2a2d33" stroke-width="3"/><circle cx="116" cy="86" r="12" fill="none" stroke="#2a2d33" stroke-width="3"/><path d="M96 86h8" stroke="#2a2d33" stroke-width="3"/>`);
   s.push('</g>');
   s.push(hairFront(covered && (L.hair === 'curly' || L.hair === 'bun') ? 'short' : L.hair, L.hairColor));
+  if (opts.strands && !covered) s.push(hairStrands(L.hair, L.hairColor));
   if (o.back === 'hood') s.push(`<path d="M50 78Q100 30 150 78" stroke="${c.fur}" stroke-width="10" fill="none" stroke-linecap="round"/>`);
   s.push(role ? signature(role, c, opts.suitColor || '#b03a2e', opts.suit) + (c.goggles ? goggles(c, 58) : '') : hat(o.hat, c));
   if (marks.includes('question')) s.push(`<path d="M168 18q0-14 14-14t14 14q0 10-14 14v10" stroke="#839958" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="182" cy="56" r="4.5" fill="#839958"/>`);
