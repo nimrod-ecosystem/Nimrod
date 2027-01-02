@@ -64,7 +64,7 @@ import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
 import { dayPersonSvg, personForScene, DAY_PEOPLE } from '../weather_people.js';
 import { scenePlaces, setScenePeople } from '../scene_people.js';
-import { shownScene, FADE_MS } from '../livescene.js';
+import { shownScene, shownSceneOwn, FADE_MS } from '../livescene.js';
 import { dayHouseSvg } from '../weather_houses.js';
 import { lineSvg } from '../chart_line.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
@@ -104,7 +104,7 @@ const SETTINGS = [
       { value: 'houses', label: 'Houses, with the weather over them (beta)' }, { value: 'graph-temp', label: 'A graph of the temperature by hour (beta)' },
       { value: 'graph-rain', label: 'A graph of the chance of rain or snow by hour (beta)' },
       { value: 'scene', label: 'People in the background scene, where it has places for them (beta)' }],
-    note: 'Also on the bar when this panel is picked, with how many. In the scene: the concert stage has places. The words and numbers stay in this panel.' },
+    note: 'Also on the bar when this panel is picked, with how many. In the scene: the concert stage and the medieval village have places, and so does a scene with a concert in it. The words and numbers stay in this panel.' },
   { key: 'graphHours', label: 'Hours on a graph', kind: 'choice', default: 24, level: 'standard', options: GRAPH_HOURS.map((n) => ({ value: n, label: String(n) })) },
   { key: 'falls', label: 'Rain and snow move, over the people and houses', kind: 'toggle', default: true, level: 'standard' },
   { key: 'atOnce', label: 'How many at a time', kind: 'choice', default: 3, level: 'standard',
@@ -505,7 +505,7 @@ registerModule(
     const graphOf = () => (look() === 'graph-temp' ? 'temp' : look() === 'graph-rain' ? 'rain' : '');
     // THE PEOPLE IN THE BACKGROUND (Mike, 2027-01-02: "you could select to drop those into the scene"). The scene says whether it has places and draws
     // them; this says who they are. The panel keeps the words and numbers, since a panel may well stand in front of somebody.
-    const places = () => { try { return scenePlaces(shownScene(mount.ownerDocument)); } catch { return null; } };
+    const places = () => { try { return scenePlaces(shownScene(mount.ownerDocument), shownSceneOwn(mount.ownerDocument)); } catch { return null; } };
     let sent = '';
     function toScene() {
       const g = look() === 'scene' && !isStale() ? shown() : null, at = g && places();
@@ -701,7 +701,7 @@ registerModule(
             ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
         }).join('')}</ol>` : ''}
         ${buttons}
-        ${look() === 'scene' && !places() ? '<p class="wx-nopeople" data-weather-noplaces>This background has no places for people yet, so the weather is shown here. The Concert stage theme has them.</p>' : ''}
+        ${look() === 'scene' && !places() ? '<p class="wx-nopeople" data-weather-noplaces>This background has no places for people yet, so the weather is shown here. The Concert stage and Medieval themes have them.</p>' : ''}
         <p class="wx-credit">${esc(CREDIT)}</p>`;
     }
 
@@ -808,7 +808,8 @@ registerModule(
         bus.subscribe('weather/select', () => selectLit());
         bus.subscribe('weather/back', () => { lit = -1; if (from) { from = 0; render(); } else paintLit(); });
         // Another theme, another background: looked at again once it is up (it fades in, livescene.js FADE_MS).
-        bus.subscribe('screen/theme-picked', () => { if (look() === 'scene') setT(() => { if (!dead) render(); }, FADE_MS + 200); });
+        // The same when the scene's own choices change, such as a concert standing in Winter.
+        for (const topic of ['screen/theme-picked', 'screen/scene-changed']) bus.subscribe(topic, () => { if (look() === 'scene') setT(() => { if (!dead) render(); }, FADE_MS + 200); });
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
         carryOver();
         if (place().kind === 'none') myPlace?.want();

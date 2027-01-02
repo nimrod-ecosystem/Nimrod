@@ -48,6 +48,7 @@ import { iconSvg, ICON_KINDS } from '../weather_icons.js';
 import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg, SKY } from '../weather_people.js';
 import { OUTFITS } from '../character_kit.js';
 import { DAY_HOUSES, dayHouseSvg } from '../weather_houses.js';
+import { mountScene } from '../livescene.js';
 import { onScenePeople } from '../scene_people.js';
 import { medievalBackdropSvg, peoplePieces } from '../medieval_theme.js';
 import { castSvg } from '../cast.js';
@@ -713,7 +714,17 @@ try {
     check('*** at night the numbers are over the dark, not under it ***', [...night.querySelectorAll('[data-print]')].every((x) => dim.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
     v.inst.destroy();
     check('and with nobody sent, the village is as it was', now === null && nums(art('day', null)) === '' && peoplePieces(null).length === 0 && art('day', null).querySelectorAll('svg').length === art('day', undefined).querySelectorAll('svg').length, `${!!now} ${nums(art('day', null))}`);
-    stage.remove(); off();
+    stage.remove();
+    // A concert standing in another scene has the stage's places; that scene alone has none.
+    for (const concert of [false, true]) {
+      const bg = document.createElement('div'); bg.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(bg);
+      const scene = mountScene(bg, { scene: 'winter', motion: 'still', sceneSettings: { winter: { concert } } });
+      const w = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 3 }, host: scratch(700, 480) }); await flush();
+      check(`*** Winter ${concert ? 'with a concert in it: the three days and the weather now' : 'by itself: the panel says it has no places'} ***`, concert ? now?.list.length === 3 && !!now.now && !w.q('[data-weather-noplaces]') : !now && !!w.q('[data-weather-noplaces]'));
+      if (concert) { scene.set({ sceneSettings: { winter: { concert: false } } }); w.bus.publish('screen/scene-changed', {}); await w.timers.fire((t) => t.ms < 10000); check('*** ...and turned off while it is up: they are taken back ***', !now && !!w.q('[data-weather-noplaces]')); }
+      w.inst.destroy(); scene.destroy(); bg.remove();
+    }
+    off();
   }
 
   // (row 2.953) Mike, 2027-01-02: "on the control tab of the transport bar. I'd like to be able to choose like how it's visualized".
