@@ -61,6 +61,13 @@
     "source_url": "https://www.nationalgeographic.com/magazine/article/Il-Duomo",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://museoleonardiano.it/en/opera/three-speed-winch/"
    }
   },
   {
@@ -114,6 +121,13 @@
     "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7731,
+    "lon": 11.2569,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Florence_Cathedral"
    }
   },
   {
@@ -172,6 +186,13 @@
     "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
     "problem": "The sources put his work on this anywhere from 1415 to 1420, not only around 1420.",
     "fix": "Changed the date to a span."
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Perspective_(graphical)"
    }
   },
   {
@@ -282,6 +303,13 @@
     "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Brunelleschi/",
     "problem": "The source gives two dates for the painting, 1425 to 1426 and 1426 to 1428.",
     "fix": "Changed the date to a wider span, and said so in the note."
+   },
+   "place": {
+    "name": "Santa Maria Novella, Florence",
+    "lat": 43.7746,
+    "lon": 11.2493,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Holy_Trinity_(Masaccio)"
    }
   },
   {
@@ -328,6 +356,13 @@
     "source_url": "https://geologywriter.com/?p=230",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Filippo_Brunelleschi"
    }
   },
   {
@@ -380,6 +415,13 @@
     "source_url": "https://copyrighthistory.org/cam/commentary/i_1474/i_1474_com_288200795317.html",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Venice, Italy",
+    "lat": 45.4375,
+    "lon": 12.3358,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Venetian_Patent_Statute"
    }
   },
   {
@@ -441,6 +483,13 @@
     "source_url": "https://en.wikipedia.org/wiki/Catasto",
     "problem": "The war is not called a long one. It was with Milan, and it ended in 1427.",
     "fix": "Said which war it was."
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Republic_of_Florence"
    }
   },
   {
@@ -493,6 +542,13 @@
     "source_url": "https://brunelleschi.imss.fi.it/itineraries/place/IstitutoInnocentiOspedaleInnocenti.html",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Ospedale degli Innocenti, Florence",
+    "lat": 43.7764,
+    "lon": 11.2611,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ospedale_degli_Innocenti"
    }
   },
   {
@@ -546,6 +602,13 @@
     "source_url": "https://brunelleschi.imss.fi.it/itineraries/place/MuseoSanMarco.html",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "San Marco, Florence",
+    "lat": 43.7785,
+    "lon": 11.259,
+    "known": "record",
+    "source": "https://www.historyofinformation.com/detail.php?id=286"
    }
   },
   {
@@ -608,6 +671,13 @@
     "source_url": "https://www.medievalists.net/2020/10/venice-black-death/",
     "problem": "It mixed two islands. The 1423 one held people who had the plague. Ships’ crews waited their 40 days on a second one, set up in 1468.",
     "fix": "Gave each island its own date and job."
+   },
+   "place": {
+    "name": "Venice, Italy",
+    "lat": 45.4375,
+    "lon": 12.3358,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lazzaretto_Vecchio"
    }
   },
   {
@@ -664,6 +734,13 @@
     "source_url": "https://historyofinformation.com/detail.php?id=304",
     "problem": "The 1465 date for the Cicero comes from notes written in one copy, not from the book itself.",
     "fix": "Added a second source, and said that in the note."
+   },
+   "place": {
+    "name": "Subiaco, Italy",
+    "lat": 41.9333,
+    "lon": 13.1,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Arnold_Pannartz"
    }
   },
   {
@@ -717,6 +794,13 @@
     "source_url": "https://bridwell.omeka.net/exhibits/show/fiftywomen/earlyprinters/marietta",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://blogs.library.duke.edu/rubenstein/2016/03/10/women-at-work-the-nuns-of-the-ripoli-press/"
    }
   },
   {
@@ -774,6 +858,13 @@
     "source_url": "https://en.wikipedia.org/wiki/Aldus_Manutius",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Venice, Italy",
+    "lat": 45.4375,
+    "lon": 12.3358,
+    "known": "record",
+    "source": "https://exhibits.lib.byu.edu/aldine/5Virgil.html"
    }
   },
   {
@@ -831,6 +922,13 @@
     "source_url": "https://mathshistory.st-andrews.ac.uk/Biographies/Pacioli/",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Venice, Italy",
+    "lat": 45.4375,
+    "lon": 12.3358,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Summa_de_arithmetica"
    }
   },
   {
@@ -876,6 +974,13 @@
     "source_url": "https://en.wikipedia.org/wiki/Glasses",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://sites.utexas.edu/ransomcentermagazine/2012/04/17/medieval-spectacles/"
    }
   },
   {
@@ -934,6 +1039,13 @@
     "source_url": "https://en.wikipedia.org/wiki/Cristallo",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Murano, near Venice",
+    "lat": 45.4575,
+    "lon": 12.3536,
+    "known": "record",
+    "source": "https://www.ngv.vic.gov.au/essay/liquid-light-500-years-of-venetian-glass/"
    }
   },
   {
@@ -992,6 +1104,13 @@
     "source_url": "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/luca-della-robbia",
     "problem": "He had already used the glaze on a tabernacle that sources date to 1441 or 1443, so “in the 1440s” was loose. When he first did it isn’t known.",
     "fix": "Changed it to “by the early 1440s,” and added a second source."
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Luca_della_Robbia"
    }
   },
   {
@@ -1105,7 +1224,14 @@
     "problem": "The city ordered it, and didn’t just ask. “Five to 50 a year” looks like a mix-up: a local history says five a year until a farmer had 50. Sources disagree on the year: 1423, 1441, or the middle of the century. Nothing here showed that Florence still ran short of silk.",
     "fix": "Kept only what the sources share, dated it to the 1400s, and took the last sentence out."
    },
-   "note": "One local history says five a year, until a farmer had 50."
+   "note": "One local history says five a year, until a farmer had 50.",
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://www.medievalists.net/2020/07/medieval-silkworm-farming/"
+   }
   },
   {
    "kind": "fact",
@@ -1158,6 +1284,13 @@
     "source_url": "https://www.economics.utoronto.ca/public/workingPapers/tecipa-440.pdf",
     "problem": "“From about 1200 to 1600” was too neat. John Munro’s paper shows a steep fall in the 1300s, and later ups and downs.",
     "fix": "Took the years out of the words, and dated it to the 1300s and 1400s."
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://www.cambridge.org/core/product/827737FC0AD5BE1F90FA1AA640B14278/core-reader"
    }
   },
   {
@@ -1216,6 +1349,13 @@
     "source_url": "https://lindahall.org/experience/digital-exhibitions/centuries-of-civil-engineering/01-canals",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "near Milan, Italy",
+    "lat": 45.4669,
+    "lon": 9.19,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lock_(water_navigation)"
    }
   },
   {
@@ -1273,6 +1413,13 @@
     "source_url": "https://media.fupress.com/files/pdf/24/13616/37616",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Tolfa, Italy",
+    "lat": 42.1497,
+    "lon": 11.9367,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Tolfa"
    }
   },
   {
@@ -1388,6 +1535,13 @@
     "source_url": "https://en.wikipedia.org/wiki/Florence_Baptistery",
     "problem": "He got the job in 1425, but another source says the work itself began by 1429.",
     "fix": "Said how long the job took, not how long he worked."
+   },
+   "place": {
+    "name": "Florence Baptistery, Italy",
+    "lat": 43.7731,
+    "lon": 11.255,
+    "known": "record",
+    "source": "https://www.harvardmagazine.com/2007/03/the-gates-of-paradise-html"
    }
   },
   {
@@ -1434,6 +1588,13 @@
     "source_url": "https://www.ucpress.edu/books/selected-letters-of-alessandra-strozzi-bilingual-edition/paper",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Florence, Italy",
+    "lat": 43.7714,
+    "lon": 11.2542,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Alessandra_Macinghi_Strozzi"
    }
   },
   {
