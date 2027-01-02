@@ -366,6 +366,16 @@ try {
     check(`${which}With pictures opens the settings on Theme`, [...t.box.querySelectorAll('.st-panel')].some((e) => seen(e) && /Theme/.test(e.textContent)));
     t.close(); document.documentElement.setAttribute('style', html || '');
   }
+  // The same by a finger, with Auto scroll behind More when there is not room for it: what comes in its place is on the page that is up.
+  {
+    const t = await open(['history', 'clock'], {}), own = (k) => t.bar().querySelector(`[data-picked="${k}"]`);
+    for (let n = 0; n < 4 && !/history/i.test(t.bar().querySelector('.k-dot.on')?.textContent || ''); n++) { t.bus.publish('shell/panel', {}); await sleep(150); }
+    await t.go('control'); await until(() => own('scroll') && !own('scroll').disabled, 15000);
+    const behind = !seen(own('scroll')); if (behind) { t.key('more')?.click(); await sleep(80); }
+    own('scroll').click();
+    check('*** Auto scroll pressed: Slower, Faster, and Stop scrolling are there to press ***', await until(() => !own('scroll') && ['slower', 'faster', 'end'].every((k) => seen(own(k))), 2000), `${behind ? 'from behind More' : 'from the first page'}: ${t.places().join()}`);
+    t.close();
+  }
   // A panel's own button that goes away when it is pressed (Through history's Auto scroll), and one whose words change (Pause).
   for (const placed of [false, true]) for (const mode of ['one', 'rows']) {
     const which = `${placed ? 'the placed bar' : 'the plain bar'}, ${mode}: `, t = await open(['history', 'clock'], { placed, row: { barScan: mode } }), own = (k) => t.bar().querySelector(`[data-picked="${k}"]`);

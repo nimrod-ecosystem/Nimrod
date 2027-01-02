@@ -41,8 +41,8 @@ export function shownPanel(source, who) {
  *   everyFirst  everything once before anything comes back (music_pick.js); off, the counts only lean that way
  * Returns
  *   ready         resolves when the record has been read, or after SHOWN_WAIT_MS
- *   next(ids, { channels })   the id to show, or null. It counts nothing: call `showed` when it is on the screen. `channels`: id -> what it
- *                 comes from (a folder), so two from one place seldom follow each other
+ *   next(ids, { channels, factor })   the id to show, or null. It counts nothing: call `showed` when it is on the screen. `channels`: id -> what it
+ *                 comes from (a folder), so two from one place seldom follow each other. `factor`: (id) => how much likelier (stars.js)
  *   showed(id)    count it
  *   stats()       { key: { n, last } } by `shownKey`
  *   lately(ids)   those of them shown last, the newest at the end, at most music_pick.js RECENT_CAP
@@ -75,7 +75,7 @@ export function createShown(ctx = {}, source, { player = null, everyFirst = true
   const ready = Promise.race([read.then(() => enough()), wait]).then(() => undefined);
   return {
     ready,
-    next(ids, { channels = {} } = {}) {
+    next(ids, { channels = {}, factor = null } = {}) {
       if (dead) return null;
       open();
       const by = new Map((ids || []).map((id) => [shownKey(id), id]));
@@ -84,7 +84,7 @@ export function createShown(ctx = {}, source, { player = null, everyFirst = true
       const keys = [...by.keys()];
       const last = recent.at(-1) ?? keys.reduce((a, b) => ((stats[b]?.last || 0) > (stats[a]?.last || 0) ? b : a), keys[0]);
       const others = keys.length > 1 && stats[last]?.last ? keys.filter((k) => k !== last) : keys;
-      const key = picker.next(others.map((id) => ({ id, channel: channels[by.get(id)] })));
+      const key = picker.next(others.map((id) => ({ id, channel: channels[by.get(id)] })), factor ? { factor: (k) => factor(by.get(k)) } : {});
       return key == null ? null : by.get(key);
     },
     showed(id) { if (!dead && id != null && id !== '') { open(); picker.played(shownKey(id)); } },

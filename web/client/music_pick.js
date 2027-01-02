@@ -200,7 +200,8 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
   return {
     // `after`: songs already chosen to play before this one and not yet played (a few chosen at a time), so the next is
     // spaced from them too. `list`: the name its place is kept under (with `places`); left out, the plays alone decide, as before.
-    next(pool, { after: more = null, list: name = null } = {}) {
+    // `factor`: (id) => how much likelier, the caller's own reason (rng.js; stars.js gives one).
+    next(pool, { after: more = null, list: name = null, factor = null } = {}) {
       const after = more || [];
       let list = (Array.isArray(pool) ? pool : []).filter((t) => t && t.id);
       if (!list.length) return null;
@@ -232,8 +233,9 @@ export function createMusicPicker({ log = null, now = () => Date.now(), rand = M
       const at = now();
       let lean = null;
       try { lean = typeof band === 'function' ? band() : band; } catch { lean = null; }
+      const bands = lean ? bandWeights(whole, { stats, channels, now: at, lean }) : {};
       const id = pick(ids, stats, { now: at, rand, recent: lately, channels, durations,
-        ...(lean ? bandWeights(whole, { stats, channels, now: at, lean }) : {}) });
+        ...bands, ...(factor ? { factor: (x) => factor(x) * (bands.factor ? bands.factor(x) : 1) } : {}) });
       if (placed && id) { deck.handed.add(id); if (more === null) deck.asked = id; }
       return id;
     },

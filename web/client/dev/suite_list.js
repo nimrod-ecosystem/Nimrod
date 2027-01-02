@@ -164,7 +164,7 @@ export const SUITES = [
   'game_voice',      // whether games read aloud: the person's own setting (game_voice.js)
   'game', 'game_teardown', 'points', 'time_record', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
   // Row 2.62: the shared `plays` stream (one shape for YouTube, Spotify, folders) and the table it answers with.
-  'plays', 'shown',
+  'plays', 'shown', 'stars',
   // Row 2.58 (2026-10-07, later): where a person's history is kept - this device, the Nimrod folder, or with us.
   'history_place',
   // Row 2.767 (2026-12-24): one person's game results between their own devices.
@@ -466,7 +466,7 @@ export const SUITES = [
   // row 2.870 (2027-01-01): the owners' card that clears the old saved names (old_names.js).
   'old_names',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
-  'didyouknow',
+  'didyouknow', 'between_rounds',
   'night_sky',
   'my_place',   // (row 2.814) one location for the whole site
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).

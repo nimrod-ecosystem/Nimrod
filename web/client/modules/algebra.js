@@ -34,6 +34,7 @@ import { createPorts } from '../ports.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPlayWatch, ensureStartStyle, startOverlayHtml, START_VOICE } from '../game_start.js';
 import { newWords } from '../browser_translate.js';
+import { createFactOffer, OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 
 export const GAME = 'algebra';
 
@@ -221,6 +222,8 @@ const SETTINGS = [
   // comet give: Mike ruled 2026-09-22 that games show a score by default.
   ownScoreField({ level: 'standard',
     note: 'Points this sitting, problems solved, and the streak. A Scoreboard on the same screen can show it instead.' }),
+  // ADVANCED here (standard in the other games), for Beginner's 12-press budget (simple_math_test). It is on by default.
+  { ...OFFER_FIELD, level: 'advanced' },
   // The beginner level's own rows, shown only at that level. `mathLevel` defaults to ADAPTIVE here
   // (a new beginner climbs by themselves); an old Simple math panel keeps 'fixed'. `withStart`: the level waits for
   // Start (below), so it has the two Start rows; the calculator levels say nothing on open, so they have none.
@@ -239,7 +242,7 @@ const SETTINGS = [
 // before, and gained Pause (calculatorFactory) so the bar's Pause / Play mean something at every level.
 export const BEGINNER_DEFAULTS_FOR_MATH = Object.freeze({ ...BEGINNER_DEFAULTS, mathLevel: 'adaptive', pool: BEGINNER });
 const beginnerGame = beginnerMath({ type: GAME, title: 'Math', scoreLabel: 'Math: right answers',
-  defaults: BEGINNER_DEFAULTS_FOR_MATH, extraTopics: { select: ['algebra/submit'] }, startGate: true });
+  defaults: BEGINNER_DEFAULTS_FOR_MATH, extraTopics: { select: ['algebra/submit'] }, startGate: true, facts: true });
 
 // THE ONE PORT THIS MODULE DECLARES, and it is a SINK (2026-09-28: the calculator became its own
 // module, and this is the second half of the first data link between two real modules). A number
@@ -389,6 +392,7 @@ function calculatorFactory(ctx) {
     let held = [];
     let ports = null;
     let score = null;          // the score contract (row 2.40), made in init()
+    let offer = null;          // "Did you know?" and "History" after an answer (between_rounds.js), by touch, as Next is at these levels
     // BEING PLAYED (2026-10-07, game_start.js createPlayWatch): no Start button, so from a press on it (a calculator
     // key, Submit, "I don't know", Next, a switch's verb) until nobody has pressed for GAME_IDLE_MS. Never merely for
     // being open. (The Beginner level is quiz_view.js's game and reports there.)
@@ -433,6 +437,7 @@ function calculatorFactory(ctx) {
     const goOn = () => { if (!paused) return false; resumeGame(); return true; };
 
     function nextProblem() {
+      offer?.close();
       // SANDBOX hands availablePool()'s gate() a stand-in that says everything is unlocked,
       // rather than reading the real unlock log at all — the log is never touched by being in
       // sandbox mode (see ../lessons.js). No `mode` handle (an older harness with no
@@ -536,16 +541,25 @@ function calculatorFactory(ctx) {
       }
 
       let feedback = '';
+      const offers = answered && offer ? offer.html('al-btn') : '';
       if (answered) {
         feedback = answered.correct
           ? `<div class="al-fb is-right"><b>Correct.</b> +${answered.award.total}
                ${answered.award.bonus ? `<span class="al-bonus">includes a +${answered.award.bonus} streak bonus</span>` : ''}
-             </div><button class="al-btn al-primary" data-next>Next problem</button>`
+             </div><div class="al-after"><button class="al-btn al-primary" data-next>Next problem</button>${offers}</div>`
           : `<div class="al-fb is-wrong">
                <b>${answered.declared ? 'Here’s how it works.' : `Not quite. The answer is ${problem.answer}.`}</b>
                <span class="al-how">${esc(problem.how)}</span>
                <span class="al-try">+${answered.award.total} for ${answered.declared ? 'asking' : 'the try'}. Press “Got it” to add it to your points.</span>
-             </div><button class="al-btn al-primary" data-next>Got it</button>`;
+             </div><div class="al-after"><button class="al-btn al-primary" data-next>Got it</button>${offers}</div>`;
+      }
+      if (answered && offer?.open()) {
+        // A fact is up, in the problem's place, with the same way on ("Got it" still pays).
+        host.innerHTML = `<div class="al-fact" data-fact-up="${offer.open()}"><div data-between></div>
+          <div class="al-after"><button class="al-btn al-primary" data-next>${answered.correct ? 'Next problem' : 'Got it'}</button>${offers}</div></div>`;
+        offer.draw(host);
+        wireAfter(host);
+        return;
       }
 
       host.innerHTML = `
@@ -571,8 +585,12 @@ function calculatorFactory(ctx) {
       if (sub) sub.addEventListener('click', () => submit(false));
       const idk = host.querySelector('[data-idk]');
       if (idk) idk.addEventListener('click', () => submit(true));
+      wireAfter(host);
+    }
+    function wireAfter(host) {
       const nx = host.querySelector('[data-next]');
       if (nx) nx.addEventListener('click', advance);
+      for (const b of host.querySelectorAll('[data-between-act]')) b.addEventListener('click', () => { if (!goOn()) offer.press(b.dataset.betweenAct); });
     }
 
     return {
@@ -603,6 +621,7 @@ function calculatorFactory(ctx) {
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: ALGEBRA_PORTS } });
         ports.on('answer', fillAnswer);
 
+        offer = createFactOffer(ctx, { source: GAME, on: () => cfg.dyk !== false, changed: () => { if (!dead) render(); } });
         // Before the first problem renders, so the first render already knows whether a Scoreboard
         // on this screen is showing Math.
         score = createScoreSource(bus, { source: GAME, label: 'Math: points this sitting',
@@ -642,6 +661,7 @@ function calculatorFactory(ctx) {
             pool: POOLS[snap.pool] ? snap.pool : DEFAULTS.pool,
             topics: Array.isArray(snap.topics) ? snap.topics : [],
             ownScore: snap.ownScore,
+            dyk: snap.dyk !== false,
           };
           render();   // the score row is live, not only on the next answer
         });
@@ -656,13 +676,14 @@ function calculatorFactory(ctx) {
         ]).then(() => { if (!problem) nextProblem(); });
       },
       onResize() {},
-      onHide() { plays?.rest(); state.flush(); },
+      onHide() { offer?.away(); plays?.rest(); state.flush(); },
       // For the suites.
       __gate: () => ({ begun: true, paused }),
       destroy() {
         dead = true;
         if (unClick) { unClick(); unClick = null; }
         if (plays) { plays.destroy(); plays = null; }
+        offer?.destroy(); offer = null;
         if (score) { score.destroy(); score = null; }
         if (ports) { ports.dispose(); ports = null; }
         if (ledger) { ledger.destroy(); ledger = null; }

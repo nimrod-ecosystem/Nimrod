@@ -329,7 +329,7 @@ export function beginnerSettings({ when = null, levelDefault = 'fixed', withScor
  * the same play / pause verbs (algebra.js). Off by default here for any other host.
  */
 export function beginnerMath({ type = GAME, title = 'Simple math', scoreLabel = 'Simple math: right answers',
-  defaults = DEFAULTS, extraTopics = {}, startGate = false } = {}) {
+  defaults = DEFAULTS, extraTopics = {}, startGate = false, facts = false } = {}) {
   return (ctx) => {
     const rand = ctx.rand || Math.random;
     let cfgNow = { ...defaults };
@@ -368,7 +368,7 @@ export function beginnerMath({ type = GAME, title = 'Simple math', scoreLabel = 
       destroy: () => { session.destroy(); ladderRows.destroy(); },
     };
     const inner = quizModule({ type, title, scoreLabel, games: { math: adapter }, defaults, view, extraTopics,
-      ...(startGate ? { startGate: true, autostart: false } : {}) })(ctx);
+      ...(facts ? { facts: true } : {}), ...(startGate ? { startGate: true, autostart: false } : {}) })(ctx);
     inner.__session = session;
     return inner;
   };

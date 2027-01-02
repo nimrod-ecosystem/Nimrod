@@ -1107,6 +1107,7 @@
 .algebra .al-key.is-eq{grid-column:span 2;background:var(--link);text-shadow:none;border-color:var(--link);color:var(--on-link)}
 .algebra .al-btn{padding:11px 16px;border:1px solid var(--see-line,var(--border));border-radius:10px;background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);
   color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.algebra .al-after{display:flex;flex-wrap:wrap;gap:10px}
 .algebra .al-primary{background:var(--accent);text-shadow:none;border-color:var(--accent);color:var(--on-accent)}
 .algebra .al-submit{max-width:280px;margin-top:8px;font-size:1rem}
 .algebra .al-submit:disabled{opacity:.45;cursor:not-allowed}
@@ -1176,6 +1177,8 @@
   .algebra .al-calc{grid-area:1 / 2 / 3 / 3;max-width:none}
   .algebra .al-submit{grid-area:3 / 2 / 4 / 3;max-width:none;margin-top:0}
   .algebra .al-idk{grid-area:4 / 2 / 5 / 3;max-width:none}
+  .algebra .al-after{grid-area:4 / 1 / 5 / 3}
+  .algebra .al-fact{grid-column:1 / -1}
   /* The question is the point of the panel. Bounded by width as well as height, so a long
      equation cannot run past the column it lives in. */
   .algebra .al-prompt{font-size:clamp(1.4rem, min(11cqh, 5.5cqw), 3.2rem);line-height:1.2;
@@ -1922,6 +1925,7 @@ html[data-live-scene] body{background:transparent}
    cursor in this file (word games, word forge, trivia, the calculator) rings the same way. */
 .wg-btn[data-on="1"]{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 .wg-btn[data-on="1"]::before{content:"\25B8\00a0"}
+.wg-rate{justify-self:center;min-height:max(40px,7cqmin);font-size:max(14px,3.4cqmin)}
 .wg-foot{display:flex;align-items:center;justify-content:space-between;gap:2cqmin;flex-wrap:wrap;
   font-size:clamp(13px,3.2cqmin,40px);color:var(--text-soft)}
 .wg-right{justify-items:center;text-align:center}
@@ -1955,6 +1959,11 @@ html[data-live-scene] body{background:transparent}
 .dyk-origin{margin:6px 0 0;font-size:clamp(13px,3.6cqmin,28px)}
 .dyk-empty{margin:0;font-size:clamp(14px,5cqmin,40px);opacity:.8}
 .dyk blockquote{margin:0}
+/* A fact a game offers between rounds (between_rounds.js). The card only: its buttons are the game's own, in the game's look. */
+.br-card{width:100%;min-width:0;text-align:start;font-size:clamp(16px,3.4cqmin,30px)}
+.br-card .dyk{container-type:normal;height:auto;overflow:visible;padding:0}
+.br-card .dyk-card{flex:none;overflow:visible}
+.br-card .dyk-bar{display:none}
 /* News (modules/news.js, row 2.920). In .dyk, so its words and buttons are Did you know's; what is here is the list, the topics and the code. */
 .nw .dyk-card{justify-content:safe center}
 .nw[data-look="list"] .dyk-card,.nw[data-look="topics"] .dyk-card{justify-content:flex-start}
