@@ -6,6 +6,7 @@
 //
 // AFTER START the page asks how it went every LOOK_MS until each screen has answered, or WATCH_MS has passed.
 import { authHeaders } from './auth.js';
+import { esc } from './esc.js';
 import { partKey, setPart, setLight, startable } from './scenes.js';
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { browserId } from './screen_idle.js';
@@ -16,7 +17,6 @@ export const LOOK_MS = 2000;
 // A Pi takes about 40 s to open a dashboard; its Music panel and a song have up to 45 more (scene_run.js), with a little over.
 export const WATCH_MS = 110 * 1000;
 
-const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const DID = Object.freeze({
   shown: 'Done', same: 'Done', left: 'Left as it was', failed: 'It did not change. Look at that screen',
   call: 'Left alone: it is in a call, unlocked, or recording', playing: 'Left alone: it is playing something', use: 'Left alone: somebody is using it',

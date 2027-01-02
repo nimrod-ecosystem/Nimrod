@@ -201,7 +201,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
     const b = e.target.closest?.('button');
     if (!b || b.disabled || !listEl.contains(b)) return;
     const d = b.dataset;
-    if (await start?.press(b)) return;
+    if (d.spStart || d.spAgain || d.spDrop) { await start?.press(b); return; }
     if (d.add) {
       const sel = root.querySelector(`[data-pick="${CSS.escape(d.add)}"]`);
       const said = root.querySelector(`[data-newsaid="${CSS.escape(d.add)}"]`);
@@ -261,7 +261,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
         opt ? `${itemName(it, { dashboards, titleOf })}: ${f.label}, ${opt.label}.` : `${itemName(it, { dashboards, titleOf })}: ${f.label}, as the screen has it.`);
       return;
     }
-    if (await start?.change(e.target)) return;
+    if (e.target.dataset?.sp) { await start?.change(e.target); return; }
     const inp = e.target.closest?.('[data-said]');
     if (!inp) return;
     const [s, i] = split(inp.dataset.said);
