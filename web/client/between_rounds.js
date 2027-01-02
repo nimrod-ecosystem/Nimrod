@@ -21,7 +21,7 @@
 // (OFFER_FIELD) takes them off.
 //
 //   const offer = createFactOffer(ctx, { source: 'trivia', on: () => cfg.dyk !== false, topic: () => subject, say, aloud, changed: render });
-//   offer.stops()       [{ key, label }] to draw and to walk after the game's own Next: the two offers, or the open card's buttons
+//   offer.stops()       [{ key, label, spoken? }] to draw and to walk after the game's own Next: the two offers, or the open card's buttons
 //   offer.press(key)    true when it was one of these
 //   offer.open()        'fact' | 'history' | null: draw the card's page in place of the question, with `<div data-between></div>` in it
 //   offer.draw(root)    puts the card there
@@ -34,9 +34,6 @@ import { createWordLevel } from './word_filter.js';
 import { sharedResearch } from './research_load.js';
 import { esc } from './esc.js';
 
-// THE BUTTONS' WORDS, here and nowhere else. "History" until Mike picks a name for all of it ("History of everything", "HoE").
-export const OFFERS = Object.freeze([{ key: 'fact', label: 'Did you know?' }, { key: 'history', label: 'History' }].map(Object.freeze));
-export const offerLabel = (key) => OFFERS.find((o) => o.key === key)?.label || '';
 
 export const OFFER_FIELD = Object.freeze({ key: 'dyk', label: '“Did you know?” and “History” buttons', default: true, level: 'standard',
   onLabel: 'After an answer', offLabel: 'Not here',
@@ -52,6 +49,16 @@ export function topicsNear(subject) {
 }
 /** What the History button may show: dated facts, oldest first. PURE. */
 export const historyPool = (index, wordsAllowed) => historyItems(index, { wordsAllowed }).map((x) => x.item).filter((it) => it.kind === 'fact');
+
+// THE BUTTONS: the words, and what each draws from, here and nowhere else. Mike, 2027-01-02: it shows "History", and its full name, which is what is
+// said aloud, is "History of Everything". `pool(index, wordsAllowed)`: the facts a button may show; none is Did you know's own choice. To have both
+// draw from one pool (Mike wonders about it, same day), give them the same one.
+export const OFFERS = Object.freeze([{ key: 'fact', label: 'Did you know?' },
+  { key: 'history', label: 'History', spoken: 'History of Everything', pool: historyPool }].map(Object.freeze));
+const offerOf = (key) => OFFERS.find((o) => o.key === key);
+export const offerLabel = (key) => offerOf(key)?.label || '';
+/** A stop's words as they are said aloud. PURE. */
+export const offerSaid = (stop) => stop?.spoken || stop?.label || '';
 
 export function createFactOffer(ctx, { source, on = () => true, topic = () => '', say = null, aloud = () => false, changed = () => {}, start = null,
   wordsAllowed = null, cls = '', getIndex = sharedResearch } = {}) {
@@ -83,7 +90,7 @@ export function createFactOffer(ctx, { source, on = () => true, topic = () => ''
     el.className = `br-card${cls ? ` ${cls}` : ''}`;
     const near = topicsNear(topic());
     const mine = up = { kind, el, seen: false, card: mountNextFact(el, ctx, { wordsAllowed: allowed, start, say: speak, getIndex: index,
-      near: near.length ? (it) => near.includes(it.topic) : null, ...(kind === 'history' ? { pool: historyPool } : {}) }) };
+      near: near.length ? (it) => near.includes(it.topic) : null, ...(offerOf(kind).pool ? { pool: offerOf(kind).pool } : {}) }) };
     mine.card.ready.then(() => { if (up !== mine || dead) return; mine.seen = true; seen(); changed(); });
   }
   function close() {
@@ -105,7 +112,7 @@ export function createFactOffer(ctx, { source, on = () => true, topic = () => ''
     },
     /** The stops as buttons, in the game's own look. `lit`: which a switch is on (-1: none). PURE but for what is up. */
     html(buttonClass, lit = -1) {
-      return this.stops().map((s, i) => `<button type="button" class="${esc(buttonClass)}" data-between-act="${s.key}"${i === lit ? ' data-on="1"' : ''}>${esc(s.label)}</button>`).join('');
+      return this.stops().map((s, i) => `<button type="button" class="${esc(buttonClass)}" data-between-act="${s.key}"${s.spoken ? ` aria-label="${esc(s.spoken)}"` : ''}${i === lit ? ' data-on="1"' : ''}>${esc(s.label)}</button>`).join('');
     },
     press(key) {
       if (dead || !this.stops().some((s) => s.key === key)) return false;

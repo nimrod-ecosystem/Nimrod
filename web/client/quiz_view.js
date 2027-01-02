@@ -45,7 +45,7 @@ import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusicHost } from './game_music_host.js';
 import { followPanelSpeaker } from './speakers.js';
 import { shortSoundLevel } from './audio_bus.js';
-import { createFactOffer } from './between_rounds.js';
+import { createFactOffer, offerSaid } from './between_rounds.js';
 
 // How often the computer makes a move in a quiz demo: long enough to read the answer it has lit, quick
 // enough that the panel looks alive. Argued, not a setting (nobody's play changes with it).
@@ -464,7 +464,7 @@ export function quizModule(spec) {
     }
     const onPrev = () => { if (viewMove('prev')) return; if (gateInput()) return;
       const n = offered().length;
-      if (n) { engine.hold(); offerLit = offerLit + 1 < n ? offerLit + 1 : -1; render(); if (cfg.sayChoice) say([offered()[offerLit]?.label || engine.stops()[0]?.label]); return; }
+      if (n) { engine.hold(); offerLit = offerLit + 1 < n ? offerLit + 1 : -1; render(); if (cfg.sayChoice) say([offerSaid(offered()[offerLit]) || engine.stops()[0]?.label]); return; }
       if (boardActive()) { board.prev(); render(); } else engine.prev(); };
     const onSelect = () => {
       if (viewMove('select')) return;

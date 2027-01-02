@@ -837,7 +837,7 @@ registerModule(
       const n = walk().length;
       lit = lit < 0 ? (d > 0 ? 0 : n - 1) : (lit + d + n) % n;
       render();
-      say(walk()[lit].label);
+      say(offer?.stops().find((s) => `fact:${s.key}` === walk()[lit].key)?.spoken || walk()[lit].label);
     }
     function selectLit() {
       if (lit < 0) { moveLit(1); return; }   // the first press shows where it is

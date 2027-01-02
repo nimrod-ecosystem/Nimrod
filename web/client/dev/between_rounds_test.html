@@ -28,7 +28,7 @@ import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { sharedResearch } from '../research_load.js';
 import { find } from '../research_index.js';
-import { createFactOffer, OFFERS, OFFER_FIELD, topicsNear, historyPool } from '../between_rounds.js';
+import { createFactOffer, offerSaid, OFFERS, OFFER_FIELD, topicsNear, historyPool } from '../between_rounds.js';
 import { mountNextFact } from '../modules/didyouknow.js';
 
 const out = document.getElementById('results');
@@ -82,6 +82,8 @@ try {
     let on = true, draws = 0, subject = 'Sports';
     const o = createFactOffer(t.ctx, { source: 'a_game', on: () => on, topic: () => subject, changed: () => { draws += 1; } });
     check('two offers, and nothing is open or paid', J(o.stops().map((s) => s.label)) === J(OFFERS.map((x) => x.label)) && o.open() === null && !t.facts().length);
+    { const b = document.createElement('div'); b.innerHTML = o.html('x'); const h = b.querySelector('[data-between-act="history"]');
+      check('*** it shows "History", and is said as "History of Everything" ***', h.textContent === 'History' && h.getAttribute('aria-label') === 'History of Everything' && offerSaid(o.stops()[1]) === 'History of Everything' && offerSaid(o.stops()[0]) === 'Did you know?' && offerSaid(null) === ''); }
     on = false; check('*** the one row takes both off ***', o.stops().length === 0 && o.press('fact') === false && o.open() === null); on = true;
     check('a key that is not one of its own is left to the game', o.press('next') === false);
     o.press('fact'); check('pressed, it is open at once', o.open() === 'fact' && o.current() === null);

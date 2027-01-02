@@ -82,7 +82,7 @@ import { RATING_DEFAULTS, levelOf } from '../rating.js';
 import { stepOf, wordOf, nameOf, subjectOf, gameOf, isHandSet, subjectMark, subjectStart, spanOf, clampStep,
   questionWindow, pickSubject, LEVEL_WORDS } from '../trivia_levels.js';   // a level for each subject (row 2.752)
 import { ensureQuizStyle } from '../quiz_view.js';
-import { createFactOffer, OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
+import { createFactOffer, offerSaid, OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { questionsFromRead, readIds } from '../fact_questions.js';   // questions from what was read (2026-12-30)
 import { sharedResearch } from '../research_load.js';
 import { find } from '../research_index.js';
@@ -1705,7 +1705,7 @@ registerModule(
       if (stops.length === 1) { advance(); return; }
       after = stops[((stops.indexOf(after) - delta) % stops.length + stops.length) % stops.length];
       render();
-      if (cfg.sayChoice !== false) say([AFTER_LINES[after] || offer.stops()[after - AFTER_OFFER]?.label]);
+      if (cfg.sayChoice !== false) say([AFTER_LINES[after] || offerSaid(offer.stops()[after - AFTER_OFFER])]);
     }
 
     function pressOffer(key) {
