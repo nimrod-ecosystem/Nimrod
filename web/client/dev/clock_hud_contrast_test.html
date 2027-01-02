@@ -33,6 +33,7 @@ import { mountModule } from '../module.js';
 import '../modules/clock.js';
 import { createBus } from '../bus.js';
 import { THEMES, applyTheme, contrast } from '../theme.js';
+import { TYPE_VOICE, voiceVars } from '../type_voice.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -127,6 +128,34 @@ for (const id of Object.keys(THEMES)) {
   rows.push(`${id.padEnd(12)} worst word ${worst.toFixed(2)}`);
 }
 surface(null, null);
+
+// *** ITS LETTERING IS THE THEME'S (Mike, 2027-01-02). *** The typeface and weight of the theme's own type voice, on any background;
+// fully clear, the time wears the theme's drawn color.
+section('the lettering goes with the theme');
+{
+  const time = host.querySelector('.time'), date = host.querySelector('.date'), faces = new Map(), wrong = [], colors = [], lines = [];
+  const probe = host.appendChild(document.createElement('i')); probe.style.color = 'var(--words-head)';
+  for (const id of Object.keys(THEMES)) {
+    applyTheme(document.documentElement, id);
+    const voice = TYPE_VOICE[id === 'default' ? 'nimrod' : id], usual = getComputedStyle(document.documentElement).getPropertyValue('--font');
+    for (const way of ['solid', 'veil', 'clear']) {
+      surface(way, null);
+      const t = getComputedStyle(time), d = getComputedStyle(date), want = voice && voice !== TYPE_VOICE.nimrod ? voice.family : usual;
+      const flat = (f) => f.replace(/["'\s]/g, '').toLowerCase();
+      if (flat(t.fontFamily) !== flat(want) || flat(d.fontFamily) !== flat(want)) wrong.push(`${id} ${way} ${t.fontFamily}`);
+      if (Number(t.fontWeight) !== (voice?.titleWeight || 800)) wrong.push(`${id} ${way} weight ${t.fontWeight}`);
+      if (way === 'clear' && t.color !== getComputedStyle(probe).color) colors.push(`${id} ${t.color}`);
+      if (time.getClientRects().length !== 1 || time.scrollWidth > time.clientWidth + 1) lines.push(`${id} ${way}`);
+      faces.set(t.fontFamily, true);
+    }
+  }
+  probe.remove(); surface(null, null);
+  check('*** the time and the date are in the theme’s typeface and weight, on every background ***', !wrong.length, wrong.slice(0, 6).join(' | '));
+  check('...and that is more than one typeface', faces.size >= 3, String(faces.size));
+  check('*** with nothing behind it, the time is in the theme’s drawn color ***', !colors.length, colors.join(' | '));
+  check('the time fits its corner in each of them', !lines.length, lines.join(', '));
+  check('a theme somebody made with a font of its own keeps that font', voiceVars('fall', 'Papyrus', 'usual').face === 'Papyrus' && voiceVars('mine-1', 'usual', 'usual').face === 'usual');
+}
 // *** SEE-THROUGH PANELS (2026-12-26). *** Dark words sat on the talk board's dark veil in six themes. The screen's setting and one
 // panel's own, over white and black; a theme whose words read on its veil before keeps exactly that veil; a talk board's panel keeps
 // the board's tint in every theme.

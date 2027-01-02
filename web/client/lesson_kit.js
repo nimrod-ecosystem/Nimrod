@@ -22,6 +22,7 @@ import { TOWN_DRESS, HOMES, PLACES, placeSvg } from './town.js';
 import { cardThemes, courtLook } from './playing_cards.js';
 import { figureBody, OUTFITS } from './character_kit.js';
 import { KIT } from './theme_kits.js';
+import { TYPE_VOICE, SERIF } from './type_voice.js';
 
 export const LESSON_THEMES = ['nimrod', 'cozy', 'spring', 'summer', 'fall', 'winter', 'night', 'ocean', 'steampunk', 'cyberpunk', 'newYear', 'lunarNewYear', 'valentines', 'stPatricks', 'easter', 'july4', 'halloween', 'diwali', 'harvest', 'hanukkah', 'christmas'];
 
@@ -33,38 +34,8 @@ const lum = (h) => { const c = hex(h).map((v) => { v /= 255; return v <= 0.03928
 export const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-/* ---------- type voice per theme ----------
-   No webfonts: these are system stacks, so the voice comes from family, weight, case, tracking and
-   the key-word treatment. */
-const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const SERIF = "Georgia,'Iowan Old Style','Palatino Linotype','Times New Roman',serif";
-const ROUND = "ui-rounded,'SF Pro Rounded','Nunito','Segoe UI',system-ui,sans-serif";
-const MONO = "ui-monospace,Menlo,Consolas,monospace";
-const V = (family, o = {}) => ({ family, titleWeight: 800, upper: false, track: -0.01, smallCaps: false, quoteItalic: true, key: 'mark', rule: 'line', ...o });
-export const TYPE_VOICE = {
-  nimrod: V(SANS),
-  cozy: V(SERIF, { titleWeight: 700, key: 'underline', rule: 'dots' }),
-  spring: V(ROUND, { key: 'pill' }),
-  summer: V(ROUND, { titleWeight: 900, key: 'pill' }),
-  fall: V(SERIF, { titleWeight: 700, key: 'underline' }),
-  winter: V(SANS, { titleWeight: 700, track: 0.01, key: 'box' }),
-  night: V(SANS, { titleWeight: 600, track: 0.02, key: 'underline', rule: 'dots' }),
-  ocean: V(SANS, { key: 'pill', rule: 'wave' }),
-  steampunk: V(SERIF, { smallCaps: true, track: 0.04, key: 'box', rule: 'double' }),
-  cyberpunk: V(MONO, { upper: true, track: 0.08, quoteItalic: false, key: 'glow', rule: 'line' }),
-  newYear: V(SERIF, { titleWeight: 700, track: 0.02, key: 'underline', rule: 'double' }),
-  lunarNewYear: V(SERIF, { titleWeight: 700, key: 'box', rule: 'double' }),
-  valentines: V(SERIF, { titleWeight: 700, key: 'underline', rule: 'dots' }),
-  stPatricks: V(ROUND, { key: 'pill' }),
-  easter: V(ROUND, { key: 'pill', rule: 'dots' }),
-  july4: V(SANS, { titleWeight: 900, upper: true, track: 0.04, quoteItalic: false, key: 'box', rule: 'double' }),
-  halloween: V(ROUND, { titleWeight: 900, key: 'mark' }),
-  diwali: V(SERIF, { titleWeight: 700, key: 'underline', rule: 'dots' }),
-  harvest: V(SERIF, { titleWeight: 700, key: 'underline' }),
-  hanukkah: V(SERIF, { titleWeight: 700, key: 'box', rule: 'double' }),
-  christmas: V(SERIF, { titleWeight: 700, key: 'underline', rule: 'dots' }),
-  medieval: V(SERIF, { titleWeight: 700, smallCaps: true, track: 0.02, key: 'underline', rule: 'double' }),   // 2026-10-26: the Medieval theme
-};
+/* The type voice of each theme is in type_voice.js: the page's theme uses it too (the corner clock). */
+export { TYPE_VOICE };
 
 export function lessonTheme(theme = 'nimrod') {
   const d = TOWN_DRESS[theme] || TOWN_DRESS.nimrod, c = cardThemes[theme] || cardThemes.nimrod, v = TYPE_VOICE[theme] || TYPE_VOICE.nimrod;

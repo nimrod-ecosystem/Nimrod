@@ -344,6 +344,12 @@
   .k-clock .k-mod{width:100%}
   .k-clock .clock{align-items:flex-start;gap:2px}
   .k-clock .clock .time{color:var(--text);font-size:2.6rem}
+  /* ITS LETTERING IS THE THEME'S TOO (Mike, 2027-01-02: "I wouldn't mind each theme having sort of its own little flavor"): the typeface,
+     weight, spacing and capitals of the theme's type voice (type_voice.js), on any background. With no background its time also wears the
+     theme's drawn colors and edge (modules.css). `lining-nums`: Georgia's own figures go up and down, which is hard to read as a time. */
+  .k-clock .clock :is(.time,.date,.cd-label,.cd-value,.cd-status){font-family:var(--words-face,var(--font));letter-spacing:var(--words-track,normal);
+    text-transform:var(--words-case,none);font-variant-caps:var(--words-caps,normal);font-variant-numeric:tabular-nums lining-nums}
+  .k-clock .clock :is(.time,.cd-value){font-weight:var(--words-weight,800)}
   .k-clock .clock .when{display:none}
   .k-clock .clock .date{color:var(--text);font-size:.95rem}
   /* A countdown in the corner too: one word color, since a warm or quiet one is chosen to read on a solid panel. */

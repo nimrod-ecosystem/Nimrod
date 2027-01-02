@@ -65,6 +65,7 @@ export { DEVICE_THEME, isDeviceTheme };
 import { brickVars } from './brick_colours.js';
 import { sheetVars } from './sheet_colours.js';
 import { wordVars } from './words_over.js';
+import { voiceVars } from './type_voice.js';
 
 const SYSTEM_FONT =
   '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -675,6 +676,10 @@ export function applyTheme(rootEl, id, opts = {}) {
   set('--panel-halo', panelHalo(theme));
   // Words straight over a scene or a photo, no panel behind them (words_over.js; the classes are in modules.css).
   for (const [k, v] of Object.entries(wordVars(theme))) set(k, v);
+  // The theme's type voice, for a few big words that wear it (type_voice.js). A font somebody chose on this device still comes first.
+  const voice = voiceVars(theme.id, vars['--font'], SYSTEM_FONT);
+  for (const [k, v] of Object.entries(voice.vars)) set(k, v);
+  set('--words-face', userFontStack(voice.face));
   // What a see-through panel sits on (kiosk.css), and a notice where panels are see-through or clear (live_notices.css).
   set('--notice-veil', noticeVeil(theme));
   // *** `color-scheme`, NOT JUST OUR OWN CSS VARS. *** This is the one thing a theme controls
@@ -834,6 +839,8 @@ export function refreshUserFont({ storage } = {}) {
     const el = deref(THEMED[i]);
     if (!el || !el.isConnected) { if (!el) THEMED.splice(i, 1); continue; }
     el.style.setProperty('--font', userFontStack(THEMED[i].base, storage));
+    const worn = paintedOn.get(el);
+    if (worn) el.style.setProperty('--words-face', userFontStack(voiceVars(worn.id, worn.vars['--font'], SYSTEM_FONT).face, storage));
     n++;
   }
   try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(USER_FONTS_EVENT)); } catch { /* nobody listening */ }
