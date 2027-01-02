@@ -3332,28 +3332,29 @@ if (!GROUND_THEMES.medieval) {
       // ('full' | 'reduced' | 'lowest'); until that table exists they come from the device's own reading
       // (theme_default.js): "Lowest 3D detail" ('proxy') is lowest, a screen that measures slow is reduced, else full.
       // `settings.detail`, when a host passes one, wins.
-      Promise.all([import('./medieval_theme.js'), import('./cast.js'), import('./village_day.js'), import('./theme_default.js')]).then(([m, c, v, td]) => {
+      Promise.all([import('./medieval_theme.js'), import('./cast.js'), import('./village_day.js'), import('./theme_default.js'), import('./scene_people.js')]).then(([m, c, v, td, sp]) => {
         let detail = ['full', 'reduced', 'lowest'].includes(settings?.detail) ? settings.detail : null;
         if (!detail) {
           try { const s = td.readDeviceSignals(); detail = s.detail === 'proxy' ? 'lowest' : s.detail === 'full' ? 'full' : (s.cpu?.slow ? 'reduced' : 'full'); }
           catch { detail = 'full'; }
         }
-        let drawnAt = '';
+        let drawnAt = '', people = null;
         const draw = () => {
           const now = pinned || new Date();
           const key = `${now.getHours()}:${now.getMinutes()}`;
           if (key === drawnAt) return;
           drawnAt = key;
           box.innerHTML = m.medievalBackdropSvg({ ...picked, recipe: v.villageAt(now) },
-            { date: now, aspect, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
+            { date: now, aspect, people, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
           const svg = box.firstElementChild;
           if (svg) { svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); svg.style.cssText = 'width:100%;height:100%;display:block'; }
           box.dataset.villageAt = key;
           box.dataset.detail = detail;
         };
-        draw();
+        // (2027-01-02) People a panel sends stand along the front, in place of the village's own. Called at once with who is there now.
+        const off = sp.onScenePeople((p) => { if (!box.isConnected && box.dataset.villageAt) { off?.(); return; } people = p; drawnAt = ''; draw(); });
         if (pinned || !view) return;
-        const t = view.setInterval(() => { if (!box.isConnected && box.dataset.villageAt) { view.clearInterval(t); return; } draw(); }, 15000);
+        const t = view.setInterval(() => { if (!box.isConnected && box.dataset.villageAt) { view.clearInterval(t); off(); return; } draw(); }, 15000);
       }).catch((err) => console.error('livescene: medieval', err));
       return [box];
     },
