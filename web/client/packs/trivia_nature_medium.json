@@ -609,6 +609,7 @@
   },
   {
    "question": "Pangolins are the only mammals covered in scales. What are those scales made of?",
+   "about": "facts__animals__144",
    "answers": [
     "Chitin",
     "Keratin",
@@ -953,6 +954,7 @@
   },
   {
    "question": "The kakapo of New Zealand is the world's heaviest parrot. What else sets it apart from other parrots?",
+   "about": "facts__animals__145",
    "answers": [
     "It cannot fly",
     "It has no tail",

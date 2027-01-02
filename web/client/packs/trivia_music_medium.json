@@ -1490,6 +1490,7 @@
   },
   {
    "question": "How did Phil Collins manage to perform at both the London and Philadelphia Live Aid concerts on the same day in 1985?",
+   "about": "facts__music__144",
    "answers": [
     "He sang by satellite link",
     "He crossed on a military jet",
@@ -2144,6 +2145,7 @@
   },
   {
    "question": "The Deep Purple song \"Smoke on the Water\" tells of a real fire in Switzerland in 1971. What kind of building burned?",
+   "about": "facts__music__145",
    "answers": [
     "A castle",
     "A train station",
