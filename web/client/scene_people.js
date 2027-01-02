@@ -8,7 +8,8 @@
 // draws one person). TO SEND PEOPLE: setScenePeople(own id, people), and setScenePeople(own id, null) when the panel goes.
 //
 //   people = { list: [P, ...], now: P or null }    left to right; `now` is for the scene's one special place, where it has one
-//   P = { id, look, outfit, short, label, number, words, icon, over: { behind, front } }
+//   P = { id, look, outfit, short, label, number, words, icon, state, over: { behind, front } }
+//     state                 what they are doing, where the set has a way to show it: 'working', 'waiting', 'resting', or 'finished'
 //     look, outfit, short   character_kit.js figureBody's look and outfit, and short sleeves. look null: the scene's own person, in these clothes
 //     label, number, words  plain text ("Mon", "48°", "Rain, high 48"); the scene writes them as text
 //     over                  SVG in the figure's own space (200 wide, feet at 304, the sky over them from -118 to 0), drawn behind and in

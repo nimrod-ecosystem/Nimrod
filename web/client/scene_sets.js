@@ -11,11 +11,13 @@
 //
 // WHAT A SET ASKS OF A THEME: a spot, for now. `spots[scene]` is where it stands, in percent of the screen: { left, width, top, bottom }. What is in
 // front of it there is the scene's own business (livescene.js puts Winter's near trees over the band). A theme with no spot does not offer that set.
-// A set that is a room will ask for walls and a floor instead, and brings its own until a theme has some.
+// A ROOM (`room: true`) asks for no spot: it has walls of its own, fills the screen in every theme but its `own`, and takes the theme's colors. Its windows
+// show the theme's scene, so that Winter and Cyberpunk are not one room in two colors.
 //
 // TO ADD ONE: an entry here, and the drawing in livescene.js where the scene draws its set.
 
-const set = (o) => Object.freeze({ picture: null, places: null, own: [], spots: {}, ...o });
+const set = (o) => Object.freeze({ picture: null, places: null, own: [], spots: {}, room: false, ...o });
+const WHOLE = Object.freeze({ left: 0, width: 100, top: 0, bottom: 0 });
 export const NO_SET = 'none';
 export const SETS = Object.freeze([
   set({ id: NO_SET, label: 'None', what: 'The theme’s own scene, with nothing added' }),
@@ -28,11 +30,10 @@ export const SETS = Object.freeze([
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const setById = (id) => SETS.find((s) => s.id === id) || null;
 /** Where a set stands in a scene, or null when it cannot. */
-export const setSpot = (id, scene) => { const s = setById(id); return s && has(s.spots, scene) ? s.spots[scene] : null; };
+export const setSpot = (id, scene) => spotOf(setById(id), scene);
+export const spotOf = (s, scene) => (!s || !scene || s.own.includes(scene) ? null : has(s.spots, scene) ? s.spots[scene] : s.room ? WHOLE : null);
 /** The sets somebody can pick in this scene, None first. Empty when there is nothing to pick. */
-export const setsFor = (scene) => { const fit = SETS.filter((s) => setSpot(s.id, scene)); return fit.length ? [SETS[0], ...fit] : []; };
-/** The scenes one set can stand in. */
-export const scenesFor = (id) => Object.keys(setById(id)?.spots || {});
+export const setsFor = (scene) => { const fit = SETS.filter((s) => spotOf(s, scene)); return fit.length ? [SETS[0], ...fit] : []; };
 
 /** What is kept: a set's id. One choice for every theme, so it stays when the theme is changed, and shows wherever it can stand. */
 export const SCENE_SET_KEY = 'sceneSet';
@@ -43,10 +44,11 @@ export function setIn(row, scene) {
   const picked = typeof row?.[SCENE_SET_KEY] === 'string' ? row[SCENE_SET_KEY] : row?.[OLD_CONCERT_KEY] === true ? 'concert' : NO_SET;
   return setSpot(picked, scene) ? picked : NO_SET;
 }
-/** Every scene's own choices that come from the set: { winter: { set: 'concert', concert: true } }. PURE. */
-export function setChoices(row) {
+/** Every scene's own choices that come from the set: { winter: { set: 'concert', concert: true } }. PURE.
+ *  `scenes`: the site's own, for a set that is a room; the ones with a spot are known here. */
+export function setChoices(row, scenes = []) {
   const out = {};
-  for (const scene of new Set(SETS.flatMap((s) => Object.keys(s.spots)))) { const id = setIn(row, scene); if (id !== NO_SET) out[scene] = { set: id, [id]: true }; }
+  for (const scene of new Set([...SETS.flatMap((s) => Object.keys(s.spots)), ...scenes])) { const id = setIn(row, scene); if (id !== NO_SET) out[scene] = { set: id, [id]: true }; }
   return out;
 }
 /** The settings row for a scene, or null when no set can stand there. */
