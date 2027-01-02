@@ -549,13 +549,17 @@ registerModule(
       if (clock && !clockMoves && win?.MutationObserver) {
         const again = () => { if (!dead) markStanding(); };
         clockMoves = new win.MutationObserver(again); clockMoves.observe(screen, { attributes: true, attributeFilter: ['data-clock-corner'] });
+        clockMoves.observe(clock, { attributes: true, attributeFilter: ['data-aside'] });      // it stepped to another corner, on a phone (clock_place.js)
         if (win.ResizeObserver) { clockSize = new win.ResizeObserver(again); clockSize.observe(clock); }
       }
       const r = wx.getBoundingClientRect(), c = clock?.getBoundingClientRect(), zoom = r.width / (wx.offsetWidth || 1) || 1;
-      const over = c && c.width > 0 && win.getComputedStyle(clock).visibility !== 'hidden' && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top && c.top + c.height / 2 > r.top + r.height / 2;
+      const over = c && c.width > 0 && win.getComputedStyle(clock).visibility !== 'hidden' && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top;
       const left = over && c.left + c.width / 2 < r.left + r.width / 2;
-      wx.style.setProperty('--wx-clock-l', over && left ? `${Math.round((c.right - r.left) / zoom)}px` : '0px');
-      wx.style.setProperty('--wx-clock-r', over && !left ? `${Math.round((r.right - c.left) / zoom)}px` : '0px');
+      const high = over && c.top + c.height / 2 <= r.top + r.height / 2;      // at the top, for the words when they are there: `--wx-clock-tl` and `-tr`
+      for (const [edge, here] of [['', over && !high], ['t', high]]) {
+        wx.style.setProperty(`--wx-clock-${edge}l`, here && left ? `${Math.round((c.right - r.left) / zoom)}px` : '0px');
+        wx.style.setProperty(`--wx-clock-${edge}r`, here && !left ? `${Math.round((r.right - c.left) / zoom)}px` : '0px');
+      }
     }
     /* One clear row: on a phone with the corner clock, and a small stage at the bottom too, they wrapped up over the people. Clear of the faces too: a face is the two heights
        of its number's line under that number, or less, in each scene there is (measured in pictures, 2027-01-02). */
