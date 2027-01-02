@@ -84,14 +84,14 @@ export function peoplePieces(people) {
   });
 }
 
-export function medievalBackdropSvg(settings = {}, { people = null, castSvg, assetBase, date = new Date(), aspect, detail } = {}) {
+export function medievalBackdropSvg(settings = {}, { people = null, castSvg, assetBase, date = new Date(), aspect, detail, covered = false } = {}) {
   const s = { ...MEDIEVAL_DEFAULTS, ...settings };
   const base = typeof s.recipe === 'string' ? (VILLAGE_SCENES[s.recipe] || VILLAGE_SCENES.village).recipe : s.recipe;
   const time = s.time === 'auto' ? lightAt(date, s.hours) : s.time;
   /* with guests, what stands at the very front (trees, a fence, the signpost) makes way for them; the ground and the sky stay */
   const guests = peoplePieces(people), front = (x) => guests.length && x.y > FRONT - 20 && !PIECES[x.piece]?.ground && !PIECES[x.piece]?.sky;
-  const pieces = [...(s.cast && !guests.length ? base.pieces : base.pieces.filter((x) => !x.cast && !front(x))), ...guests];
-  const svg = sceneSvg({ ...base, pieces, look: s.look, time, frame: s.frame, label: 'Medieval village' }, { castSvg, assetBase });
+  const pieces = [...(s.cast && !guests.length ? base.pieces : base.pieces.filter((x) => !x.cast && !front(x))), ...guests].filter((x) => !covered || x.piece !== 'sun');
+  const svg = sceneSvg({ ...base, pieces, look: s.look, time, covered, frame: s.frame, label: 'Medieval village' }, { castSvg, assetBase });
   /* A screen that is not 16:9 (Mike, 2026-11-02): with the diorama frame on, the frame's card fills the
      extra space, like a box around a diorama; with it off, the village's edges are mirrored outward. */
   const framed = s.look === 'crafted' && s.frame !== false;
