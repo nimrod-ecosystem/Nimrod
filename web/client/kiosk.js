@@ -12646,7 +12646,7 @@ export async function mountKiosk(root, {
       if (!me || !user || !profiles.personEventsURL) { icSay('This screen is nobody’s, so it cannot ask for the intercom.'); return; }
       let ppl = [], all = [];
       try { all = (await profiles.people(me)) || []; ppl = reachable(all).filter((x) => x.id !== me); } catch { ppl = []; }
-      const who = whoIsMeant(m?.name || '', ppl, all);
+      const who = whoIsMeant(m?.name || '', ppl, all, all.filter((x) => x.id !== me));
       if (who.why === 'which') { icSay(who.say); return; }
       const to = who.people?.length === 1 ? who.people[0] : null;      // an intercom is with one person
       if (!to && isAnyone(m?.name || '')) { icSay('There is nobody else on this account to ask.'); return; }

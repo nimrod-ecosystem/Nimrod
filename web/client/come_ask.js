@@ -17,7 +17,7 @@
 // A CARD ON AN AAC BOARD does the same (`boardComeAsk`, modules/board.js; beta): the card holds WHO by id, so it asks that person
 // and nobody else with a name like theirs.
 import { notifyLetter, reachable, comeReachable, canAsk, NOTIFY_STREAM, NOTIFY_DEFAULTS } from './notify.js';
-import { personByName, personSoundingLike, isAnyone, whoIsMeant } from './person_by_name.js';
+import { personByName, personSoundingLike, isAnyone, whoIsMeant, askTwice } from './person_by_name.js';
 import { loginOver, loginPaused } from './auth.js';
 
 export const COME_ASK_TOPIC = 'come/ask';   // speech heard "ask <name> to come": { name, text }
@@ -35,7 +35,7 @@ const clean = (s) => String(s || '').toLowerCase().replace(/[-–—]/g, ' ').re
  * "Call <name>" is left out on purpose: it sounds like a video call.
  */
 export function comeAskFor(raw) {
-  const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
+  const t = askTwice(clean(raw).replace(/^please /, '').replace(/ please$/, ''));
   let m = t.match(/^(?:ask|tell|notify|get) (.+?) (?:to|if (?:he|she|they) (?:can|could)) (?:please )?come(?: (.*))?$/)
     || t.match(/^have (.+?) come(?: (.*))?$/);
   // "to come up with a name" is not asking anybody over.
@@ -118,10 +118,12 @@ export function createComeAsk({ people, self = () => ({ id: '', name: '' }), sen
     const meant = !id && isAnyone(name) ? whoIsMeant('', reachable(others)) : null;
     if (meant?.why === 'which') return done([], meant.say);
     const all = !id && EVERYBODY.includes(clean(name));
-    const one = meant?.people ? meant.people[0] : all ? null : find(others) || (id || find(everyone) ? null : whoIsMeant(name, reachable(others)).people?.[0] || personSoundingLike(name, others));
+    const like = meant || all || id || find(everyone) ? null : whoIsMeant(name, reachable(others), everyone);
+    if (like?.why === 'which') return done([], like.say);
+    const one = meant?.people ? meant.people[0] : all ? null : find(others) || like?.people?.[0] || (others.includes(like?.person) ? like.person : like && like.why !== 'theirs' ? personSoundingLike(name, others) : null);
     // "Everybody" is this login's own people: somebody in another house said they may be asked, not that they are "everybody".
     const targets = all ? reachable(others) : one ? [one] : [];
-    const shut = !all && !one ? find(everyone) : null;
+    const shut = !all && !one ? find(everyone) || like?.person : null;
     if (shut) return done([], `${shut.name} has their own login, and has not said you may ask them to come, so nobody was asked.`);
     if (!targets.length) return done([], id ? `${name || 'That person'} is not on this account now, so nobody was asked.` : all || meant ? 'There is nobody else on this account to ask.' : `I do not know who ${name || 'that'} is, so nobody was asked.`);
     const reached = [], lost = [], unsure = [], sent = [];

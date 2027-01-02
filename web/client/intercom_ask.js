@@ -27,7 +27,7 @@
 // same rule as every open microphone on a screen (phone_mic.js, intercom.js).
 import { noticeStack } from './live_notices.js';
 import { newSession, END_REASONS } from './intercom.js';
-import { plainWords, personByName } from './person_by_name.js';
+import { plainWords, personByName, askTwice } from './person_by_name.js';
 import { newWords } from './browser_translate.js';
 export { personByName };
 
@@ -46,7 +46,7 @@ const clean = plainWords;
  * Returns { act: 'ask', name } | { act: 'end' } | null.
  */
 export function intercomAskFor(raw) {
-  const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
+  const t = askTwice(clean(raw).replace(/^please /, '').replace(/ please$/, ''));
   if (!/\bintercoms?\b/.test(t)) return null;
   if (/^(end|stop|close|hang up|finish) (the )?intercoms?$/.test(t) || /^intercoms? off$/.test(t)) return { act: 'end' };
   // No name: the only person there is (person_by_name.js `whoIsMeant`), else the screen asks for one.

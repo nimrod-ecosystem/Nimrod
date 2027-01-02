@@ -14,9 +14,9 @@ the corner. Made-up people. No microphone is opened, and nothing is sent.</p>
 <script type="module">
 import { createBus } from '../bus.js';
 import { plainCommand, sameWords, askAI, commandLines } from '../spoken_meaning.js';
-import { whoIsMeant, personSoundingLike } from '../person_by_name.js';
+import { whoIsMeant, personSoundingLike, soundOf } from '../person_by_name.js';
 import { dndFor, whomToAsk, DND_COMMAND_TOPIC } from '../dnd.js';
-import { comeAskFor, COME_ASK_TOPIC } from '../come_ask.js';
+import { comeAskFor, createComeAsk, COME_ASK_TOPIC } from '../come_ask.js';
 import { intercomAskFor } from '../intercom_ask.js';
 import { attachSpeech, spokenTable, HEARD_TOPIC, LISTENING_TOPIC } from '../input_speech.js';
 import { mountVoiceMark, markChoice } from '../voice_mark.js';
@@ -80,6 +80,34 @@ try {
     check('*** "Robin\'s nurse" is not Robin ***', !w("robin's nurse").id && !w('robin s nurse').id && !w('the nurse').id);
     check('somebody with their own login, and the screen\'s own person, heard with more', /own login/.test(w('pat bud').why || '') && /own, so nobody/.test(w('sam bud').why || ''), J([w('pat bud'), w('sam bud')]));
     check('*** a name nobody has: what was heard, and who there is ***', /heard “zork”.*Robin Hill/.test(w('zork').why || ''), J(w('zork'))); }
+
+  // ---- a name written down as the words it sounds like ("ask her"; two Pis, 2027-01-01). Made-up names; "Esker" stands for any of them.
+  { const mine = (id, name) => ({ id, name, kind: 'mine' }), O = mine('o', 'Esker Hill'), me = mine('s', 'Sam'), all = [me, O, mine('l', 'Lee'), mine('p', 'Pat')], names = all.slice(1).map((p) => p.name);
+    const who = (said, people = all) => { const d = dndFor(said, people.filter((p) => p.id !== 's').map((p) => p.name)); return d?.to ? whomToAsk(d.to, { owner: 's', people }) : d; };
+    for (const said of ['ask ask her about do not disturb', 'ask askher about do not disturb', 'ask asker about do not disturb', 'ask eskar about do not disturb', 'as ask her about do not disturb', 'asked ask her about the sturb',
+      'ask ask a about do not disturb', 'ask us car about do not disturb', 'ask ask her bud do not disturb', 'can you ask ask her a boat the do not disturb'])
+      same(`*** "${said}" asks Esker, with others here ***`, who(said), { id: 'o' });
+    same('*** a real "ask her about do not disturb" names nobody ***', dndFor('ask her about do not disturb', names), { act: 'start' });
+    for (const said of ['ask the nurse about do not disturb', 'ask astor about do not disturb', 'ask asher about do not disturb', 'ask scarlett about do not disturb', 'ask ezra about do not disturb', 'ask ask her teacher about do not disturb', 'ask ask her mom about do not disturb', 'ask lou about do not disturb', 'ask pete about do not disturb', 'ask ask him about do not disturb'])
+      check(`*** "${said}" is not Esker, nor anybody else ***`, !who(said)?.id && !!who(said)?.why, J(who(said)));
+    same('somebody else is asked as before', [who('ask lee about do not disturb'), who('ask pat about do not disturb')], [{ id: 'l' }, { id: 'p' }]);
+    const none = [me, mine('r', 'Robin Hill'), mine('l', 'Lee')];
+    check('*** "ask, ask her", and nobody\'s name sounds like it: whom it meant is asked ***', /Whom should I ask/.test(who('ask ask her about do not disturb', none).why || ''), J(who('ask ask her about do not disturb', none)));
+    check('*** two people whose names sound like it: whom it meant is asked ***', /one name: Esker Hill or Askar West/.test(who('ask ask her about do not disturb', [...all, mine('w', 'Askar West')]).why || ''), J(who('ask ask her about do not disturb', [...all, mine('w', 'Askar West')])));
+    check('"ask her and Lee" is two people', /one name/.test(who('ask ask her and lee about do not disturb').why || ''), J(who('ask ask her and lee about do not disturb')));
+    check('on Esker\'s own screen it is not taken for his own name', /Whom should I ask/.test(whomToAsk('ask her', { owner: 'o', people: all }).why || ''), J(whomToAsk('ask her', { owner: 'o', people: all })));
+    same('with their own login, they are found and not asked', ids(whoIsMeant('ask her', all.slice(2), all)), 'theirs');
+    // Any name, not that one: made the same way.
+    for (const [said, name] of [['rob in', 'Robin'], ['mark us', 'Marcus'], ['mad is in', 'Madison'], ['am bur', 'Amber'], ['kris ten', 'Kristen'], ['cate', 'Kate'], ['steffany', 'Stephanie'], ['jon', 'John']])
+      same(`"${said}" is ${name}`, ids(whoIsMeant(said, [mine('x', name), mine('l', 'Lee'), mine('p', 'Pat')])), ['x']);
+    for (const [said, name] of [['ember', 'Amber'], ['alison', 'Ellison'], ['lou', 'Lee'], ['pete', 'Pat'], ['erin', 'Eric']])
+      same(`*** "${said}" is not ${name} ***`, ids(whoIsMeant(said, [mine('x', name), mine('q', 'Quinn')])), 'unknown');
+    same('the sound of a name', [soundOf('ask her'), soundOf('askher'), soundOf('Askar'), soundOf('Esker')], ['askar', 'askar', 'askar', 'askar']);
+    same('"ask ask her" to come, and for the intercom', [comeAskFor('ask ask her to come here')?.name, comeAskFor('as ask her to come here')?.name, comeAskFor('ask her to come here')?.name, intercomAskFor('ask ask her for the intercom')?.name], ['ask her', 'ask her', '', 'ask her']);
+    const sent = [], told = [], over = createComeAsk({ people: async () => all, self: () => ({ id: 's', name: 'Sam' }), send: async (id) => { sent.push(id); return {}; }, say: (x) => told.push(x) });
+    await over('ask her'); await over('astor');
+    check('*** come here: Esker only, by name, and nobody for another name ***', J(sent) === '["o"]' && /Asked Esker Hill/.test(told[0]) && /do not know who astor/.test(told[1]), J([sent, told]));
+  }
 
   // ---- come, intercom
   for (const [said, want] of [['ask robin to come here', 'robin'], ['see if robin can come here', 'robin'], ['get robin to stop by', 'robin'], ['ask somebody to come', ''], ['ask for someone to come here', ''], ['ask her to come here', ''], ['ask everyone to come here', 'everyone']])
