@@ -495,7 +495,8 @@ try {
     Object.assign(drew, { opened: 0, closed: 0, pick: 'Alpha', off: false, pressed: false });
     const t = await open(['row_test', 'clock'], { placed, width });
     const B = () => t.bar().querySelector('[data-picked="show"]'), R = () => t.bar().querySelector('[data-bar-row]'), word = (w) => [...R().querySelectorAll('button')].find((b) => b.textContent === w);
-    [...t.box.querySelectorAll('.k-mod')].find((m) => m.textContent.includes('row test')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));      // a touch picks it
+    const touch = () => [...t.box.querySelectorAll('.k-mod')].find((m) => m.textContent.includes('row test')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    touch(); await sleep(60); if (!t.k.barToggle().showing) touch();      // a touch picks it, and puts down a bar that was up (bar_toggle.js isOutsideBar): the next brings it
     await until(() => seen(B()), 4000);
     check(`${which}its button is in Control, and no row is open`, seen(B()) && B().getAttribute('aria-expanded') === 'false' && !seen(R()), `${t.places().join('|')}`);
     const panel = () => Math.round(t.box.querySelector('.k-cell').getBoundingClientRect().height), tall = panel();
