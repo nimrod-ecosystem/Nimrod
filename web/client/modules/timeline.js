@@ -454,8 +454,10 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     const em = Math.max(12, Math.min(19, Math.min(wide, tall) * 0.027));       // modules.css .tl-words, which has the same three numbers
     const room = c.look === 'named' && c.crowd !== 'all' ? Math.min(0.5, ((WORDS_EM + 3) * em) / wide) : 0;
     const scene = streetHtml(v, i);
-    // Beside buildings, rows with words are three and not five: they are taller, and the houses lost their roofs to them.
-    const only = c.crowd === 'all' ? null : highlights(entries, scale, v, { weigh, keep: walled() ? -1 : i, room, lanes: scene && room ? 3 : TL_LANES });
+    // Beside buildings, rows with words are three and not five: they are taller, and the houses lost their roofs to them. A low panel has as many as fit
+    // over its years: a row is 27 pixels at the least (modules.css --row), and the years with the space round them about 60.
+    const rows = room ? Math.max(1, Math.min(scene ? 3 : TL_LANES, Math.floor((tall - 60) / 27))) : TL_LANES;
+    const only = c.crowd === 'all' ? null : highlights(entries, scale, v, { weigh, keep: walled() ? -1 : i, room, lanes: rows });
     const built = walled() ? wallHtml(v, i, only, { wide, tall, scene: !!scene }) : null;
     const marks = built ? built.marks : layout(entries, scale, v, only, room), inView = only || built ? layout(entries, scale, v).length : 0;
     // Beside buildings the rows keep their number, or everything would jump up and down as it goes along.

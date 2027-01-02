@@ -82,6 +82,7 @@ import { RATING_DEFAULTS, levelOf } from '../rating.js';
 import { stepOf, wordOf, nameOf, subjectOf, gameOf, isHandSet, subjectMark, subjectStart, spanOf, clampStep,
   questionWindow, pickSubject, LEVEL_WORDS } from '../trivia_levels.js';   // a level for each subject (row 2.752)
 import { ensureQuizStyle } from '../quiz_view.js';
+import { createFactOffer, offerSaid, OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { questionsFromRead, readIds } from '../fact_questions.js';   // questions from what was read (2026-12-30)
 import { sharedResearch } from '../research_load.js';
 import { find } from '../research_index.js';
@@ -757,6 +758,7 @@ const SETTINGS = [
   // A spelling question's answers are read letter by letter (Mike, 2026-10-07); how fast is a row because the
   // right gap depends on the listener. Advanced: the default is the way a person spells aloud. ../spell_aloud.js.
   spellPaceField({ appliesWhen: (v) => v.speak !== false }),
+  { ...OFFER_FIELD },
   // *** AFTER A RIGHT ANSWER: WAIT FOR NEXT, OR GO ON BY ITSELF (Mike, row 2.207: the plays-by-itself / waits-for-Next
   // mechanic, shared - advance.js; proposal_shared_advance, gate GO: "a NEW option, its default unchanged"). *** Trivia
   // has always waited for "Next question", and still does unless somebody chooses otherwise. Going on by itself waits
@@ -878,6 +880,7 @@ registerModule(
     // a 2026-09-28 version had `next` step onto the contest instead). A contest writes one row to the
     // per-profile contests log and nothing else: no points, no trial, no change to the answer.
     let contests = null;
+    let offer = null;            // "Did you know?" and "History" (between_rounds.js); its buttons are the stops from AFTER_OFFER on
     let after = 0;
     let contested = false;       // the question on screen was contested
     let contestFailed = false;   // ...but the row could not be saved
@@ -1131,6 +1134,7 @@ registerModule(
     };
     const litLine = () => (q && cfg.sayChoice !== false ? spoken(q.options[highlight]) : '');
     const AFTER_LINES = ['Next question', 'I think this question is wrong', 'Levels'];
+    const AFTER_OFFER = 3;
     function rightLines() {
       const lines = ['Correct.'];
       // Once the answer is on screen nothing is left to give away: a spelling question's answer is said as the
@@ -1298,6 +1302,15 @@ registerModule(
         return;
       }
       const done = answered !== null;
+      if (done && offer?.open()) {
+        // A fact is up, in the question's place: the card, and Next to go on with the game.
+        publishScore();
+        mount.innerHTML = `<div class="tv" data-fact-up="${offer.open()}"><p class="tv-count">${at + 1} of ${deck.length}</p><div data-between></div>
+          <div class="tv-after"><button type="button" class="tv-next" data-next${after === 0 ? ' data-on="1"' : ''}>Next question</button>
+          ${offer.html('tv-contest', after - AFTER_OFFER)}</div></div>`;
+        offer.draw(mount);
+        return;
+      }
       // THE SCORE GOES OUT FIRST, drawn here or not: a Scoreboard shows it from this (row 2.40).
       publishScore();
       const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore, showScore: cfg.showScore }),
@@ -1332,6 +1345,7 @@ registerModule(
                ${answerSourceLine()}
                <div class="tv-after">
                  <button type="button" class="tv-next" data-next${after === 0 ? ' data-on="1"' : ''}>Next question</button>
+                 ${offer ? offer.html('tv-contest', after - AFTER_OFFER) : ''}
                  ${contested ? '' : `<button type="button" class="tv-contest" data-contest${after === 1 ? ' data-on="1"' : ''}>I think this question is wrong</button>`}
                  ${askButton(ctx, cfg)}
                </div>
@@ -1684,15 +1698,26 @@ registerModule(
     // left there is nothing to walk, so `next` advances, exactly as it always did.
     function moveAfter(delta) {
       if (!q || answered === null) return;
-      const stops = [0, ...(contested ? [] : [1]), ...(levelled ? [2] : [])];
+      const offered = (offer?.stops() || []).map((_, i) => AFTER_OFFER + i);
+      // Back is the only verb that walks these (Next goes on, Mike 2026-09-29), so it goes along them as drawn: what is beside Next is one press away.
+      // With a fact up, its own buttons are all there is besides Next.
+      const stops = offer?.open() ? [0, ...offered] : [0, ...offered, ...(contested ? [] : [1]), ...(levelled ? [2] : [])];
       if (stops.length === 1) { advance(); return; }
-      after = stops[((stops.indexOf(after) + delta) % stops.length + stops.length) % stops.length];
+      after = stops[((stops.indexOf(after) - delta) % stops.length + stops.length) % stops.length];
       render();
-      if (cfg.sayChoice !== false) say([AFTER_LINES[after]]);
+      if (cfg.sayChoice !== false) say([AFTER_LINES[after] || offerSaid(offer.stops()[after - AFTER_OFFER])]);
+    }
+
+    function pressOffer(key) {
+      onward.stop();         // the game waits while one is read, and afterwards for Next
+      const was = offer.open();
+      offer.press(key);
+      if (was !== offer.open()) { after = 0; render(); }      // a page of its own: Next is lit again
     }
 
     function pressAfter() {
-      if (after === 2) openLevels(); else if (after === 1 && !contested) contest(); else advance();
+      if (after >= AFTER_OFFER) pressOffer(offer.stops()[after - AFTER_OFFER]?.key);
+      else if (after === 2) openLevels(); else if (after === 1 && !contested) contest(); else advance();
     }
 
     // Records the contest and says thank you. Nothing else changes: the answer stays recorded, the
@@ -1901,6 +1926,7 @@ registerModule(
 
     function advance() {
       onward.stop();
+      offer?.close();
       // A question contested during this round is not asked again in it (a bank can carry the same
       // question twice, or a pack question can also arrive from a lesson).
       const out = contests ? contests.held() : null;
@@ -1973,6 +1999,7 @@ registerModule(
         // need one (a written bank never has them; a pack has levels and goes the ladder's way above).
         deck = dealDeck(pool.filter((b) => !b.needsPicture));
       }
+      offer?.close();
       if (!deck.length) { q = null; render(); return; }
       show(0);
     }
@@ -2091,6 +2118,8 @@ registerModule(
           // Another panel on this screen contested something: fetch now; it applies from the next round.
           if (contests) bus.subscribe(CONTEST_TOPIC, () => { contests.load().catch(() => {}); });
         } catch (err) { contests = null; console.error('trivia: no contests log', err); }
+        offer = createFactOffer(ctx, { source: GAME, on: () => cfg.dyk !== false && !q?.reviewing, topic: () => subjectOf(deck[at]), say: (t) => say([t]),
+          aloud: () => speaks(), changed: () => { if (!dead && q && !levelsOpen) render(); } });
         // Both streams, exactly as `wordforge` opens them — same constructors, same arguments,
         // so the points board and the progress dashboard pick this game up with no wiring at all.
         try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, instanceId: ctx.instanceId, bus }); }
@@ -2139,6 +2168,7 @@ registerModule(
           if (t.hasAttribute('data-levels')) { openVoice(); return openLevels(); }
           if (t.dataset.lv != null) { openVoice(); return pressLevel(Number(t.dataset.lv)); }
           if (t.hasAttribute('data-next')) { openVoice(); return advance(); }
+          if (t.dataset.betweenAct) { openVoice(); return pressOffer(t.dataset.betweenAct); }
           if (t.hasAttribute('data-contest')) { openVoice(); return contest(); }
           if (t.hasAttribute('data-review-fine')) return reviewFine();
           if (t.hasAttribute('data-review-wrong')) return reviewWrong();
@@ -2244,7 +2274,7 @@ registerModule(
         } catch (err) { lessons = null; mode = null; console.error('trivia: no lessons handle', err); }
       },
       onResize() {},
-      onHide() { plays?.rest(); musicHost?.follow(false); state?.flush?.(); },
+      onHide() { offer?.away(); plays?.rest(); musicHost?.follow(false); state?.flush?.(); },
       destroy() {
         dead = true;
         onward.stop();
@@ -2257,6 +2287,7 @@ registerModule(
         lastSpeech = null;
         if (onClick) { mount.removeEventListener('click', onClick); onClick = null; }
         offAsk();
+        offer?.destroy(); offer = null;
         if (score) { score.destroy(); score = null; }
         if (contests) { contests.destroy(); contests = null; }
         if (reviews) { reviews.destroy?.(); reviews = null; }

@@ -79,7 +79,7 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
       if (it && (again || it.id !== was)) { reading = it.id; facts.opened(it); }
       return out;
     };
-    // Auto scroll's own buttons say for themselves whether it goes on, and a star holds nothing (stars.js).
+    // Auto scroll's own buttons say for themselves whether it goes on, and a star earns nothing and holds nothing (stars.js).
     const touch = (e) => { if (!e?.target?.closest?.('[data-hs-go],[data-hs-act="star"]')) hub.touch(); }, TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
     const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) p.press(() => act(p, b.dataset.hsAct, b), b.dataset.hsAct === 'say'); };

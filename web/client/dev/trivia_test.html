@@ -1383,7 +1383,9 @@ Shared Q | Shared A` });
     const at0 = r.probe().at;
     // Mike, 2026-09-29: "I'd have it go to the next question." `prev` walks the post-answer stops.
     r.bus.publish('trivia/prev');
-    check('*** prev walks the post-answer highlight onto the contest stop — it does not advance ***',
+    check('*** prev goes along the buttons as drawn: "Did you know?" first, one press away (between_rounds.js) ***', r.host.querySelector('[data-between-act="fact"]')?.dataset.on === '1');
+    r.bus.publish('trivia/prev'); r.bus.publish('trivia/prev');
+    check('*** ...then History, then the contest stop — it does not advance ***',
       r.probe().after === 1 && btn()?.dataset.on === '1' && r.probe().at === at0, JSON.stringify(r.probe()));
     r.bus.publish('trivia/prev');
     check('...and wraps back to Next', r.probe().after === 0 && r.host.querySelector('[data-next]').dataset.on === '1');
@@ -1392,7 +1394,7 @@ Shared Q | Shared A` });
     const scoreBefore = JSON.stringify(r.inst.impl.__score());
     const writesBefore = r.events.filter(([, , name]) => name !== 'contests').length;
     const answeredBefore = r.probe().answered;
-    r.bus.publish('trivia/prev');
+    for (let i = 0; i < 3; i++) r.bus.publish('trivia/prev');
     r.bus.publish('trivia/select');
     await sleep(20);
     const rows = store.contests || [];
@@ -2082,7 +2084,7 @@ Shared Q | Shared A` });
       await sleep(40);
       press(r, true);
       const lit = () => r.host.querySelector('[data-on="1"]');
-      for (let i = 0; i < 4 && !lit()?.hasAttribute('data-levels'); i++) r.bus.publish('trivia/prev', {});
+      for (let i = 0; i < 8 && !lit()?.hasAttribute('data-levels'); i++) r.bus.publish('trivia/prev', {});
       check('*** by switch: "Levels" is a stop after an answer ***', !!lit()?.hasAttribute('data-levels'), lit()?.textContent);
       r.bus.publish('trivia/select', {});
       check('...and opens', !!page(r));
