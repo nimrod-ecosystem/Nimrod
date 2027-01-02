@@ -2269,6 +2269,164 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The \"star\" in starboard has nothing to do with the sky. It comes from an Old English word for steering, because boats were once steered with an oar on the right side.",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Port_and_starboard",
+     "title": "Port and starboard",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ahdictionary.com/word/search.html?q=starboard",
+     "title": "starboard",
+     "publisher": "The American Heritage Dictionary of the English Language"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ships",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__141",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/Port_and_starboard",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The poodle gets its name from a German word that means \"to splash.\" Poodles were bred to jump into the water and bring back birds for hunters.",
+   "topic": "words and languages",
+   "note": "The word is puddeln, from Low German.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Poodle",
+     "title": "Poodle",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ahdictionary.com/word/search.html?q=poodle",
+     "title": "poodle",
+     "publisher": "The American Heritage Dictionary of the English Language"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dogs",
+    "German",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__142",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/Poodle",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The word slogan started out as a battle cry. It comes from two Gaelic words, one for \"army\" and one for \"cry.\"",
+   "topic": "words and languages",
+   "note": "",
+   "sources": [
+    {
+     "url": "https://en.wiktionary.org/wiki/slogan",
+     "title": "slogan",
+     "publisher": "Wiktionary"
+    },
+    {
+     "url": "https://www.ahdictionary.com/word/search.html?q=slogan",
+     "title": "slogan",
+     "publisher": "The American Heritage Dictionary of the English Language"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Gaelic",
+    "advertising",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__143",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wiktionary.org/wiki/slogan",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The word samurai is thought to come from a Japanese word for serving. It means one who serves, because a samurai served a lord.",
+   "topic": "words and languages",
+   "note": "The more general Japanese word for a warrior is bushi.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Samurai",
+     "title": "Samurai",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Japan",
+    "warriors",
+    "word origins"
+   ],
+   "difficulty": "easy",
+   "id": "facts__words-and-languages__144",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/Samurai",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

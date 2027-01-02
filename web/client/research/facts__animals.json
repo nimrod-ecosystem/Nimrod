@@ -2229,6 +2229,93 @@
    "licence": "CC BY-SA 4.0",
    "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
    "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "A pangolin's scales are made of keratin, the same stuff as your fingernails. When something scares it, the pangolin curls up into a ball, and the scales work like armor.",
+   "topic": "animals",
+   "note": "The name comes from a Malay word for \"one who rolls up.\"",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Pangolin",
+     "title": "Pangolin",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ifaw.org/journal/faq-pangolins",
+     "title": "FAQ: pangolins",
+     "publisher": "International Fund for Animal Welfare"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pangolins",
+    "scales",
+    "mammals"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__144",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/Pangolin",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
+  },
+  {
+   "kind": "fact",
+   "text": "The kakapo of New Zealand is the heaviest parrot in the world, and it is the only parrot that can't fly.",
+   "topic": "animals",
+   "note": "A male usually weighs about 4 to 9 pounds. Kakapo are active at night.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/K%C4%81k%C4%81p%C5%8D",
+     "title": "Kākāpō",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kakapo/",
+     "title": "Kākāpō",
+     "publisher": "New Zealand Department of Conservation"
+    },
+    {
+     "url": "https://nzbirdsonline.org.nz/species/kakapo",
+     "title": "Kākāpō",
+     "publisher": "New Zealand Birds Online"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "parrots",
+    "New Zealand",
+    "birds"
+   ],
+   "difficulty": "easy",
+   "id": "facts__animals__145",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/K%C4%81k%C4%81p%C5%8D",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

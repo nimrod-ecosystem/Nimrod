@@ -2681,6 +2681,91 @@
     "precision": "year",
     "source": "https://en.wikipedia.org/wiki/Farinelli"
    }
+  },
+  {
+   "kind": "fact",
+   "text": "Phil Collins played at both Live Aid concerts on the same day in 1985, one in London and one in Philadelphia. He got across the ocean in time by flying on the Concorde.",
+   "topic": "music",
+   "note": "The concerts were on July 13, 1985. He took helicopters to and from the airports.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Live_Aid",
+     "title": "Live Aid",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.history.com/this-day-in-history/july-13/live-aid-concert",
+     "title": "Live Aid concert",
+     "publisher": "History"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Live Aid",
+    "Phil Collins",
+    "Concorde"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__144",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/Live_Aid",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1985-07-13",
+    "precision": "day",
+    "source": "https://en.wikipedia.org/wiki/Live_Aid"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The song \"Smoke on the Water\" is about a real fire. In 1971, a casino in Montreux, Switzerland, burned down during a concert, and the band Deep Purple watched the smoke spread over the lake from their hotel.",
+   "topic": "music",
+   "note": "Somebody in the audience at a Frank Zappa concert had fired a flare gun at the ceiling.",
+   "sources": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Smoke_on_the_Water",
+     "title": "Smoke on the Water",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "rock music",
+    "Switzerland",
+    "Deep Purple"
+   ],
+   "difficulty": "easy",
+   "id": "facts__music__145",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-02"
+   },
+   "check": {
+    "by": "Claude Code, read against its page",
+    "on": "2027-01-02",
+    "source_url": "https://en.wikipedia.org/wiki/Smoke_on_the_Water",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1971",
+    "precision": "year",
+    "source": "https://en.wikipedia.org/wiki/Smoke_on_the_Water"
+   }
   }
  ]
 }
