@@ -12,14 +12,15 @@
 
 export const FLOOR = 0.35;
 /* For each: every color is multiplied (`by`: red, green, blue), then moved part of the way (`part`) toward one color (`to`). The sky is
-   drawn new. `orb` is what the sun becomes, `halo` the light around it; `low`: the sun is down at the horizon; `stars`: how many. */
+   drawn new. `orb` is what the sun becomes, `halo` the light around it; `low`: the sun is down at the horizon; `stars`: how many.
+   `cloud`: a cloud's color, always paler than the sky behind it. */
 export const HOURS = Object.freeze({
-  dawn: { by: [0.9, 0.82, 0.9], to: [226, 176, 178], part: 0.2, sky: 'linear-gradient(180deg,#a3aed4 0%,#dcb9c6 34%,#f6d9b4 58%)', orb: '#fff0cf', halo: 'rgba(255,222,170,.85)', low: true, stars: 0 },
-  dusk: { by: [0.84, 0.72, 0.8], to: [206, 140, 132], part: 0.22, sky: 'linear-gradient(180deg,#9f9dcb 0%,#d3a2b4 34%,#f3b48c 58%)', orb: '#ffd9a0', halo: 'rgba(255,176,110,.8)', low: true, stars: 0 },
-  night: { by: [0.52, 0.62, 0.86], to: [96, 116, 176], part: 0.3, sky: 'linear-gradient(180deg,#8f9fca 0%,#9fafd4 34%,#b4c2dc 58%)', orb: '#fbf8e6', halo: 'rgba(238,242,255,.6)', low: false, stars: 26 },
+  dawn: { by: [0.9, 0.82, 0.9], to: [226, 176, 178], part: 0.2, sky: 'linear-gradient(180deg,#a3aed4 0%,#dcb9c6 34%,#f6d9b4 58%)', orb: '#fff0cf', halo: 'rgba(255,222,170,.85)', cloud: '#f2dbe2', low: true, stars: 0 },
+  dusk: { by: [0.84, 0.72, 0.8], to: [206, 140, 132], part: 0.22, sky: 'linear-gradient(180deg,#9f9dcb 0%,#d3a2b4 34%,#f3b48c 58%)', orb: '#ffd9a0', halo: 'rgba(255,176,110,.8)', cloud: '#f0cbc4', low: true, stars: 0 },
+  night: { by: [0.52, 0.62, 0.86], to: [96, 116, 176], part: 0.3, sky: 'linear-gradient(180deg,#92a2cc 0%,#9fafd4 34%,#b4c2dc 58%)', orb: '#fbf8e6', halo: 'rgba(238,242,255,.6)', cloud: '#c6d0e6', low: false, stars: 26 },
 });
 /** A gray sky by day: duller, and no sun. At another hour the hour's own colors stand, and the sun, moon and stars are covered. */
-export const GRAY = Object.freeze({ by: [0.9, 0.9, 0.92], to: [150, 160, 168], part: 0.38, sky: 'linear-gradient(180deg,#a3afb8 0%,#bcc6cb 34%,#d2d8d8 58%)' });
+export const GRAY = Object.freeze({ by: [0.9, 0.9, 0.92], to: [150, 160, 168], part: 0.38, sky: 'linear-gradient(180deg,#a3afb8 0%,#bcc6cb 34%,#d2d8d8 58%)', cloud: '#dde1e3' });
 export const COVERED = Object.freeze(['cloudy', 'rain', 'snow', 'fog', 'storm']);
 
 const lin = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
@@ -47,7 +48,9 @@ export function hourOf(time, weather) {
  */
 export function dressHour(ng, { look, covered }, { low = 30, stars } = {}) {
   for (const el of ng.querySelectorAll('[style]')) {
-    if (!el.hasAttribute('data-sun')) { const was = el.getAttribute('style'), now = cssAt(was, look); if (now !== was) el.setAttribute('style', now); }
+    // A browser writes a cloud's gradients out without their `closest-side`, and it would come back another shape.
+    if (el.classList.contains('ngs-cloud')) el.style.setProperty('--cloud', look.cloud);
+    else if (!el.hasAttribute('data-sun')) { const was = el.getAttribute('style'), now = cssAt(was, look); if (now !== was) el.setAttribute('style', now); }
   }
   const disc = ng.querySelector('[data-sun="disc"]'), halo = ng.querySelector('[data-sun="halo"]');
   if (disc && look.orb) {

@@ -395,11 +395,12 @@ export const TINTS = Object.freeze({
  *
  * THE SEASONS AND HOLIDAYS (2026-10-05). Design: "rain, snow and fog always add their overlay on top of
  * whatever scene wins". So every OUTDOOR one takes the weather, and none takes a time-of-day wash (each
- * is drawn at its own hour: a holiday night is night already, and Spring and Summer are daylight scenes
- * Design is asked to give their own dusk and night). `tints: false` marks a LIGHT theme: its weather
+ * is drawn at its own hour: a holiday night is night already, and the daylight ones change their own
+ * colors, as below). `tints: false` marks a LIGHT theme: its weather
  * comes without the darkening wash a dark one gets, for the reason cozy has none.
  *   spring, summer, easter, stPatricks, valentines, harvest   light: every weather, and no wash: their own colors
  *                change with the hour and under a gray sky (scene_hours.js, row 2.967)
+ *   medieval     light: every weather, and no wash: its village follows the clock by itself (village_day.js)
  *   halloween, newYear, july4, lunarNewYear                   dark, at night: every weather, washes
  *   christmas    snowing already (as winter): cloud and fog only
  *   hanukkah, diwali   NOT LISTED: indoors (a window, a hall of lamps)
@@ -410,7 +411,7 @@ export const SCENE_SKY = Object.freeze({
   fall:   { weather: ['cloudy', 'rain', 'snow', 'fog', 'storm'], time: ['dawn', 'dusk', 'night'] },
   winter: { weather: ['cloudy', 'fog'], time: ['night'] },
   night:  NIGHT_WEATHER,
-  medieval: NIGHT_WEATHER,      // (row 2.967) its light follows the clock by itself; the weather it was said to get, it never did
+  medieval: LIGHT_WEATHER,      // (row 2.967) its light follows the clock by itself; the weather it was said to get, it never did
   spring: LIGHT_WEATHER, summer: LIGHT_WEATHER, easter: LIGHT_WEATHER, stPatricks: LIGHT_WEATHER,
   valentines: LIGHT_WEATHER, harvest: LIGHT_WEATHER,
   halloween: NIGHT_WEATHER, newYear: NIGHT_WEATHER, july4: NIGHT_WEATHER, lunarNewYear: NIGHT_WEATHER,

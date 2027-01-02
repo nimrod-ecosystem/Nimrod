@@ -2236,9 +2236,10 @@ const SEASON_CSS = `
 @keyframes ngsSail{0%{translate:0 0}100%{translate:126cqw 0}}
 `;
 
-const stars = (n, maxTop, seed = 3) => Array.from({ length: n }, (_, i) => (
+/* `step`: how far along the next one is. 38 spreads a couple of dozen evenly; 73, the older scenes' own, lines them up in slanting columns. */
+const stars = (n, maxTop, seed = 3, step = 73) => Array.from({ length: n }, (_, i) => (
   __lsh("span", { key: 'st' + i, className: "ngs-twinkle", style: {
-    left: ((i * 73 + seed * 29) % 97) * 1.03 + '%', top: (((i * 41 + seed * 17) % 89) * maxTop) / 89 + '%', width: i % 5 ? 2 : 3, height: i % 5 ? 2 : 3,
+    left: ((i * step + seed * 29) % 97) * 1.03 + '%', top: (((i * 41 + seed * 17) % 89) * maxTop) / 89 + '%', width: i % 5 ? 2 : 3, height: i % 5 ? 2 : 3,
     borderRadius: '50%', background: '#f4f1dc', animationDuration: 3 + (i % 5) * 1.3 + 's', animationDelay: -(i * 0.7) + 's',
   } })
 ));
@@ -2275,7 +2276,8 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
   const cloud = (key, t, w, delay, dur, op = 0.9, c = '#ffffff') => (
     __lsh("span", { key: key, className: "ngs-cloud", style: {
       top: t + '%', width: w + '%', aspectRatio: '3.2', left: -30 + (140 * ((delay % dur) / dur)) + '%', opacity: op,
-      background: `radial-gradient(closest-side at 30% 65%,${c} 98%,transparent),radial-gradient(closest-side at 55% 40%,${c} 98%,transparent),radial-gradient(closest-side at 76% 66%,${c} 98%,transparent)`,
+      '--cloud': c,       // its color by itself, so scene_hours.js can change it and leave the shape alone
+      background: ['30% 65%', '55% 40%', '76% 66%'].map((at) => `radial-gradient(closest-side at ${at},var(--cloud) 98%,transparent)`).join(),
       backgroundSize: '46% 80%,50% 96%,40% 70%', backgroundRepeat: 'no-repeat', backgroundPosition: '6% 100%,46% 0,94% 100%',
       animationDuration: dur + 's', animationDelay: -delay + 's',
     } })
@@ -3672,7 +3674,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     if (cfg.parts?.snow !== undefined && cfg.parts.snow <= 0) snow.falling = false;
     const ng = __lsh('div', { className: 'ng' }, s.render({ date: dateNow(), time: cfg.sky?.time || null, weather: cfg.sky?.weather || null,
       settings: own, snow, motion: m }));
-    if (shown) dressHour(ng, shown, { low: s.hours.low, stars: (n) => stars(n, 34) });      // before the overlays: rain keeps its own colors
+    if (shown) dressHour(ng, shown, { low: s.hours.low, stars: (n) => stars(n, 34, 3, 38) });      // before the overlays: rain keeps its own colors
     // (row 2.841) What somebody chose to stand in the scene, where the scene does not place it among its own things.
     const spot = setSpot(own?.set, cfg.scene);
     if (own?.set === 'concert' && spot && !spot.within) ng.append(concertBox(m, spot));

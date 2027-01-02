@@ -611,6 +611,10 @@ try {
       const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:480px'; document.body.append(host);
       const look = (scene, sky, own) => { const s = mountScene(host, { scene, overlays: [], sky, sceneSettings: own ? { [scene]: own } : null }); const ls = host.querySelector('.ls');
         const out = { bg: ls.style.background, html: ls.innerHTML, n: ls.querySelectorAll('*').length, sun: ls.querySelectorAll('[data-sun="disc"]').length, top: parseFloat(ls.querySelector('[data-sun="disc"]')?.style.top), stars: ls.querySelectorAll('.ngs-twinkle').length, tint: ls.querySelectorAll('.ls-tint').length, rain: ls.querySelectorAll('.ng-rain').length }; s.destroy(); return out; };
+      const clouds = (sky) => { const s = mountScene(host, { scene: 'summer', overlays: [], sky }), c = host.querySelector('.ngs-cloud'), shape = getComputedStyle(c).backgroundImage.replace(/rgba?\([^)]*\)/g, 'color'), size = getComputedStyle(c).backgroundSize;
+        const out = { shape: `${shape} ${size}`, color: c.style.getPropertyValue('--cloud') }; s.destroy(); return out; };
+      const fair = clouds({ time: 'day', weather: 'clear' }), moonlit = clouds({ time: 'night', weather: 'clear' });
+      check('a cloud at night is another color and the same shape', fair.shape === moonlit.shape && fair.shape.includes('gradient') && fair.color !== moonlit.color, J([fair, moonlit]));
       const bad = [];
       for (const t of LIGHTS) {
         const day = look(t, { time: 'day' }), was = look(t, null), at = Object.fromEntries(['dawn', 'dusk', 'night'].map((h) => [h, look(t, { time: h })]));
