@@ -33,8 +33,11 @@ export const LIGHTS = Object.freeze({
   day: Object.freeze({ snow: '#edf3f7', line: '#26405c', rim: '#ffffff', body: '#f8fbfd', shade: '#c3d1dc' }),
   dawn: Object.freeze({ snow: '#efe4e8', line: '#3c3152', rim: '#fff6f2', body: '#f9eff0', shade: '#c9b9c6' }),
   dusk: Object.freeze({ snow: '#cfdbe4', line: '#16263c', rim: '#eef4f8', body: '#e2eaf0', shade: '#93a6b8' }),
+  // Over the night's wash, not under it (scene_clock.js), so it is dim already: moonlight, and the bright things on him with it.
+  night: Object.freeze({ snow: '#93a4b5', line: '#0a1422', rim: '#b3c1ce', body: '#8a9aab', shade: '#56677a', scarf: '#7d2f2a', knot: '#6c2823', nose: '#94602f' }),
 });
-const lightOf = (time) => LIGHTS[time === 'day' || time === 'dawn' ? time : 'dusk'];
+const lightOf = (time) => LIGHTS[Object.prototype.hasOwnProperty.call(LIGHTS, time) ? time : 'dusk'];
+const BRIGHT = { scarf: '#c9483b', knot: '#b03d31', nose: '#e0842c' };
 
 // Where each digit goes: ten-hours, hours, ten-minutes, minutes. They keep their places when one comes or goes (9:59 to 10:00), so a digit
 // that did not change is never moved.
@@ -69,8 +72,8 @@ export function createSnowClock(host, { time = null, still = () => false, hour12
       <circle cx="200" cy="130" r="46"/><circle cx="200" cy="76" r="33"/><circle cx="200" cy="34" r="24"/></g>
     <g fill="#26303f"><rect x="172" y="8" width="56" height="6" rx="3"/><path d="M182 9L184 -20H216L218 9Z"/><circle cx="192" cy="29" r="3"/><circle cx="208" cy="29" r="3"/>
       <circle cx="200" cy="72" r="3"/><circle cx="200" cy="86" r="3"/></g>
-    <path d="M200 34L224 40L200 42Z" fill="#e0842c"/><path d="M190 45Q200 52 210 45" fill="none" stroke="#26303f" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M178 53Q200 64 222 53L223 62Q200 73 177 62Z" fill="#c9483b"/><path d="M212 62L218 92L206 93L204 65Z" fill="#b03d31"/>
+    <path d="M200 34L224 40L200 42Z" fill="var(--sc-nose)"/><path d="M190 45Q200 52 210 45" fill="none" stroke="#26303f" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M178 53Q200 64 222 53L223 62Q200 73 177 62Z" fill="var(--sc-scarf)"/><path d="M212 62L218 92L206 93L204 65Z" fill="var(--sc-knot)"/>
     <ellipse cx="200" cy="228" rx="186" ry="66" fill="var(--sc-snow)"/>
     <g fill="none" stroke-linecap="round" stroke-linejoin="round" data-write>${SLOTS.map((x, i) => `<g data-slot="${i}" transform="translate(${x} ${TOP})"></g>`).join('')}
       <g fill="var(--sc-line)" stroke="none"><circle cx="200" cy="${TOP + 34}" r="7"/><circle cx="200" cy="${TOP + 70}" r="7"/></g></g>
@@ -79,11 +82,12 @@ export function createSnowClock(host, { time = null, still = () => false, hour12
   let shown = ['', '', '', ''], minute = null, timer = 0, frame = 0, dead = false;
 
   const arm = (side, [x, y]) => { const [sx, sy] = SHOULDER[side]; arms[side].setAttribute('d', `M${sx} ${sy}L${x.toFixed(1)} ${y.toFixed(1)}`); };
-  const put = (i, c) => { slots[i].innerHTML = c === '' ? '' : pair(DIGITS[+c]); };
+  // A digit half rubbed out is put back whole.
+  const put = (i, c) => { slots[i].style.opacity = ''; slots[i].innerHTML = c === '' ? '' : pair(DIGITS[+c]); };
   const say = () => svg.setAttribute('aria-label', `Snowman clock: ${shown[0]}${shown[1]}:${shown[2]}${shown[3]}`);
   function setLight(t) {
-    const l = lightOf(t);
-    for (const k of ['snow', 'line', 'rim', 'body', 'shade']) svg.style.setProperty(`--sc-${k}`, l[k]);
+    const l = { ...BRIGHT, ...lightOf(t) };
+    for (const k of Object.keys(l)) svg.style.setProperty(`--sc-${k}`, l[k]);
   }
   function setNow(digits) {
     if (frame) { win.cancelAnimationFrame(frame); frame = 0; }

@@ -9,10 +9,11 @@
 //
 // TO GIVE A SCENE A CLOCK: a row in PLACES, and its drawing. Nothing is loaded until somebody wants one.
 
-/** Where each scene's clock goes, in percent of the scene, and what draws it. `before`: what in the scene falls in front of it. */
+/** Where each scene's clock goes, in percent of the scene (`upright`: where it is taller than wide), and what draws it. `before`: what in the scene falls in front of it. */
 const PLACES = Object.freeze({
   // The clearing: free snow from 36 to 53 across, wider lower down; the drifts beside it are behind him.
-  winter: Object.freeze({ style: 'left:27%;width:38%;top:52%;height:45%', before: '.ng-seed', load: () => import('./scene_clock_art.js').then((m) => m.createSnowClock) }),
+  // On an upright screen he is bigger, for the digits, and stands in front of them.
+  winter: Object.freeze({ style: 'left:27%;width:38%;top:52%;height:45%', upright: 'left:12%;width:72%;top:58%;height:38%', before: '.ng-seed', load: () => import('./scene_clock_art.js').then((m) => m.createSnowClock) }),
 });
 /** Does this scene have a place for a clock? `own`: that scene's own choices; a concert takes the clearing for its band. Pure. */
 export const sceneHasClock = (id, own = null) => Object.prototype.hasOwnProperty.call(PLACES, id) && own?.concert !== true;
@@ -48,7 +49,7 @@ export function createSceneClock(root, { hour12 = () => true } = {}) {
     if (!ng || !sceneClockWanted() || !sceneHasClock(now.scene, now.own) || !bigEnough(root, win)) { if (box) clear(); tellPage(doc); return; }
     if (made !== now.scene) {
       clear(); made = now.scene;
-      box = doc.createElement('div'); box.dataset.clockSeat = now.scene; box.style.cssText = `${at.style};pointer-events:none`;
+      box = doc.createElement('div'); box.dataset.clockSeat = now.scene; box.style.pointerEvents = 'none';
       const mine = asked, el = box;
       at.load().then((create) => {
         if (dead || mine !== asked) return;
@@ -56,7 +57,11 @@ export function createSceneClock(root, { hour12 = () => true } = {}) {
         el.dataset.up = ''; tellPage(doc);
       }).catch((err) => { console.error('scene clock', err); if (mine === asked) { clear(); tellPage(doc); } });
     }
-    if (box.parentNode !== ng) ng.insertBefore(box, ng.querySelector(`:scope > ${at.before}`));
+    const where = root.offsetHeight > root.offsetWidth ? at.upright : at.style;
+    if (box.dataset.at !== where) { box.dataset.at = where; box.style.cssText = `${where};pointer-events:none`; }
+    // The night's wash would take the digits down with the snow (2.6 to 1, measured), so at night the clock is over it, in moonlight of its own.
+    const night = ng.querySelector(':scope > [data-tint="night"]');
+    if (box.parentNode !== ng) ng.insertBefore(box, night ? night.nextSibling : ng.querySelector(`:scope > ${at.before}`));
     clock?.setLight(now.time);
     tellPage(doc);
   }

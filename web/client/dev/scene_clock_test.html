@@ -54,6 +54,13 @@ try {
   const svg = b.querySelector('.snow-clock');
   s.set({ sky: { time: 'day', weather: 'clear' } });
   check('a change of sky keeps him, in the new light', b.querySelector('.snow-clock') === svg && svg.style.getPropertyValue('--sc-snow') === LIGHTS.day.snow);
+  s.set({ sky: { time: 'night', weather: 'clear' } });
+  check('*** at night the clock is over the dark, not under it ***', !!(b.querySelector('[data-tint="night"]')?.compareDocumentPosition(b.querySelector('[data-clock-seat]')) & 4) && svg.style.getPropertyValue('--sc-snow') === LIGHTS.night.snow);
+  b.style.width = '40vw'; b.style.height = '95vh';
+  check('an upright screen gives him more of its width', await until(() => b.querySelector('[data-clock-seat]').offsetWidth > b.offsetWidth * .6, 3000), b.querySelector('[data-clock-seat]').style.cssText);
+  b.style.width = b.style.height = '';
+  await until(() => b.querySelector('[data-clock-seat]').offsetWidth < b.offsetWidth * .5, 3000);
+  s.set({ sky: { time: 'day', weather: 'clear' } });
   const r = svg.getBoundingClientRect(), w = b.getBoundingClientRect();
   check('he and his digits are inside the picture', r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom + 1, `${JSON.stringify(r)} ${JSON.stringify(w)}`);
   s.set({ scene: 'fall' });
