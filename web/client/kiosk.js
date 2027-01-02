@@ -220,6 +220,7 @@ import {
 // (note IB 2) asking for the intercom, screen to screen
 import { spokenComeAsk, COME_ASK_TOPIC } from './come_ask.js';
 import { createWeatherWalk, WEATHER_WALK_TOPIC, WEATHER_WALK_FIELDS } from './weather_walk.js';   // row 2.950
+import { openScreensTogether } from './screens_together.js';   // row 2.951
 import { PICTURE_ASK_TOPIC, pictureAskFor, noSuchTown } from './geo_answer.js';
 import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
 import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
@@ -1330,6 +1331,7 @@ export async function mountKiosk(root, {
   // laziness is the point — a module mounted early must see the value when it arrives, not
   // capture null forever — and that only works if the binding exists from the start.
   let drive = null;
+  let actTogether = null;               // (row 2.951) the screens that act with this one (screens_together.js); null: a dashboard in a panel, or a suite
   let playSender = null;         // watching along (row 2.79, play_sync.js): built with `drive`, below
   let callTransport = null;
   // A Call panel CALLING OUT (row 2.167; modules/call.js `dial`): 'idle' | 'dialing' | 'connected', from its own word on
@@ -9677,6 +9679,14 @@ export async function mountKiosk(root, {
       ...kinds.map((k) => ({ kind: 'item', id: `device-${k}`, label: DEVICE_PAGES[k].label, hint: DEVICE_PAGES[k].hint,
         page: `${DEVICE_PAGE_PREFIX}${k}`, ...MENU_TAB.devices(3) }))];
   }
+  function togetherItems() {
+    const list = actTogether?.list();
+    if (!list) return [];
+    return [{ kind: 'heading', id: 'together-head', label: 'Screens that act together (beta)', ...MENU_TAB.devices(3) },
+      ...(list.length ? list.map((s) => fieldItems([normalizeField({ key: `together:${s.id}`, label: `This screen and ${s.name}`, kind: 'toggle', default: false, on: 'Together', off: 'Apart' })], { values: () => ({ [`together:${s.id}`]: s.on }), level: complexity(), onStep: (k, v) => actTogether.set(s, v) })[0]).filter(Boolean)
+        : [{ kind: 'item', id: 'together-none', disabled: true, label: 'No other screen of yours is on right now' }]),
+      { kind: 'item', id: 'together-note', disabled: true, label: 'Ask either one for the weather and both show it. Only the one you asked talks.' }].map((it) => ({ ...it, scope: 'account', ...MENU_TAB.devices(3) }));
+  }
   function ownDevicePage(kind) {
     const pid = screenPersonNow();
     const targets = () => {
@@ -9811,7 +9821,7 @@ export async function mountKiosk(root, {
           ? 'nobody yet — their bindings and voice come with them'
           : `now: ${whoState?.name || '…'}`,
       }];
-    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...deviceItems(), ...usualStartItems(), ...replyWordsItems(), ...classItems(), ...playersItems(),   // players: its own tab
+    })()), ...placeItems(), ...voiceItems(), ...chooseModeItems(), ...deviceItems(), ...togetherItems(), ...usualStartItems(), ...replyWordsItems(), ...classItems(), ...playersItems(),   // players: its own tab
       ...voiceOpenItems(), ...betaItems()],   // voice open (2026-10-12): the This screen tab; then Beta (2026-10-14)
     // SCREEN-LEVEL SETTINGS. Written to the profile settings blob, which IS the screen level
     // of the inheritance chain — the same place the theme, the layout and the recovery policy
@@ -11287,6 +11297,7 @@ export async function mountKiosk(root, {
             try { statusIcons?.poke(); } catch { /* not built yet */ }   // helping / sharing glyphs
           },
         });
+        actTogether?.connect(drive);
         // THIS SCREEN'S BAR ON A PHONE (row 2.795): what it shows is read from the bar itself, and a press is looked up there.
         try {
           if (!torn && remoteGuard) screenBar = attachScreenBar({
@@ -12793,9 +12804,18 @@ export async function mountKiosk(root, {
       try { bus.publish(INTERCOM_END_TOPIC, { source: 'spoken' }); } catch { /* none */ }
     }));
   } catch (err) { console.error('kiosk: do not disturb', err); }
+  // SCREENS THAT ACT TOGETHER (row 2.951): the account's groups, once this screen has its connection.
+  if (!embedded && !makeState && profiles.screensTogetherURL) {
+    const url = profiles.screensTogetherURL(), id = deviceId({ storage });
+    actTogether = openScreensTogether({ state: createState({ url, user, cacheKey: `account:${user}:screens-together`, push }), me: { id, name: deviceName({ storage, id }) },
+      screensOn: async () => { const r = await fetch(url.replace(/together$/, 'on'), { headers: authHeaders(user), credentials: 'same-origin' }); return r.ok ? (await r.json()).screens : []; },
+      onChange: () => { if (!torn) try { menu.refresh(); } catch { /* no menu yet */ } } });
+    if (drive) actTogether.connect(drive);
+    offsShell.push(() => actTogether.destroy());
+  }
   // "TELL ME THE WEATHER" (row 2.950, weather_walk.js): its people walk on over whatever is showing, only when asked for.
   try {
-    const weatherWalk = createWeatherWalk({ host: kioskEl, bus, output: () => output, row: () => choiceRow().get?.() || {}, place: () => myPlace.get(), calm: askCalm,
+    const weatherWalk = createWeatherWalk({ host: kioskEl, bus, output: () => output, row: () => choiceRow().get?.() || {}, place: () => myPlace.get(), calm: askCalm, together: actTogether,
       slow: () => { try { return !!readDeviceSignals().cpu?.slow; } catch { return false; } },
       tell: (words) => showMoment({ host: kioskEl, words, glow: 'off', ms: dndEndingMs(settings.get() || {}) }) });
     offsShell.push(bus.subscribe(WEATHER_WALK_TOPIC, (m) => { weatherWalk.ask(m?.show).catch((err) => console.error('kiosk: the weather', err)); }));

@@ -22,7 +22,7 @@
 import { registerModule } from '../module.js';
 import { esc } from '../esc.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
-import { historyHub, shownLog, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME } from '../history_hub.js';
+import { historyHub, shownLog, AREAS, TRADITIONS, PLACES, AGES, areasOf, traditionOf, alsoThen, cleanChoice, shuffleOn, tellShuffle, SAME, readingOf } from '../history_hub.js';
 import { fitNow, fullSize } from '../fit_box.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
 import { sharedPictures, placeOf, PICTURE_PLACES } from '../history_pictures.js';
@@ -36,7 +36,7 @@ import { mountVerseMore } from '../verse_more.js';
 import { linksOpenHere } from '../page_links.js';
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
 import { toPlace } from '../to_place.js';
-import { createFactPoints } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
+import { createFactPoints, ASK_WORDS } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
 import { createAfterWait } from '../advance.js';
 import { createPlayReporter, gameIdleMsOf } from '../game_start.js';
 
@@ -70,7 +70,7 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
     const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { return ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
     // A POINT FOR ONE OPENED BY A PRESS, on whichever of the panels was pressed, by the Did you know panel's rule (fact_points.js): up for a
     // few seconds, once for each. Anything else that changes what is open (the slideshow, another panel) ends the wait.
-    const facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, setTimer: ctx.setTimer, clearTimer: ctx.clearTimer });
+    const facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, kindOf: (it) => readingOf(it, hub.choice()), onAsk: () => redraw(), clock: ctx.clock, setTimer: ctx.setTimer, clearTimer: ctx.clearTimer });
     let reading = null;
     const still = () => { if (reading && hub.current()?.id !== reading) { reading = null; facts.closed(); } };
     p.press = (fn, again = false) => {
@@ -78,7 +78,16 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
       if (it && (again || it.id !== was)) { reading = it.id; facts.opened(it); }
       return out;
     };
-    const touch = () => hub.touch(), TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
+    /** One that came by itself, said only by the panel that runs the slideshow, or each would be counted once for every panel. */
+    p.came = () => { const it = hub.current(); if (it) { reading = it.id; facts.came(it); } };
+    p.asking = () => facts.asking(); p.there = () => facts.there();
+    // Auto scroll's own buttons say for themselves whether it goes on. A press that answers "Still reading?" only answers, and nothing stops for it.
+    let answered = false;
+    const touch = (e) => {
+      const asks = facts.asking(); facts.there();
+      if (asks || (answered && e?.type === 'click')) { answered = asks && !!e && e.type !== 'click'; return; }
+      if (!e?.target?.closest?.('[data-hs-go]')) hub.touch();
+    }, TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
     const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) p.press(() => act(p, b.dataset.hsAct, b), b.dataset.hsAct === 'say'); };
     return {
@@ -105,8 +114,8 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
         hub.start(() => Promise.all([(ctx.getIndex || sharedResearch)(), pictures()]).then(([index, map]) => { hub.setPictures(map); return index; }), dayNumber(new Date()), shownLog(ctx));
       },
       onResize() { sized(p); },
-      onShow() { p.show?.away(false); sized(p); },
-      onHide() { p.show?.away(true); state?.flush?.(); },
+      onShow() { facts.away(false); p.show?.away(false); sized(p); },
+      onHide() { facts.away(true); p.show?.away(true); state?.flush?.(); },
       destroy() {
         for (const e of TOUCHES) mount.removeEventListener(e, touch, true);
         for (const off of offs) { try { off(); } catch { /* gone */ } }
@@ -129,6 +138,11 @@ export const HISTORY_SETTINGS = [
   { key: 'whose', label: 'Whose', kind: 'choice', default: '', level: 'essential',
     options: [{ value: '', label: 'Everybody’s' }, ...TRADITIONS.map((t) => ({ value: t, label: t }))],
     note: 'Choose one to see only its own sayings. Those from outside the Bible show once each has been checked.' },
+  { key: 'place', label: 'Where', kind: 'choice', default: '', level: 'essential', options: [{ value: '', label: 'Anywhere' }, ...PLACES.map((p) => ({ value: p.id, label: p.label }))] },
+  { key: 'age', label: 'When', kind: 'choice', default: '', level: 'essential', options: [{ value: '', label: 'Any time' }, ...AGES.map((a) => ({ value: a.id, label: a.label }))] },
+  { key: 'scrollPace', label: 'How fast Auto scroll goes', kind: 'choice', default: 'regular', level: 'standard',
+    options: [{ value: 'slow', label: 'Slow' }, { value: 'regular', label: 'Regular' }, { value: 'quick', label: 'Quick' }],
+    note: 'Each one stays up until there has been time to read it at that pace. Slower and Faster, on the panel, change this.' },
   { key: 'opens', label: 'When it opens', kind: 'choice', default: 'new', level: 'standard',
     options: [{ value: 'new', label: 'Something new each time' }, { value: 'day', label: 'One for the day, the same all day' }],
     note: 'Something new: what was shown here lately waits its turn. What was shown is kept on this device only.' },
@@ -156,12 +170,25 @@ export const HISTORY_SETTINGS = [
  * holds it as long as Photos' does by default (30 minutes, argued there): a stray press never leaves a screen on one picture for good.
  */
 const PAUSE_MS = 30 * 60 * 1000;
+/**
+ * AUTO SCROLL (Mike, 2027-01-02: "pick a place and time and scroll through it ... I wanted that to have an auto scroll"). The slideshow above, started
+ * from a button and always oldest to newest, at a pace instead of a number of seconds: a short one goes by sooner than a long one. Any press on
+ * any of the panels holds it, as it does the slideshow, so opening something never loses the place; Go on, Slower, and Faster set it going again.
+ * THE PACES are the three reading speeds advance.js argues (100, 160, and 220 words a minute), and a moment after each to look at the map.
+ */
+export const SCROLL_PACES = Object.freeze({ slow: Object.freeze({ label: 'Slow', readWpm: 100, afterBeatMs: 6000 }), regular: Object.freeze({ label: 'Regular', readWpm: 160, afterBeatMs: 4000 }),
+  quick: Object.freeze({ label: 'Quick', readWpm: 220, afterBeatMs: 2000 }) });
+const PACE_IDS = Object.keys(SCROLL_PACES);
+const paceOf = (row) => (Object.hasOwn(SCROLL_PACES, row?.scrollPace) ? row.scrollPace : 'regular');
+/** The next with a date, and after the last the first again. One with no date has no place on the line to go to. */
+const along = (hub) => { const l = hub.items().filter((x) => x.e), i = l.findIndex((x) => x.item.id === hub.current()?.id); return l.length > 1 && hub.open(l[(i + 1) % l.length].item.id); };
 /** The next one in time, and after the last the first again. */
 const onward = (hub) => { const l = hub.items(), at = hub.where().at; return !!l.length && hub.open(l[at % l.length].item.id); };
 function createShow(p) {
   const { ctx, hub, mount } = p, setT = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms)), clearT = ctx.clearTimer || ((id) => clearTimeout(id));
   const wait = createAfterWait({ setTimer: setT, clearTimer: clearT }), report = createPlayReporter(ctx.bus, ctx, { kind: 'slideshow' });
   let asked = null, hold = null, paused = false, away = false, was = null, forId = null;
+  let scroll = false, went = null, justHeld = false;       // auto scroll is on (going, or held), the choice it last went through, and a switch's press that is being answered
   const on = () => asked ?? p.row().slideshow === true;
   const free = () => { if (hold !== null) { clearT(hold); hold = null; } };
   const stop = () => { wait.stop(); forId = null; };
@@ -170,29 +197,68 @@ function createShow(p) {
     mount.querySelector('[data-hs]')?.toggleAttribute('data-hs-show', going);
     // A screen reader is not told of each one: nobody asked for it.
     mount.querySelector('[data-hs-body]')?.setAttribute('aria-live', going ? 'off' : 'polite');
+    paintScroll(going);
     report(going);
     if (!going || away || !it) { stop(); return; }
     if (forId === it.id && wait.pending()) return;
     forId = it.id;
     const every = Number(p.row().slideMs);
-    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (!(p.row().slideOrder === 'time' ? onward(hub) : hub.shuffle())) { forId = null; sync(); } } });
+    if (scroll) {
+      const { readWpm, afterBeatMs } = SCROLL_PACES[paceOf(p.row())];
+      wait.start({ cfg: { readWpm, afterBeatMs }, text: cardWords(it), spoken, onDone: () => { if (along(hub)) p.came(); else { forId = null; sync(); } } });
+      return;
+    }
+    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (p.row().slideOrder === 'time' ? onward(hub) : hub.shuffle()) p.came(); else { forId = null; sync(); } } });
   }
   function holdFor(ms) {
     free(); stop();
     hold = setT(() => { hold = null; paused = false; if (p.choosing) p.openChooser(false); sync(); }, ms);
     sync();
   }
-  const offs = [hub.onTouch(() => { if (on() && !(hold !== null && paused)) holdFor(gameIdleMsOf(ctx)); }),
-    ctx.bus.subscribe('history/play', () => { paused = false; free(); asked = true; if (p.choosing) p.openChooser(false); sync(); }),
+  /** Its own few buttons, there as long as it is on, and what it is doing in words. */
+  function paintScroll(going) {
+    const box = mount.querySelector('[data-hs-go]');
+    if (!box) return;
+    const pace = paceOf(p.row()), at = PACE_IDS.indexOf(pace), b = (k) => box.querySelector(`[data-hs-act="${k}"]`);
+    box.hidden = !scroll;
+    for (const k of ['scroll', 'choose']) mount.querySelector(`[data-hs-act="${k}"]`).hidden = scroll;
+    b('hold').textContent = going ? 'Pause' : 'Go on';
+    b('slower').disabled = at <= 0; b('faster').disabled = at >= PACE_IDS.length - 1;
+    box.querySelector('[data-hs-pace]').textContent = going ? `Auto scroll, ${SCROLL_PACES[pace].label.toLowerCase()}` : 'Paused';
+  }
+  function goOn() {
+    // A new choice starts at its oldest. A note opened meanwhile may have opened the choice up to everything: the choice is put back.
+    if (scroll) {
+      const now = JSON.stringify(hub.choice());
+      if (p.picked || went === null) { went = now; const first = hub.items().find((x) => x.e); if (first) hub.open(first.item.id); }
+      else if (now !== went) hub.set({ place: '', age: '', pics: false, ...JSON.parse(went) });
+      p.picked = false;
+    }
+    paused = false; justHeld = false; free(); asked = true; stop(); if (p.choosing) p.openChooser(false); sync();
+  }
+  const offs = [hub.onScroll(() => { if (!scroll) api.scroll(); else goOn(); }), hub.onTouch(() => { p.there(); if (on() && hold === null) { justHeld = true; queueMicrotask(() => { justHeld = false; }); } if (on() && !(hold !== null && paused)) holdFor(gameIdleMsOf(ctx)); }),
+    ctx.bus.subscribe('history/play', () => { if (scroll) { goOn(); return; } paused = false; free(); asked = true; if (p.choosing) p.openChooser(false); sync(); }),
     ctx.bus.subscribe('history/pause', () => { if (!on()) return; paused = true; holdFor(PAUSE_MS); })];
-  return {
+  const api = {
     sync,
+    /** Go along from the oldest of what is chosen; from the one that is open when it has gone through this choice before. */
+    scroll() {
+      if (!hub.items().some((x) => x.e)) return;
+      if (JSON.stringify(hub.choice()) !== went) p.picked = true;
+      scroll = true;
+      hub.setScrolling(true);
+      goOn();
+    },
+    stopScroll() { scroll = false; asked = false; paused = false; free(); stop(); hub.setScrolling(false); sync(); },
+    hold() { const pressed = justHeld; justHeld = false; if (on() && (hold === null || pressed)) { paused = true; holdFor(PAUSE_MS); } else goOn(); },
+    pace(d) { const to = PACE_IDS[PACE_IDS.indexOf(paceOf(p.row())) + d]; if (to) p.state?.set?.({ scrollPace: to }); goOn(); },
     /** The settings changed: they win over what the bar's Play asked for, and a new time starts now. */
-    set(slideshow, ms) { const now = JSON.stringify([slideshow, ms]); if (was !== null && now !== was) { asked = null; paused = false; free(); stop(); } was = now; sync(); },
+    set(slideshow, ms) { const now = JSON.stringify([slideshow, ms]); if (was !== null && now !== was) { asked = null; scroll = false; hub.setScrolling(false); paused = false; free(); stop(); } was = now; sync(); },
     away(gone) { away = gone; sync(); },
     on: () => on() && hold === null,
-    destroy() { free(); wait.stop(); report(false); for (const off of offs) { try { off(); } catch { /* gone */ } } },
+    destroy() { if (scroll) { scroll = false; hub.setScrolling(false); } free(); wait.stop(); report(false); for (const off of offs) { try { off(); } catch { /* gone */ } } },
   };
+  return api;
 }
 
 /** The picture that goes with `it`, where the settings put it, with its credit; or none. */
@@ -216,15 +282,19 @@ function fitWords(body, on = true) {
   for (const f of on ? FITS : [1]) { body.style.setProperty('--fit', f); if (body.scrollHeight <= body.clientHeight) return; }
 }
 
-const wanted = (row) => { const c = cleanChoice(row); return { area: c.area, whose: c.whose }; };
+const wanted = (row) => { const c = cleanChoice(row); return { area: c.area, whose: c.whose, place: c.place || '', age: c.age || '' }; };
 
-/** Choose: the parts of history, then whose, then a search. PURE. */
+/** Choose: a search, then where and when, then the parts of history, and whose. PURE. */
 export function chooserHtml(hub) {
   const c = hub.choice(), o = hub.offers();
+  // Every place and time that has anything at all is drawn, and paintChooser shows those with something left beside the rest of the choice.
+  const some = (act, all, any, on) => `<div class="hs-chips">${button(act, any, ` data-id="" aria-pressed="${!on}"`)}${all.map((x) => button(act, x.label, ` data-id="${esc(x.id)}" data-label="${esc(x.label)}" aria-pressed="${x.id === on}"`)).join('')}</div>`;
   const row = (act, list, on) => list.map((x) => button(act, `${x.label} (${x.count})`, ` data-id="${esc(x.id)}" aria-pressed="${x.id === on}"`)).join('');
   // The search is first: below the parts of history nobody saw it was there (seen, 2026-12-27).
   return `${searchBoxHTML({ attr: 'data-hs-q', label: 'Find a word, a place, or a name', placeholder: 'A word, a place, or a name', value: c.q })}
     <p class="vm-small" data-hs-count role="status"></p>
+    <h3>Where</h3>${some('where', PLACES, 'Anywhere', c.place)}
+    <h3>When</h3>${some('when', AGES, 'Any time', c.age)}
     <h3>Part of history</h3><div class="hs-chips">${row('area', o.areas, c.area)}</div>
     ${o.whose.length > 1 || c.whose ? `<h3>Whose</h3><div class="hs-chips">${button('whose', 'Everybody’s', ` data-id="" aria-pressed="${!c.whose}"`)}${row('whose', o.whose, c.whose)}</div>` : ''}
     `;
@@ -233,7 +303,7 @@ export function chooserHtml(hub) {
 // The choice as the panel keeps it, with what a shuffle keeps the same beside it (its own key: it is not a setting, it is on the bar).
 const SAME_KEY = 'same';
 // Both are kept at once: a note may have opened the choice up since this panel last kept it, and its old half would bring that back.
-function keep(p, patch) { const c = p.hub.choice(); p.state?.set?.({ area: c.area, whose: c.whose, ...patch }); p.hub.set(patch); }
+function keep(p, patch) { p.picked = true; const c = p.hub.choice(); p.state?.set?.({ ...wanted(c), ...patch }); p.hub.set(patch); }
 registerModule(
   { type: HISTORY_TYPE, title: 'Through history', core: 'new', dependsOn: 'none', importance: 'optional', stackOnPhone: true,
     description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',
@@ -245,10 +315,12 @@ registerModule(
       if (p.row()[SAME_KEY]) p.hub.setSame(p.row()[SAME_KEY]);
       p.mount.innerHTML = `<div class="dyk hs" data-hs><figure class="hs-pic"><img alt="" data-hs-img></figure>
         <div class="hs-head"><p class="hs-top" data-hs-top></p>${button('words', 'Hide words', ' data-bar data-bar-key="words" hidden')}</div>
-        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p><div class="dyk-bar" data-bar-has>
-        ${button('prev', 'Earlier', ' data-bar="An earlier one" data-bar-key="prev"')}${button('next', 'Later', ' data-bar="A later one" data-bar-key="next"')}${button('say', 'Read it', ' data-bar data-bar-key="say"')}${button('choose', 'Choose', ' data-bar data-bar-key="choose" aria-expanded="false"')}</div></div>`;
+        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p><p class="hs-pace" data-hs-ask role="status" hidden>${ASK_WORDS}</p>
+        <div class="hs-row hs-go" data-hs-go hidden><p class="hs-pace" data-hs-pace role="status"></p>${button('hold', 'Pause', ' data-bar-has')}${button('slower', 'Slower', ' data-bar data-bar-key="slower"')}${button('faster', 'Faster', ' data-bar data-bar-key="faster"')}${button('end', 'Stop', ' data-bar="Stop scrolling" data-bar-key="end"')}</div>
+        <div class="dyk-bar" data-bar-has>
+        ${button('prev', 'Earlier', ' data-bar="An earlier one" data-bar-key="prev"')}${button('next', 'Later', ' data-bar="A later one" data-bar-key="next"')}${button('say', 'Read it', ' data-bar data-bar-key="say"')}${button('choose', 'Choose', ' data-bar data-bar-key="choose" aria-expanded="false"')}${button('scroll', 'Auto scroll', ' data-bar data-bar-key="scroll" title="go along by itself, oldest to newest"')}</div></div>`;
       p.mount.querySelector('[data-hs-img]').addEventListener('error', () => { p.noPicture = p.hub.current()?.id; drawPicture(p, null); });
-      p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
+      p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) { p.picked = true; p.hub.set({ q: q.value }); } };
       p.mount.addEventListener('input', p.find);
       p.openChooser = (open) => { p.choosing = open; p.mount.querySelector('[data-hs-body]').innerHTML = ''; p.redraw(); };
       p.show = createShow(p);
@@ -256,10 +328,10 @@ registerModule(
     draw(p) {
       // What was chosen in the chooser's panel is kept here too, in one place, so the two never bring back different choices.
       const asked = p.hub.asked(), same = p.hub.same();
-      if (asked && asked !== p.asked) { p.asked = asked; p.state?.set?.({ area: asked.area, whose: asked.whose }); }
+      if (asked && asked !== p.asked) { p.asked = asked; p.picked = true; p.state?.set?.(wanted(asked)); }
       if (JSON.stringify(same) !== JSON.stringify(p.row()[SAME_KEY] || {})) p.state?.set?.({ [SAME_KEY]: same });
       const { hub, mount } = p, body = mount.querySelector('[data-hs-body]'), it = hub.current(), { at, of } = hub.where(), c = hub.choice();
-      mount.querySelector('[data-hs-top]').textContent = [areaLabel(c.area), c.whose, c.q ? `“${c.q}”` : '', of ? `${at} of ${of}` : ''].filter(Boolean).join(' · ');
+      mount.querySelector('[data-hs-top]').textContent = [areaLabel(c.area), c.whose, PLACES.find((x) => x.id === c.place)?.label, AGES.find((x) => x.id === c.age)?.label, c.q ? `“${c.q}”` : '', of ? `${at} of ${of}` : ''].filter(Boolean).join(' · ');
       mount.querySelector('[data-hs-act="prev"]').disabled = at <= 1;
       mount.querySelector('[data-hs-act="next"]').disabled = at >= of;
       const b = mount.querySelector('[data-hs-act="choose"]');
@@ -278,6 +350,7 @@ registerModule(
         p.show.sync();
         return;
       }
+      mount.querySelector('[data-hs-ask]').hidden = !p.asking();
       const html = it ? historyCard(it, { showSource: p.row().showSource !== false, goTo: hub.mapped() ? 'data-hs-act="place"' : '' }) : `<p>${esc(waiting(hub))}</p>`;
       if (html !== p.drawn || !body.firstChild) { body.innerHTML = html; body.scrollTop = 0; }
       p.drawn = html;
@@ -294,6 +367,13 @@ registerModule(
       else if (a === 'choose') p.openChooser(!p.choosing);
       else if (a === 'area') keep(p, { area: b.dataset.id });
       else if (a === 'whose') keep(p, { whose: b.dataset.id });
+      else if (a === 'where') keep(p, { place: b.dataset.id });
+      else if (a === 'when') keep(p, { age: b.dataset.id });
+      else if (a === 'scroll') p.show.scroll();
+      else if (a === 'hold') p.show.hold();
+      else if (a === 'slower') p.show.pace(-1);
+      else if (a === 'faster') p.show.pace(1);
+      else if (a === 'end') p.show.stopScroll();
     },
     sized(p) { fitWords(p.mount.querySelector('[data-hs-body]'), !p.choosing); fitNow(p.mount); },
     gone(p) { p.show?.destroy(); p.mount.removeEventListener('input', p.find); },
@@ -307,6 +387,12 @@ function paintChooser(body, hub) {
   const c = hub.choice(), { of } = hub.where();
   for (const x of body.querySelectorAll('[data-hs-act="area"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.area));
   for (const x of body.querySelectorAll('[data-hs-act="whose"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.whose));
+  const n = hub.counts();
+  for (const [act, key] of [['where', 'place'], ['when', 'age']]) for (const x of body.querySelectorAll(`[data-hs-act="${act}"]`)) {
+    const on = x.dataset.id === (c[key] || ''), has = n[key][x.dataset.id];
+    x.setAttribute('aria-pressed', String(on));
+    if (x.dataset.id) { x.hidden = !has && !on; x.textContent = `${x.dataset.label} (${has})`; }
+  }
   body.querySelector('[data-hs-count]').textContent = of ? `${of} chosen` : 'Nothing matches';
 }
 registerModule(
@@ -317,14 +403,16 @@ registerModule(
     more(p) {
       p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top">Choose from history</p><div class="hs-body" data-hs-body></div>
         <div class="hs-row" role="group" aria-label="What Shuffle keeps the same">${SAME.map((s) => button('same', s.label, ` data-id="${s.key}"`)).join('')}</div>
-        <div class="dyk-bar">${button('shuffle', '🔀 Shuffle')}</div></div>`;
-      p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
+        <div class="dyk-bar">${button('shuffle', '🔀 Shuffle')}${button('scroll', 'Auto scroll')}</div></div>`;
+      p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.pick({ q: q.value }); };
       p.mount.addEventListener('input', p.find);
     },
     draw(p) {
       const { hub, mount } = p, body = mount.querySelector('[data-hs-body]'), ready = hub.status() === 'ready', same = hub.same();
       for (const b of mount.querySelectorAll('[data-hs-act="same"]')) { const on = !!same[b.dataset.id]; b.setAttribute('aria-pressed', String(on)); b.disabled = !ready; }
       mount.querySelector('[data-hs-act="shuffle"]').disabled = !ready || !hub.others().length;
+      const go = mount.querySelector('[data-hs-act="scroll"]');
+      go.hidden = !hub.canScroll(); go.disabled = !ready || !hub.items().some((x) => x.e);
       if (!ready) { body.innerHTML = `<p>${esc(waiting(hub))}</p>`; p.offers = ''; return; }
       // Drawn again when what is offered changes (the words the screen may use), or when the box says something other than the search.
       const offers = JSON.stringify(hub.offers()), q = body.querySelector('[data-hs-q]');
@@ -334,6 +422,9 @@ registerModule(
     act(p, a, b) {
       if (a === 'area') p.hub.pick({ area: b.dataset.id });
       else if (a === 'whose') p.hub.pick({ whose: b.dataset.id });
+      else if (a === 'where') p.hub.pick({ place: b.dataset.id });
+      else if (a === 'when') p.hub.pick({ age: b.dataset.id });
+      else if (a === 'scroll') p.hub.scroll();
       else if (a === 'same') p.hub.setSame({ ...p.hub.same(), [b.dataset.id]: !p.hub.same()[b.dataset.id] });
       else if (a === 'shuffle') p.hub.shuffle();
     },

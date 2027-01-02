@@ -18,6 +18,15 @@
 //
 // WHAT COUNTS: School points only (an arcade game's are Play and never count), and never a chore, a quest's extra or a purchase.
 //
+// AT MOST AN HOUR A DAY OF EACH KIND (Mike, 2027-01-02: word games "maybe an hour per day of those ... not mandatory, but that's the max ... 60 per
+// day per math games ... another even 60 per day of Did You Knows ... The history one could honestly be its own hour per day", and "any specific
+// topic that was separate from history ... a separate hour"). So a day is some of each. Each kind's most is a setting.
+//   It is counted HERE and the record is untouched: points past the hour are still points to spend. AGAINST: he may have meant those too. FOR: what
+//   goes over the school day is points to spend everywhere else (point_rates.js), and it can be changed later without anybody losing any.
+//   Trivia and Quiz mix were not named. They are a kind of their own, because a quiz is any subject.
+//   Time marked by hand, the Focus timer and a lesson have no most: they are not games.
+//   DAYS BEFORE LIMITS_FROM ARE AS THEY WERE: nobody knew of a limit then.
+//
 // MARKED TIME IS TAKEN AT SOMEBODY'S WORD. AGAINST: it can be made up. FOR: a book leaves no other trace; each one is in the Log with its
 // time, for anybody who looks after the day to see; and a timer is there for whoever wants one (the Focus timer counts by itself).
 // A mistake is taken back by an entry of the opposite amount (points.js `undoneIds`): the log keeps both.
@@ -25,6 +34,7 @@
 import { SCHOOL_TYPE, dayKey, pointsEvents, pointsValue, undoneIds, undoTag } from './points.js';
 import { WORD_GAMES } from './quest_goals.js';
 import { GAMES, rateOf, worthOf } from './point_rates.js';
+import { FACT_SOURCE, READ_TAG } from './fact_points.js';
 
 export const MARK_SOURCE = 'marked';
 export const MARK_TAG = 'marked';
@@ -45,6 +55,25 @@ export const RATES = Object.freeze([
   { id: 'trivia', key: 'rateTrivia', label: 'Trivia', sources: ['trivia', 'quiz_mix'], rate: GAMES.trivia.worth },
   { id: 'facts', key: 'rateFacts', label: 'Did you know', sources: ['didyouknow'], rate: 1 },
 ].map(Object.freeze));
+// The kinds, in the order the settings show them. `rates`: which rows above are in it.
+export const KINDS = Object.freeze([
+  { id: 'words', key: 'mostWords', label: 'Word games', rates: ['words', 'hands'] },
+  { id: 'math', key: 'mostMath', label: 'Math games', rates: ['math'] },
+  { id: 'facts', key: 'mostFacts', label: 'Did you know', rates: ['facts'] },
+  { id: 'history', key: 'mostHistory', label: 'History', rates: [] },
+  { id: 'topic', key: 'mostTopic', label: 'Following a science topic', rates: [] },
+  { id: 'trivia', key: 'mostTrivia', label: 'Trivia and quizzes', rates: ['trivia'] },
+].map(Object.freeze));
+export const MOST_DEFAULT = 60;
+export const MOST_STEPS = Object.freeze([15, 30, 45, 60, 90, 120, 0]);      // 0: no limit
+export const LIMITS_FROM = '2027-01-03';      // the first whole day after they were asked for
+/** Which kind an entry is, or null for one with no limit. What was read says so itself (fact_points.js). PURE. */
+export function kindOfEntry(d = {}) {
+  const read = d.source === FACT_SOURCE && (d.tags || []).find((t) => String(t).startsWith(READ_TAG));
+  const said = read && KINDS.find((k) => k.id === read.slice(READ_TAG.length));
+  const group = RATES.find((r) => r.sources.includes(d.source));
+  return said || (group && KINDS.find((k) => k.rates.includes(group.id))) || null;
+}
 const OTHER_NAMES = Object.freeze({ sprint: 'Focus timer', lessons: 'Lessons', [MARK_SOURCE]: 'Marked' });
 
 // Data, like the task list: a saved `learning` list of names replaces it.
@@ -58,6 +87,9 @@ export const DAY_SETTINGS = [
   { key: 'schoolDay', label: 'School day: show how much is done today', kind: 'toggle', default: true, level: 'essential', onLabel: 'Yes', offLabel: 'No' },
   { key: 'hoursPerDay', label: 'School day: hours of learning in a day', kind: 'choice', default: 4, level: 'essential',
     options: DAY_HOURS.map((n) => ({ value: n, label: `${n} ${n === 1 ? 'hour' : 'hours'}` })) },
+  ...KINDS.map((k) => ({ key: k.key, label: `School day: the most ${k.label} counts for in a day`, kind: 'choice', default: MOST_DEFAULT, level: 'standard',
+    options: MOST_STEPS.map((n) => ({ value: n, label: n ? sayMinutes(n) : 'No limit' })),
+    ...(k.id === 'words' ? { note: 'It is a limit, not a goal. Points past it can still be spent.' } : {}) })),
   { key: 'heldToTime', label: 'School day: hold a game to about the time it was played', kind: 'toggle', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
     note: 'Right answers decide how much counts. With this on, a game can count for up to a quarter more than the time it was played, and math for up to twice.' },
   ...RATES.map((r) => ({ key: r.key, label: `School day: what ${r.label} points count for`, kind: 'choice', default: r.rate, level: 'standard',
@@ -70,6 +102,7 @@ export function dayConfig(s = {}) {
   const hours = num(s?.hoursPerDay, 4);
   const learning = (Array.isArray(s?.learning) ? s.learning : []).map((x) => String(x ?? '').trim()).filter(Boolean);
   return { show: s?.schoolDay !== false, held: s?.heldToTime !== false, hours: hours > 0 ? hours : 4, learning: learning.length ? learning : [...DEFAULT_LEARNING],
+    most: Object.fromEntries(KINDS.map((k) => [k.id, num(s?.[k.key], MOST_DEFAULT)])),
     rates: Object.fromEntries(RATES.map((r) => [r.id, num(s?.[r.key], r.rate)])) };
 }
 
@@ -85,30 +118,39 @@ export function creditOf(ev, { rates, held } = dayConfig()) {
   return Number.isFinite(m) && m > 0 ? m : 0;
 }
 
+/** Each entry that counts, in order, with what it counts for after its kind's most for that day: [{ e, kind, minutes, full }]. PURE. */
+function counted(events, cfg, wanted) {
+  const all = pointsEvents(events), gone = undoneIds(all), sums = new Map(), out = [];
+  for (const e of all) {
+    if (gone.has(e.id) || !wanted(e)) continue;
+    const m = creditOf(e, cfg);
+    if (!(m > 0)) continue;
+    const kind = kindOfEntry(e.data), day = dayKey(e.created_at), most = kind && day >= LIMITS_FROM ? Number(cfg.most?.[kind.id]) || Infinity : Infinity;
+    const key = `${day} ${kind?.id}`, before = sums.get(key) || 0;
+    sums.set(key, before + m);
+    out.push({ e, kind, minutes: Math.max(0, Math.min(m, most - before)), full: before + m >= most });
+  }
+  return out;
+}
 /** Minutes of learning since `sinceMs`, by the same rule as the day's. PURE. */
 export function minutesSince(events, cfg, sinceMs) {
-  const all = pointsEvents(events), gone = undoneIds(all);
-  return all.filter((e) => !gone.has(e.id) && new Date(e.created_at).getTime() >= sinceMs).reduce((n, e) => n + creditOf(e, cfg), 0);
+  return counted(events, cfg, (e) => new Date(e.created_at).getTime() >= sinceMs).reduce((n, c) => n + c.minutes, 0);
 }
 
 const nameFor = (d) => (d.source === MARK_SOURCE ? d.subject || d.note : RATES.find((r) => r.sources.includes(d.source))?.label) || OTHER_NAMES[d.source] || d.source;
-/** One day: { minutes, need, left, share (0 to 1), parts: [{ name, minutes }] most first, marked: [{ id, what, minutes, at }] newest first }. PURE. */
+/** One day: { minutes, need, left, share (0 to 1), parts: [{ name, minutes, full (that is the most for a day) }] most first, marked: [{ id, what, minutes, at }] newest first }. PURE. */
 export function schoolDay(events, cfg, day) {
-  const all = pointsEvents(events), gone = undoneIds(all);
   const parts = new Map(), marked = [];
   let minutes = 0;
-  for (const e of all) {
-    if (dayKey(e.created_at) !== day || gone.has(e.id)) continue;
-    const m = creditOf(e, cfg);
-    if (!(m > 0)) continue;
+  for (const { e, kind, minutes: m, full } of counted(events, cfg, (x) => dayKey(x.created_at) === day)) {
     minutes += m;
-    const name = nameFor(e.data);
-    parts.set(name, (parts.get(name) || 0) + m);
+    const name = kind?.label || nameFor(e.data);
+    parts.set(name, { minutes: (parts.get(name)?.minutes || 0) + m, full });
     if (e.data.source === MARK_SOURCE && e.id != null) marked.unshift({ id: e.id, what: name, minutes: m, at: e.created_at });
   }
   const need = Math.round(cfg.hours * 60);
   return { minutes, need, left: Math.max(0, need - minutes), share: Math.min(1, minutes / need),
-    parts: [...parts].map(([name, n]) => ({ name, minutes: n })).sort((a, b) => b.minutes - a.minutes), marked };
+    parts: [...parts].map(([name, p]) => ({ name, minutes: p.minutes, ...(p.full ? { full: true } : {}) })).sort((a, b) => b.minutes - a.minutes), marked };
 }
 
 /** The last time marked by hand, on any day: { what, minutes } or null. Offered again, so the usual half hour of reading is one press. PURE. */

@@ -57,7 +57,7 @@ import { syncScene } from './livescene.js';
 // "With the seasons" (2026-10-05): a choice that is a rule for picking a theme by the date, not a palette.
 import { FOLLOW_THEMES, isFollowThemeId, resolveSeasonal, seasonContext } from './seasons.js';
 // User folders (867a7ff): a font the device's own folder supplies goes in front of the theme's stack.
-import { userFontStack, USER_FONTS_EVENT } from './user_fonts.js';
+import { userFontStack, chosenUserFont, USER_FONTS_EVENT } from './user_fonts.js';
 // "Best for this device" (2026-10-07, theme_default.js): the default, a choice that is a rule like "With the seasons".
 import { DEVICE_THEME, DEVICE_THEME_LABEL, isDeviceTheme, startingTheme } from './theme_default.js';
 export { DEVICE_THEME, isDeviceTheme };
@@ -65,7 +65,7 @@ export { DEVICE_THEME, isDeviceTheme };
 import { brickVars } from './brick_colours.js';
 import { sheetVars } from './sheet_colours.js';
 import { wordVars } from './words_over.js';
-import { voiceVars } from './type_voice.js';
+import { voiceVars, headVars } from './type_voice.js';
 
 const SYSTEM_FONT =
   '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -680,6 +680,7 @@ export function applyTheme(rootEl, id, opts = {}) {
   const voice = voiceVars(theme.id, vars['--font'], SYSTEM_FONT);
   for (const [k, v] of Object.entries(voice.vars)) set(k, v);
   set('--words-face', userFontStack(voice.face));
+  for (const [k, v] of Object.entries(headVars(theme.id, vars['--font'], SYSTEM_FONT, chosenUserFont()))) set(k, v);
   // What a see-through panel sits on (kiosk.css), and a notice where panels are see-through or clear (live_notices.css).
   set('--notice-veil', noticeVeil(theme));
   // *** `color-scheme`, NOT JUST OUR OWN CSS VARS. *** This is the one thing a theme controls
@@ -840,7 +841,10 @@ export function refreshUserFont({ storage } = {}) {
     if (!el || !el.isConnected) { if (!el) THEMED.splice(i, 1); continue; }
     el.style.setProperty('--font', userFontStack(THEMED[i].base, storage));
     const worn = paintedOn.get(el);
-    if (worn) el.style.setProperty('--words-face', userFontStack(voiceVars(worn.id, worn.vars['--font'], SYSTEM_FONT).face, storage));
+    if (worn) {
+      el.style.setProperty('--words-face', userFontStack(voiceVars(worn.id, worn.vars['--font'], SYSTEM_FONT).face, storage));
+      for (const [k, v] of Object.entries(headVars(worn.id, worn.vars['--font'], SYSTEM_FONT, chosenUserFont(storage)))) el.style.setProperty(k, v);
+    }
     n++;
   }
   try { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent(USER_FONTS_EVENT)); } catch { /* nobody listening */ }

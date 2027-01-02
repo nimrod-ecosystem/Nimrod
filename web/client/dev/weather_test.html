@@ -45,7 +45,7 @@ import { CATALOG } from '../modules_catalog.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { expectFor } from '../health.js';
 import { iconSvg, ICON_KINDS } from '../weather_icons.js';
-import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg } from '../weather_people.js';
+import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg, SKY } from '../weather_people.js';
 import { OUTFITS } from '../character_kit.js';
 import { DAY_HOUSES, dayHouseSvg } from '../weather_houses.js';
 import { contrast } from '../theme.js';
@@ -624,21 +624,52 @@ try {
     }
     check('what is printed cannot be anything but a number', printOn('<b>', tops[4]) === '');
     check('the same person every week, and seven of them', new Set(DAY_PEOPLE).size === 7 && personOfDay('2026-10-01') === personOfDay('2026-10-08') && personOfDay('2026-10-01') !== personOfDay('2026-10-02'));
-    check('*** a sunny day has nothing over it: no sun ***', skyOver('sun').behind === '' && skyOver('sun').front === '');
-    check('every weather picture but clear, and one nobody listed, has something over it', ICON_KINDS.filter((k) => !(skyOver(k).behind + skyOver(k).front)).join() === 'sun,moon,unknown');
+    // Mike, 2027-01-02: "move the number from the person's jacket to the cloud above them. And then if it's sunny, maybe we do show a little like sun".
+    check('*** the number is on the cloud, or on a sun when it is clear ***', ICON_KINDS.every((k) => new RegExp('data-print="72°"').test(skyOver(k, '72°').behind)) && /data-cloud="sun"/.test(skyOver('sun', '72°').behind) && !/data-made/.test(dayPersonSvg({ maxC: 22, minC: 12 }, { icon: 'sun', number: '72°' })));
+    check('*** it can be read on every sky ***', ['cloud', 'rainy', 'sun', 'moon'].every((k) => contrast(SKY.ink, SKY[k]) >= 7), ['cloud', 'rainy', 'sun', 'moon'].map((k) => contrast(SKY.ink, SKY[k]).toFixed(1)).join());
+    {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 -118 200 438'); document.body.append(e);
+      const wide = (k, n) => { e.innerHTML = skyOver(k, n).behind; return e.querySelector('[data-print]').getBBox().width; };
+      const all = ['8°', '72°', '104°', '-12°', '-104°'].flatMap((n) => [[wide('sun', n), 100], [wide('cloud', n), 168], [wide('partly-day', n), 158]]); e.remove();
+      check('a long number stays on its cloud or its sun', all.every(([w, most]) => w > 0 && w <= most), all.map(([w]) => w.toFixed(0)).join());
+    }
+    check('what is on it cannot be anything but a number', !/print|<b>/.test(skyOver('cloud', '<b>').behind));
+    check('every weather picture but clear, and one nobody listed, has something over it', ICON_KINDS.filter((k) => !(skyOver(k).behind + skyOver(k).front)).join() === 'unknown');
     const t = mount({ saved: { place: '39.8, -89.6', daysAs: 'people', atOnce: 7 }, host: scratch(1100, 640) });
     await flush();
     const p = t.qa('.wx-person');
-    check('*** one person for each day, with that day’s high on their clothes ***', p.length === 7 && p.map((b) => b.querySelector('[data-print]').dataset.print).join() === '72°,64°,34°,77°,68°,59°,82°',
+    check('*** one person for each day, with that day’s high over them ***', p.length === 7 && p.map((b) => b.querySelector('[data-print]').dataset.print).join() === '72°,64°,34°,77°,68°,59°,82°',
       p.map((b) => b.querySelector('[data-print]')?.dataset.print).join());
     check('rain falls on the rainy day, snow on the snowy one, both on the storm, nothing on the clear one', p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join() === '-,rain,snow,-,-,-,storm',
       p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join());
-    check('the words are there too, with the high and the low: a patch is small', p.every((b) => b.querySelector('.wx-dwords').textContent.trim() && b.querySelector('.wx-dtemps').textContent.startsWith(b.querySelector('[data-print]').dataset.print) && /^\/ -?\d+°$/.test(b.querySelector('.wx-dlow').textContent)));
+    check('the words are there too, with the high and the low', p.every((b) => b.querySelector('.wx-dwords').textContent.trim() && b.querySelector('.wx-dtemps').textContent.startsWith(b.querySelector('[data-print]').dataset.print) && /^\/ -?\d+°$/.test(b.querySelector('.wx-dlow').textContent)));
     t.press('.wx-person[data-i="2"]');
     check('*** pressing one reads that day aloud ***', /snow, high 34, low 27/.test(t.said.at(-1) || ''), t.said.at(-1));
     t.pub('back'); t.pub('next');
     check('a switch lands on the people as it does on the boxes', t.q('.wx-person[data-on]')?.dataset.i === '0' || t.probe().lit >= 0);
     check('nothing scrolls sideways', t.q('.wx').scrollWidth <= t.q('.wx').clientWidth + 1);
+    // Mike, 2027-01-02, the browser not full screen: "it is just where I have to scroll the scroll bar to get to see".
+    for (const [w, h, n] of [[640, 450, 5], [1100, 440, 7], [1100, 640, 7], [900, 380, 7], [375, 640, 3], [1900, 1000, 7]]) {
+      const f = mount({ saved: { place: '39.8, -89.6', daysAs: 'people', atOnce: n }, host: scratch(w, h) }); await flush();
+      const box = f.q('.wx'), b = f.q('.wx-person').getBoundingClientRect(), fig = f.q('.wx-dperson').getBoundingClientRect(), low = f.q('.wx-drain, .wx-dtemps').getBoundingClientRect(), num = f.q('[data-print]').getBoundingClientRect();
+      check(`*** ${w} by ${h}: the people and every word under them, with no scrolling ***`, box.scrollHeight <= box.clientHeight + 1 && low.bottom <= b.bottom + 1 && fig.height > 90 && f.q('.wx-dtemps').getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(f.q('.wx-dtemps')).fontSize), `${box.scrollHeight} in ${box.clientHeight}, a person ${Math.round(fig.height)} tall, the number ${Math.round(num.height)}`);
+      f.inst.destroy();
+    }
+    // Mike, 2027-01-02, of a screen with a large panel and two small ones beside it: "it does end up going to a scroll bar a little bit, even in full screen".
+    {
+      const f = mount({ saved: { place: '39.8, -89.6', daysAs: 'people', atOnce: 7 }, host: scratch(620, 480) }); await flush();
+      const feet = f.qa('.wx-dperson').map((e) => Math.round(e.getBoundingClientRect().bottom));
+      check('seven in a small panel stand on the same ground', new Set(feet).size === 1, feet.join()); f.inst.destroy();
+    }
+    for (const daysAs of ['boxes', 'people', 'houses', 'graph-temp', 'graph-rain']) for (const [w, h] of [[640, 540], [620, 480], [450, 420]]) {
+      const f = mount({ saved: { place: '39.8, -89.6', daysAs, atOnce: 3 }, host: scratch(w, h) }); await flush();
+      const box = f.q('.wx'); check(`*** ${daysAs}, the smaller panel beside a large one, ${w} by ${h}: no scrolling ***`, box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1, `${box.scrollHeight} in ${box.clientHeight}`);
+      if (w === 450) {
+        const { least } = f.inst.impl.room(), s = mount({ saved: { place: '39.8, -89.6', daysAs, atOnce: 3 }, host: scratch(...least) }); await flush(); const b = s.q('.wx');
+        check(`...and in the least room it says it needs, ${least.join(' by ')}`, b.scrollHeight <= b.clientHeight + 1, `${b.scrollHeight} in ${b.clientHeight}`); s.inst.destroy();
+      }
+      f.inst.destroy();
+    }
     t.state.set({ falls: false }); await flush();
     check('the setting holds the rain and snow still', getComputedStyle(t.q('.wx-falls')).animationName === 'none');
     t.state.set({ daysAs: 'boxes' }); await flush();
@@ -673,6 +704,7 @@ try {
     check('*** the hours as houses too ***', t.qa('.wx-hour [data-house]').length === 3);
     impl.barPress('look'); impl.barPress('look:people'); await flush();
     check('...and as people, three different ones', t.qa('.wx-hour [data-print]').length === 3 && !t.q('[data-house]'));
+    check('no word in a look\u2019s name is long enough to be cut in two on a phone\u2019s bar', list().every((b) => b.label.split(/\s+/).every((w) => w.length < 9)), list().map((b) => b.label).join());
     impl.barPress('look:graph-temp'); impl.barPress('look'); await flush();
     const g = () => t.q('[data-weather-graph]');
     check('*** the temperature as a graph, a day of hours ***', g()?.dataset.weatherGraph === 'temp' && g().querySelectorAll('circle').length === 24 && !t.q('.wx-hours,.wx-days'), String(g()?.querySelectorAll('circle').length));

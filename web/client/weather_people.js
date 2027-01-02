@@ -1,9 +1,12 @@
-// weather_people.js — THE DAYS OF THE FORECAST AS PEOPLE: one for each day, dressed for it, with the temperature on their clothes.
+// weather_people.js — THE DAYS OF THE FORECAST AS PEOPLE: one for each day, dressed for it, with the temperature over their heads.
 //
 // Row 2.921. Mike, 2026-12-31: "different people for different days of the week and have their outfits reflect like how warm it's going
 // to be", "numbers on their t-shirts or jackets ... in a way that looks like it's part of the outfit". And over their heads: "if it's going
-// to be cloudy, have a cloud above them. If it's going to be raining, have that cloud raining", and on a sunny day nothing: "I wouldn't
-// put a sun above them for a sunny day".
+// to be cloudy, have a cloud above them. If it's going to be raining, have that cloud raining".
+//
+// THE TEMPERATURE IS ON THE CLOUD, OR ON THE SUN (Mike, 2027-01-02, seeing them on his dashboard: "Maybe we should move the number from the
+// person's jacket to the cloud above them. And then if it's sunny, maybe we do show a little like sun above them with the temperature. I'm
+// wondering if that would make it bigger"). It was a patch on their clothes, and there was no sun. `printOn` still makes the patch.
 //
 // WHAT IT IS MADE OF, none of it new: Design's figure and clothes (character_kit.js, wardrobe.js), the castle's people (cast.js), the
 // rules What to wear goes by (weather_clothes.js), and the weather pictures' own cloud and colors (weather_icons.js).
@@ -95,21 +98,39 @@ function falling(kind) {
   return `<clipPath id="${id}"><rect x="0" y="-40" width="200" height="${FOOT + 40}"/></clipPath>`
     + `<g clip-path="url(#${id})"><g class="wx-falls" data-falls="${kind}" style="--wx-tile:${TILE}px">${what}</g></g>`;
 }
-/** { behind, front }: the sky over one person. Nothing at all on a clear day. PURE but for its ids. */
-export function skyOver(icon) {
-  if (icon === 'partly-day' || icon === 'partly-night') return { behind: `<g data-cloud="some">${cloud(76, TOP - 16, 1.8)}</g>`, front: '' };
-  if (icon === 'fog') return { behind: '', front: `<g data-cloud="fog" opacity=".6">${lines('fog', [[6, 214, 150, 214], [44, 240, 194, 240], [10, 266, 168, 266], [36, 292, 190, 292]], 9)}</g>` };
-  if (icon !== 'cloud' && !FALLS[icon]) return { behind: '', front: '' };
-  return { behind: `${falling(icon)}<g data-cloud="${icon}">${cloud(-2, TOP - 48, 3)}</g>${icon === 'storm' ? `<g transform="translate(108 -122) scale(2)">${bolt()}</g>` : ''}`, front: '' };
+// THEIR OWN COLORS, not the theme's, as the people's are: a dark number on a pale cloud or a yellow sun, each with a dark edge, is read on any
+// picture behind it, light or dark. Each is 7 to 1 or better with the ink (weather_test.html measures them).
+export const SKY = Object.freeze({ ink: '#1b1d22', cloud: '#d3dee8', rainy: '#b4c2cf', edge: '#4c5965', sun: '#ffd24a', sunEdge: '#a86400', moon: '#e6ebf3', bolt: '#ffc62e' });
+// The pictures' own cloud (weather_icons.js), `s` times its size with its middle at x; drawn first in the edge's color, and wider.
+const bigCloud = (x, y, s, fill) => [[SKY.edge, ` stroke="${SKY.edge}" stroke-width="2"`], [fill, '']].map(([c, more]) => `<g style="--wx-cloud:${c}"${more}>${cloud(x - 34 * s, y - 16 * s, s)}</g>`).join('');
+const disc = (x, y, r, night) => `${night ? '' : `<g stroke="${SKY.sunEdge}" stroke-width="5" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, at = (n) => `${(x + n * Math.cos(a)).toFixed(1)}`, up = (n) => `${(y + n * Math.sin(a)).toFixed(1)}`; return `<line x1="${at(r + 1)}" y1="${up(r + 1)}" x2="${at(r + 5)}" y2="${up(r + 5)}"/>`; }).join('')}</g>`}`
+  + `<circle cx="${x}" cy="${y}" r="${r}" fill="${night ? SKY.moon : SKY.sun}" stroke="${night ? SKY.edge : SKY.sunEdge}" stroke-width="3"/>`;
+/** The number, as big as fits in `room`, in the people's own picture. Digits, a minus and a degree sign, and nothing else. PURE. */
+function numberAt(text, y, room, most) {
+  const s = [...String(text ?? '').replace(/[–−]/g, '-')].filter((ch) => /[\d\-°]/.test(ch)).join('');
+  if (!s) return '';
+  const ems = [...s].reduce((n, ch) => n + (/[°\-]/.test(ch) ? 0.36 : 0.6), 0), size = Math.min(most, room / ems);
+  // The degree sign hangs off the end, so the digits are what is in the middle.
+  return `<text data-print="${s}" x="${(100 + size * 0.1).toFixed(1)}" y="${(y + size * 0.36).toFixed(1)}" text-anchor="middle" font-size="${size.toFixed(1)}" font-weight="800" style="font-family:var(--font,sans-serif);text-shadow:none" fill="${SKY.ink}">${s}</text>`;
+}
+/** { behind, front }: the sky over one person, with `number` on it. PURE but for its ids. */
+export function skyOver(icon, number = '') {
+  const on = (y = -44, room = 150, most = 62) => numberAt(number, y, room, most);
+  if (icon === 'sun' || icon === 'moon') return { behind: `<g data-cloud="${icon}">${disc(100, -57, 54, icon === 'moon')}</g>${on(-57, 92, 58)}`, front: '' };
+  if (icon === 'partly-day' || icon === 'partly-night') return { behind: `<g data-cloud="some">${disc(150, -78, 29, icon === 'partly-night')}${bigCloud(96, -100, 3.9, SKY.cloud)}</g>${on(-36, 145, 60)}`, front: '' };
+  if (icon === 'fog') return { behind: `<g data-cloud="fog">${bigCloud(100, -114, 4.2, SKY.cloud)}</g>${on()}`, front: `<g opacity=".6">${lines('fog', [[6, 214, 150, 214], [44, 240, 194, 240], [10, 266, 168, 266], [36, 292, 190, 292]], 9)}</g>` };
+  // A weather nobody listed: the number alone, on a plain card.
+  if (icon !== 'cloud' && !FALLS[icon]) return { behind: number ? `<rect x="22" y="-90" width="156" height="78" rx="14" fill="${SKY.cloud}" stroke="${SKY.edge}" stroke-width="3"/>${on(-51, 140, 58)}` : '', front: '' };
+  return { behind: `${falling(icon)}<g data-cloud="${icon}">${bigCloud(100, -114, 4.2, FALLS[icon] ? SKY.rainy : SKY.cloud)}</g>${on()}${icon === 'storm' ? `<g style="--wx-bolt:${SKY.bolt}" stroke="${SKY.edge}" stroke-width="1.5" transform="translate(106 -100) scale(2.3)">${bolt()}</g>` : ''}`, front: '' };
 }
 
-/** One day as somebody dressed for it. `day`: { date, minC, maxC, rainPct }; `icon`: its picture's name; `number`: what is on their front;
+/** One day as somebody dressed for it. `day`: { date, minC, maxC, rainPct }; `icon`: its picture's name; `number`: what is on the cloud or the sun over them;
  *  `label`: the day in words, since the picture is never the only way it is said. `who`: one of CAST, for an hour and not a day (weather_walk.js).
  *  `walk`: they can walk, and stand still while the svg has `data-stand`. */
 export function dayPersonSvg(day, { i = 0, icon = '', number = '', label = '', cls = 'wx-dperson', who: id = '', walk = false } = {}) {
-  const w = dressFor({ ...day, icon }), sky = skyOver(icon), who = CAST[id] || CAST[personOfDay(day.date, i)], rig = walk ? `wxw${++clip}` : '';
+  const w = dressFor({ ...day, icon }), sky = skyOver(icon, number), who = CAST[id] || CAST[personOfDay(day.date, i)], rig = walk ? `wxw${++clip}` : '';
   const safe = String(label).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return `<svg${walk ? ` id="${rig}" data-stand` : ''} class="${cls}" data-step="${w.step}" data-sky="${icon}" viewBox="0 ${TOP} 200 ${320 - TOP}" role="img" aria-label="${safe}" focusable="false">${walk ? motionCss(rig, MOTIONS.walk, FIGURE_PIVOTS) : ''}${sky.behind}`
-    + `${figureBody(who.look, { outfit: w.outfit, pose: 'stand', print: printOn(number, OUTFITS[w.outfit]), ...(w.short ? { sleeves: 'short' } : {}) })}`
+    + `${figureBody(who.look, { outfit: w.outfit, pose: 'stand', ...(w.short ? { sleeves: 'short' } : {}) })}`
     + `${w.umbrella ? UMBRELLA : ''}${sky.front}</svg>`;
 }

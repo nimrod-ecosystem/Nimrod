@@ -143,7 +143,7 @@ for name, url in (("a screen", f"/api/profiles/{prof['id']}/state/%s"), ("a pers
     req("PUT", ANN, url % "one", {"data": {"keep": 1, **ch}, "base_version": 1})
     req("PATCH", ANN, url % "two", {"changes": ch, "was": {"fromTheFuture": [None]}})
     check(f"an unknown setting on {name}'s row: as the ordinary save keeps it, and the rest untouched", req("GET", ANN, url % "one").json() == req("GET", ANN, url % "two").json())
-for url in ("/api/me/look", "/api/me/notify-groups", "/api/me/speech-checker", "/api/me/made"):
+for url in ("/api/me/look", "/api/me/notify-groups", "/api/me/screens-together", "/api/me/speech-checker", "/api/me/made"):
     before = req("GET", ANN, url).json()
     p = req("PATCH", ANN, url, {"changes": {"fromTheFuture": 1}, "was": {"fromTheFuture": [None]}})
     mid = req("GET", ANN, url).json()
