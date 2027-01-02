@@ -37,6 +37,7 @@ import { followPerson } from '../person_known.js';
 import { flashLimit, failureBackoffMs } from '../flash_limit.js';
 import { createSearchKeyClient, keyInForceWords, keyAtLevelWords, KEY_LEVEL_WORDS } from '../search_key.js';
 import { PLAY_NOW_TOPIC } from '../play_sync.js';
+import { COUNTS_FIELD, createVideoLearning } from '../video_learning.js';   // a panel for learning counts itself (2027-01-02)
 import { stallFields, stallSettings, pauseNoticeMs, createStallReporter } from '../playback_stall.js';
 import { cantReachWords } from '../outside_reach.js';
 import {
@@ -225,6 +226,7 @@ export const SETTINGS = [
   // Stage A: the two switches, adding a video, using a playlist, and the lists (menuItems, below). Stage B: searching and
   // the time-of-day playlists; the panel's gear is gone (the drawer is now only the Media page's preset form).
   //   The switches are this panel's own settings, as the drawer's boxes were (they wrote the same keys).
+  COUNTS_FIELD,
   { key: 'autoAdvance', label: 'Play the next video when one ends', kind: 'toggle', default: DEFAULTS.autoAdvance,
     level: 'standard', onLabel: 'Yes', offLabel: 'No',
     // A Lineup's own YouTube (directed) is moved on by the Lineup: this switch would fight it.
@@ -1015,6 +1017,7 @@ registerModule(
     // player's own bar is noticed - the IFrame API reports no seek). The panel never touches a socket: the screen's
     // sender decides whether anything leaves the room, and with "Let people follow" off (the default) nothing does.
     // A hidden or destroyed panel says "nothing" (item null), so a follower is never left on a video nobody sees.
+    const learning = createVideoLearning({ on: () => cfg.countsLearning === true, makeEvents: ctx.makeEvents, bus, clock: ctx.now });
     let saidItem = null;
     function sayNow(playing, pos = readTime()) {
       if (!currentId && saidItem === null) return;
@@ -1069,7 +1072,7 @@ registerModule(
       }
       // A MOVING CLOCK is what ends a stretch of being stuck (playback_stall.js) - not PLAYING, which a frozen player
       // says happily, and which a "carry on" brings back without a single frame moving.
-      if (t > lastTime + 0.05) { lastTime = t; heartbeat(); sayNow(true, t); stallReport.ok(); return; }
+      if (t > lastTime + 0.05) { lastTime = t; learning.moved(t); heartbeat(); sayNow(true, t); stallReport.ok(); return; }
       // The position has not moved while the player still claims to be playing. Say nothing.
       // The clock armed at the last beat runs out and the ordinary ladder takes over.
     }
@@ -1108,6 +1111,7 @@ registerModule(
       // Not making sound any more, whatever the reason - so release the slot and let a
       // game's music come back up. BUFFERING counts: a stalled video is silence.
       audio?.setActive?.(AUDIO_ID, false);
+      learning.stopped();
       if (!active || !currentId) return;
       sayNow(false);                 // watching along: stopped (paused, buffering, or waiting for Start)
       // A video waiting for Start is MEANT to be still: nothing to recover, nobody to tell.
@@ -1377,6 +1381,7 @@ registerModule(
         return;
       }
       player.load(id);
+      learning.stopped();
       lastTime = -1;                 // a new video starts its own clock; never compare across two
       armStall(id, 'loading');
       updateLabel();
@@ -2179,9 +2184,10 @@ registerModule(
 
       },
       onResize() {},
-      onHide() { active = false; clearStall(); sayGone(); stallReport.gone(); state.flush(); },
+      onHide() { active = false; learning.stopped(); clearStall(); sayGone(); stallReport.gone(); state.flush(); },
       destroy() {
         destroyed = true;
+        learning.destroy();
         stallReport.gone();
         playLog.destroy();
         clearTimer(pollTimer); pollTimer = null;

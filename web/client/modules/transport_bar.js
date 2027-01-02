@@ -59,7 +59,7 @@ import { createBarTabs } from '../bar_tabs.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
-import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl, isOutsideBar } from '../bar_toggle.js';
+import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl, isOutsideBar, onPanelCorner } from '../bar_toggle.js';
 
 // How near the pointer has to come to bring a tucked bar back: the kiosk's own rule for its bar
 // (kiosk.js BAR_REVEAL_MARGIN_PX, Mike 2026-09-20: "pop up when you put your cursor near"), not a new
@@ -643,7 +643,7 @@ registerModule(
             }
             // bar while playing (row 2.65, measured: a touch on a Quiz mix answer brought this bar back): a press on a
             // module's own control is aimed at it. The kiosk's hold still brings the bar from there (bar_toggle.js).
-            if (e?.type === 'pointerdown' && onModuleControl(e.target)) return;
+            if (e?.type === 'pointerdown' && (onModuleControl(e.target) || (tucked && onPanelCorner(e.target)))) return;
             const was = tucked;
             if (!autoReveal()) return;                           // bar toggle: put away by its key, and staying away
             if (was && !tucked && e?.type === 'pointerdown' && root) endWakePress = sitOutWakePress(root, e);

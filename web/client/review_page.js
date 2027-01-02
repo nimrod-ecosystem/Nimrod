@@ -75,7 +75,7 @@ const remember = (id) => { try { localStorage.setItem(REMEMBER_KEY, id); } catch
 /** What a screen's points are called, by its switches (unlocks.js decision 6): the record is the same either way. */
 export function pointsName(values) {
   const f = gameFlagsFrom(values || {});
-  return f.learning ? 'School points' : (f.game ? 'game points' : 'points');
+  return f.learning ? 'outside points' : 'points';
 }
 
 /** The one line that says what reviewing pays here. */

@@ -909,7 +909,7 @@ Knowing a root lets you guess a new word.`;
     await sleep(50);
     check('with timestamps it reads the length itself and says what is needed and what it pays',
       /3 minutes/.test(tqText('[data-tq-need]')) && /3 correct answers/.test(tqText('[data-tq-need]'))
-        && /3 School points/.test(tqText('[data-tq-need]')) && !xhost.querySelector('[data-tq-minute]'),
+        && /3 outside points/.test(tqText('[data-tq-need]')) && !xhost.querySelector('[data-tq-minute]'),
       tqText('[data-tq-need]'));
     check('...the same textarea element, still holding what was pasted', xhost.querySelector('[data-tq-text]') === ta
       && ta.value === ROOTS_TRANSCRIPT);

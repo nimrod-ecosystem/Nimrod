@@ -140,7 +140,7 @@ const SETTINGS = [
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   // Row 2.107 (2026-10-18): the same music rows every game has (game_music_host.js): your Music folder by default.
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] }),
-  { key: 'linePoints', label: 'Play points for each tower built to the line', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'linePoints', label: 'Inside points for each tower built to the line', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means towers pay nothing.' },
 ];
 

@@ -83,7 +83,7 @@ try {
     await until(() => bar() && (!tabs || width < 340 || bar().dataset.tabs || bar().dataset.game) && box.querySelectorAll('.k-dot').length >= ids.length, 10000);
     bus.publish('shell/panel', {});
     await sleep(200);
-    return { box, bus, bar, ids, id: p.id, close: () => { k.destroy?.(); box.remove(); } };
+    return { box, bus, k, bar, ids, id: p.id, close: () => { k.destroy?.(); box.remove(); } };
   };
   const hub = dataHub(), NAMES = /examplol|BP Systolic|timeline\.csv|bp\.csv|meds#|"meds"/i, leaks = (l) => l.filter((x) => NAMES.test(x)).map((x) => x.slice(0, 200));
   sent.length = 0; await fetch('../version.js', { method: 'HEAD', headers: { 'x-test': 'Examplola' } }).catch(() => {});
@@ -96,7 +96,8 @@ try {
     await until(() => hub.get().status === 'ready' && hub.get().docsStatus === 'ready');
     hub.set({ tables: [table('timeline.csv', MEDS), table('bp.csv', BP)], status: 'ready', words: '' });
     hub.get().pick.set({ picks: ['meds'], during: [] });
-    chart().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    chart().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(60);
+    if (!t.k.barToggle().showing) chart().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));      // (2027-01-02) the first put down a bar that was up
     check(`${which}"What to show" is on the bar when the chart is picked, and not on the chart too`, await until(() => seen(B())) && !seen(chart().querySelector('[data-act="picker"]')), chart().textContent.slice(0, 200));
     B().click(); await sleep(150);
     check(`${which}*** it opens the row, with the picks in it ***`, seen(R()) && /Medications: all/.test(R().textContent), R()?.textContent);

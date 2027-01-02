@@ -1,0 +1,50 @@
+// scene_people.js — WHO IS STANDING IN THE BACKGROUND: how a scene says it has places for people, and how a panel puts people there.
+//
+// Mike, 2027-01-02: "it would be nice to even be able to set them up as like in the scene ... have them be actually in the theme", of the
+// weather's people, and "you could end up visualizing other data with using people like that". So nothing here is about the weather: a panel
+// sends people, and whichever scene is up draws them its own way (the concert stage as its band, with one of them on its big screen).
+//
+// TO GIVE A SCENE PLACES: add it to PLACES, and in the scene call onScenePeople(fn) and draw what comes, left to right (scene_people_art.js
+// draws one person). TO SEND PEOPLE: setScenePeople(own id, people), and setScenePeople(own id, null) when the panel goes.
+//
+//   people = { list: [P, ...], now: P or null }    left to right; `now` is for the scene's one special place, where it has one
+//   P = { id, look, outfit, short, label, number, words, icon, over: { behind, front } }
+//     look, outfit, short   character_kit.js figureBody's look and outfit, and short sleeves. look null: the scene's own person, in these clothes
+//     label, number, words  plain text ("Mon", "48°", "Rain, high 48"); the scene writes them as text
+//     over                  SVG in the figure's own space (200 wide, feet at 304, the sky over them from -118 to 0), drawn behind and in
+//                           front of them. It is used as it is, so it is the site's own drawing only, and nothing a person typed.
+// No drawing in here and nothing to load, so a settings row can ask scenePlaces() without loading a scene.
+
+/** The scenes with places. `most`: how many people fit; `now`: it has one special place too. */
+const PLACES = Object.freeze({
+  concert: Object.freeze({ most: 5, now: true }),
+  medieval: Object.freeze({ most: 5, now: false }),     // at their stalls and carts, along the front of the village
+});
+/** The scenes a concert can stand in, when a screen asks for one (kiosk.js SCENE_CONCERT_FIELD): the band is then that scene's places. */
+export const CONCERT_SCENES = Object.freeze(['winter']);
+/** { most, now } for a scene with places for people, or null. `own`: that scene's own choices ({ concert, ... }), where the caller has them. */
+export const scenePlaces = (sceneId, own = null) => (own?.concert === true && CONCERT_SCENES.includes(sceneId) ? PLACES.concert
+  : Object.prototype.hasOwnProperty.call(PLACES, sceneId) ? PLACES[sceneId] : null);
+
+const sent = new Map();          // from -> people, the last to speak at the end
+const listening = new Set();
+/** Who is in the scene now: { list, now }, or null for the scene's own people. */
+export const scenePeople = () => [...sent.values()].pop() || null;
+
+/** A panel sends its people, or null to take them back. The last panel to send is the one shown. True when what is shown changed. */
+export function setScenePeople(from, people) {
+  const before = JSON.stringify(scenePeople()), list = Array.isArray(people?.list) ? people.list.filter(Boolean) : [], now = people?.now || null;
+  if (list.length || now) {
+    // The same people again keep their turn, so two panels that both refresh do not take the stage from each other in turns.
+    if (JSON.stringify(sent.get(from)) !== JSON.stringify({ list, now })) { sent.delete(from); sent.set(from, { list, now }); }
+  } else sent.delete(from);
+  if (JSON.stringify(scenePeople()) === before) return false;
+  for (const fn of [...listening]) tell(fn);
+  return true;
+}
+function tell(fn) { try { fn(scenePeople()); } catch (err) { console.error('scene_people', err); } }
+/** fn(people or null) at once, and again at each change. Gives back what stops it. */
+export function onScenePeople(fn) {
+  listening.add(fn); tell(fn);
+  return () => listening.delete(fn);
+}

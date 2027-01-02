@@ -225,9 +225,9 @@ try {
       const led = h.querySelector('.cs-led'), spot = h.querySelector('.rs-mount[data-spot="screen"]');
       check('*** a panel there covers the drawn screen exactly ***', box2(led).every((n, i) => Math.abs(n - box2(spot)[i]) < 2), J([box2(led), box2(spot)]));
       const shows = (el) => getComputedStyle(el).display !== 'none';
-      check('empty, it says nothing over the picture, and the screen has its bars', !shows(spot.querySelector('.rs-slot-card')) && shows(h.querySelector('.cs-bar')));
+      check('empty, it says nothing over the picture, and the screen has its singer', !shows(spot.querySelector('.rs-slot-card')) && shows(h.querySelector('.cs-singer')));
       sc.slots().get('screen').el.append(document.createElement('i'));
-      check('with a panel there, the bars behind it are not drawn', !shows(h.querySelector('.cs-bar')));
+      check('with a panel there, the singer behind it is not drawn', !shows(h.querySelector('.cs-singer')));
       sc.destroy(); check('...and closing it leaves nothing', h.innerHTML === '');
       const own = mountRoomScene(h, presetRecipe('ownPictures'), { bus: createBus(), reducedMotion: true }), mount = h.querySelector('.rs-fill > .rs-mount[data-spot="behind"]');
       check('*** your pictures behind the panels: one spot as big as the screen, and no room drawn ***', !!mount && box2(mount).every((n, i) => Math.abs(n - box2(h.querySelector('.rs'))[i]) < 2) && !h.querySelector('[data-wall], .rs-outside') && own.slots().get('behind').el.parentElement === mount, J([mount && box2(mount), box2(h.querySelector('.rs'))]));

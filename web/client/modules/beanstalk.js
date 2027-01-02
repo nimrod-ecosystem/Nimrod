@@ -66,7 +66,7 @@ const SETTINGS = [
   { key: 'idleMs', label: 'Stops by itself when nobody has pressed for', kind: 'number', default: DEFAULTS.idleMs, min: 15000, max: 600000, step: 15000,
     displayScale: 1000, unit: 'seconds', level: 'advanced' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
-  { key: 'points', label: 'Play points for each vine grown past the garden', kind: 'number', default: 1, min: 0, max: 20, step: 1, level: 'advanced',
+  { key: 'points', label: 'Inside points for each vine grown past the garden', kind: 'number', default: 1, min: 0, max: 20, step: 1, level: 'advanced',
     note: 'Paid once a vine, and only if somebody steered it. 0 means none.' },
 ];
 

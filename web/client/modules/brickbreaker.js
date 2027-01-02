@@ -262,7 +262,7 @@ const SETTINGS = [
   { key: 'sounds', label: 'Bounce sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   // Row 2.107 (2026-10-18): the same music rows every game has (game_music_host.js): the same as other games by default.
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] }),
-  { key: 'wallPoints', label: 'Play points for a wall knocked down', kind: 'number', default: 0, min: 0, max: 20, step: 1,
+  { key: 'wallPoints', label: 'Inside points for a wall knocked down', kind: 'number', default: 0, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means walls pay nothing. With the ball coming back forever, any wall falls in the end.' },
 ];
 

@@ -597,6 +597,22 @@ try {
       s.set({ sky: { weather: 'rain', ground: 'snow' } });
       check('...rain on lying snow: the rain falls, the ground is white again', count('.ng-rain') > 0 && count('.ng-seed') === 0);
     }
+    // (row 2.959) Winter by the hour: a day and a dawn of its own; dusk, night and no time at all are the scene as it was drawn.
+    {
+      const at = (sky) => { s.set({ scene: 'winter', sky, sceneSettings: null }); const ng = b.querySelector('.ng').cloneNode(true);
+        for (const t of ng.querySelectorAll('.ls-tint')) t.remove(); return b.querySelector('.ls').style.background + ng.innerHTML; };
+      const was = at(null), dawn = at({ time: 'dawn' }), day = at({ time: 'day' });
+      const disc = () => b.querySelectorAll('.ng > span[style*="aspect-ratio"]').length;
+      check('*** Winter has its own day and its own dawn, with a sun up ***', new Set([was, dawn, day]).size === 3 && disc() === 1);
+      check('...and dusk, and the picture under the night wash, are the scene as it always was', at({ time: 'dusk' }) === was && disc() === 0 && at({ time: 'night' }) === was
+        && count('.ls-tint[data-tint="night"]') === 1);
+      check('...day and dawn have no wash over them', (at({ time: 'day' }), count('.ls-tint')) === 0 && (at({ time: 'dawn' }), count('.ls-tint')) === 0);
+      check('...a gray day has the light but no sun in it', (at({ time: 'day', weather: 'cloudy' }), disc()) === 0 && (at({ time: 'day', weather: 'clear' }), disc()) === 1);
+      // Light words over it: nothing in the sky or on the field is brighter than the snow the board's veil was measured against.
+      const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const sky = (t) => SCENES.winter.groundAt(t).match(/#[0-9a-f]{6}/g);
+      check('...and no sky is brighter than Winter\'s own snow', ['dawn', 'day', 'dusk'].every((t) => Math.max(...sky(t).map(lum)) <= lum('#dfe7ec')));
+    }
     s.set({ scene: 'winter', sky: null, sceneSettings: null, parts: { snow: 0 } });
     check('a wired snow part at 0 is no snow, even in Winter (what SCENE_PARTS has always said)', count('.ng-seed') === 0);
     s.destroy(); b.remove();

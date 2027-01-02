@@ -71,7 +71,7 @@ const SETTINGS = [
     level: 'standard', onLabel: 'Yes', offLabel: 'No, they only pause' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   ...gameMusicFields({ volumes: [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.5, label: 'Medium' }] }),
-  { key: 'legPoints', label: 'Play points for each leg run', kind: 'number', default: 1, min: 0, max: 20, step: 1,
+  { key: 'legPoints', label: 'Inside points for each leg run', kind: 'number', default: 1, min: 0, max: 20, step: 1,
     level: 'advanced', note: '0 means legs pay nothing.' },
 ];
 const TONES = { jump: [392, 90, 'triangle'], clear: [523, 70, 'sine'], bump: [196, 140, 'sine'], leg: [659, 320, 'triangle'] };

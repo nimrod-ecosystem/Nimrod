@@ -62,7 +62,7 @@ const SETTINGS = [
     options: [{ value: 'easy', label: 'At the easy level' }, { value: 'on', label: 'At every level' }, { value: 'off', label: 'Never' }] },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
   { key: 'sayAloud', label: 'Read the postcards aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
-  { key: 'tripPoints', label: 'Play points for each trip', kind: 'number', default: 2, min: 0, max: 20, step: 1, level: 'advanced', note: '0 means trips pay nothing.' },
+  { key: 'tripPoints', label: 'Inside points for each trip', kind: 'number', default: 2, min: 0, max: 20, step: 1, level: 'advanced', note: '0 means trips pay nothing.' },
 ];
 const TONES = { go: [[523, 110], [659, 160]], card: [[784, 90], [988, 180]], done: [[523, 120], [659, 120], [784, 280]] };
 

@@ -59,9 +59,42 @@ reward pushing past the target.
 ## Since 2026-12-31 the code follows this (`web/client/point_rates.js`)
 Mike: the games should have "some sort of translation ... so that you're not just farming points off of one game that just gives out
 points easy". When a learning game pays, how well it went decides what lands, and the
-minutes really played are the ceiling: up to a quarter more than the time, math up to twice. Half of what goes over is still points to
-spend, but not school time. An arcade game, and a module somebody made, lands at most a point a minute. The game's own score is kept beside it.
+minutes really played are the ceiling: up to a quarter more than the time, math up to twice. A module somebody made lands at most a point a minute. The game's own score is kept beside it.
 Chores pay into the same School points. Add a new source to that table; the older table above says what each paid before.
 
 Since 2027-01-02 each kind of learning counts for at most an hour of the school day (`web/client/school_day.js` `KINDS`), and each limit is a
-setting. Points past it can still be spent. Cards that come by themselves count once somebody presses afterwards (`web/client/fact_points.js`).
+setting. Points past it can still be spent. A card counts when somebody opens it or moves to it, at any speed. One that comes by itself does not (`web/client/fact_points.js`).
+
+## Points to spend, since 2027-01-02
+Mike: "a little more than what you would get in a minute, you know, if you're doing good at it", no hard cap but tapering "like how a compressor works on audio",
+and more of a difference "between doing good and doing great". School minutes are not changed by any of this. The code is `web/client/point_rates.js`.
+
+| Number | Is | Why |
+| --- | --- | --- |
+| `GREAT_FROM`, `GREAT_OVER` | 7 in 10, over the last 10 answers | Guessing among four answers does not reach it, and ten answers are a few minutes. |
+| `GREAT_EXTRA` | up to 0.6 more | On top of the quarter more, the best play is 2 points a minute: twice the time. |
+| `BEST` | 2 a minute, in any game | Math already counts for up to twice the time; this keeps it level with the others. |
+| `TAPER_FROM` | 60 points of one game in a day | About an hour played averagely. Until then points land whole. |
+| `TAPER_ROOM` | 120 more, never quite reached | One game's day ends near 180: three hours of screen time at the store's price, from one game. |
+
+An arcade game does not say how well it went. Half of what somebody earns over a point a minute lands, up to 1.5 a minute.
+
+What lands in one day of one game, played by three made-up players (careless: presses any of four answers; good: 16 of 20 right the first time; great: all 20):
+
+| Game | Player | 20 min | 60 min | 120 min |
+| --- | --- | --- | --- | --- |
+| Trivia | careless | 14 | 42 | 79 |
+| Trivia | good | 28 | 82 | 130 |
+| Trivia | great | 39 | 106 | 151 |
+| Word Hands | careless | 10 | 33 | 67 |
+| Word Hands | good | 26 | 84 | 134 |
+| Word Hands | great | 32 | 98 | 148 |
+| Math | careless | 23 | 69 | 116 |
+| Math | good | 37 | 100 | 148 |
+| Math | great | 40 | 106 | 152 |
+| Arcade (inside points) | slow | 18 | 58 | 106 |
+| Arcade (inside points) | usual | 20 | 60 | 107 |
+| Arcade (inside points) | quick | 25 | 73 | 121 |
+
+Two kinds since the same day. **Outside** points (chores, learning, reading) buy real things. **Inside** points (every game, and as many again beside a learning
+game's outside ones) are for what the site unlocks. Each has an all-time total that spending, trading and penalties do not lower (`points.js`).

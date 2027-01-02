@@ -206,10 +206,14 @@ export const barGoneClear = (row) => row?.[BAR_GONE_KEY] !== 'panel' && barSelfF
 // change size under the press. The press is only watched, so it still does what it was aimed at. It is not Hide: no quiet period, and the next
 // touch brings the bar as ever. A pointer still beside it does not, until it has gone away and come near again.
 // AGAINST: touching another panel while the bar is up used to change the buttons on it at once, and takes a second touch now.
+// A PANEL'S OWN CORNER BUTTONS (Bigger, edit, swap) neither put the bar down nor bring it. Each makes room for the bar (kiosk.js liftCorners), so a
+// bar that came or went under the finger would move the button away before the press was done, and the press would do nothing.
+/** Is this press on one of a panel's corner buttons? */
+export const onPanelCorner = (target) => !!(target?.closest ? target : target?.parentElement)?.closest?.('.k-promote,.k-editc,.k-barc,.k-swapc');
 /** Was this press on the screen itself, and not on the bar, a menu, or a window over it? */
 export function isOutsideBar(target) {
   const el = target?.closest ? target : target?.parentElement;
-  return !!el?.closest && !el.closest(SHELL_CHROME_SELECTOR) && !el.closest('dialog,[role="dialog"]') && !!el.closest('.k-stage,.k-mod,.k-cell,.k-pcell,.k-room');
+  return !!el?.closest && !onPanelCorner(el) && !el.closest(SHELL_CHROME_SELECTOR) && !el.closest('dialog,[role="dialog"]') && !!el.closest('.k-stage,.k-mod,.k-cell,.k-pcell,.k-room');
 }
 
 // *** PINNED (2027-01-01; Mike: "a pin button that keeps the bar open, so it doesn't go up and down"). *** The bar stays up until the pin is

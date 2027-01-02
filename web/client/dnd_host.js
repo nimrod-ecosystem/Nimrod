@@ -33,6 +33,7 @@ import { fitQuestion, fitKey } from './ask_fit.js';
 import { newWords } from './browser_translate.js';
 import { askEdge } from './ask_light.js';
 import { signLetters, createLetterFill } from './dnd_sign.js';
+import { dungeonNow, inStep } from './dnd_behind.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -74,7 +75,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // `chime()`, one soft sound just before the question is said to the person being asked.
   askGlow = () => 'off', chime = null,
   // (Mike, 2027-01-01) `sign(into)`: how "Do not disturb" itself looks while it is on, in the panel `into` or (null) the corner:
-  // 'words' | 'hotel' | 'theme' | 'own' (dnd.js `dndSignOf`; the default here is what it always was). `ownPicture()`: the address of their
+  // 'words' | 'hotel' | 'theme' | 'dungeon' | 'own' (dnd.js `dndSignOf`; the default here is what it always was). `ownPicture()`: the address of their
   // own picture. `calm()`: nothing moves. `onAnswer(words)`: the people this screen's person asked have answered.
   sign = () => 'theme', ownPicture = () => '', calm = () => false, onAnswer = null,
   // (Mike, 2027-01-01) `moving()`: which moving material is inside the large letters, '' for none, and `paints`, what draws it (fill_paint.js).
@@ -249,6 +250,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     // Which sign (dnd_sign.js): asked again on every paint, since a panel's background can change under it.
     let signNow = 'theme', still = false;
     try { signNow = sign(into) || 'theme'; } catch { signNow = 'theme'; }
+    const kit = onHere && signNow === 'dungeon' ? dungeonNow(() => paint()) : null;
+    if (signNow === 'dungeon' && !kit) signNow = 'words';                 // until it is here, and if it can't come
     try { still = !!calm(); } catch { still = false; }
     if (onHere) r.el.dataset.sign = signNow; else delete r.el.dataset.sign;
     if (still) r.el.dataset.motion = 'still'; else delete r.el.dataset.motion;
@@ -257,11 +260,13 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     if (artEl) {
       let key = '';
       if ((ph.phase === 'on' || ph.phase === 'paused') && signNow === 'theme' && typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
+      if (kit) key = `dungeon|${words}`;
       if (onHere && signNow === 'own') { try { key = `own|${ownPicture() || ''}`; } catch { key = ''; } }
       const sigArt = key ? `${ph.phase}|${key}` : '';
       if ((r.el.dataset.art || '') !== sigArt) {
         let svg = '';
         if (sigArt && signNow === 'own') svg = `<img alt="" src="${esc(key.slice(4))}">`;
+        else if (sigArt && kit) svg = kit.dungeonHtml(words);
         else if (sigArt) { try { svg = picture(ph.phase) || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; } }
         artEl.innerHTML = svg;
         artEl.hidden = !svg;
@@ -327,6 +332,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     for (const [pid, r] of rows) { const p = noticeFor(pid, r); if (p) phases.push(p); }
     letterFill?.sweep();
     const on = phases.includes('on');
+    // In step with every other sign of it (dnd_behind.js). One that has just been put somewhere has begun again from its own start.
+    if (on) for (const r of rows.values()) if (r.lastPhase === 'on') inStep(r.el);
     let want = false;
     try { want = on && frame() !== false; } catch { want = on; }
     if (want && !frameEl) {
