@@ -351,6 +351,23 @@
     text-transform:var(--words-case,none);font-variant-caps:var(--words-caps,normal);font-variant-numeric:tabular-nums lining-nums}
   .k-clock .clock :is(.time,.cd-value){font-weight:var(--words-weight,800)}
   .k-clock .clock .when{display:none}
+  /* IN A CORNER OF ONE PANEL (clock_place.js, row 2.954). The panel gives it a strip along that edge, with the panel's own background, so the
+     clock itself has none. One line, the date beside the time: a strip is taken from the panel. Last, and by weight, over the rules above. */
+  .k-cell[data-clock-room],.k-pcell[data-clock-room]{box-sizing:border-box}
+  [data-clock-room="top"]{padding-top:var(--clock-room) !important}
+  [data-clock-room="bottom"]{padding-bottom:var(--clock-room) !important}
+  [data-clock-room]::before{content:"";position:absolute;left:0;right:0;height:var(--clock-room);background:var(--surface);pointer-events:none}
+  [data-clock-room="top"]::before{top:0}
+  [data-clock-room="bottom"]::before{bottom:0}
+  .kiosk[data-panel-surface="veil"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
+  [data-clock-room]:has(> .k-mod[data-panel-surface="veil"])::before{background:var(--panel-veil)}
+  .kiosk[data-panel-surface="clear"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
+  [data-clock-room]:has(> .k-mod[data-panel-surface="clear"])::before{background:none}
+  .kiosk .k-clock.k-clock[data-on] > .k-mod.k-mod{background:none;padding:0;text-shadow:none}
+  .kiosk .k-clock.k-clock[data-on="clear"] > .k-mod.k-mod{text-shadow:var(--words-edge-own,var(--panel-halo))}
+  .k-clock[data-on] .clock{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 .6em}
+  .k-clock[data-on] .clock .time{font-size:1.6rem}
+  .k-clock[data-on-away]:not(:has(.clock[data-alerted="1"])){visibility:hidden}
   .k-clock .clock .date{color:var(--text);font-size:.95rem}
   /* A countdown in the corner too: one word color, since a warm or quiet one is chosen to read on a solid panel. */
   .k-clock .clock :is(.cd-label,.cd-value,.cd-status){color:var(--text)}
@@ -361,7 +378,7 @@
   /* A GAME ALONE ON THE SCREEN IS NOT COVERED (2026-12-25; arrangement.js CLOCK_GAMES_FIELD argues it). The corner clock and
      mirror, and a clock laid over the dashboard, step aside; hidden, not unmounted. A clock whose alarm or timer has gone off
      shows. While something is being edited they show too, so they can be found and moved. */
-  [data-game-alone]:not(:has([data-editing])) > .k-clock:not(:has(.clock[data-alerted="1"])),
+  [data-game-alone]:not(:has([data-editing])) > .k-clock:not([data-on],:has(.clock[data-alerted="1"])),
   [data-game-alone]:not(:has([data-editing])) > .k-placed-overlay > .k-pcell[data-kind="clock"]:not([data-promoted]):not(:has(.clock[data-alerted="1"])),
   .kiosk:not(.mirror-full) [data-game-alone]:not(:has([data-editing])) > .k-mirror,
   .kiosk[data-game-alone]:not(.mirror-full):not(:has([data-editing])) > .k-mirror{visibility:hidden}

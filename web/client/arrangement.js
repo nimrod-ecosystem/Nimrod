@@ -83,6 +83,7 @@ import { QUICK_SWAP_TOPIC } from './actions.js';
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
 import { moveKeeping } from './dom_move.js';
+import { createClockPlace, clockOnOf } from './clock_place.js';   // the corner clock on one panel (row 2.954)
 import { drawTabs } from './panel_tabs.js';     // panels that share one place (row 2.878)
 import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
@@ -366,6 +367,7 @@ export function createArrangement({
     try { editMode?.refresh(); } catch (err) { console.error('arrangement: edit mode', err); }
     try { syncShowsBehind(); } catch { /* before the promote state exists (boot) */ }
     try { syncGameAlone(); } catch { /* the same */ }
+    clockPlace?.sync();
     try { syncPlaceMotion(); } catch { /* the same */ }
     renderModsHost();
   }
@@ -380,9 +382,16 @@ export function createArrangement({
     // ('off' too, 2026-10-03: "Show a small clock: Off" -- kiosk.css hides the corner clock; SMALL_CLOCK_FIELD.)
     kioskEl.dataset.clockCorner = CLOCK_CORNERS.includes(c.corner) ? c.corner : KDEF.clock.corner;
     overGames = clockOverGames(s);
+    clockPlace?.set(clockOnOf(s));
     try { syncGameAlone(); } catch { /* before the promote state exists (boot) */ }
   }
   let overGames = false;
+  // The corner clock in a corner of one panel (clock_place.js). Only on a laid-out screen: with one panel shown at a time, the dashboard is the panel.
+  const clockPlace = !clockEl ? null : createClockPlace({ root: kioskEl, clock: clockEl, stage: stageEl, find: (id) => {
+    if (!layout) return null;
+    const mod = (slotRecs.find((r) => r.id === id) || placedRecs.find((r) => r.id === id))?.el, box = mod?.closest?.('.k-cell, .k-pcell');
+    return box ? { box, mod: mod.closest('.k-mod') } : tabInFront(layout, id) ? 'away' : null;
+  } });
   /** The one panel there is to see: made bigger, alone in the slots, or on the one-at-a-time stage. Or null. */
   function aloneRec() {
     if (promoted) return recFor(promoted) || null;
@@ -2459,6 +2468,7 @@ export function createArrangement({
   function setPromoteTop(id) {
     promoteTop = id || null;
     syncRingAlone();   // fullscreen border: at the screen level the overlays step aside too
+    clockPlace?.sync();
     try { ensureCorners(); } catch { /* not load-bearing */ }
   }
   // The room's own ✎ corner (edit mode on the dashboard's room, ROOM_PANEL_ID): bottom right of the room,
@@ -3435,6 +3445,7 @@ export function createArrangement({
   // Every mounted record, and the links runner. The shell tears down everything else.
   function destroy() {
     wall.destroy();
+    clockPlace?.destroy();
     dropHandles();
     try { offEditVerb?.(); editMode?.destroy(); } catch { /* already gone */ }
     try { for (const el of bgPressEls) for (const ev of BG_PRESS_EVENTS) el.removeEventListener(ev, onBackgroundPress, true); } catch { /* already gone */ }

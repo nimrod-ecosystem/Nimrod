@@ -971,6 +971,7 @@ import { EDIT_PANEL_TOPIC } from './edit_mode.js';
 // 2026-10-03: over the dashboard -- the corner clock / mirror (HUD_TYPES) and "Show a small clock".
 import { HUD_TYPES } from './layout.js';
 import { CLOCK_CORNERS, SMALL_CLOCK_FIELD, clockCornerOf } from './arrangement.js';
+import { CLOCK_ON_ALL } from './clock_place.js';
 import { createGame, kioskURL } from './game/game.js';
 import { CAT_STEPS, HOME_PAGE as CAT_HOME, CAT_BAR_SELECTOR, catGoThere, rememberCatProfile } from './game/cat_steps.js';
 
@@ -2022,7 +2023,7 @@ function homePress(act, p = null) {
       break;
     }
     // 2026-10-03: "Show a small clock" from the ⚙ menu (kiosk.js asks the host page). `p.corner`: off / tl / tr / bl / br.
-    case 'smallclock': if (p && typeof p.corner === 'string') smallClockTo(p.corner); else if (typeof p?.overGames === 'boolean') clockGamesTo(p.overGames); break;
+    case 'smallclock': if (p && typeof p.corner === 'string') smallClockTo(p.corner); else if (p && typeof p.on === 'string') clockOnTo(p.on); else if (typeof p?.overGames === 'boolean') clockGamesTo(p.overGames); break;
     // The builder, tried on the stage like the tutorial (Save keeps it).
     case 'builder': requestSubject(HD.PROFILE_SUBJECT, { previewKey: 'builder' }); break;
     // Edit the chosen panel in place (edit_mode.js), said on the stage's bus -- the same as its ✎ corner.
@@ -2595,6 +2596,15 @@ function smallClockTo(corner) {
       return said;
     }, { undo: !have });
   })();
+}
+
+/** "Small clock: in a corner of" from the same menu, and the bar (clock_place.js): the whole Home, or one of its panels. */
+function clockOnTo(on) {
+  if (!homeLive()) { toast('Make a Home first (Save, on the bar, makes this one yours): then its clock can be set.'); return Promise.resolve(); }
+  return editOp(async () => {
+    await writeHomeClock({ on });
+    return on === CLOCK_ON_ALL ? 'The small clock is in a corner of the whole Home.' : 'The small clock is in a corner of that panel.';
+  }, { undo: false });
 }
 
 /** "Small clock and mirror over a full-screen game" from the same menu (arrangement.js CLOCK_GAMES_FIELD). */

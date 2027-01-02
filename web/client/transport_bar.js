@@ -976,6 +976,7 @@ export function stopKey(el) {
   if (d.soundKey) return `mix:${d.soundKey}`;
   if (d.musicKey) return `music:${d.musicKey}`;
   if (d.tabKey) return `tab:${d.tabKey}`;
+  if (d.clockSet) return `clock:${d.clockSet}`;
   if (d.id) return `id:${d.id}`;
   if (d.i != null) return `i:${d.i}`;
   return `text:${(el?.textContent || '').trim()}`;

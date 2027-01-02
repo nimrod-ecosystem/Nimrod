@@ -53,6 +53,7 @@ import { THEME_SORTS, isMovingTheme } from './theme_gallery.js';
 import { explainAt } from './cat_help.js';
 import { FEEDBACK_HREF } from './beta.js';
 import { COMMENT_FLAG, COMMENT_OPEN } from './transport_bar.js';
+import { createClockSection } from './clock_section.js';
 
 export const BAR_TABS_KEY = 'barTabs', BAR_LINE_KEY = 'barLine';
 export const BAR_TABS_FIELD = Object.freeze({
@@ -183,7 +184,7 @@ function ensureCss(doc) {
 
 // The order the keyboard goes through the bar's buttons: as they are placed. Anything not named here keeps its turn after these.
 const ORDER = ['mediatrackprev', 'back', 'playpause', 'mediatracknext', 'next', '@call', '@picked', 'mediarewind', 'mediaforward', 'mediastop', 'pageprev', 'pagenext',
-  'shuffle', 'shufflekeep0', 'shufflekeep1', 'shufflekeep2', 'panel', 'switch', 'bigger', 'smaller', 'editpanel', 'swap', 'notifyspace', 'save', 'pdf', '+editdash', '+boards'];
+  'shuffle', 'shufflekeep0', 'shufflekeep1', 'shufflekeep2', 'panel', 'switch', 'bigger', 'smaller', 'editpanel', 'swap', 'notifyspace', '+clock', 'save', 'pdf', '+editdash', '+boards'];
 const LAST = ['+more', 'gohome', 'who', 'hush', 'settings', '+pin', 'fs', 'hidebar'];
 
 /**
@@ -193,7 +194,7 @@ const LAST = ['+more', 'gohome', 'who', 'hush', 'settings', '+pin', 'fs', 'hideb
  *   sections()            { sound, music }: sound_section.js and music_section.js, as made for this bar
  *   on(), line()          whether the tabs are on; 'shown' | 'aloud' | 'off'
  *   screen()              the element "What is this?" explains things in
- *   shell                 what only the shell can do: boards(), goBoard(kind, id), editDashboard(), editing(), askMore(), askWho(), themes(), pickTheme(id), themeMenu(), barDark(on), help(), pin(), pinned(), say(words). Any may be missing.
+ *   shell                 what only the shell can do: boards(), goBoard(kind, id), editDashboard(), editing(), askMore(), askWho(), themes(), pickTheme(id), themeMenu(), barDark(on), clock(), setClock(patch), help(), pin(), pinned(), say(words). Any may be missing.
  *   show()                bring this bar up, or keep it up
  * Returns { sync, open, tab, active, reset, destroy }.
  */
@@ -226,6 +227,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   const sec = () => safe(sections, {});
   const menu = (which, only) => () => {
     const s = sec(), it = s[which]; if (!it) return;
+    clock?.fold();
     const was = it.isOpen() && (!only || it.only?.() === only);
     if (was) it.fold(); else if (only && it.isOpen()) it.toggle(true, only); else it.toggle(true, only);
     sync();
@@ -253,9 +255,14 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     pictures: mk('pictures', 'With pictures', 'every theme with a picture of it, and making your own, in the settings', () => shell.themeMenu()),
     darkbar: mk('darkbar', 'Keep the bar dark', '', () => { shell.barDark(!shell.barDark()); sync(); tell(E.darkbar, 'press'); }),
   });
-  for (const k of ['lists', 'moods', 'every']) E[k].dataset.opens = 'menu';         // the switch's walk goes into the rows (transport_bar.js)
+  E.clock = mk('clock', 'Small clock', 'a small clock in a corner of the dashboard, or of one module', () => { clock.toggle(); sync(); });
+  for (const k of ['lists', 'moods', 'every', 'clock']) E[k].dataset.opens = 'menu';         // the switch's walk goes into the rows (transport_bar.js)
   E.change.dataset.pointerOnly = '';       // it leaves the site, and somebody using one switch could not come back
   const ask = (part) => win.dispatchEvent(new win.CustomEvent(COMMENT_OPEN, { detail: { part } }));
+  // The small clock's own rows (clock_section.js). It and the bar's other menus put each other away.
+  const foldRest = () => { for (const k of ['sound', 'music', 'pdf', 'row']) sec()[k]?.fold?.(); };
+  const clockNow = () => (has('clock') ? safe(() => shell.clock()) : null);
+  const clock = has('clock') ? createClockSection({ root, model: clockNow, set: (p) => shell.setClock(p), onOpen: foldRest }) : null;
   let boardEls = [];
 
   /* ---------- the themes ---------- */
@@ -328,7 +335,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     },
     modules() {
       const mine = hostButtons().find((b) => b.dataset.host === 'switch'), big = up(act('bigger')), small = up(act('smaller'));
-      return [[mine || up(act('switch')), big, small, up(act('editpanel')), up(act('swap')), up(act('notifyspace')), null], []];
+      return [[mine || up(act('switch')), big, small, up(act('editpanel')), up(act('swap')), up(act('notifyspace')), clockNow() ? E.clock : null], []];
     },
     dashboards() {
       const all = hostButtons().filter((b) => b.dataset.host !== 'switch'), save = all.find((b) => b.dataset.host === 'save');
@@ -355,6 +362,8 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     attr(E.mute, 'aria-pressed', String(!!row?.muted)); attr(E.solo, 'aria-pressed', String(!!row?.solo));
     const m = sec().music;
     for (const [b, yes] of [[E.lists, m?.isOpen?.() && m.only?.() === 'list'], [E.moods, m?.isOpen?.() && m.only?.() === 'mood'], [E.every, sec().sound?.isOpen?.()]]) attr(b, 'aria-expanded', String(!!yes));
+    if (clock?.isOpen()) clock.paint();
+    attr(E.clock, 'aria-expanded', String(!!clock?.isOpen()));
     const pinned = has('pinned') && !!safe(() => shell.pinned());
     put(E.pin, pinned ? 'Pinned' : 'Pin'); attr(E.pin, 'aria-pressed', String(pinned));
     E.pin.title = pinned ? 'the bar stays up. Press to let it go away by itself again' : 'keeps the bar up, and the panels make room for it. Press it again, or Hide, to undo it';
@@ -367,7 +376,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   }
   function order() {
     const call = actions.querySelector(':scope > [data-call-controls]'), own = actions.querySelector(':scope > [data-picked-bar]');
-    const at = (k) => (k === '@call' ? [call] : k === '@picked' ? [own] : k === '+boards' ? boardEls : k === '+more' ? [more] : k === '+pin' ? [E.pin] : k === '+editdash' ? [E.editdash] : [act(k)]);
+    const at = (k) => (k === '@call' ? [call] : k === '@picked' ? [own] : k === '+boards' ? boardEls : k === '+more' ? [more] : k === '+pin' ? [E.pin] : k === '+editdash' ? [E.editdash] : k === '+clock' ? [E.clock] : [act(k)]);
     const head = ORDER.flatMap(at).filter(Boolean), tail = LAST.flatMap(at).filter(Boolean), named = new Set([...head, ...tail]);
     const want = [...head, ...[...actions.children].filter((c) => !named.has(c)), ...tail];
     if (want.some((c, i) => actions.children[i] !== c)) { const f = doc.activeElement; actions.append(...want); if (f && actions.contains(f) && doc.activeElement !== f) f.focus({ preventScroll: true }); }
@@ -569,7 +578,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     idle();
   }
   function stop() {
-    active = false; endWhat(); letGo();
+    active = false; endWhat(); letGo(); clock?.fold();
     eye?.disconnect(); eye = null; doc.removeEventListener(THEME_PAINTED_EVENT, soon);
     for (const [t, fn] of Object.entries(LISTEN)) root.removeEventListener(t, fn, { capture: t === 'click' || t === 'pointerdown' });
     looks.replaceChildren(); looks.removeAttribute('data-bar-grown'); lookSig = null;
@@ -588,7 +597,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   /** Show a tab. */
   function open(id) {
     if (dead || !TABS.some((t) => t.id === id)) return;
-    if (id !== tab) { sec().sound?.fold?.(); sec().music?.fold?.(); sec().pdf?.fold?.(); sec().row?.fold?.(); }
+    if (id !== tab) { foldRest(); clock?.fold(); }
     if (id === 'themes' && id !== tab) { tried = false; toNow = true; }
     away = null; tab = id; page = 0; sync(); keep(); safe(show);
     if (!active) return;
@@ -608,7 +617,7 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
     sync, open,
     tab: () => tab, active: () => active, boards: readBoards,
     /** The bar is going away. Called before its rows are folded, which spares a small computer the meters, so that `back` can open them again. */
-    rest() { if (!active || away) return; away = { sound: tab === 'sound' && !!sec().sound?.isOpen?.() }; if (!what) idle(); },
+    rest() { clock?.fold(); if (!active || away) return; away = { sound: tab === 'sound' && !!sec().sound?.isOpen?.() }; if (!what) idle(); },
     /** The bar is back: the same tab and page, its rows, and its lists read again. Asked at every touch, so it is nothing when the bar was not away. */
     back() {
       if (!away) return;
@@ -619,6 +628,6 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
       if (sound) sec().sound?.toggle?.(true);
       sync();
     },
-    destroy() { size?.disconnect(); if (active) stop(); dead = true; },
+    destroy() { size?.disconnect(); if (active) stop(); dead = true; clock?.destroy(); },
   };
 }

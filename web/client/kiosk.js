@@ -60,6 +60,7 @@ import { REMOTE_STREAM } from './output_remote.js';
 import { createArrangement, classifyLayoutChange as layoutChange, ROOM_PANEL_ID, ROOM_PIECE_PREFIX, BACKGROUND_PANEL_ID, BACKGROUND_KEY,
   PLACE_REQUEST_TOPIC, SMALL_CLOCK_FIELD, SMALL_CLOCK_KEY, CLOCK_CORNERS, clockCornerOf,
   CLOCK_GAMES_FIELD, CLOCK_GAMES_KEY, clockOverGames } from './arrangement.js';
+import { CLOCK_ON_KEY, CLOCK_ON_ALL, CLOCK_ON_FIELD, clockOnOf, clockOnOptions } from './clock_place.js';
 import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
   barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, OWN_MEDIA_VERBS, paintBigger, paintSmaller, paintPickedBar, paintShuffle, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
@@ -5596,6 +5597,12 @@ export async function mountKiosk(root, {
       try { syncShownTheme(); menu?.refresh?.(); } catch (err) { console.error('kiosk: a theme from the bar', err); }
       bus.publish('screen/theme-picked', { theme: id });
     },
+    // The Modules tab's small clock: what the menu's two rows say, and what they do.
+    clock: () => (hostHandles('smallclock') || canAddHere() ? { corner: smallClockNow(), corners: SMALL_CLOCK_FIELD.options, on: clockOnNow(), places: clockPlaces() } : null),
+    setClock: async (p) => {
+      if (lockRefuses('changing the small clock')) return;
+      if (p.corner) await smallClockHere(p.corner); else if (p.on) clockOnHere(p.on);
+    },
     themeMenu: () => bus.publish(MENU_TAB_TOPIC, { tab: 'theme' }),
     barDark: (on) => { if (typeof on === 'boolean') settings.set({ [BAR_LOOK_KEY]: on ? 'dark' : 'theme' }); return barLookFrom(settings.get()) === 'dark'; },
     pin: () => settings.set({ [BAR_PIN_KEY]: !barPinned() }),
@@ -5991,7 +5998,7 @@ export async function mountKiosk(root, {
   const SCREEN_FIELD_TABS = {
     theme: ['theme', 0], burnIn: ['display', 0], panelSurface: ['display', 0], panelGap: ['display', 0], [PANEL_LINES_KEY]: ['display', 0], [FIT_KEY]: ['display', 0],   // themes: theme on Theme
     ...Object.fromEntries(QUIET_FIELDS.map((f) => [f.key, ['display', 0]])),   // quiet hours: beside burn-in's dim
-    [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
+    [SMALL_CLOCK_KEY]: ['display', 0], [CLOCK_ON_KEY]: ['display', 0], [CLOCK_GAMES_KEY]: ['display', 0],
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
     [PANEL_CORNERS_FIELD.key]: ['display', 0],   // row 2.191: the corner buttons, beside the ring
     ...Object.fromEntries(SCENE_WEATHER_KEYS.map((k) => [k, ['theme', 0]])),   // (row 2.781) with the sky's
@@ -6884,7 +6891,7 @@ export async function mountKiosk(root, {
     ...(realRow ? DND_FIELDS.map((f) => ({ ...f, ...(f.kind === 'picture' ? { sources: listedSources(screenPersonNow()) } : {}) })) : []),
     // "Show a small clock" (2026-10-03; arrangement.js SMALL_CLOCK_FIELD argues it): off or a corner. Only where
     // it can act (`canOverlayHere`: Home, or a screen whose arrangement this menu may change).
-    ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }, { ...CLOCK_GAMES_FIELD }] : []),
+    ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }, ...(clockPlaces().length > 1 && smallClockNow() !== 'off' ? [{ ...CLOCK_ON_FIELD, options: clockPlaces() }] : []), { ...CLOCK_GAMES_FIELD }] : []),
     // 2026-10-02 (room_lod.js): how much detail 3D rooms draw on THIS device -- measured, or chosen by somebody
     // who knows better (a fast Pi 5, a slow laptop on battery). `advanced`, as room_lod.js declares it.
     { ...DETAIL_FIELD },
@@ -8164,6 +8171,27 @@ export async function mountKiosk(root, {
       const cur = (doc.get?.() || {}).kiosk || {};
       doc.set({ kiosk: { ...cur, clock: { ...(cur.clock || {}), overGames: on } } });
     } catch (err) { console.error('kiosk: small clock over games', err); }
+  }
+  /** "Small clock: in a corner of" (clock_place.js): the whole dashboard, or one of its panels. */
+  function clockOnHere(on) {
+    if (torn || !clockPlaces().some((o) => o.value === on)) return;
+    try {
+      if (hostHandles('smallclock')) { hostPage.press('smallclock', { on, from: 'menu' }); return; }
+      const doc = layoutDoc();
+      const cur = (doc.get?.() || {}).kiosk || {};
+      doc.set({ kiosk: { ...cur, clock: { ...(cur.clock || {}), on } } });
+    } catch (err) { console.error('kiosk: small clock on a panel', err); }
+  }
+  /** What it can be on now. Not a part of a room drawn in space, whose walls lean: the clock would stand straight over it. */
+  function clockPlaces() {
+    let recs = [];
+    try { if (arr.layout()) recs = [...arr.slotRecs, ...arr.placedRecs.filter((r) => !r.el?.closest?.('.k-room, .k-placed-room'))]; } catch { /* nothing drawn yet */ }
+    return clockOnOptions(recs.map((r) => ({ id: r.id, name: panelName(r) })));
+  }
+  function clockOnNow() {
+    let on = null;
+    try { on = clockOnOf(layoutDoc().get?.()); } catch { on = null; }
+    return clockPlaces().some((o) => o.value === on) ? on : CLOCK_ON_ALL;
   }
   /** "Show a small clock": `corner` is one of CLOCK_CORNERS. A corner with no corner clock adds one. */
   async function smallClockHere(corner) {
@@ -9843,7 +9871,7 @@ export async function mountKiosk(root, {
         // Everywhere but a real screen's dashboard path that is this screen's own row, as it always was.)
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
-          panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [THEME_AUTO_KEY]: themeIsAuto(), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
+          panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [THEME_AUTO_KEY]: themeIsAuto(), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_ON_KEY]: clockOnNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
           ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
@@ -9859,6 +9887,7 @@ export async function mountKiosk(root, {
           else if (SCENE_KEYS.includes(key)) { lookWrite(key, value); try { syncShownTheme(); } catch { /* painted on the next change */ } }
           // (2026-10-03: not a key of its own -- the corner clock's corner, or a clock added; `smallClockHere`.)
           else if (key === SMALL_CLOCK_KEY) smallClockHere(value).catch((err) => console.error('kiosk: small clock', err));
+          else if (key === CLOCK_ON_KEY) clockOnHere(value);
           else if (key === CLOCK_GAMES_KEY) clockGamesHere(value === true);
           else settings.set({ [key]: value });
           // A THEME PICKED HERE, BY SOMEBODY AT THIS SCREEN. Published after the set (which
@@ -10714,7 +10743,7 @@ export async function mountKiosk(root, {
   const PLAIN_PART = 'This panel';
   const PLAIN_MENU_DROPS = new Set(['switch-module', 'edit-panel', 'promote', 'demote', 'play-pause', 'scan-lap', 'piece-edit',
     'set:instancePanelSurface', ...Object.values(BEHIND).map((k) => `set:${k}`), 'set:panelSurface', `set:${PANEL_GAP_FIELD.key}`, `set:${PANEL_LINES_KEY}`, `set:${FIT_KEY}`, `set:${ZOOM_FOCUS_FIELD.key}`,
-    `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
+    `set:${SMALL_CLOCK_KEY}`, `set:${CLOCK_ON_KEY}`, `set:${CLOCK_GAMES_KEY}`, `set:${HIDE_ASK_TIMEOUT_FIELD.key}`, 'edit-view', 'dashboard-map', 'scene-editor',
     `set:${PANEL_RING_FIELD.key}`]);   // panel ring: acts only on the panels, like Grow the panel the cursor is on
   const PLAIN_MENU_WORDS = {
     // site text second pass 2026-10-13: the hint (page_links.js ELSEWHERE_PAGES) says "the account’s key" again
