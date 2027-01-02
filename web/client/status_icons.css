@@ -34,4 +34,7 @@
   position: static; width: auto; height: auto; overflow: visible; clip: auto;
   font-size: .8em; white-space: nowrap;
 }
+/* The microphone (voice_mark.js) is a button, and its reason is a sentence: as tall and wide as that needs. */
+.status-icons .si-slot { height: auto; max-width: 100%; flex-wrap: wrap; padding-right: 0 !important; }
+.status-icons:has(.voice-mark[data-state="trouble"]) { border-radius: 1.2em; }
 @media (prefers-reduced-motion: reduce) { .status-icons, .status-icons * { animation: none !important; transition: none !important; } }

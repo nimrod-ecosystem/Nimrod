@@ -171,7 +171,7 @@ import { attachCallSound, CALL_SOUND_FIELDS } from './call_sound.js';
 // The screen's one "Music in games" row (game_music_setting.js): every game set to "The same as other games" follows it.
 import { GAME_MUSIC_SITE_FIELD, GAME_MUSIC_CHANGED, siteMusicOf } from './game_music_setting.js';
 import { attachListening, LISTENING_FIELDS } from './listening_cue.js';
-import { mountVoiceMark, markChoice } from './voice_mark.js';
+import { mountVoiceMark, markChoice, micPage, MIC_PAGE } from './voice_mark.js';
 import { askAI } from './spoken_meaning.js';
 import { isAnyone, whoIsMeant } from './person_by_name.js';
 import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.290) "I have something to say"
@@ -1739,16 +1739,36 @@ export async function mountKiosk(root, {
   function paintVoiceMark() {
     if (torn || (embedded && !realRow)) return;
     const r = menuPersonRow() || {};
-    const on = speechSwitchFrom(r).on && speechStatus !== 'off';
+    const live = !!statusStrip && !!statusIcons?.isOn('listening');      // subtitles hear the room too
+    const on = (speechSwitchFrom(r).on || live) && speechStatus !== 'off';
+    micPageShown?.draw();
     if (!voiceMark) {
-      if (!on) return;
-      voiceMark = mountVoiceMark(kioskEl, { onOpen: () => bus.publish(SYSTEM_TOPICS.settings, { row: 'voice-status' }) });
+      if (!on && !live) return;
+      voiceMark = mountVoiceMark(kioskEl, { strip: statusStrip?.slot('listening') || null, onOpen: () => bus.publish(SYSTEM_TOPICS.settings, { row: 'voice-status', open: true }) });
     }
     // Said plainly on the screen itself: somebody reads it off a screen nobody can log in to.
     const line = (on ? voiceStatusItem()?.label || '' : '').replace(/^Not listening( yet)?: /, 'Nothing is listening on this device$1: ');
     const fix = helperFix(line);
-    voiceMark.set({ line: fix && helperStart === 'late' ? `${line}. If it does not start, open “Start the Nimrod helper” in the Start menu` : line, fix, show: markChoice(r),
-      state: !on ? 'off' : speechStatus === 'elsewhere' ? 'quiet' : /^Listening for (?!.*, but )/.test(line) ? 'listening' : 'trouble' });
+    voiceMark.set({ line: fix && helperStart === 'late' ? `${line}. If it does not start, open “Start the Nimrod helper” in the Start menu` : line, fix, show: markChoice(r), live,
+      state: !on ? 'off' : speechStatus === 'elsewhere' ? 'quiet' : /^(?:Listening for|Writing down) (?!.*, but )/.test(line) ? 'listening' : 'trouble' });
+  }
+  // What the microphone's own page says and offers (voice_mark.js `micPage`): the status row's words, then only what may fix them.
+  let micPageShown = null, micPageAlone = false;      // alone: opened by a press on the microphone, so its Back is out of the menu, not into all of it
+  function micPageNow() {
+    const it = voiceStatusItem(), line = it?.label || 'Spoken commands are off', on = speechSwitchFrom(menuPersonRow() || {}).on;
+    let st = null;
+    try { st = speechRec?.status?.() || null; } catch { st = null; }
+    const go = (id, label, hint = '') => ({ id, label, hint, run: () => { const v = menuView(); v.closePage?.(); v.openRow(id); } });
+    const fix = helperFix(line), deaf = speechStatus === 'no-mic' || ['silent', 'nothing'].includes(st?.hearing);
+    const other = !!st?.late || (st?.engines || []).some((e) => e.slot !== 'local' && e.state !== 'ready');
+    return { line, hint: it?.hint || '', rows: [
+      ...(fix ? [{ id: 'start', label: fix.label, hint: 'the program that writes down what is said', run: fix.run }] : []),
+      ...(deaf ? [{ id: 'mic-test', label: 'Test the microphones', hint: 'see which one hears you, and use it', run: () => openMicChooser() }] : []),
+      ...(other || speechStatus === 'no-local' ? [go('set:speechEngine', 'Choose what writes down what is said', 'this computer, or another one')] : []),
+      ...noSpeechProgramItems().map((x) => (x.page ? go(x.id, x.label, x.hint) : x)),
+      { id: 'speech-on', label: on ? 'Turn spoken commands off' : 'Turn spoken commands on', run: () => { try { menuPerson()?.set?.({ speechOn: !on }); } catch (err) { console.error('kiosk: spoken commands', err); } } },
+      go('set:speechOn', 'All the voice settings'),
+    ] };
   }
   const SPEECH_KEYS = [...SPEECH_ON_FIELDS, ...SPEECH_FIELDS, ...SPEECH_PASS_FIELDS, ...MISS_FIELDS, ...VOICE_ID_FIELDS]
     .map((f) => f.key).concat('subtitlesRoute', 'voiceModelOn', 'voiceModelPort');
@@ -7282,7 +7302,7 @@ export async function mountKiosk(root, {
   function voiceStatusItem() {
     const r = menuPersonRow() || {};
     const browser = speechSwitchFrom(r).engine === 'browser';
-    const row = (label, hint) => ({ kind: 'item', id: 'voice-status', disabled: true, label, ...(hint ? { hint } : {}) });
+    const row = (label, hint) => ({ kind: 'item', id: 'voice-status', page: MIC_PAGE, label, ...(hint ? { hint } : {}) });
     // What the ranked recogniser reports (rows 2.46/2.47): which engines answer, and where the sound goes.
     let st = null;
     try { st = speechRec?.status?.() || null; } catch { st = null; }
@@ -10298,6 +10318,7 @@ export async function mountKiosk(root, {
       // guide's "Show the lesson-topic setting" still finds it). `lessonTopicsPage` argues it.
       get 'sc-mode'() { return lessonTopicsPage(); },
       get [REPLY_WORDS_KEY]() { const owner = menuView(); return replyWordsPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
+      get [MIC_PAGE]() { const owner = menuView(), alone = micPageAlone; return (micPageShown = micPage({ read: micPageNow, onClose: alone ? () => menu.close() : () => { try { owner?.closePage?.(); } catch { /* gone */ } } })); },
       get 'device:dial'() { return ownDevicePage('dial'); },   // DEVICE_PAGE_PREFIX (device_page.js)
       get 'device:buttons'() { return ownDevicePage('buttons'); },
       get [CLASS_PAGE]() { const owner = menuView(); return classPage({ ctx: replyWordsCtx(), onClose: () => { try { owner?.closePage?.(); } catch { /* gone */ } } }); },
@@ -11976,6 +11997,11 @@ export async function mountKiosk(root, {
         offsScreen.push(() => { window.removeEventListener('online', pokeNet); window.removeEventListener('offline', pokeNet); });
       }
       statusStrip = mountStatusStrip(kioskEl, si);
+      // The strip's microphone is the one that also says why it cannot hear (voice_mark.js); one put in the corner before this is taken away.
+      try { voiceMark?.destroy(); } catch { /* gone */ } voiceMark = null;
+      statusStrip.slot('listening');
+      si.onChange(() => paintVoiceMark());
+      paintVoiceMark();
       callSign = mountCallSign(kioskEl, { bus });
     } catch (err) { console.error('kiosk: status icons', err); }
   }
@@ -12812,7 +12838,7 @@ export async function mountKiosk(root, {
         : by === 1 ? 'The big cursor is on.' : size === now ? 'The cursor is as ' + (by > 1 ? 'big' : 'small') + ' as it goes.' : `The cursor is ${by > 1 ? 'bigger' : 'smaller'}.`);
     } catch { /* a courtesy */ }
   }));
-  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); if (typeof p?.row === 'string') { try { menu.focusRow(p.row); } catch (err) { console.error('kiosk: settings at a row', err); } } }));       // `row`: the one to open at
+  offsScreen.push(bus.subscribe(SYSTEM_TOPICS.settings, (p) => { claimed(p); if (!menu.isOpen()) menu.open(); if (typeof p?.row === 'string') { try { micPageAlone = !!p.open; if (!p.open || !menu.openRow(p.row)) menu.focusRow(p.row); } catch (err) { console.error('kiosk: settings at a row', err); } finally { micPageAlone = false; } } }));       // `row`: the one to open at; `open`: and its page
   offsScreen.push(bus.subscribe(SYSTEM_TOPICS.modules, (p) => { claimed(p); revealBar(); }));
   // *** THE BAR BY SWITCH (2026-10-02; transport_bar.js `createBarScan` argues the groups and the default). ***
   // `shell/bar-scan` hands THE bar (the placed one when it carries the bar, else this plain one) the switch.

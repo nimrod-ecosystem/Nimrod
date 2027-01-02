@@ -19,7 +19,8 @@ import { dndFor, whomToAsk, DND_COMMAND_TOPIC } from '../dnd.js';
 import { comeAskFor, COME_ASK_TOPIC } from '../come_ask.js';
 import { intercomAskFor } from '../intercom_ask.js';
 import { attachSpeech, spokenTable, HEARD_TOPIC, LISTENING_TOPIC } from '../input_speech.js';
-import { mountVoiceMark, markChoice } from '../voice_mark.js';
+import { mountVoiceMark, markChoice, micPage } from '../voice_mark.js';
+import { createStatusIcons, mountStatusStrip } from '../status_icons.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -181,6 +182,44 @@ try {
   m.set({ state: 'trouble', line: 'x', show: 'off' }); await sleep(60); check('"not shown"', !m.shown());
   check('shown unless somebody chose', markChoice({}) === 'always' && markChoice({ listenMark: 'off' }) === 'off' && markChoice({ listenMark: 'junk' }) === 'always');
   m.destroy();
+
+  // ---- ...and where there is a status strip, it is the strip's own microphone: one, not two (Mike, 2027-01-02)
+  {
+    const reg = createStatusIcons({ pollMs: 0, minOnMs: 0 }), strip = mountStatusStrip(host, reg), slot = strip.slot('listening');
+    const s = mountVoiceMark(host, { strip: slot, troubleAfterMs: 40, wordsMs: 150, onOpen: () => { opened += 1; } });
+    const mics = () => [...host.querySelectorAll('[data-status="listening"]')];
+    check('in the strip: nothing on, no strip', strip.el.hidden && !s.shown());
+    reg.set('camera', { on: true }); reg.set('call', { on: true }); reg.set('listening', { on: true });
+    s.set({ state: 'listening', line: 'Listening for “computer please”', live: true });
+    check('*** listening: one microphone, in its place between the camera and the call ***', mics().length === 1 && mics()[0].contains(s.el) && s.shown()
+      && [...strip.el.children].map((x) => x.dataset.status).join() === 'camera,listening,call', strip.el.innerHTML.slice(0, 300));
+    s.set({ state: 'trouble', line: 'Listening for “computer please”, but no sound is reaching it', live: true });
+    check('something wrong: still shown while it waits to say so', s.shown() && s.el.dataset.state === 'listening');
+    await sleep(80);
+    check('*** then the same microphone is crossed out, with the reason ***', mics().length === 1 && s.el.dataset.state === 'trouble' && /no sound is reaching it/.test(s.text()));
+    const was = opened; s.el.click(); check('pressed: its settings', opened === was + 1);
+    s.set({ state: 'trouble', line: 'x', show: 'off', live: true });
+    check('*** "not shown" hides the trouble, never that the screen is listening ***', s.shown() && s.el.dataset.state === 'listening');
+    s.set({ state: 'off', line: '', live: false });
+    check('not listening: gone, and the others stay', !s.shown() && !mics().length && strip.el.children.length === 2);
+    s.set({ state: 'trouble', line: 'Nothing is listening', fix: { label: 'Start it again', run: () => {} } }); await sleep(80);
+    check('nothing is listening: crossed out in the strip, with its button', mics()[0]?.contains(s.fixEl) && !s.fixEl.hidden && s.fixEl.getBoundingClientRect().height >= 44);
+    s.destroy(); check('taken away', !mics().length); strip.destroy(); reg.destroy();
+  }
+  // ---- its own page in the settings menu
+  {
+    const ran = []; let closed = 0, now = { line: 'Not listening: no sound', hint: 'try this', rows: [{ id: 'a', label: 'Start it again', run: () => { ran.push('a'); now = { line: 'Listening', hint: '', rows: [{ id: 'b', label: 'Turn spoken commands off', run: () => ran.push('b') }] }; } }, { id: 'b', label: 'Turn spoken commands off', run: () => ran.push('b') }] };
+    const box = document.createElement('div'); host.append(box);
+    const pg = micPage({ read: () => now, onClose: () => { closed += 1; } }), c = pg.render(box);
+    check('*** the page: the reason, what to try, and what may fix it ***', /no sound/.test(box.textContent) && /try this/.test(box.textContent) && /Start it again/.test(box.textContent), box.textContent);
+    const on = () => box.querySelector('[data-on]')?.textContent || '';
+    const to = (re) => { for (let i = 0; i < 9 && !re.test(on()); i += 1) c.next(); c.select(); };      // what a switch does: on until it is lit, then press
+    to(/^\s*Start it again\s*$/);
+    check('*** a switch reaches a row and presses it, and the page says what is so now ***', ran.join() === 'a' && /^Listening/.test(box.textContent) && !/Start it again/.test(box.textContent), J([ran, on(), box.textContent]));
+    to(/^\s*Back\s*$/); check('...and Back is one of the stops', closed === 1, on());
+    now = { line: 'Changed', rows: [] }; pg.draw(); check('it follows a change by itself', /Changed/.test(box.textContent));
+    c.destroy(); box.remove();
+  }
 } catch (err) { check('the suite ran to the end without throwing', false, String((err && err.stack) || err)); }
 const s = document.getElementById('summary');
 s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
