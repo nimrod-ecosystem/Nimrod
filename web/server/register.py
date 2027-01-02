@@ -19,6 +19,8 @@ What it reads (the public repo only; nothing private is ever under these folders
   research    the packs in web/client/research/index.json.
   firmware    web/client/firmware/manifest.json's builds.
   one_home    ONE_HOME below: jobs that have exactly one home, which test_one_version.py enforces.
+  pieces      every drawing, 3D thing, person, outfit, movement, brick model, and ready-made sound, one row each, read from the shared
+              files in PIECE_TABLES below. Put a new one in one of those files and --find has it; nobody adds it to a list.
   parts       PARTS below: the shared parts (timer, scoreboard, Start button, settings, pickers) under the everyday words
               somebody would search. The one list here typed by hand, because "timer" is not a word its code uses; the test
               fails when a file or a name in it no longer exists.
@@ -327,6 +329,68 @@ F_STAGE, F_LEAD = FIELD('stage'), FIELD('lead')
 COMMENT_LINE = re.compile(r'^\s*(?://+|/\*\*?|\*/?)\s?(.*?)\s*(?:\*/)?\s*$')
 
 
+# THE SHARED PIECES, ONE BY ONE (Mike, 2027-01-02: "make sure you're checking to make sure that that asset doesn't already exist. But
+# then when you do have to make something ... it should be added to that common pool"). PARTS names the files of them; until now a
+# search for "sofa" or "street lamp" found no drawing, because a drawing is a row inside a table and not an export of its own.
+# Each row: file, table, what its rows are. The rows are read from the file, so a piece added to a table is found at once.
+# A NEW TABLE of drawings needs a row here; test_register.py names one that has none.
+PIECE_TABLES = [
+    ('room_parts.js', 'FURNITURE', 'furniture, drawn flat'),
+    ('theme_kits.js', 'KIT', 'furniture of one theme, drawn flat'),
+    ('village_kit.js', 'PIECES', 'village and castle, drawn flat'),
+    ('play_places.js', 'SCENERY', 'scenery, drawn flat'),
+    ('play_places.js', 'PLACES', 'a whole place, made of scenery'),
+    ('roadside_art.js', 'ROADSIDE_PIECES', 'roadside, drawn flat'),
+    ('roadside.js', 'TREES', 'a kind of tree'), ('roadside.js', 'BUSHES', 'a kind of bush'), ('roadside.js', 'LAMPS', 'a kind of street lamp'),
+    ('roadside.js', 'FENCES', 'a kind of fence'), ('roadside.js', 'MAILBOXES', 'a kind of mailbox'), ('roadside.js', 'BENCHES', 'a kind of bench'),
+    ('roadside.js', 'SIGNS', 'a kind of sign'),
+    ('props_kit.js', 'PROPS', 'something to hold, drawn flat'),
+    ('count_objects.js', 'OBJECTS', 'something to count, drawn flat'),
+    ('play_pieces.js', 'PLAY_PIECES', 'a game piece, drawn flat'),
+    ('artwork.js', 'PICTURES', 'a picture, drawn flat'), ('artwork.js', 'MORE_PICTURES', 'a picture, drawn flat'),
+    ('jam_objects.js', 'MAGNETS', 'a fridge magnet, drawn flat'), ('jam_objects.js', 'MUSIC_BOXES', 'a music box, drawn flat'),
+    ('brick_adventure_art.js', 'THINGS', 'something for a board, drawn flat'),
+    ('aac_themed.js', 'PIECES', 'a talk board symbol in a theme'), ('aac_themed.js', 'ACCENTS', 'a small touch on a talk board symbol'),
+    ('world_things.js', 'THINGS', '3D, ready to put in a place'),
+    ('stranded_buildings.js', 'STRANDED_BUILDINGS', 'a building, in 3D'),
+    ('brick_model_plans.js', 'PLANS', 'a model in Nimrod bricks'),
+    ('materials.js', 'BUILDING', 'a material'), ('materials.js', 'SIMPLE', 'a material'),
+    ('cast.js', 'CAST', 'a person'),
+    ('character_kit.js', 'OUTFITS', 'clothes for a person'), ('cat_kit.js', 'CAT_OUTFITS', 'clothes for Nimrod the cat'),
+    ('motion_kit.js', 'MOTIONS', 'a movement'), ('motion_library.js', 'MOTION_LIBRARY', 'a movement'),
+    ('synth.js', 'READY', 'an instrument sound'),
+    ('place_signs.js', 'MADE', 'a sign on posts'), ('livescene.js', 'OVERLAYS', 'something that moves over a scene'),
+    # Drawn inside one file and used by nobody else yet. Found, so nobody draws them twice; export the table to use one.
+    *[(rel, table, 'drawn flat, in this file only so far (export it to use it)') for rel, table in (
+        ('whodunit.js', 'PICTURES'), ('game_pieces.js', 'DRAWN'), ('modules/the_pass.js', 'DRAW'), ('ai_office.js', 'F'), ('office_room.js', 'TOOL'),
+        ('indoor_scenes.js', 'SCENES'), ('adventures/castle.js', 'ART'), ('adventures/library.js', 'ART'), ('adventures/mill.js', 'ART'), ('adventures/road.js', 'ART'))],
+]
+# What somebody would type, where the piece's own name and words do not say it: (file, id) -> words. A file Design sends whole keeps its
+# words here. (2027-01-02: two planners looking for a teapot nearly had one drawn. It is on the tea tray.)
+PIECE_WORDS = {
+    ('theme_kits.js', 'teaSet'): 'teapot tea pot cup', ('theme_kits.js', 'teaTray'): 'teapot tea pot cup',
+    ('room_parts.js', 'bookshelf'): 'bookcase', ('room_parts.js', 'sofa'): 'couch',
+}
+# 3D things are functions, one each: any export that takes `o = {}` in a file of this name, so a new such file needs no row.
+PIECE_FILES_3D = 'props3d*.js'
+# Tables with a drawing in each row that are not pieces for anybody to use again, and why. The same check reads this.
+NOT_PIECES = {
+    ('ai_office.js', 'PROGRESS'): 'how far along work is, in one module', ('ai_office.js', 'SHARED'): 'one module\'s room', ('ai_office.js', 'BREAK'): 'one module\'s room',
+    ('brick_builder.js', 'EXAMPLES'): 'brick builds: found as brick models', ('brick_builds.js', 'BRICK_BUILDS'): 'pictures of two brick builds',
+    ('brick_drop.js', 'SHAPES'): 'a game\'s shapes', ('brick_sets.js', 'SETS'): 'sets to buy', ('build_it.js', 'LEVELS'): 'levels', ('build_it.js', 'TARGETS'): 'levels',
+    ('circuit.js', 'EXAMPLES'): 'circuits', ('circuit.js', 'PATH_REAL'): 'circuits', ('dnd_art.js', 'DND_THEMES'): 'one sign in each theme: its part is found',
+    ('maker_guide.js', 'GUIDES'): 'lessons', ('maker_puzzles.js', 'STARTS'): 'starting projects', ('modules/ask_ball.js', 'BALL_DICE'): 'words',
+    ('modules/fill_plate.js', 'PLAY_LABELS'): 'words', ('page_motion.js', 'PAGE_PRESETS'): 'how a page moves: its part is found',
+    ('room_parts.js', 'WALL_FINISHES'): 'a room\'s own choices', ('screen_lock.js', 'LOCKED_PAGE'): 'one page', ('task_cues.js', 'CUES'): 'which cue a theme uses',
+    ('town.js', 'PARK_SCENES'): 'recipes of village pieces', ('town.js', 'SIL'): 'small outlines of room_parts.js furniture', ('town.js', 'FINISH'): 'patterns on those',
+    ('cat_kit.js', 'CAT_HATS'): 'halves of CAT_OUTFITS', ('cat_kit.js', 'CAT_NECK'): 'halves of CAT_OUTFITS', ('cat_kit.js', 'CAT_BODY'): 'halves of CAT_OUTFITS',
+    ('bar_looks.js', 'SPOTS'): 'dots on the bar', ('brain_banks.js', 'SHAPE_PATHS'): 'plain shapes in a question', ('dial_screens.js', 'ICON'): 'a device\'s own icons',
+    ('status_icons.js', 'G'): 'icons: their file is found', ('task_cues.js', 'ICON'): 'icons', ('notify_art.js', 'MESSENGER'): 'who brings a message, one to a theme',
+    ('livescene.js', 'GROUND_THEMES'): 'colors', ('office_room.js', 'PLACE'): 'one module\'s room', ('rooms3d/made.js', 'LOOK'): 'props3d.js things, placed',
+    ('playing_cards.js', 'EMBLEM'): 'the cards\' own: the deck is found', ('playing_cards.js', 'PATTERN'): 'the cards\' own: the deck is found',
+}
+
+
 def client_js():
     for p in sorted(CLIENT.rglob('*.js')):
         rel = p.relative_to(CLIENT).as_posix()
@@ -398,6 +462,72 @@ def functions():
     for f in found:
         f['used_by'] = sorted(uses.get((f['file'], f['name']), ()))
     return found
+
+
+TABLE = re.compile(r'^(?:export )?const (\w+) = (?:Object\.freeze\()?([{\[])\s*(?://.*)?$')
+TABLE_ROW = re.compile(r'''^  (?:(['"]?)([\w$-]+)\1: |\[(['"])([\w-]+)\3, )''')
+ROW_LATER = re.compile(r'^([A-Z][A-Z_0-9]*)\.(\w+) = ')
+ROW_NAME = re.compile(r'''\b(?:label|name): ?(?:(['"`])((?:\\.|(?!\1).)*)\1|([A-Z][^\n`'"]*))''')
+ROW_WORDS = re.compile(r'''\b(?:words|tags|is|group|theme|world|role|set): ?(\[[^\]]*\]|'[^']*'|"[^"]*")''')
+ROW_DRAWN = re.compile(r'\b(?:svg|draw|render|make|parts)\s*[:(]|<(?:path|rect|circle|ellipse|g)\b')
+THING_3D = re.compile(r'^export (?:function (\w+)\(o = \{\}\)|const (\w+) = \(o = \{\}\) =>)')
+
+
+def _plain(name):
+    """officeChair -> office chair, tall-clock -> tall clock: what somebody would type."""
+    return re.sub(r'[-_]+', ' ', re.sub(r'(?<=[a-z0-9])(?=[A-Z])', ' ', name)).lower()
+
+
+def tables(rel):
+    """{table: [(id, line, its text)]} of a file: each `const NAME = {` and its rows two spaces in, and a row given later (`NAME.id = `)."""
+    lines, out, now, i = _read(CLIENT / rel).splitlines(), {}, None, 0
+    for i, line in enumerate(lines):
+        m = TABLE.match(line)
+        if m:
+            now = out.setdefault(m.group(1), [])
+            continue
+        m = ROW_LATER.match(line)
+        if m and m.group(1) in out:
+            now = None
+            out[m.group(1)].append([m.group(2), i + 1, line])
+            continue
+        if line[:1] in ('}', ']'):
+            now = None
+        elif now is not None:
+            m = TABLE_ROW.match(line)
+            if m:
+                now.append([m.group(2) or m.group(4), i + 1, line])
+            elif now:
+                now[-1][2] += '\n' + line
+    return out
+
+
+def pieces():
+    """Every shared piece: { piece, id, words, file, line, about }. See PIECE_TABLES."""
+    found, read = [], {}
+    for rel, table, what in PIECE_TABLES:
+        for pid, line, text in read.setdefault(rel, tables(rel)).get(table, []):
+            m = ROW_NAME.search(text)
+            name = (m.group(2) or m.group(3) or '').strip() if m else ''
+            words = ' '.join(re.sub(r'''[\[\]'",]+''', ' ', w).strip() for w in ROW_WORDS.findall(text))
+            found.append({'piece': name or _plain(pid).capitalize(), 'id': pid, 'words': ' '.join(f"{_plain(pid)} {words} {PIECE_WORDS.get((rel, pid), '')}".split()), 'file': rel, 'line': line,
+                          'about': f'{what}: {table}.{pid}'})
+    for p in sorted(CLIENT.glob(PIECE_FILES_3D)):
+        lines = _read(p).splitlines()
+        for i, line in enumerate(lines):
+            m = THING_3D.match(line)
+            if m:
+                pid = m.group(1) or m.group(2)
+                found.append({'piece': _plain(pid).capitalize(), 'id': pid, 'words': _plain(pid), 'file': p.name, 'line': i + 1,
+                              'about': f'3D: {pid}(). {comment_above(lines, i)}'.strip()})
+    return found
+
+
+def unlisted_tables():
+    """[(file, table, how many rows)]: a table with a drawing in most of its rows that is in neither PIECE_TABLES nor NOT_PIECES."""
+    known = {(rel, table) for rel, table, _ in PIECE_TABLES} | set(NOT_PIECES)
+    return [(rel, table, len(rows)) for rel, _ in client_js() for table, rows in tables(rel).items()
+            if (rel, table) not in known and rows and sum(bool(ROW_DRAWN.search(r[2])) for r in rows) * 2 > len(rows)]
 
 
 def bus_words():
@@ -599,7 +729,7 @@ def build():
         'about': 'Everything Nimrod is built from, read from its own code. Search it before making something new: if a job '
                  'already has a home, use it. parts lists the shared parts by everyday words; one_home the jobs that must have '
                  'exactly one home.',
-        'functions': functions(), 'routes': routes(), 'modules': modules(), 'bus_words': bus_words(),
+        'pieces': pieces(), 'functions': functions(), 'routes': routes(), 'modules': modules(), 'bus_words': bus_words(),
         'research': research(), 'firmware': firmware(), 'one_home': one_home(), 'parts': parts(),
     }
 
@@ -633,6 +763,9 @@ def _nearness(kind, r, words):
         return 2 + next((i for i, w in enumerate(said) if words[0] in w), len(said)) / (len(said) + 1)
     if kind == 'modules' and all(w in name for w in words):
         return 3
+    if kind == 'pieces':      # named by it, then only described by it; both before the functions
+        said = f"{r['piece']} {_plain(r['id'])}".lower()
+        return 3.5 if all(re.search(r'\b' + re.escape(w), said) for w in words) else 4.5
     return 5
 
 
@@ -640,11 +773,13 @@ def find(reg, words):
     words = [w.lower() for w in words]
     # "timers" finds "timer": the plain word is searched, and any word containing it still matches.
     words = [w[:-1] if len(w) > 3 and w.endswith('s') and not w.endswith('ss') else w for w in words]
-    hits = []
+    hits, drawn = [], {(r['file'], r['line']) for r in reg.get('pieces', ())}
     for kind, rows in sorted(reg.items(), key=lambda kv: kv[0] != 'parts'):      # the shared parts first: they are the answer
         if not isinstance(rows, list):
             continue
         for r in rows:
+            if kind == 'functions' and (r['file'], r['line']) in drawn:      # a 3D thing is a piece already: once is enough
+                continue
             blob = ' '.join(str(v) for v in r.values()).lower()
             if all(w in blob for w in words):
                 hits.append((kind, r))
@@ -685,7 +820,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == '--find':
         for kind, r in find(reg, sys.argv[2:]):
             where = r.get('file') or r.get('path') or r.get('home') or ''
-            print(f"{kind:10} {r.get('part') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
+            print(f"{kind:10} {r.get('part') or r.get('piece') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
                   f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
         find_more(sys.argv[2:])
     else:

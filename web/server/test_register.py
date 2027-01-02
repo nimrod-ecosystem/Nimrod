@@ -16,6 +16,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import register  # noqa: E402
 
+PIECES_MUST_BE_LISTED = False
+
 
 class Register(unittest.TestCase):
     @classmethod
@@ -147,6 +149,40 @@ class Register(unittest.TestCase):
 
     # Mike, 2026-12-27: his parts should be as easy to find as anything else. What is kept outside this repo is searched by a
     # script named on that computer only, never here.
+    def test_every_piece_table_is_read(self):
+        """Mike, 2027-01-02: look for the piece before making one. So each table of pieces is found, whole, and each piece has a name."""
+        for rel, table, _ in register.PIECE_TABLES:
+            rows = register.tables(rel).get(table)
+            self.assertTrue(rows, f'{rel} has no table {table}: was it renamed? PIECE_TABLES in register.py')
+        for p in self.reg['pieces']:
+            self.assertTrue(p['piece'] and p['id'] and p['line'], p)
+        for rel, table in register.NOT_PIECES:
+            self.assertIn(table, register.tables(rel), f'{rel} has no {table} now: take its row out of NOT_PIECES')
+
+    def test_an_everyday_word_finds_the_piece(self):
+        for word, rel, pid in (('street lamp', 'roadside.js', 'street'), ('armchair', 'room_parts.js', 'armchair'), ('piano', 'room_parts.js', 'secretPiano'),
+                               ('bookcase', 'props3d.js', 'bookcase'), ('floor lamp', 'props3d.js', 'floorLamp'), ('teapot', 'whodunit.js', 'teapot'),
+                               ('witch', 'character_kit.js', 'halloweenWitch')):
+            hits = [(r['file'], r['id']) for kind, r in register.find(self.reg, word.split()) if kind == 'pieces']
+            self.assertIn((rel, pid), hits, word)
+        again = [r for kind, r in register.find(self.reg, ['bookcase']) if r['file'] == 'props3d.js' and r.get('name') == 'bookcase']
+        self.assertEqual(again, [], 'a 3D thing is shown once, as a piece')
+
+    def test_no_drawings_are_left_out(self):
+        """A new table of drawings is NAMED here and does not fail, so an old gap holds up nobody's release (2027-01-02). Make it fail
+        (PIECES_MUST_BE_LISTED) once the threads that were adding pieces that day are in."""
+        left = [f'{rel} {table} ({n} drawings)' for rel, table, n in register.unlisted_tables()]
+        if left:
+            print('\nNOT FOUND BY --find: ' + '; '.join(left) + '. Give each a row in PIECE_TABLES, or in NOT_PIECES with why (register.py).')
+        if PIECES_MUST_BE_LISTED:
+            self.assertEqual(left, [])
+
+    def test_a_new_table_of_drawings_is_noticed(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'new_art.js').write_text("export const BOATS = {\n  raft: { label: 'Raft', svg: '<path d=\"M0 0\"/>' },\n};\n", encoding='utf-8')
+            with mock.patch.object(register, 'CLIENT', Path(d)):
+                self.assertEqual(register.unlisted_tables(), [('new_art.js', 'BOATS', 1)])
+
     def test_find_goes_on_to_the_places_named_on_this_computer(self):
         with tempfile.TemporaryDirectory() as d:
             clone, script = Path(d) / 'clone', Path(d) / 'my notes.py'
