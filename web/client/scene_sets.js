@@ -48,7 +48,7 @@ export const SCENE_SET_KEY = 'sceneSet';
 export const OLD_CONCERT_KEY = 'sceneConcert';
 /** The set in a scene, from a screen's row: its id, or 'none'. PURE. */
 export function setIn(row, scene) {
-  const picked = typeof row?.[SCENE_SET_KEY] === 'string' ? row[SCENE_SET_KEY] : row?.[OLD_CONCERT_KEY] === true ? 'concert' : NO_SET;
+  const picked = typeof row?.[SCENE_SET_KEY] === 'string' ? row[SCENE_SET_KEY] : row?.[OLD_CONCERT_KEY] === true && scene === 'winter' ? 'concert' : NO_SET;
   return setSpot(picked, scene) ? picked : NO_SET;
 }
 /** Every scene's own choices that come from the set: { winter: { set: 'concert', concert: true } }. PURE.
