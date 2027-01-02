@@ -18,6 +18,7 @@
 /** The scenes with places. `most`: how many people fit; `now`: it has one special place too. */
 const PLACES = Object.freeze({
   concert: Object.freeze({ most: 5, now: true }),
+  medieval: Object.freeze({ most: 5, now: false }),     // at their stalls and carts, along the front of the village
 });
 /** { most, now } for a scene with places for people, or null. */
 export const scenePlaces = (sceneId) => (Object.prototype.hasOwnProperty.call(PLACES, sceneId) ? PLACES[sceneId] : null);

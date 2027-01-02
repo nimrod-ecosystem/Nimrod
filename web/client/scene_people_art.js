@@ -8,10 +8,10 @@ export const sceneText = (words, x, y, size, anchor = 'middle') => `<text x="${x
 /**
  * One person in the figure's own space (200 wide, feet at 304): SVG markup.
  * `poseData`, `face`: how they stand. `on`: what they hold or wear over that. `own`: the look to use when they bring none. `flip`: turned the
- * other way, but for what has words on it. `label`: whether their label goes over them.
+ * other way, but for what has words on it. `label`: whether their label goes over them. `body: false`: only what is over them.
  */
-export function scenePersonArt(p = {}, { poseData, face, on = '', own = {}, flip = false, label = true } = {}) {
-  const body = figureBody(p.look || own, { outfit: p.outfit, ...(poseData ? { poseData } : {}), ...(face ? { face } : {}), ...(p.short ? { sleeves: 'short' } : {}) }) + on;
+export function scenePersonArt(p = {}, { poseData, face, on = '', own = {}, flip = false, label = true, body: drawn = true } = {}) {
+  const body = !drawn ? '' : figureBody(p.look || own, { outfit: p.outfit, ...(poseData ? { poseData } : {}), ...(face ? { face } : {}), ...(p.short ? { sleeves: 'short' } : {}) }) + on;
   const top = p.over?.behind || p.over?.front ? -128 : 14;
   return (p.over?.behind || '') + (flip ? `<g transform="translate(200 0) scale(-1 1)">${body}</g>` : body) + (p.over?.front || '') + (label && p.label ? sceneText(p.label, 100, top, 40) : '');
 }

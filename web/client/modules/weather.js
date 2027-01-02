@@ -62,7 +62,9 @@
 import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
-import { dayPersonSvg, DAY_PEOPLE } from '../weather_people.js';
+import { dayPersonSvg, personForScene, DAY_PEOPLE } from '../weather_people.js';
+import { scenePlaces, setScenePeople } from '../scene_people.js';
+import { shownScene, FADE_MS } from '../livescene.js';
 import { dayHouseSvg } from '../weather_houses.js';
 import { lineSvg } from '../chart_line.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
@@ -100,8 +102,9 @@ const SETTINGS = [
   { key: 'daysAs', label: 'Show it as', kind: 'choice', default: 'boxes', level: 'essential',
     options: [{ value: 'boxes', label: 'Boxes with a picture (standard)' }, { value: 'people', label: 'People dressed for the weather' },
       { value: 'houses', label: 'Houses, with the weather over them (beta)' }, { value: 'graph-temp', label: 'A graph of the temperature by hour (beta)' },
-      { value: 'graph-rain', label: 'A graph of the chance of rain or snow by hour (beta)' }],
-    note: 'Also on the bar when this panel is picked, with how many.' },
+      { value: 'graph-rain', label: 'A graph of the chance of rain or snow by hour (beta)' },
+      { value: 'scene', label: 'People in the background scene, where it has places for them (beta)' }],
+    note: 'Also on the bar when this panel is picked, with how many. In the scene: the concert stage has places. The words and numbers stay in this panel.' },
   { key: 'graphHours', label: 'Hours on a graph', kind: 'choice', default: 24, level: 'standard', options: GRAPH_HOURS.map((n) => ({ value: n, label: String(n) })) },
   { key: 'falls', label: 'Rain and snow move, over the people and houses', kind: 'toggle', default: true, level: 'standard' },
   { key: 'atOnce', label: 'How many at a time', kind: 'choice', default: 3, level: 'standard',
@@ -122,7 +125,8 @@ export const DEFAULTS = Object.freeze(Object.fromEntries(SETTINGS.map((s) => [s.
 // WHAT THE BAR OFFERS. Short words: the bar says which panel it is for. Three, five, seven or all of them, and the menu has the rest: each one more
 // is one more stop for a switch.
 const LOOKS = Object.freeze([['boxes', 'Standard'], ['people', 'People'], ['houses', 'Houses'], ['graph-temp', 'Temp graph', 'a graph of the temperature, hour by hour'],
-  ['graph-rain', 'Rain graph', 'a graph of the chance of rain or snow, hour by hour']]);   // short: on a phone's bar a long word is cut in two
+  ['graph-rain', 'Rain graph', 'a graph of the chance of rain or snow, hour by hour'],
+  ['scene', 'In the scene', 'the people stand in the background, and this panel keeps the words and numbers']]);   // short: on a phone's bar a long word is cut in two
 const AMOUNTS = Object.freeze([3, 5, 7, 0]);
 
 const esc = (s) => String(s == null ? '' : s)
@@ -499,6 +503,29 @@ registerModule(
     const hourCount = () => Math.min(clampInt(cfg.hours, 0, MAX_HOURS, DEFAULTS.hours), shown()?.model.hours.length || 0);
     const look = () => (LOOKS.some(([v]) => v === cfg.daysAs) ? cfg.daysAs : DEFAULTS.daysAs);
     const graphOf = () => (look() === 'graph-temp' ? 'temp' : look() === 'graph-rain' ? 'rain' : '');
+    // THE PEOPLE IN THE BACKGROUND (Mike, 2027-01-02: "you could select to drop those into the scene"). The scene says whether it has places and draws
+    // them; this says who they are. The panel keeps the words and numbers, since a panel may well stand in front of somebody.
+    const places = () => { try { return scenePlaces(shownScene(mount.ownerDocument)); } catch { return null; } };
+    let sent = '';
+    function toScene() {
+      const g = look() === 'scene' && !isStale() ? shown() : null, at = g && places();
+      let people = null, key = '';
+      if (at) {
+        const u = units(), m = g.model, deg = (c) => (c == null ? '' : `${temp(c, u)}°`), n = Math.min(Number(cfg.atOnce) || at.most, at.most), hours = showing() === 'hours';
+        const say1 = (r, c) => `${c.words}, ${deg(hours ? r.tempC : r.maxC)}`;
+        const all = (hours ? m.hours.slice(0, hourCount()) : m.days.slice(0, dayCount())).map((r, i) => [r, i]).slice(from, from + n);
+        const list = () => all.map(([r, i]) => { const c = describeCode(r.code, hours ? r.isDay : true);
+          return hours ? personForScene({ minC: r.tempC, maxC: r.tempC, rainPct: r.rainPct }, { icon: c.icon, number: deg(r.tempC), label: hourLabel(r.time), words: say1(r, c), who: DAY_PEOPLE[i % DAY_PEOPLE.length] })
+            : personForScene(r, { i, icon: c.icon, number: deg(r.maxC), label: dayLabel(r.date, i), words: say1(r, c) }); });
+        key = JSON.stringify([shownScene(mount.ownerDocument), u, all, at.now ? m.now : 0]);
+        if (key === sent) return;
+        const c = describeCode(m.now.code, m.now.isDay);
+        people = { list: list(), now: at.now ? personForScene({ minC: m.now.tempC, maxC: m.now.tempC }, { icon: c.icon, number: deg(m.now.tempC), label: 'Now', words: `${c.words}, ${deg(m.now.tempC)}`, who: null }) : null };
+      }
+      if (key === sent) return;
+      sent = key;
+      setScenePeople(ctx.instanceId || 'weather', people);
+    }
     const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);
     let open = '';                // which of the bar's two lists is open: '', 'look' or 'much'
     const showing = () => (['days', 'hours', 'both'].includes(cfg.show) ? cfg.show : DEFAULTS.show);
@@ -522,7 +549,7 @@ registerModule(
         much: [graph ? `Hours: ${many}` : `How many: ${all(many)}`, graph ? 'how many hours the graph shows' : `how many ${what} at a time`] };
       const opener = (k) => ({ key: k, label: open === k ? `◂ ${list[k][0].split(':')[0]}` : `${list[k][0]} ▸`, title: open === k ? 'back to the other buttons' : list[k][1], expanded: open === k });
       const pick = (key, label, on, title) => ({ key, label: `${on ? '✓ ' : ''}${label}`, title, chosen: on });
-      if (open === 'look') return [opener('look'), ...LOOKS.map(([v, words, title]) => pick(`look:${v}`, words, v === look(), title || 'show the weather like this'))];
+      if (open === 'look') return [opener('look'), ...LOOKS.filter(([v]) => v !== 'scene' || v === look() || places()).map(([v, words, title]) => pick(`look:${v}`, words, v === look(), title || 'show the weather like this'))];
       if (open === 'much') return [opener('much'), ...(graph ? GRAPH_HOURS : AMOUNTS).map((n) => pick(`much:${n}`, graph ? `${n} hours` : n ? `${n} ${what}` : all(n), n === many, graph ? 'on the graph' : 'at a time, or as many as there is room for'))];
       return [
         ...(more ? [{ key: 'prev', label: `◂ Previous ${what}`, short: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
@@ -674,6 +701,7 @@ registerModule(
             ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
         }).join('')}</ol>` : ''}
         ${buttons}
+        ${look() === 'scene' && !places() ? '<p class="wx-nopeople" data-weather-noplaces>This background has no places for people yet, so the weather is shown here. The Concert stage theme has them.</p>' : ''}
         <p class="wx-credit">${esc(CREDIT)}</p>`;
     }
 
@@ -683,6 +711,7 @@ registerModule(
       rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}"${cfg.falls === false || calm() ? ' data-still' : ''}${look() === 'people' || look() === 'houses' ? ' data-figures' : ''}>${g ? forecastHtml(g) : setupHtml()}</div>`;
       own.changed();
       paintLit();
+      try { toScene(); } catch (e) { console.error('weather: in the scene', e); }
       // Row 2.37: the room's window shows the weather it is told (room_scene.js listens for `weather/now`
       // and asks with `weather/ask`); the room itself never goes to the network. A typed position is not
       // spoken as numbers, the same rule as `readNow`.
@@ -778,6 +807,8 @@ registerModule(
         bus.subscribe('weather/prev', () => moveLit(-1));
         bus.subscribe('weather/select', () => selectLit());
         bus.subscribe('weather/back', () => { lit = -1; if (from) { from = 0; render(); } else paintLit(); });
+        // Another theme, another background: looked at again once it is up (it fades in, livescene.js FADE_MS).
+        bus.subscribe('screen/theme-picked', () => { if (look() === 'scene') setT(() => { if (!dead) render(); }, FADE_MS + 200); });
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
         carryOver();
         if (place().kind === 'none') myPlace?.want();
@@ -791,6 +822,7 @@ registerModule(
         seq++;
         try { offPlace?.(); } catch { /* gone */ }
         offHours?.();
+        if (sent) { sent = ''; try { setScenePeople(ctx.instanceId || 'weather', null); } catch { /* gone */ } }
         tickTimer = null;
         for (const id of [...liveTimers]) clearT(id);
         try { inflight?.abort(); } catch { /* gone */ }
