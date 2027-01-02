@@ -18,6 +18,10 @@ own yes, for saying "you may reload me" is not saying this). OFF until that logi
 gets: the screens' and the dashboards' names, to choose from, and whether each screen changed. NOT music and not lights: what is heard and
 lit in somebody's room stays theirs. And not "even while it is in use". Not why a screen stayed as it was, only that it did.
 
+A PAGE OPENED BEFORE SCENES HAD THESE PARTS still reads each scene, leaves out what it does not know, and saves the rest. So a page that knows
+them marks each scene it saves (`parts: 1`), and one saved without the mark keeps the screens and lights it had (`kept`). AGAINST a row of their
+own, which no old page would touch: the Dial, the page, and the start would each read two rows and have to fit them together.
+
 A SCENE THAT IS OLD IS NOT STARTED. A screen that was off and comes on an hour later keeps what it has: FRESH_S.
 
 PURE: no clock, no database.
@@ -41,7 +45,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 LIGHT_RE = re.compile(r"^(light|switch|fan|scene)\.[a-z0-9_]{1,120}$")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 # What a screen may answer. The first ones are "left alone", and why.
-DID = ("call", "playing", "use", "board", "locked", "kept", "failed", "shown", "same")
+DID = ("call", "question", "playing", "use", "board", "locked", "kept", "failed", "shown", "same")
 MUSIC = ("playing", "stopped", "none", "missing", "blocked", "failed")
 
 
@@ -79,6 +83,15 @@ def parts(scene) -> tuple[list[dict], list[dict]]:
             if not (x["id"].startswith("scene.") and x["do"] == "off"):
                 lights.append({"id": x["id"], "do": x["do"]})
     return screens, lights
+
+
+def kept(data, had):
+    """What to keep when `data` is saved over `had`, both a person's `scenes` row. A scene that is not in `data` was deleted, and stays so."""
+    if not isinstance(data, dict) or not isinstance(data.get("list"), list) or not isinstance(had, dict) or not isinstance(had.get("list"), list):
+        return data
+    old = {s["id"]: {k: s[k] for k in ("screens", "lights") if s.get(k)} for s in had["list"] if isinstance(s, dict) and isinstance(s.get("id"), str)}
+    return {**data, "list": [{**s, **old.get(s["id"], {})} if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("parts") != 1 else s
+                             for s in data["list"]]}
 
 
 def clean(row) -> dict:

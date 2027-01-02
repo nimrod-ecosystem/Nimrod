@@ -6,7 +6,9 @@
 //
 // *** A SCREEN THAT IS PLAYING SOMETHING OR IN USE IS LEFT AS IT IS, *** and the page that asked says so, with "Change it anyway". FOR changing it:
 // somebody pressed Bedtime and means it. AGAINST, and it wins: whoever is at that screen did not press anything, and changing a dashboard stops
-// its music. A call, an unlocked screen, or a recording is never changed, whatever the scene says: nothing here could put that back.
+// its music. A call, an unlocked screen, a recording, or a question waiting for somebody is never changed, whatever the scene says:
+// nothing here could put that back. A recording and a question are asked about by themselves, because `hold` is the first reason found, and
+// an open menu comes before them.
 // A TALKING BOARD counts as in use even with nobody pressing it. It may be somebody's voice.
 // The screen it was pressed on is not "in use" because of the press.
 //
@@ -28,9 +30,10 @@ export const PANEL_MS = 30000, PLAY_MS = 15000, LIGHTS_MS = 4000, ASK_MS = 500, 
 /** Never changed, whatever the scene says. */
 export const HARD = Object.freeze(['call', 'intercom', 'checkin', 'unlocked', 'recording', 'gone']);
 
-/** Why this screen stays as it is: 'call' | 'board' | 'use' | 'playing', or '' to go ahead. PURE. */
-export function heldBy({ hold = null, playing = false, board = false } = {}, { own = false, anyway = false } = {}) {
-  if (HARD.includes(hold)) return 'call';
+/** Why this screen stays as it is: 'call' | 'question' | 'board' | 'use' | 'playing', or '' to go ahead. PURE. */
+export function heldBy({ hold = null, recording = false, question = false, playing = false, board = false } = {}, { own = false, anyway = false } = {}) {
+  if (recording || HARD.includes(hold)) return 'call';
+  if (question) return 'question';
   if (anyway) return '';
   if (own && ['input', 'menu', 'library'].includes(hold)) hold = null;      // the press itself
   if (board && !own) return 'board';
@@ -40,7 +43,7 @@ export function heldBy({ hold = null, playing = false, board = false } = {}, { o
 
 /**
  *   ask() -> the site's { screen?, lights? }; tell(body) -> say how it went
- *   state() -> { hold, playing, board } now (heldBy)
+ *   state() -> { hold, recording, question, playing, board } now (heldBy)
  *   board() -> the dashboard showing; go(id) -> change it (the page may load again, and this one end); mayGo(id) -> '' | 'locked' | 'kept'
  *   bus         the screen's, for the Music panel
  *   lights(items) -> { ok, of }, or null where there is no Home Assistant

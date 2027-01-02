@@ -1697,6 +1697,12 @@ def get_person_state(person_id: str, key: str, request: Request, user: str = Dep
     return got
 
 
+def _scene_parts_kept(key: str, body: StatePut, current) -> None:
+    """A page from before scenes had screens and lights does not take them away by saving (scene_start.kept)."""
+    if key == "scenes":
+        body.data = scene_start.kept(body.data, current().get("data"))
+
+
 def _lists_checked(request: Request, user: str, key: str, body: StatePut, current) -> JSONResponse | None:
     """WHO MAY REACH A PERSON'S SCREENS IS CHANGED SIGNED IN (Mike, 2026-12-29), as the grants already were (_signed_in_only).
     One check for every route that saves a person's row: put_person_state and the older put_user_state. The person's page
@@ -1728,6 +1734,7 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
     acct, pid = _person_state_target(user, person_id, key, write=True)
     _storage_line_state(key, body.data)
     seat = _seats.home_for(user, person_id, key)
+    _scene_parts_kept(key, body, lambda: _seats.get(*seat, key) if seat else store.get_state(acct, person_scope(pid), key))
     if seat and key != seats.MIXED_ROW:
         acct, pid = seat[1]["account_id"], seat[1]["id"]    # kept on their login, so it is their room it takes
     adding = _state_growth(acct, person_scope(pid), key, body.data)
@@ -1982,6 +1989,7 @@ def put_user_state(key: str, body: StatePut, request: Request, user: str = Depen
     _check(key, ID_RE, "state key")
     _storage_line_state(key, body.data)
     scope = person_scope(store.ensure_default_person(user))
+    _scene_parts_kept(key, body, lambda: store.get_state(user, scope, key))
     adding = _state_growth(user, scope, key, body.data)
     _room_for(user, adding, f"user state key={key}")
     stale = _lists_checked(request, user, key, body, lambda: store.get_state(user, scope, key))

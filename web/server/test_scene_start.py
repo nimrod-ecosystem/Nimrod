@@ -78,7 +78,7 @@ for u, sid, n in ((ROBIN, "robin001", "Den"), (ROBIN, "robin002", "Kitchen"), (S
 
 def save(u, screens, lights=()):
     got = req("GET", u, f"/api/people/{me[u]}/state/scenes").json()
-    return req("PUT", u, f"/api/people/{me[u]}/state/scenes", {"data": {"list": [{"id": "s1", "name": "Bedtime", "items": [], "screens": screens, "lights": list(lights)}]}, "base_version": got["version"]})
+    return req("PUT", u, f"/api/people/{me[u]}/state/scenes", {"data": {"list": [{"id": "s1", "name": "Bedtime", "items": [], "screens": screens, "lights": list(lights), "parts": 1}]}, "base_version": got["version"]})
 
 
 def start(u, **more):
@@ -143,6 +143,31 @@ check("one login's scene is not another's to start", req("POST", LEE, S, {"perso
 last = [start(ROBIN).json() for _ in range(ss.OTHERS_LIMIT + 2)][-1]
 check("a stuck button stops reaching Sam", last["asked"] == 0 and last["refused"][0]["why"] == "too often", last)
 check("*** Sam takes it back ***", let(SAM, "Robin", False).status_code == 200 and start(ROBIN).json()["refused"][0]["why"] == "not allowed" and page(ROBIN)["others"] == [])
+row = f"/api/people/{me[ROBIN]}/state/scenes"
+lamp = [{"id": "light.den", "do": "off"}]
+OLD = {"id": "s1", "name": "Night", "items": []}
+
+
+def has(path=row):
+    return [(s["name"], len(s.get("screens") or []), len(s.get("lights") or [])) for s in req("GET", ROBIN, path).json()["data"]["list"]]
+
+
+def put(path, scenes):
+    return req("PUT", ROBIN, path, {"data": {"list": scenes}, "base_version": req("GET", ROBIN, path).json()["version"]}).status_code
+
+
+save(ROBIN, [den], lamp)
+check("*** a page from before this saves: its own change is kept, and so are the screens and lights ***", put(row, [OLD]) == 200 and has() == [("Night", 1, 1)], has())
+check("...and again from there", put(row, [{**OLD, "name": "Late"}]) == 200 and has() == [("Late", 1, 1)], has())
+was = req("GET", ROBIN, row).json()["data"]
+r = req("PATCH", ROBIN, row, {"changes": {"list": [OLD]}, "was": {"list": [was["list"]]}})
+check("*** the same when that page closes ***", r.status_code == 200 and has() == [("Night", 1, 1)], (r.text, has()))
+check("the older address for a person's rows too", put("/api/user-state/scenes", [{**OLD, "name": "Older"}]) == 200 and has() == [("Older", 1, 1)], has())
+save(ROBIN, [den], [])
+check("*** a page that knows them can take them out ***", has() == [("Bedtime", 1, 0)], has())
+check("a new scene from an old page is as it was sent", put(row, [OLD, {"id": "s2", "name": "New", "items": []}]) == 200 and has() == [("Night", 1, 0), ("New", 0, 0)], has())
+check("*** a scene deleted on an old page is deleted ***", put(row, [{"id": "s2", "name": "New", "items": []}]) == 200 and has() == [("New", 0, 0)], has())
+check("anything else in the row is left as it came", ss.kept({"list": 3}, {"list": []}) == {"list": 3} and ss.kept({"list": [1, {"id": 2}]}, {"list": [{"id": 2, "lights": [1]}]}) == {"list": [1, {"id": 2}]})
 save(ROBIN, [])
 check("a scene with nothing to start says so", start(ROBIN).status_code == 409)
 

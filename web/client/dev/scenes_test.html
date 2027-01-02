@@ -219,6 +219,8 @@ const kept = async (backend, pid, ok) => { const end = Date.now() + 6000; for (;
       check('a scene with neither keeps the shape it had', J(S.cleanScene({ id: 'x', name: 'X', items: [] })) === J({ id: 'x', name: 'X', items: [] }));
       const { createSceneRun, heldBy, runLights } = await import('../scene_run.js');
       check('*** a call is never interrupted, whatever the scene says ***', heldBy({ hold: 'call' }, { anyway: true }) === 'call' && heldBy({ hold: 'intercom' }, { own: true, anyway: true }) === 'call');
+      check('*** a recording under an open menu is not cut off, by the press or by "anyway" ***', heldBy({ hold: 'menu', recording: true }, { own: true }) === 'call' && heldBy({ hold: 'library', recording: true }, { anyway: true }) === 'call');
+      check('*** nor is a question taken away ***', heldBy({ hold: 'menu', question: true }, { own: true }) === 'question' && heldBy({ question: true }, { anyway: true }) === 'question');
       check('in use, playing, or a talking board: left alone, unless the scene says anyway', heldBy({ hold: 'game' }) === 'use' && heldBy({ playing: true }) === 'playing' && heldBy({ board: true }) === 'board'
         && heldBy({ hold: 'game', playing: true, board: true }, { anyway: true }) === '');
       check('*** the press itself does not count as using that screen, and music on it still does ***', heldBy({ hold: 'input' }) === 'use' && heldBy({ hold: 'input', board: true }, { own: true }) === '' && heldBy({ hold: 'input', playing: true }, { own: true }) === 'playing');
@@ -287,6 +289,7 @@ const kept = async (backend, pid, ok) => { const end = Date.now() + 6000; for (;
       await pick('[data-sp="light|sN|light.den"]', 'off');
       check('*** what was picked is in the scene, and the fold stays open ***', J(tab.value().list[0].screens) === J([{ screen: 'b:aaaa1111', link: '', name: 'Den', dash: 'd1', play: 'Sleepy', stop: false, anyway: false }])
         && J(tab.value().list[0].lights) === J([{ id: 'light.den', name: 'light.den', do: 'off' }]) && q('.sp details').open, J(tab.value().list[0]));
+      check('the page marks what it saves, so that only an old page\'s save is filled in', own.get().list[0].parts === 1);
       q('[data-sp-start]').click();
       check('*** Start asks the site, and says how it went ***', await until(() => /playing something/.test(q('[data-sp-result]')?.textContent || '')) && J(sent.find((x) => x[0] === 'POST')[2]) === J({ person_id: pid, scene_id: 'sN', from_id: 'me000001', only: '' }), J(sent));
       answers = { screens: [{ key: '/b:aaaa1111', name: 'Den', did: 'shown', music: 'playing' }], lights: null };

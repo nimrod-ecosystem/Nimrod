@@ -20,7 +20,7 @@ export const WATCH_MS = 110 * 1000;
 
 const DID = Object.freeze({
   shown: 'Done', same: 'Done', left: 'Left as it was', failed: 'It did not change. Look at that screen',
-  call: 'Left alone: it is in a call, unlocked, or recording', playing: 'Left alone: it is playing something', use: 'Left alone: somebody is using it',
+  call: 'Left alone: it is in a call, unlocked, or recording', question: 'Left alone: it has a question up, waiting for an answer', playing: 'Left alone: it is playing something', use: 'Left alone: somebody is using it',
   board: 'Left alone: it has a talking board on it', locked: 'Left alone: it is locked', kept: 'Left alone: it is kept for somebody else’s dashboards',
 });
 const MUSIC = Object.freeze({

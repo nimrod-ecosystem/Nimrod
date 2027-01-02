@@ -13436,7 +13436,7 @@ export async function mountKiosk(root, {
       const hasBoard = () => { try { return menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || !!kioskEl.querySelector('.ab-surface'); } catch { return true; } };
       const sceneRun = createSceneRun({ bus, session: session || (typeof sessionStorage !== 'undefined' ? sessionStorage : null), local: typeof localStorage !== 'undefined' ? localStorage : null, hidden: () => document.visibilityState === 'hidden',
         ask: () => askScene('GET', `?id=${encodeURIComponent(myId || 'none')}`), tell: (body) => askScene('POST', '/did', { id: myId, ...body }),
-        state: () => ({ hold: versionHold(), playing: musicOn() || quietKindNow() === 'video', board: hasBoard() }),
+        state: () => ({ hold: versionHold(), recording: vRecording, question: asking(), playing: musicOn() || quietKindNow() === 'video', board: hasBoard() }),
         board: () => profileId,
         mayGo: (id) => (screenLocked() ? 'locked' : keptNow(storage) && !lastDashList.some((d) => d.id === id) ? 'kept' : ''),
         go: async (id) => { let went = null; remoteGuard?.run(() => { toggleScreens(false); went = switchScreen(id); }, { board: true }); return went; },

@@ -92,7 +92,8 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
   async function save(next, line) {
     if (!state) return false;
     value = cleanScenes(next);
-    try { state.set({ list: value.list }); } catch (err) { console.error('scenes: set', err); }
+    // `parts`: this page knows a scene's screens and lights, so one it took out is out (web/server/scene_start.py `kept`).
+    try { state.set({ list: value.list.map((s) => ({ ...s, parts: 1 })) }); } catch (err) { console.error('scenes: set', err); }
     if (!torn) render();
     if (line) say(line);
     try {
