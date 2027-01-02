@@ -41,6 +41,7 @@ import { THEMES, listThemes, resolveThemeId, paintedTheme, paintedThemeId, isFol
   setStoredTheme, getStoredTheme, luminance } from '../theme.js';
 import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky, FADE_MS, claimSceneSky,
   pageClockRunning, SCENE_PARTS, normalizeParts, setSceneParts, sceneParts, listenSceneParts, SCENE_INSTANCE } from '../livescene.js';
+import { HOURS, GRAY, FLOOR, colorAt, hourOf, luminance as sceneLum } from '../scene_hours.js';
 import { NIGHT_THEME_FIELD, nightThemeFor } from '../sky.js';
 import { skyFrom, followSky, SKY_FIELD, HOLIDAY_FIELDS, HOLIDAYS_KEY, holidayKey, holidaysFrom, holidayDatesText,
   holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES, SCENE_WEATHER_KEYS, SNOW_GROUND_KEY, sceneWeatherKey, sceneWeatherFields, sceneWeatherFrom } from '../sky.js';
@@ -597,6 +598,42 @@ try {
       s.set({ sky: { weather: 'rain', ground: 'snow' } });
       check('...rain on lying snow: the rain falls, the ground is white again', count('.ng-rain') > 0 && count('.ng-seed') === 0);
     }
+    // (row 2.967) The daylight scenes by the hour: their own colors change, nothing is laid over them, and the dark words stay readable.
+    {
+      const LIGHTS = ['spring', 'summer', 'easter', 'stPatricks', 'valentines', 'harvest'];
+      const wordNeeds = (t) => 4.5 * (luminance(THEMES[t].vars['--text']) + 0.05) - 0.05;
+      check('*** the darkest a night goes still has 4.5 to 1 under every one of these themes\' words ***', LIGHTS.every((t) => wordNeeds(t) <= FLOOR), LIGHTS.map((t) => `${t} ${wordNeeds(t).toFixed(3)}`).join());
+      const skyOf = (g) => [...g.matchAll(/#[0-9a-f]{6}/g)].map((m) => luminance(m[0]));
+      check('...and so does every sky, at dawn, dusk, night and under gray', [...Object.values(HOURS), GRAY].every((h) => Math.min(...skyOf(h.sky)) >= FLOOR), [...Object.values(HOURS), GRAY].map((h) => Math.min(...skyOf(h.sky)).toFixed(3)).join());
+      const some = [[255, 255, 255], [156, 196, 133], [244, 198, 210], [90, 166, 200], [18, 30, 20], [240, 180, 106]];
+      check('*** no color bright enough by day goes under the floor, and a darker one goes no darker ***', [...Object.values(HOURS), GRAY].every((h) => some.every((c) => sceneLum(colorAt(c, h)) >= Math.min(FLOOR, sceneLum(c)) - 0.006)));
+      check('a clear day, and no time at all, are the scene as it was drawn', hourOf('day', 'clear') === null && hourOf(null, null) === null && hourOf('day', null) === null);
+      const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:480px'; document.body.append(host);
+      const look = (scene, sky, own) => { const s = mountScene(host, { scene, overlays: [], sky, sceneSettings: own ? { [scene]: own } : null }); const ls = host.querySelector('.ls');
+        const out = { bg: ls.style.background, html: ls.innerHTML, n: ls.querySelectorAll('*').length, sun: ls.querySelectorAll('[data-sun="disc"]').length, top: parseFloat(ls.querySelector('[data-sun="disc"]')?.style.top), stars: ls.querySelectorAll('.ngs-twinkle').length, tint: ls.querySelectorAll('.ls-tint').length, rain: ls.querySelectorAll('.ng-rain').length }; s.destroy(); return out; };
+      const clouds = (sky) => { const s = mountScene(host, { scene: 'summer', overlays: [], sky }), c = host.querySelector('.ngs-cloud'), shape = getComputedStyle(c).backgroundImage.replace(/rgba?\([^)]*\)/g, 'color'), size = getComputedStyle(c).backgroundSize;
+        const out = { shape: `${shape} ${size}`, color: c.style.getPropertyValue('--cloud') }; s.destroy(); return out; };
+      const fair = clouds({ time: 'day', weather: 'clear' }), moonlit = clouds({ time: 'night', weather: 'clear' });
+      check('a cloud at night is another color and the same shape', fair.shape === moonlit.shape && fair.shape.includes('gradient') && fair.color !== moonlit.color, J([fair, moonlit]));
+      const bad = [];
+      for (const t of LIGHTS) {
+        const day = look(t, { time: 'day' }), was = look(t, null), at = Object.fromEntries(['dawn', 'dusk', 'night'].map((h) => [h, look(t, { time: h })]));
+        const gray = look(t, { time: 'day', weather: 'cloudy' }), wet = look(t, { time: 'night', weather: 'rain' });
+        if (day.html !== was.html) bad.push(`${t}: day changed`);
+        if (new Set([day.html, at.dawn.html, at.dusk.html, at.night.html, gray.html]).size !== 5 || new Set([day.bg, at.dawn.bg, at.dusk.bg, at.night.bg, gray.bg]).size !== 5) bad.push(`${t}: two hours look alike`);
+        if (at.dawn.top < day.top || at.dusk.top < day.top || at.night.top !== day.top) bad.push(`${t}: the sun is in the wrong place`);
+        if (at.night.stars !== HOURS.night.stars || at.night.sun !== 1 || at.dusk.stars) bad.push(`${t}: stars`);
+        if (gray.sun || wet.sun || wet.stars || !wet.rain) bad.push(`${t}: sun or stars through the cloud, or no rain`);
+        if ([...Object.values(at), gray, wet].some((x) => x.tint)) bad.push(`${t}: a wash`);
+        if (Math.max(...['dawn', 'dusk'].map((h) => at[h].n)) > day.n || at.night.n > day.n + HOURS.night.stars) bad.push(`${t}: more to draw`);
+        if (look(t, { time: 'day', weather: 'rain' }, { weather: 'season' }).html !== day.html) bad.push(`${t}: gray though its own weather was chosen`);
+      }
+      check('*** Spring, Summer and the daylight holidays have a dawn, a dusk, a moonlit night and a gray day ***', !bad.length, bad.join('; '));
+      check('no rainbow at night', look('stPatricks', { time: 'day' }).html.includes('data-by-day') && !look('stPatricks', { time: 'night' }).html.includes('data-by-day'));
+      check('the village gets the weather it was said to get', skyLook('medieval', { time: 'day', weather: 'rain' }).overlays[0] === 'rain' && !skyLook('medieval', { time: 'night' }).tints.length);
+      host.remove();
+    }
+
     // (row 2.959) Winter by the hour: a day and a dawn of its own; dusk, night and no time at all are the scene as it was drawn.
     {
       const at = (sky) => { s.set({ scene: 'winter', sky, sceneSettings: null }); const ng = b.querySelector('.ng').cloneNode(true);
