@@ -47,6 +47,13 @@
     "source_url": "https://boundarystones.weta.org/2017/05/25/eleanor-and-dianas-victory-garden",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "White House, Washington, DC",
+    "lat": 38.8978,
+    "lon": -77.0364,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Victory_garden"
    }
   },
   {
@@ -455,6 +462,13 @@
     "source_url": "https://scientificdiscoveries.ars.usda.gov/tellus/stories/articles/enduring-mystery-moldy-mary",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Peoria, Illinois",
+    "lat": 40.6928,
+    "lon": -89.5906,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/History_of_penicillin"
    }
   },
   {
@@ -499,6 +513,13 @@
     "source_url": "https://www.ch.ic.ac.uk/rzepa/blog/?p=6859",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Rutgers University, New Jersey",
+    "lat": 40.5017,
+    "lon": -74.4481,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Streptomycin"
    }
   },
   {
@@ -544,6 +565,13 @@
     "source_url": "https://www.hnf.de/en/permanent-exhibition/exhibition-areas/the-invention-of-the-computer/eniac-life-size-model-of-the-first-vacuum-tube-computer.html",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Philadelphia, Pennsylvania",
+    "lat": 39.9528,
+    "lon": -75.1636,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/ENIAC"
    }
   },
   {
@@ -589,6 +617,13 @@
     "source_url": "https://www.aagpbl.org/articles/show/36",
     "problem": "The league's own history says tryouts were held around the country first. The ones at Wrigley Field were the last.",
     "fix": "Changed first tryouts to final tryouts."
+   },
+   "place": {
+    "name": "Wrigley Field, Chicago",
+    "lat": 41.9481,
+    "lon": -87.6556,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/All-American_Girls_Professional_Baseball_League"
    }
   },
   {
@@ -633,6 +668,13 @@
     "source_url": "https://www.history.com/this-day-in-history/march-31/oklahoma-premieres-on-broadway",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "St. James Theatre, New York",
+    "lat": 40.7581,
+    "lon": -73.9881,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Oklahoma!"
    }
   },
   {
@@ -677,6 +719,13 @@
     "source_url": "https://www.finebooksmagazine.com/fine-books-news/little-prince-subject-major-exhibit-morgan-library",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "New York, United States",
+    "lat": 40.7128,
+    "lon": -74.0061,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/The_Little_Prince"
    }
   },
   {
@@ -795,6 +844,13 @@
     "source_url": "https://globalcapitalism.history.ox.ac.uk/files/case18penicillinv2pdf",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Peoria, Illinois",
+    "lat": 40.6928,
+    "lon": -89.5906,
+    "known": "record",
+    "source": "https://www.ars.usda.gov/midwest-area/peoria-il/national-center-for-agricultural-utilization-research/docs/penicillin-opening-the-era-of-antibiotics/"
    }
   },
   {
@@ -1087,6 +1143,13 @@
     "source_url": "https://www.historylink.org/file/7264",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "Grand Coulee Dam, Washington State",
+    "lat": 47.9572,
+    "lon": -118.9785,
+    "known": "record",
+    "source": "https://www.nps.gov/articles/washington-grand-coulee-dam.htm"
    }
   },
   {
@@ -1144,6 +1207,13 @@
     "source_url": "https://news.mit.edu/2015/how-tizard-mission-paved-way-for-MIT-research-1123",
     "problem": "",
     "fix": ""
+   },
+   "place": {
+    "name": "MIT, Cambridge, Massachusetts",
+    "lat": 42.3597,
+    "lon": -71.0919,
+    "known": "record",
+    "source": "https://www.ll.mit.edu/about/history/mit-radiation-laboratory"
    }
   },
   {

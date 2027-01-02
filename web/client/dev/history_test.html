@@ -214,6 +214,57 @@ try {
     s.h.destroy(); s.el.remove(); check('gone, no timer is left', !timers.size, timers.size);
   }
 
+  section('auto scroll: a place and a time, and along by itself (2027-01-02)');
+  {
+    let now = 0; const timers = new Map(); let n = 0;
+    const clock = { setTimer: (fn, ms) => { timers.set(++n, { fn, due: now + ms }); return n; }, clearTimer: (id) => timers.delete(id) };
+    const go = (ms) => { const end = now + ms; for (;;) { const next = [...timers].filter(([, x]) => x.due <= end).sort((a, b) => a[1].due - b[1].due)[0]; if (!next) break; timers.delete(next[0]); now = next[1].due; next[1].fn(); } now = end; };
+    const tick = () => new Promise((f) => setTimeout(f));      // one press of a person's is over before the next
+    const five = createHistoryHub({ clock: () => 1e12 + now }), more = { historyHub: five, ...clock };
+    const s = mount(HISTORY_TYPE, {}, more), c = mount(HISTORY_CHOOSE_TYPE, {}, more), t = mount(TL_TYPE, { source: 'history' }, { historyHub: five, sceneMotion: () => 'still' });
+    await until(() => five.status() === 'ready' && t.el.querySelector('[data-tl-id]'));
+    const id = () => five.current()?.id, act = (x, a, v) => [...x.el.querySelectorAll(`[data-hs-act="${a}"]`)].find((b) => v === undefined || b.dataset.id === v), box = () => s.el.querySelector('[data-hs-go]');
+    check('a place is what is near it, and a time what touches it', J(ids(choose(five.all(), { place: 'florence' }))) === J(['stoic', 'bible', 'stoic2']) && J(ids(choose(five.all(), { age: 'now' }))) === J(['song'])
+      && J(ids(choose(five.all(), { place: 'florence', age: 'ancient' }))) === J(['stoic', 'bible', 'stoic2']), J(ids(choose(five.all(), { place: 'florence' }))));
+    check('one topic to follow, narrower than science', J(ids(choose(five.all(), { area: 'inventions' }))) === J(['gear']) && !choose(five.all(), { area: 'space' }).length);
+    check('a place or a time that is not one is left out of the choice', J(cleanChoice({ place: 'nowhere', age: 9 })) === J(cleanChoice({})));
+    act(c, 'where', 'florence').click();
+    check('*** picked in the chooser: followed, kept, and a time with nothing there is not offered ***', five.choice().place === 'florence' && s.state.get().place === 'florence' && act(c, 'when', 'now').hidden && !act(c, 'when', 'ancient').hidden, J([five.choice(), s.state.get()]));
+    act(c, 'scroll').click();
+    check('*** it starts at the oldest, with its own buttons there ***', id() === 'stoic' && !box().hidden && five.scrolling() && act(s, 'choose').hidden, J([id(), box().hidden]));
+    const mark = () => t.el.querySelector('.tl-sel'), middle = () => Math.abs(parseFloat(mark().style.left) - 50) < 8;
+    check('the timeline has it in the middle', !!mark() && mark().dataset.tlId === 'stoic' && middle(), mark()?.style.left);
+    const line = [id()]; for (let i = 0; i < 3; i++) { for (let k = 0; k < 60 && id() === line.at(-1); k++) go(1000); line.push(id()); }
+    check('*** along in time, and round to the first again ***', J(line) === J(['stoic', 'bible', 'stoic2', 'stoic']), J(line));
+    check('the timeline goes along with it', mark()?.dataset.tlId === id());
+    const time = () => { const was = id(); let k = 0; while (id() === was && k < 120) { go(1000); k++; } return k; };
+    const regular = time(); act(s, 'faster').click(); time(); const quick = time(); act(s, 'slower').click(); act(s, 'slower').click(); time(); const slow = time();
+    check('*** Faster and Slower, and it keeps going ***', quick < regular && regular < slow && s.state.get().scrollPace === 'slow' && act(s, 'slower').disabled, J([quick, regular, slow]));
+    const at1 = id(); act(s, 'hold').click(); go(20 * 60000);
+    check('*** Pause holds it, and says so ***', id() === at1 && act(s, 'hold').textContent === 'Go on' && /Paused/.test(box().textContent), box().textContent);
+    act(s, 'hold').click(); go(slow * 1500); check('Go on goes on', id() !== at1, J([id(), slow, act(s, 'hold').textContent]));
+    const at2 = id(); t.el.querySelector('.tl-sel').click(); go(4 * 60000); check('*** somebody presses the timeline, and it waits for them ***', id() === at2 && act(s, 'hold').textContent === 'Go on');
+    five.open('song'); check('something from elsewhere opens the choice up', !five.choice().place); await tick(); act(s, 'hold').click();
+    check('*** ...and Go on is back in the place that was picked ***', five.choice().place === 'florence' && id() !== 'song', J([five.choice(), id()]));
+    act(s, 'hold').click(); for (let i = 0; i < 12 && !(act(s, 'hold').classList.contains('is-scan')); i++) { s.bus.publish('history/next', {}); await tick(); }
+    const lit = act(s, 'hold').classList.contains('is-scan'); s.bus.publish('history/select', {}); const going = act(s, 'hold').textContent; await tick(); s.bus.publish('history/select', {}); await tick();
+    check('*** one switch: Go on, and the same button pauses it ***', lit && going === 'Pause' && act(s, 'hold').textContent === 'Go on', J([lit, going, act(s, 'hold').textContent]));
+    act(s, 'end').click(); const last = id(); go(3600000); check('*** Stop stops it, and the usual buttons are back ***', id() === last && box().hidden && !five.scrolling() && !act(s, 'choose').hidden);
+    for (const x of [s, c, t]) { x.h.destroy(); x.el.remove(); } check('gone, no timer is left', !timers.size && !five.canScroll(), timers.size);
+    // What goes by counts for somebody who is there (fact_points.js). Once each for good, so this is a hub of its own.
+    const kept = [], makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {}, append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
+    const six = createHistoryHub({ clock: () => 1e12 + now }), r = mount(HISTORY_TYPE, { place: 'florence', scrollPace: 'slow' }, { historyHub: six, makeEvents, clock: () => 1e12 + now, ...clock });
+    await until(() => six.status() === 'ready');
+    const ask = () => !r.el.querySelector('[data-hs-ask]').hidden, hold = () => r.el.querySelector('[data-hs-act="hold"]').textContent;
+    r.press('scroll'); for (let i = 0; i < 400 && !ask(); i++) go(1000);
+    check('*** after a while with no press it asks if somebody is still reading, and goes on ***', ask() && hold() === 'Pause' && /Still reading/.test(r.el.querySelector('[data-hs-ask]').textContent), J([now, hold()]));
+    await new Promise((f) => setTimeout(f, 30)); const before = kept.length;
+    r.bus.publish('history/next', {}); await until(() => kept.length > before);
+    const e = kept.at(-1)?.data;
+    check('*** one press answers, what went by counts as history, and nothing stops for it ***', !ask() && hold() === 'Pause' && e?.tags.includes('read:history') && e.tags.filter((x) => x.startsWith('fact:')).length >= 2, J([hold(), kept.map((x) => x.data.tags)]));
+    r.h.destroy(); r.el.remove(); check('...and no timer is left', !timers.size, timers.size);
+  }
+
   section('the chooser as a panel of its own');
   {
     hub.set({ area: 'all', whose: '', q: '' }); hub.open('stoic');
@@ -226,7 +277,7 @@ try {
     check('what it keeps the same is marked, and kept', tap('same', 'place').getAttribute('aria-pressed') === 'true' && p.state.get().same?.place === true && c.h.impl.shuffle().keep[1].on);
     tap('shuffle').click();
     check('Shuffle goes to the other one from there', hub.current().id === 'stoic2' && shows('stoic2'), hub.current().id);
-    const small = [...c.el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44);
+    const small = [...c.el.querySelectorAll('button')].filter((b) => !b.hidden && !b.closest('[hidden]') && b.getBoundingClientRect().height < 44);
     check('buttons big enough, and inside the panel', !small.length && c.el.querySelector('.dyk-bar').getBoundingClientRect().bottom <= c.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
     check('the timeline of history shuffles too, and one of facts has no Shuffle', !!t.h.impl.shuffle());
     tap('same', 'place').click(); tap('area', 'all').click();
@@ -317,7 +368,7 @@ try {
   check('a press on Later goes on, and Later stays lit for the next press', hub.current().id === 'bible' && p.el.querySelector('.is-scan')?.dataset.hsAct === 'next', hub.current().id);
   p.press('say'); check('Read it says the words', /Words of bible/.test(said.at(-1) || ''), said.at(-1));
   for (const x of [p, m, n]) {
-    const small = [...x.el.querySelectorAll('button')].filter((b) => !b.hidden && b.getBoundingClientRect().height < 44);
+    const small = [...x.el.querySelectorAll('button')].filter((b) => !b.hidden && !b.closest('[hidden]') && b.getBoundingClientRect().height < 44);
     check('buttons big enough, and inside the panel', !small.length && (x.el.querySelector('.dyk-bar')?.getBoundingClientRect().bottom ?? 0) <= x.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
   }
 

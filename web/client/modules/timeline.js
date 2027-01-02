@@ -33,7 +33,7 @@ import { createWordLevel } from '../word_filter.js';
 import { createPorts } from '../ports.js';
 import { createMarkedButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';   // its buttons on the bar while it is picked
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
-import { createFactPoints } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
+import { createFactPoints, readingKind } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL, or both together on
 // one line (her medicines beside the moon landing, if somebody wants that): one Timeline for everything, not a second
 // timeline for data. A day's lines from one table are one mark (twelve results from one blood test are one visit to the
@@ -42,8 +42,9 @@ import { dataHub, emptyWords, tableWords, uncheckedWords } from '../data_hub.js'
 import { numWords, rangeWord } from '../data_table.js';
 // (2026-12-26, row 2.714) OR WHAT "THROUGH HISTORY" HAS CHOSEN: the line then shows those, the one open there is the one chosen here, and
 // choosing here opens it there (history_hub.js). The card is left to that panel; this one keeps a line of it.
-import { historyHub, shownLog, shuffleOn, tellShuffle } from '../history_hub.js';
+import { historyHub, shownLog, shuffleOn, tellShuffle, readingOf, areasOf } from '../history_hub.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
+import { prefersStill } from '../page_motion.js';
 import { familiar } from '../time_landmarks.js';   // pictures of things everybody knows, and named periods, under the line
 
 export const TL_TYPE = 'timeline';
@@ -53,12 +54,17 @@ export const TL_SCALES = Object.freeze(['auto', 'even', 'recent']);
 export const TL_AUTO_LOG_YEARS = 10000;
 export const TL_ZOOM_MAX = 40;
 export const TL_LANES = 5;
+// AUTO SCROLL (Mike, 2027-01-02) keeps the open one in the middle and goes along the line. From all the way out there is nowhere to go along, so the
+// view comes in until about this many are in it: a few to come, a few gone by, and room for each.
+export const TL_ALONG = 8;
+// How long going from one to the next takes: slow enough to follow with the eyes, and over well before anybody has read the next card.
+const GLIDE_MS = 1200;
 const BAR_MIN = 0.012;
 const DOT_ROOM = 0.03;
 
 export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both', 'history']);
 export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
-  readAloud: false, showSource: true, source: 'auto', familiar: true, crowd: 'highlights' });
+  readAloud: false, showSource: true, source: 'auto', familiar: true, street: true, crowd: 'highlights' });
 
 export const TL_SETTINGS = [
   { key: 'source', label: 'What it shows', kind: 'choice', default: 'auto', level: 'essential',
@@ -79,6 +85,8 @@ export const TL_SETTINGS = [
     note: 'Choose for me: more room for recent times when the dates span more than 10,000 years.' },
   { key: 'familiar', label: 'Landmarks and periods under the line', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
     note: 'Small pictures of things most people know, like the Great Pyramid or the Empire State Building, and names of periods. They show when there is room.' },
+  { key: 'street', label: 'Buildings along the line', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'When Through history is on a place and time that has them. So far that is Florence, 1300 to 1600.' },
   { key: 'crowd', label: 'When there is not room for all of them', kind: 'choice', default: 'highlights', level: 'standard',
     options: [{ value: 'highlights', label: 'The best known first, and more as you zoom in' }, { value: 'all', label: 'All of them, one over another' }],
     note: 'Best known: how many languages have a Wikipedia article about it. That leans to Europe, to recent times, and to famous things, so subjects and parts of the world take turns.' },
@@ -105,7 +113,7 @@ export function tlConfig(s = {}) {
   if (!TL_SOURCES.includes(c.source)) c.source = 'auto';
   c.timeline = typeof c.timeline === 'string' ? c.timeline.trim().toLowerCase() : '';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
-  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false; c.familiar = c.familiar !== false; c.crowd = c.crowd === 'all' ? 'all' : 'highlights';
+  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false; c.familiar = c.familiar !== false; c.street = c.street !== false; c.crowd = c.crowd === 'all' ? 'all' : 'highlights';
   return c;
 }
 
@@ -338,7 +346,7 @@ const pct = (x) => `${(x * 100).toFixed(3)}%`;
  * `state` is `{ get, set }` (its settings, and `sel`, `zoom` and `center`); `onChoose(entry)` hears each new choice.
  */
 export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose = () => {}, now = () => new Date(),
-  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub, getWeights = sharedWeights, facts = null } = {}) {
+  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub, getWeights = sharedWeights, facts = null, still = () => false } = {}) {
   let index = null;
   let entries = [];
   let scale = scaleOf('even', 0);
@@ -385,11 +393,19 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     const i = entries.findIndex((e) => e.item.id === id);
     return i >= 0 ? i : entries.length && !h ? 0 : -1;
   }
+  const scrolling = () => !!past()?.scrolling?.();
+  let street = null;         // time_street.js, asked for the first time a place is chosen: most timelines have no use for the bricks
+  let seen = null;           // the view that was drawn last, for going along from it
   const mid = (e) => (scale.t(e.a) + scale.t(e.b)) / 2;
   function view() {
     const z = Number(row().zoom) || 0;
     const c = Number(row().center);
     const i = selIndex();
+    if (scrolling() && i >= 0) {
+      // By where each begins, which is the order they come in: by their middles the line would go back and forth.
+      const w = (full.hi - full.lo) / 2 ** (z || Math.max(0, Math.round(Math.log2(entries.length / TL_ALONG)))), at = scale.t(entries[i].a);
+      return { lo: at - w / 2, hi: at + w / 2 };
+    }
     return viewAt(full, z, Number.isFinite(c) && c >= full.lo && c <= full.hi ? c : i >= 0 ? mid(entries[i]) : NaN);
   }
   function render() {
@@ -411,7 +427,9 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     const v = view();
     const only = c.crowd === 'all' ? null : highlights(entries, scale, v, { weigh, keep: i });
     const marks = layout(entries, scale, v, only), inView = only ? layout(entries, scale, v).length : 0;
-    const lanes = Math.max(1, ...marks.map((m) => m.lane + 1));
+    const scene = streetHtml(v, i);
+    // Beside buildings the rows keep their number, or everything would jump up and down as it goes along.
+    const lanes = Math.max(scene ? 3 : 1, ...marks.map((m) => m.lane + 1));
     // Centred on its year, except within a tenth of an end, where half a label would hang off a phone-sized panel. (It was the first
     // and last label wherever they stood, which pushed "400 BC" onto "200 BC".)
     const rule = ticks(scale, v, nowYear()).map((t) => `<span class="tl-tick"${t.x < 0.1 ? ' data-end="a"' : t.x > 0.9 ? ' data-end="b"' : ''} style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
@@ -425,17 +443,18 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     const zoom = Number(row().zoom) || 0;
     // How wide the line is says how many names fit: a landmark's picture and name want about 110 pixels, a letter of a period's about 7.
     const wide = mount.clientWidth || 600; drawnAt = mount.clientWidth || 0;
-    const known = c.familiar ? familiar((y) => (scale.t(y) - v.lo) / (v.hi - v.lo || 1), { room: Math.min(1, 110 / wide), letter: 7 / wide }) : { marks: [], bands: [] };
+    const known = c.familiar && !scene ? familiar((y) => (scale.t(y) - v.lo) / (v.hi - v.lo || 1), { room: Math.min(1, 110 / wide), letter: 7 / wide }) : { marks: [], bands: [] };
     const under = known.marks.length || known.bands.length ? `<div class="tl-known" data-tl-known style="--bands:${Math.max(0, ...known.bands.map((b) => b.lane + 1))}">
       ${known.bands.map((b) => `<span class="tl-band" style="left:${pct(b.x0)};width:${pct(b.x1 - b.x0)};--lane:${b.lane}">${esc(b.name)}${b.where ? `, ${esc(b.where)}` : ''}</span>`).join('')}
       ${known.marks.map((m) => `<span class="tl-landmark" style="left:${pct(m.x)}"${m.x < 0.1 ? ' data-end="a"' : m.x > 0.9 ? ' data-end="b"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${m.art}</svg><b>${esc(m.name)}</b><i>${esc(m.when)}</i></span>`).join('')}</div>` : '';
     // (JY 3) a table the import rebuilt and no check has passed since, said under the line when the line shows data
     let unchecked = '';
     if (srcNow() === 'data') { try { const v2 = getData(); unchecked = [v2?.more, uncheckedWords(v2)].filter(Boolean).join(' '); } catch { unchecked = ''; } }
-    mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
-      <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
+    mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}"${scene ? ' data-tl-street' : ''}>
+      ${scene}<div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div><div class="tl-goes">${dots}<div class="tl-rule">${rule}</div></div></div>
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
       ${only && marks.length < inView ? `<p class="tl-unit" data-tl-more>Showing ${marks.length} of ${inView}. Zoom in for more.</p>` : ''}
+      ${scene ? `<p class="tl-unit" data-tl-says>${esc(street.STREETS.find((s) => s.place === past().choice().place).says)}</p>` : ''}
       ${under}
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
       <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? (past() ? '<p class="tl-one">The one that is open has no date yet.</p>' : '') : past() ? `<p class="tl-one" data-tl-one><b>${esc(whenWords(entries[i].item.when))}</b> ${esc(oneLine(entries[i].item))}</p>` : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
@@ -447,6 +466,39 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
         <button type="button" data-tl-act="say" data-bar data-bar-key="say">Read it</button>
       </div></div>`;
     apart();
+    glide(v);
+  }
+  /** The buildings of the place and time that is chosen, and a sign at the year that is open; or '' when there are none. */
+  function streetHtml(v, i) {
+    const h = past(), choice = h?.choice();
+    if (!cfg().street || !choice?.place || scale.kind !== 'even') return '';
+    if (!street) { street = 'asked'; import('../time_street.js').then((m) => { street = m; if (!torn) render(); }, (err) => console.warn('timeline: the street', err)); }
+    const s = street.streetFor?.(choice, v.lo, v.hi);
+    if (!s) return '';
+    const wide = mount.clientWidth || 600, tall = mount.clientHeight || 400, span = v.hi - v.lo;
+    const pics = Object.fromEntries(s.row.map((id) => [id, street.streetPicture(s, id)])), all = Object.values(pics);
+    // The tallest is a little over a quarter of the panel, so there is sky over it for the sign. They stand about their own width apart, so each is seen and no gap is left.
+    const unit = (tall * 0.27) / Math.max(...all.map((p) => p.h)), apartPx = (all.reduce((n, p) => n + p.w, 0) / all.length) * unit;
+    const lo = seen && seen.hi - seen.lo === span ? Math.min(seen.lo, v.lo) : v.lo;       // those going out are there until they are out
+    const stand = street.streetAlong(s, Math.max(lo, v.lo - span), v.hi, (apartPx / wide) * span).map(({ id, x, n }) => {
+      const p = pics[id], at = (Math.max(lo, v.lo - span) + x * (v.hi - Math.max(lo, v.lo - span)) - v.lo) / span;
+      return `<img src="${p.url}" alt="" style="left:${pct(at)};width:${Math.round(p.w * unit)}px;height:${Math.round(p.h * unit)}px;z-index:${n % 2}">`;
+    }).join('');
+    const at = i >= 0 ? (scale.t(entries[i].a) - v.lo) / span : -1;
+    return `<div class="tl-street" data-tl-scene><div class="tl-goes">${stand}</div>${at >= 0 && at <= 1 ? `<b class="tl-sign" style="left:${pct(at)}"${at < 0.15 ? ' data-end="a"' : at > 0.85 ? ' data-end="b"' : ''}>${esc(whenWords(entries[i].item.when))}</b>` : ''}</div>`;
+  }
+  /** Go along from where the line was, while it scrolls by itself. Nothing moves when the screen or the device is set to less movement. */
+  function glide(v) {
+    const was = seen; seen = { ...v, kind: scale.kind };
+    const span = v.hi - v.lo;
+    if (!was || !scrolling() || was.kind !== scale.kind || Math.abs((was.hi - was.lo) / span - 1) > 1e-6 || still()) return;
+    const by = (v.lo - was.lo) / span;
+    if (!by || Math.abs(by) > 1.5) return;             // too far to be followed: it is simply there
+    for (const el of mount.querySelectorAll('.tl-goes')) {
+      el.parentElement.setAttribute('data-tl-glide', '');
+      const a = el.animate?.([{ transform: `translateX(${by * 100}%)` }, { transform: 'none' }], { duration: GLIDE_MS, easing: 'ease-in-out' });
+      a?.finished.then(() => el.parentElement?.removeAttribute('data-tl-glide'), () => {});
+    }
   }
   /** On a phone two labels of the ruler can land on each other ("1 billion" and "10 million"): one of them is hidden then, never an end's
    *  before one between. Measured as drawn, because the size of the words goes by the panel. */
@@ -500,6 +552,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   const step = (d) => choose(selIndex() + d, { pressed: true });
   function sayPressed() { const i = selIndex(); if (i >= 0) read(entries[i].item); sayNow(); }
   const onClick = (ev) => {
+    facts?.there?.();
     const mark = ev.target?.closest?.('[data-tl-id]');
     if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false, pressed: true }); return; }
     const b = ev.target?.closest?.('[data-tl-act]');
@@ -528,11 +581,11 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       if (reading && entries[selIndex()]?.item.id !== reading) read(null);
       // Opened in another panel: the view follows it there, as it does for a step here.
       const i = past() ? selIndex() : -1;
-      if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) place({ center: m }, entries[i]); }
+      if (i >= 0 && !scrolling()) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) place({ center: m }, entries[i]); }
       render();
     },
     /** The panel changed size: how many landmarks fit is worked out again. */
-    sized() { const w = mount?.clientWidth || 0; if (w && w !== drawnAt && cfg().familiar) render(); else if (w) apart(); },
+    sized() { const w = mount?.clientWidth || 0; if (w && ((w !== drawnAt && cfg().familiar) || mount.querySelector('[data-tl-scene]'))) render(); else if (w) apart(); },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
     destroy() { torn = true; try { offForget?.(); } catch { /* gone */ } mount?.removeEventListener?.('click', onClick); },
   };
@@ -562,8 +615,9 @@ registerModule(
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
         const past = ctx.historyHub || historyHub();
-        facts = createFactPoints({ makeEvents: ctx.makeEvents, bus });
-        panel = mountTimeline(mount, { facts, getIndex: sharedResearch, getHistory: () => past, state, wordsAllowed: () => words.get(),
+        facts = createFactPoints({ makeEvents: ctx.makeEvents, bus,
+          kindOf: (it) => (tlConfig(state.get?.() || {}).source === 'history' ? readingOf(it, past.choice()) : readingKind(areasOf(it))) });
+        panel = mountTimeline(mount, { facts, still: () => prefersStill() || ['still', 'light'].includes(ctx.sceneMotion?.()), getIndex: sharedResearch, getHistory: () => past, state, wordsAllowed: () => words.get(),
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: TL_TYPE }); },
           onChoose: (e) => { ports?.emit('year', whenYear(e.item.when.from)); ports?.emit('item', e.item.kind === 'data' ? e.item.line : itemLine(e.item)); } });
         bar.attach(mount); bar.set(state.get?.());
@@ -585,7 +639,8 @@ registerModule(
       onResize() { panel?.sized(); },
       /** Shuffle on the bar, when this is the history one (shell_verbs.js SHELL_SHUFFLE). */
       shuffle: () => (tlConfig(state.get?.() || {}).source === 'history' ? shuffleOn(ctx.historyHub || historyHub()) : null),
-      onHide() { state.flush?.(); },
+      onShow() { facts?.away(false); },
+      onHide() { facts?.away(true); state.flush?.(); },
       destroy() {
         bar.destroy();
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
