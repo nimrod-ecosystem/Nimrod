@@ -129,12 +129,13 @@ function unreachableChips() {
 
     // Pressing the LAST one has to actually put it on the stage. A bar that scrolls to a chip
     // that does nothing is the same defect wearing a scrollbar.
-    const last = chips()[chips().length - 1];
+    // (2027-01-02: the bar is alphabetical, so which one that is comes from its own number, the place it was added in.)
+    const last = chips()[chips().length - 1], lastType = (await profiles.get(p.id)).modules[Number(last.dataset.i)]?.type;
     last.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     last.click();
     await sleep(300);
     check('pressing the last button puts that module on the stage',
-      kiosk.primaryType() === 'board', `primary=${kiosk.primaryType()}`);
+      !!lastType && kiosk.primaryType() === lastType, `primary=${kiosk.primaryType()} wanted ${lastType}`);
 
     // Row 2.191 (2026-11-02): no camera among these nine, so Mirror is dimmed and says why. It used to look live and
     // do nothing (D16).

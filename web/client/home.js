@@ -721,6 +721,7 @@ export async function mountHomeTab(id, host, {
     const sc = mountScenes(host, {
       state: makeUserState ? makeUserState(SCENES_KEY) : null, profiles, personId, manifests,
       onShow: typeof onShowItem === 'function' ? onShowItem : null,
+      several: isSignedIn ? { user, favourites: makeUserState ? () => makeUserState('music-favourites') : null } : null,     // the site passes it on, so an account only
     });
     await sc.refresh();
     return sc;
