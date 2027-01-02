@@ -9,7 +9,8 @@
 //   an arm drawn shorter is one that points toward you, and a hand brought to the face is in front of it, not inside it.
 // NOT HERE YET: Nimrod (a cat has another body, so he stays paper), what somebody holds, and the marks round a head (a thought, a question). Patterns on clothes are plain colors.
 //
-//   bodyNode({ name, body })      a node for scene3d.js, its feet at 0,0,0, facing +z
+//   bodyNode({ name, body })      a node for scene3d.js, its feet at 0,0,0, facing +z. `body`: somebody in cast.js, or anybody with a look: { look, outfit, role, child }
+//     `pose`: how they stand, as character_kit.js's poseData. `wears`: nodes that go with the body, from the middle of the waist. `holds`: { L, R }, nodes in a hand
 //   posed(who, how) -> { joints: { <joint>: { turn, lean, x, y } }, face }    `how` is cast_paper.js's. Pure.
 //   stand(find, who, how)         puts a body that way. `find(joint)` gives its node, by the name it has here
 import { CAST } from './cast.js';
@@ -29,15 +30,17 @@ const ROYAL = { main: '#b03a2e', trim: '#e2b45a' };                        // ch
 
 export const hasBody = (who) => Object.hasOwn(CAST, who) && !CAST[who].player && !CAST[who].cat;
 
+const personOf = (who) => (who && typeof who === 'object' ? who : CAST[who]);
+
 export function posed(who, how = {}) {
-  const known = (id) => (id && Object.hasOwn(MOTIONS, id) ? MOTIONS[id] : null), does = known(how.move), walks = (how.walk ?? null) !== null, long = LONG.has(OUTFITS[CAST[who].outfit]?.top);
+  const known = (id) => (id && Object.hasOwn(MOTIONS, id) ? MOTIONS[id] : null), does = known(how.move), walks = (how.walk ?? null) !== null, long = LONG.has(OUTFITS[personOf(who).outfit]?.top);
   const items = layerMotions(walks ? MOTIONS.walk : does || { tracks: {} }, walks && does ? [does] : []), joints = {};
   let face = 'neutral';
   for (const it of items) {
-    const m = it.motion, t = (m.id === 'walk' ? how.walk : how.n || 0) / STEPS, pose = POSE_DATA[m.pose] || POSE_DATA.stand;
+    const m = it.motion, t = (m.id === 'walk' ? how.walk : how.n || 0) / STEPS, pose = (it.base && how.pose) || POSE_DATA[m.pose] || POSE_DATA.stand;
     // Whoever is underneath has every joint nobody above takes, so a wave on a walk leaves the head and the other arm as they were.
     for (const j of it.base ? JOINTS : it.parts.flatMap((p) => MOTION_PARTS[p]).filter((x) => AT[x])) {
-      const p = pose.joints[j] || {}, tr = m.tracks?.[j] || {}, v = (c) => valueAt(tr[c], t), move = v('rot'), got = { turn: p.rot || 0, lean: 0, x: (p.x || 0) + v('x'), y: (p.y || 0) + v('y') };
+      const p = pose.joints?.[j] || {}, tr = m.tracks?.[j] || {}, v = (c) => valueAt(tr[c], t), move = v('rot'), got = { turn: p.rot || 0, lean: 0, x: (p.x || 0) + v('x'), y: (p.y || 0) + v('y') };
       // 14 degrees is a small step drawn from the front. Twice that is a stroll from the side.
       if (m.id === 'walk') got.lean = move * (long && /^(hip|knee)/.test(j) ? 1 : 2); else got.turn += move;
       if (/^shoulder/.test(j) && p.len < 1) got.lean -= Math.acos(p.len) * 180 / Math.PI;
@@ -136,8 +139,8 @@ function headOf(p, o, c) {
   return { parts, faces };
 }
 
-export function bodyNode({ name = '', body, at = [0, 0, 0], turn = [0, 0, 0] }) {
-  const p = CAST[body], o = OUTFITS[p.outfit] || OUTFITS.royal, c = { ...o.c, metal: o.c.metal || ROYAL.trim, top: o.c.top || ROYAL.main, top2: o.c.top2 || ROYAL.trim }, all = {};
+export function bodyNode({ name = '', body, at = [0, 0, 0], turn = [0, 0, 0], pose = null, wears = [], holds = {} }) {
+  const p = personOf(body), o = OUTFITS[p.outfit] || OUTFITS.royal, c = { ...o.c, metal: o.c.metal || ROYAL.trim, top: o.c.top || ROYAL.main, top2: o.c.top2 || ROYAL.trim }, all = {};
   const sleeve = cloth({ pumpkin: c.top2, vest: c.shirt }[o.top] || c.top), hand = o.hands === 'mittens' ? cloth(c.mitt) : plain(p.look.tone, 0.12), pants = cloth(c.bottom || '#3a3a3a'), shoe = plain(c.shoes || '#2a1a10', 0.4);
   const limb = (r, long, mat, thin = r) => [part(rod(thin * K, long * K, 16, r * K), mat, [0, -long * K, 0]), part(ball(r * K, 16), mat)], head = headOf(p, o, c);
   const parts = { waist: clothes(o, c), neck: head.parts };
@@ -151,7 +154,9 @@ export function bodyNode({ name = '', body, at = [0, 0, 0], turn = [0, 0, 0] }) 
   for (const j of JOINTS) if (PARENT[j]) all[PARENT[j]].kids[0].kids.push(all[j]);
   for (const f of FACES) all.neck.kids[0].kids.push(node(`${name}.face.${f}`, { parts: head.faces[f] }));
   if (p.child) { all.root.scale = CHILD.body; all.neck.scale = CHILD.head / CHILD.body; }
+  all.waist.kids[0].kids.push(...wears);
+  for (const s of ['L', 'R']) if (holds[s]) all[`wrist${s}`].kids[0].kids.push(holds[s]);
   const made = node(name, { at, turn, kids: [all.root] }), named = new Map(), walk = (n) => { named.set(n.name, n); n.kids.forEach(walk); };
-  walk(made); stand((j) => named.get(`${name}.${j}`), body, {});
+  walk(made); stand((j) => named.get(`${name}.${j}`), body, pose ? { pose } : {});
   return made;
 }

@@ -458,7 +458,13 @@ if (!motionOn) {
         === JSON.stringify({ look: 'crafted', frame: false, cast: false })
       && K.sceneSettingsFrom({ villageLook: 'toon' }).medieval.look === 'toon'
       && K.sceneSettingsFrom({ villageLook: 'nonsense' }).medieval.frame === true);
-    check('*** a concert in Winter is off until asked, and asking keeps Winter\'s own choices ***', K.SCENE_CONCERT_FIELD.default === false
+    const SETS = await import('../scene_sets.js');
+    check('*** every set has a name and says what it is; None is first, and a theme with no spot offers nothing ***', SETS.SETS[0].id === 'none' && SETS.SETS.every((s) => s.label && s.what)
+      && SETS.setsFor('winter').map((s) => s.id).join() === 'none,concert' && SETS.setsFor('medieval').length === 0 && SETS.setsFor('concert').length === 0 && SETS.setField('medieval') === null && SETS.setsFor('toString').length === 0);
+    check('...a picked set is kept by its id, an earlier yes still counts, and None said since wins over it', SETS.setIn({ sceneSet: 'concert' }, 'winter') === 'concert' && SETS.setIn({ sceneConcert: true }, 'winter') === 'concert'
+      && SETS.setIn({ sceneConcert: true, sceneSet: 'none' }, 'winter') === 'none' && SETS.setIn({ sceneSet: 'concert' }, 'medieval') === 'none' && SETS.setIn({ sceneSet: 'nonsense' }, 'winter') === 'none' && SETS.setIn(null, 'winter') === 'none');
+    check('...each set draws its own small picture', await Promise.all(SETS.SETS.filter((s) => s.picture).map(async (s) => /^<svg/.test(await s.picture()))).then((l) => l.length > 0 && l.every(Boolean)));
+    check('*** a concert in Winter is off until asked, and asking keeps Winter\'s own choices ***', SETS.setField('winter').default === 'none'
       && K.sceneSettingsFrom({}).winter.concert === undefined && K.sceneSettingsFrom({ sceneConcert: true }).winter.concert === true
       && K.sceneSettingsFrom({ sceneConcert: true }).winter.weather === K.sceneSettingsFrom({}).winter.weather && K.sceneSettingsFrom({ sceneConcert: true }).medieval.concert === undefined);
     {

@@ -379,7 +379,7 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
 import { takePreviewLayout } from './preview.js';
 import { pageTheme, applyTheme, listThemes, themeOptions, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
 import { syncScene, sceneLights, shownScene } from './livescene.js';
-import { CONCERT_SCENES } from './scene_people.js';
+import { OLD_CONCERT_KEY, SCENE_SET_KEY, setChoices, setField, setIn } from './scene_sets.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // The automatic choice (2026-10-07): the default theme, and why it picked what it did on this device.
@@ -635,17 +635,14 @@ export const VILLAGE_LOOK_FIELD = Object.freeze({ key: VILLAGE_LOOK_KEY, label: 
 export const VILLAGE_PEOPLE_KEY = 'villagePeople';
 export const VILLAGE_PEOPLE_FIELD = Object.freeze({ key: VILLAGE_PEOPLE_KEY, label: 'People in the village', kind: 'toggle',
   level: 'standard', default: true, onLabel: 'Shown', offLabel: 'None' });
-/** (row 2.841) The concert stage's band, standing in another theme's scene. Off until somebody asks: a stage is a lot to add to a quiet wood. */
-export const SCENE_CONCERT_KEY = 'sceneConcert';
-export const SCENE_CONCERT_FIELD = Object.freeze({ key: SCENE_CONCERT_KEY, label: 'A concert in this scene (beta)', kind: 'toggle',
-  level: 'standard', default: false, onLabel: 'Playing', offLabel: 'None' });
+// (row 2.841) What stands in the scene, such as a concert: scene_sets.js. None until somebody asks: a stage is a lot to add to a quiet wood.
 /** The scenes' own settings from a screen's row ({ medieval: { look, frame, cast }, winter: { weather, ground }, ... }).
  *  (row 2.781) The seasonal scenes' weather is sky.js's. Pure; exported for suites. */
 export function sceneSettingsFrom(row) {
   const look = VILLAGE_LOOKS[row?.[VILLAGE_LOOK_KEY]] || VILLAGE_LOOKS.framed;
   const cast = typeof row?.[VILLAGE_PEOPLE_KEY] === 'boolean' ? row[VILLAGE_PEOPLE_KEY] : VILLAGE_PEOPLE_FIELD.default;
   const out = { ...sceneWeatherFrom(row), medieval: { ...look, cast } };
-  if (row?.[SCENE_CONCERT_KEY] === true) for (const s of CONCERT_SCENES) out[s] = { ...out[s], concert: true };
+  for (const [s, own] of Object.entries(setChoices(row))) out[s] = { ...out[s], ...own };
   return out;
 }
 /** Which path a real screen boots on, from its settings row and the default. Pure; exported for suites. */
@@ -1083,10 +1080,10 @@ export async function mountKiosk(root, {
     try { return resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).value; }
     catch { try { return settings.get()?.[key]; } catch { return undefined; } }
   }
-  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, SCENE_CONCERT_KEY, ...SCENE_WEATHER_KEYS];
+  const SCENE_KEYS = [SCENE_MOTION_KEY, VILLAGE_LOOK_KEY, VILLAGE_PEOPLE_KEY, SCENE_SET_KEY, OLD_CONCERT_KEY, ...SCENE_WEATHER_KEYS];
   const sceneRow = () => Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)]));
   /* Whether this scene has the stage's two signs now: the concert stage, or a scene with a concert standing in it. */
-  const hasConcert = (scene) => { if (scene === 'concert') return true; try { return CONCERT_SCENES.includes(scene) && sceneSetting(SCENE_CONCERT_KEY) === true; } catch { return false; } };
+  const hasConcert = (scene) => { if (scene === 'concert') return true; try { return setIn({ [SCENE_SET_KEY]: sceneSetting(SCENE_SET_KEY), [OLD_CONCERT_KEY]: sceneSetting(OLD_CONCERT_KEY) }, scene) === 'concert'; } catch { return false; } };
   let lightWatch = null;
   // (row 2.930) A light scene is for a screen with little to spare, so it stands still while a game is played or a call is live.
   // In a try: both are declared far below, and early in boot neither can be on.
@@ -3717,7 +3714,7 @@ export async function mountKiosk(root, {
       ...sceneWeatherFields(scene, settings.get()?.[SKY_FOLLOW_KEY]),   // (row 2.781)
       ...(scene ? [SCENE_MOTION_FIELD] : []),
       ...(scene === 'medieval' ? [VILLAGE_LOOK_FIELD, VILLAGE_PEOPLE_FIELD] : []),
-      ...(CONCERT_SCENES.includes(scene) ? [SCENE_CONCERT_FIELD] : []),
+      ...[setField(scene)].filter(Boolean),
       ...(hasConcert(scene) && signEdit ? signEdit.fields().map((f) => ({ ...f, key: `sign:${f.key}` })) : []),
     ].map(copy);
     return {
@@ -3730,6 +3727,7 @@ export async function mountKiosk(root, {
         let v = {};
         try { v = { ...(settings.get() || {}) }; } catch { v = {}; }
         for (const k of SCENE_KEYS) v[k] = sceneSetting(k);   // the person's, as the theme is (2026-11-26)
+        v[SCENE_SET_KEY] = setIn(v, scene);
         try { if (homeSceneLib) v[BACKGROUND_KEY] = homeSceneLib.currentScene(arr.layout?.() || null, shownTheme()); } catch { /* not said */ }
         if (hasConcert(scene) && signEdit) for (const [k, x] of Object.entries(signEdit.values())) v[`sign:${k}`] = x;
         return v;
@@ -6029,7 +6027,7 @@ export async function mountKiosk(root, {
     [THEME_AUTO_KEY]: ['theme', 0],   // beside the scene's movement: both are about what this device can run
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
     [VILLAGE_LOOK_KEY]: ['theme', 0], [VILLAGE_PEOPLE_KEY]: ['theme', 0],   // (2026-11-03) the village's own, with it
-    [SCENE_CONCERT_KEY]: ['theme', 0],   // (row 2.841) the concert, with the scene it stands in
+    [SCENE_SET_KEY]: ['theme', 0],   // (row 2.841) what stands in the scene, with the scene
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
     plainBarHoldMs: ['devices', 1], hideAskTimeoutMs: ['audio', 2],
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
@@ -6900,8 +6898,8 @@ export async function mountKiosk(root, {
     // (2026-11-03) The village's look and people: only while the village is the scene on screen.
     ...(paintedTheme(shownTheme())?.scene === 'medieval' ? [{ ...VILLAGE_LOOK_FIELD, options: VILLAGE_LOOK_FIELD.options.map((o) => ({ ...o })) },
       { ...VILLAGE_PEOPLE_FIELD }] : []),
-    // (row 2.841) A concert in this scene: only where one can stand.
-    ...(CONCERT_SCENES.includes(paintedTheme(shownTheme())?.scene) ? [{ ...SCENE_CONCERT_FIELD }] : []),
+    // (row 2.841) What stands in the scene: only where something can.
+    ...[setField(paintedTheme(shownTheme())?.scene)].filter(Boolean),
     // Space between panels (2026-10-02 evening): none by default, so four up is four quarters.
     { ...PANEL_GAP_FIELD, options: PANEL_GAP_FIELD.options.map((o) => ({ ...o })) },
     { ...PANEL_LINES_FIELD },
@@ -9906,7 +9904,7 @@ export async function mountKiosk(root, {
         // (Row 2.34: "Panel backgrounds" likewise -- the showing dashboard's, `shownPanelSurface`.)
         values: () => ({ ...(settings.get() || {}), theme: shownTheme(), panelSurface: shownPanelSurface(settings.get()),
           panelGap: shownPanelGap(settings.get()), [PANEL_LINES_KEY]: shownPanelLines(settings.get()), [THEME_AUTO_KEY]: themeIsAuto(), [MIC_KEY]: micValue(), [SMALL_CLOCK_KEY]: smallClockNow(), [CLOCK_ON_KEY]: clockOnNow(), [CLOCK_GAMES_KEY]: clockOverGames(layoutDoc().get?.()), menuSearch: menuQuery,
-          ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])) }),
+          ...Object.fromEntries(SCENE_KEYS.map((k) => [k, sceneSetting(k)])), [SCENE_SET_KEY]: setIn(sceneRow(), paintedTheme(shownTheme())?.scene) }),
         // NOT filtered by `complexity()`. Both rows are declared `essential`, so passing the
         // active level would change nothing today — but passing `advanced` here would be the
         // quiet way the escape hatch stops being one the first time somebody adds a row.

@@ -32,6 +32,7 @@ import { loopRule, ensurePageMotion } from './page_motion.js';
 import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
+import { setSpot } from './scene_sets.js';
 
 // ---------------------------------------------------------------------------------------------
 // __lsh() — the whole "framework". JSX compiled with pragma `__lsh` lands here. Deliberately NOT
@@ -1369,7 +1370,7 @@ const GROUND_THEMES = {
         }
       }), /* (row 2.841) a concert in the street, when the screen asks for one: over the far rain, under the near rain, and its front edge
              near the bottom, so the towers and the sky show over it. Without it, the order is as it was. */
-      ...rain.filter((_, i) => !settings?.concert || i % 3 < 2), ...(settings?.concert ? [concertBox(motion, { left: 9, width: 82, top: 10, bottom: 3 }), ...rain.filter((_, i) => i % 3 === 2)] : []),
+      ...rain.filter((_, i) => !settings?.concert || i % 3 < 2), ...(settings?.concert ? [concertBox(motion, setSpot('concert', 'cyberpunk')), ...rain.filter((_, i) => i % 3 === 2)] : []),
       vignette('transparent', 'rgba(0,0,0,.6)')];
     }
   },
@@ -1494,7 +1495,7 @@ const GROUND_THEMES = {
       })), /* (row 2.841) a concert in the clearing, when the screen asks for one: behind the near trees, its players between the
                two that stand in view (about 21 to 77 percent across), and its front edge on the snow. The small, far flakes fall
                behind the band and the big, near ones in front of it, so the faces stay clear. Without it, the order is as it was. */
-      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, { left: 13, width: 72, top: 12, bottom: 5 })] : []),
+      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, setSpot('concert', 'winter'))] : []),
       ...wnear.flatMap(([l, w, t, h], i) => tree({
         key: 'wn' + i,
         l,

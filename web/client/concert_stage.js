@@ -414,6 +414,13 @@ export function concertStage(doc = document, opts = {}) {
   return box;
 }
 
+/** One player by themselves, with what they play and what stands by them, as a whole picture: for another way of showing a band. */
+export const playerSvg = (p) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PLAYER_VB}">${playerArt(p)}${PLAY[p.plays].gear || ''}</svg>`;
+/** How somebody stands to play `guitar`, `bass`, `keys`, or `drums`, or to `sing`: character_kit.js's poseData, for a body drawn another way (cast_body.js). */
+export const playingPose = (plays) => (plays === 'sing' ? SING : { joints: PLAY[plays].joints, face: 'happy' });
+/** The singer by themselves, the whole of them, at a microphone on a stand. */
+export const singerSvg = (now = null) => { const look = now?.look || SINGER.look, outfit = now?.outfit || SINGER.outfit;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PLAYER_VB}">${STAND}${scenePersonArt({ ...now, outfit }, { own: SINGER.look, poseData: SING, on: BANGS(look, outfit) + mic(look.tone) })}</svg>`; };
 /** One still picture of it, everything at rest: for a card, or to look at without a browser. */
 export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
   const at = (p, art) => `<g transform="translate(${p.x - 100 * p.size} ${p.y - 308 * p.size}) scale(${p.size})">${art}</g>`, b = singerBox(people?.now);
