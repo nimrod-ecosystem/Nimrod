@@ -78,7 +78,7 @@ export function panelRingMode(value) {
   return { mode: 'after', ms: Number(v.slice('after-'.length)) * 1000 };
 }
 
-const WAKE_VERBS = [...VERBS, ...FOCUS_VERBS, ...MEDIA_VERBS, ...ACTION_VERBS].map((v) => v.id);
+export const WAKE_VERBS = [...VERBS, ...FOCUS_VERBS, ...MEDIA_VERBS, ...ACTION_VERBS].map((v) => v.id);
 
 /**
  * Keep `el`'s marks in step with the setting and with the presses.

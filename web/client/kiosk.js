@@ -72,7 +72,7 @@ import {
 } from './transport_bar.js';
 // 2026-10-02: the bar's Pause / Play, a panel made bigger one level at a time, and a live call's controls.
 import { linesOf, movedSizes, lineWords, LINE_STEP } from './panel_lines.js';
-import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf, PAINT_DRAWING_MOST } from './layout.js';
+import { PRESETS as LAYOUT_PRESETS, tabsOf, tabInFront, gridSizes, shareOf, withPreset, HUD_TYPES, addAsOverlay, isPagePreset, PAGE_HEIGHT_FIELD, PAGE_HEIGHT_KEY, pageHeightOf, PAINT_DRAWING_MOST } from './layout.js';
 import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
@@ -6722,6 +6722,7 @@ export async function mountKiosk(root, {
           .then(() => { paintSave(); try { menuView().refresh(); } catch { /* closed */ } }); } },
     ];
   }
+  let panelChanged = false;      // a panel's own settings, in the menu that is open: its dashboard settles its sizes as the menu closes (panel_give.js)
   function layoutRow() {
     const p = currentPreset();
     return { kind: 'item', id: 'layout-pick', label: `Layout: ${p ? p.label : 'One at a time'}…`,
@@ -6763,16 +6764,22 @@ export async function mountKiosk(root, {
     for (const { axis, at } of linesOf(arr.layout().preset)) {
       if (seen.has(`${axis}${at}`)) continue;        // one edge drawn in two pieces is one edge
       seen.add(`${axis}${at}`);
-      const words = () => lineWords(axis, at, gridSizes(arr.layout())[axis === 'col' ? 'cols' : 'rows']);
+      const words = () => lineWords(axis, at, gridSizes(arr.shownLayout())[axis === 'col' ? 'cols' : 'rows']);
       for (const way of [1, -1]) {
         const id = `size:${axis}${at}:${way}`;
         rows.push({ kind: 'item', id, ...t, hint: words(),
           label: `Move ${axis === 'col' ? 'the upright' : 'the level'} edge${at > 1 ? ` ${at}` : ''} ${axis === 'col' ? (way > 0 ? 'right' : 'left') : (way > 0 ? 'down' : 'up')}`,
-          run: () => { arr.keepSizes(movedSizes(arr.layout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
+          run: () => { arr.keepSizes(movedSizes(arr.shownLayout(), axis, at, way * LINE_STEP)); const v = menuView(); v.refresh(); v.focusRow(id); } });
       }
     }
     if (!rows.length) return [];
-    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t }, ...rows,
+    // (Mike, 2027-01-02) Who decides while nobody has moved an edge: what is in the panels (the usual), or equal portions. Each is a press, as the layouts are.
+    const how = shareOf(arr.layout());
+    const share = (id, to, label, hint) => ({ kind: 'item', id, label, hint: `${hint}${how === to ? ' · now' : ''}`, ...t,
+      run: () => { arr.keepShare(to); const v = menuView(); v.refresh(); v.focusRow(id); } });
+    return [{ kind: 'heading', id: 'size-head', label: 'How big the panels are', ...t },
+      share('share:fit', 'fit', 'Share the room by what’s in them', 'a clock gives height to the weather under it'),
+      share('share:equal', 'equal', 'Equal portions', 'each keeps the portion this layout gives it'), ...rows,
       ...(arr.layout().sizes ? [{ kind: 'item', id: 'size-back', label: 'Put the sizes back', hint: 'as this layout comes', ...t,
         run: () => { arr.keepSizes(null); const v = menuView(); v.refresh(); v.focusRow('layout-keep'); } }] : [])];
   }
@@ -10091,7 +10098,7 @@ export async function mountKiosk(root, {
     // back as it closes (settings.js); with the Modules library standing in a panel's place, the library
     // still holds the scan, so it is taken again here (this hook runs after that).
     // (2026-10-02: and the device's fonts and looks are read again next time -- a file added meanwhile shows.)
-    onClose: () => { offWhoAvatars(); layoutOpen = false; deviceLookRead = null; menuQuery = '';   // row 2.94: the search ends with the menu
+    onClose: () => { offWhoAvatars(); if (panelChanged) { panelChanged = false; arr.settleSizes?.(); } layoutOpen = false; deviceLookRead = null; menuQuery = '';   // row 2.94: the search ends with the menu
       // (row 2.771) This sat at the end of the comment above since 2026-10-17, so the library lost the scan when the menu closed.
       if (libOpen && !torn) holdLibraryScan(true);
       // A call notice or a hosted call keeps the scan it had (the menu's close gives the router back).
@@ -10140,6 +10147,7 @@ export async function mountKiosk(root, {
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
           if (!taken) { const r = rec.state.set({ [key]: value }); if (key === SETUP_VERSION_KEY) r?.then?.(menuAgain); }      // how it was is kept first, which takes a moment
+          panelChanged = true;
           if (key === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme yet */ } }
         },
       };
