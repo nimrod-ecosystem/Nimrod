@@ -63,6 +63,16 @@
 }
 @keyframes wx-fall{to{transform:translateY(var(--wx-tile))}}
 
+/* A graph of the hours (row 2.953): drawn at the size it is shown (weather.js graphHtml), so its words are never shrunk. */
+.wx-graph{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:clamp(4px, 1.2cqmin, 12px) 0;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.wx-graph .pc-svg{display:block;width:100%;height:auto}
+.wx-graph .pc-svg-axis{font-size:clamp(14px, 3cqmin, 20px);font-family:var(--font);fill:var(--text)}
+.wx-graph .pc-grid{stroke:var(--border);stroke-width:1}
+.wx-graph .pc-mark{stroke-dasharray:4 4;stroke:var(--text-muted)}
+.wx-graph-title{font-size:clamp(14px, 3.8cqmin, 30px);font-weight:700}
+.wx-graph-words{font-size:clamp(14px, 3.6cqmin, 28px)}
+.wx-btn[aria-pressed="true"]{border-color:var(--text)}
+
 .wx-stale{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border:2px dashed var(--border);
   border-radius:12px;background:var(--surface-alt)}
 .wx-stale p{margin:0;font-size:clamp(13px, 3.4cqmin, 28px);font-weight:700;color:var(--text-strong)}
@@ -83,7 +93,7 @@
 
 /* Short boxes: with both rows, the days go first; then the one row and its buttons; "now" always stays. */
 @container (max-height: 380px){ .wx[data-show="both"] .wx-days{display:none} }
-@container (max-height: 220px){ .wx-hours,.wx-days,.wx-nav,.wx-detail{display:none} }
+@container (max-height: 220px){ .wx-hours,.wx-days,.wx-graph,.wx-nav,.wx-detail{display:none} }
 @container (max-height: 200px){
   .wx-icon-now{width:24cqh} .wx-temp{font-size:24cqh} .wx-words{font-size:max(13px, 10cqh)} .wx-place{font-size:max(11px, 7cqh)}
   .wx-now{padding:0} .wx{gap:4px;padding:6px}
