@@ -3227,6 +3227,9 @@ const OVERLAYS = {
 // Exported as SCENES / SCENE_OVERLAYS rather than the design system's GROUND_THEMES / OVERLAYS, so
 // the repo's names describe what they are here and cannot collide with the design system's own.
 export const SCENES = GROUND_THEMES;
+// Cyberpunk's street says it on two tall signs, the near one on the left wall and a further one on the right. Its own signs are bars of
+// color a few pixels wide, with no room for a word, so these stand in front of them. Named here because its scene above is generated.
+if (GROUND_THEMES.cyberpunk) GROUND_THEMES.cyberpunk.dndSigns = [['tall', 'left:7%;top:18%;width:8cqh;height:58%'], ['tall', 'left:82%;top:27%;width:6cqh;height:43%']];
 // *** MEDIEVAL (row 2.184; Design's medievalTheme.js, 2026-11-02; Mike 2026-11-01: the village as Medieval's backdrop). ***
 // Hand-written here, not generated with the scenes above: Design drew it as a village RECIPE (village_kit.js sceneSvg), not
 // as __lsh scene bodies. Its kit is about 60 KB that no other scene needs, so it is LOADED ONLY WHEN THIS SCENE SHOWS: the
@@ -3302,9 +3305,6 @@ if (!GROUND_THEMES.medieval) {
     },
   };
 }
-// Cyberpunk's street says it on two tall signs, the near one on the left wall and a further one on the right. Its own signs are bars of
-// color a few pixels wide, with no room for a word, so these stand in front of them. Named here because its scene above is generated.
-if (GROUND_THEMES.cyberpunk) GROUND_THEMES.cyberpunk.dndSigns = [['tall', 'left:7%;top:18%;width:8cqh;height:58%'], ['tall', 'left:82%;top:27%;width:6cqh;height:43%']];
 // CONCERT STAGE (row 2.841, 2026-12-26; beta): a stage seen from the front, its middle left open. Loaded only when it shows, like
 // Medieval, so "calm" has to be put on here: render()'s own pass over the lengths runs before the stage has arrived.
 if (!GROUND_THEMES.concert) {
@@ -3656,7 +3656,8 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
         style: { background: `rgba(4,8,24,${((1 - parts.light) * PART_DARK_MAX).toFixed(2)})` } }));
     }
     // (2027-01-02) The signs this scene says it has, for Do not disturb (dnd_behind.js). Last, so they are above the scene's own things.
-    if (s.dndSigns) ng.insertAdjacentHTML('beforeend', s.dndSigns.map(([kind, style]) => signSpot(kind, style)).join(''));
+    // A concert standing in the scene has two signs of its own, and its speakers where tall ones would be.
+    if (s.dndSigns) ng.insertAdjacentHTML('beforeend', s.dndSigns.filter(([kind]) => !(own?.concert && kind === 'tall')).map(([kind, style]) => signSpot(kind, style)).join(''));
     root.replaceChildren(ng);
     if (s.dndSigns) dressSigns(root);
   }

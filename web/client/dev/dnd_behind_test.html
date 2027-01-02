@@ -123,6 +123,8 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     check('...and the street is still there', rest().some(seen1));
     wearDnd(screen, '');
     check('over: the tall signs are gone', tall.every((t) => !seen1(t)));
+    town.set({ sceneSettings: { cyberpunk: { concert: true } } });
+    check('with a concert in the street, its own two signs say it, so the tall ones are left out', !world.querySelector('[data-dnd-spot="tall"]'));
     town.destroy(); world.remove();
 
     // ---- a person's own words wait, and come back
