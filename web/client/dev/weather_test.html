@@ -48,6 +48,10 @@ import { iconSvg, ICON_KINDS } from '../weather_icons.js';
 import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg, SKY } from '../weather_people.js';
 import { OUTFITS } from '../character_kit.js';
 import { DAY_HOUSES, dayHouseSvg } from '../weather_houses.js';
+import { mountScene } from '../livescene.js';
+import { onScenePeople } from '../scene_people.js';
+import { medievalBackdropSvg, peoplePieces } from '../medieval_theme.js';
+import { castSvg } from '../cast.js';
 import { contrast } from '../theme.js';
 import { MAX_DAYS, MAX_HOURS,
   OPEN_METEO_FORECAST, OPEN_METEO_GEOCODE, CREDIT, DEFAULTS, REFRESH_OPTIONS, MAX_REFRESH_MIN, MATCHES, FETCH_TIMEOUT_MS,
@@ -677,6 +681,52 @@ try {
     t.inst.destroy();
   }
 
+  // Mike, 2027-01-02: "you could select to drop those into the scene ... 3 days for the weather ... Then you could have 3 people on the stage".
+  section('the people in the background scene');
+  {
+    let now = null, told = 0; const off = onScenePeople((p) => { now = p; told += 1; });
+    const t = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 3 }, host: scratch(700, 480) }); await flush();
+    check('*** a background with no places: the panel says so, and nobody is sent ***', !!t.q('[data-weather-noplaces]') && !now);
+    check('...and it still shows the weather', t.qa('.wx-day').length === 3);
+    const stage = document.createElement('div'); stage.className = 'ls'; stage.dataset.scene = 'concert'; stage.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(stage);
+    t.pub('ask'); await flush();
+    check('*** on the concert stage: the three days, in order, and the weather now ***', now?.list.length === 3 && now.list.map((p) => p.number).join() === '72°,64°,34°' && now.now?.number === '68°', JSON.stringify(now?.list.map((p) => p.number)));
+    check('each is somebody, dressed for it, with the sky and the number over them', now.list.every((p) => p.look && OUTFITS[p.outfit] && p.over.behind.includes(`data-print="${p.number}"`) && p.label && p.words) && new Set(now.list.map((p) => p.id)).size === 3);
+    check('the singer is the scene’s own, in clothes for the weather', now.now.look === null && !!OUTFITS[now.now.outfit]);
+    check('*** the numbers stay in the panel as words too ***', t.qa('.wx-dtemps').length === 3 && !t.q('[data-weather-noplaces]'));
+    const n = told; t.pub('ask'); t.pub('ask'); await flush();
+    check('nothing new to show, nothing sent again', told === n);
+    t.state.set({ atOnce: 7 }); await flush();
+    check('seven asked for, and the stage has places for five', now.list.length === 5, String(now.list.length));
+    t.state.set({ daysAs: 'people' }); await flush();
+    check('*** another look: the scene gets its own people back ***', now === null);
+    t.state.set({ daysAs: 'scene' }); await flush(); const back = !!now; t.inst.destroy();
+    check('...and when the panel goes away', back && now === null);
+    // Mike, 2027-01-02: "have the weather people be like shop owners, like having carts out front in little tents or whatever".
+    stage.dataset.scene = 'medieval';
+    const v = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 5 }, host: scratch(700, 480) }); await flush();
+    const art = (time, people) => { const e = document.createElement('div'); e.innerHTML = medievalBackdropSvg({ time }, { people, castSvg, aspect: 16 / 9 }); return e; };
+    const day = art('day', now), night = art('night', now), nums = (e) => [...e.querySelectorAll('[data-print]')].map((x) => x.dataset.print).join();
+    check('*** in the village: five days, left to right, each with their number over them ***', nums(day) === '72°,64°,34°,77°,68°', nums(day));
+    check('each by something of the village’s, and no two the same', new Set(peoplePieces(now).filter((p) => p.piece).map((p) => p.piece)).size === 5);
+    check('...in step with how many there are, in the middle', [1, 2, 3, 5].every((k) => { const xs = peoplePieces({ list: now.list.slice(0, k) }).filter((p) => p.art).map((p) => p.x); return xs.length === k && Math.abs(xs[0] + xs.at(-1) - 1600) < 1 && xs[0] >= 180; }));
+    const svg = night.querySelector('svg[viewBox="0 0 1600 900"]') || night.querySelector('svg'), dim = [...svg.querySelectorAll('rect')].filter((r) => r.getAttribute('width') === '1600').at(-1);
+    check('*** at night the numbers are over the dark, not under it ***', [...night.querySelectorAll('[data-print]')].every((x) => dim.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
+    v.inst.destroy();
+    check('and with nobody sent, the village is as it was', now === null && nums(art('day', null)) === '' && peoplePieces(null).length === 0 && art('day', null).querySelectorAll('svg').length === art('day', undefined).querySelectorAll('svg').length, `${!!now} ${nums(art('day', null))}`);
+    stage.remove();
+    // A concert standing in another scene has the stage's places; that scene alone has none.
+    for (const concert of [false, true]) {
+      const bg = document.createElement('div'); bg.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(bg);
+      const scene = mountScene(bg, { scene: 'winter', motion: 'still', sceneSettings: { winter: { concert } } });
+      const w = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 3 }, host: scratch(700, 480) }); await flush();
+      check(`*** Winter ${concert ? 'with a concert in it: the three days and the weather now' : 'by itself: the panel says it has no places'} ***`, concert ? now?.list.length === 3 && !!now.now && !w.q('[data-weather-noplaces]') : !now && !!w.q('[data-weather-noplaces]'));
+      if (concert) { scene.set({ sceneSettings: { winter: { concert: false } } }); w.bus.publish('screen/scene-changed', {}); await w.timers.fire((t) => t.ms < 10000); check('*** ...and turned off while it is up: they are taken back ***', !now && !!w.q('[data-weather-noplaces]')); }
+      w.inst.destroy(); scene.destroy(); bg.remove();
+    }
+    off();
+  }
+
   // (row 2.953) Mike, 2027-01-02: "on the control tab of the transport bar. I'd like to be able to choose like how it's visualized".
   section('how it looks, and how much, from the bar');
   {
@@ -686,7 +736,7 @@ try {
     impl.barCarries(true);
     check('*** the bar says how it looks now, and how many ***', list().some((b) => b.label === 'Look: Standard ▸') && list().some((b) => b.label === 'How many: 7 ▸'), list().map((b) => b.label).join(' | '));
     impl.barPress('look');
-    check('*** one press: the looks, with the one it has marked ***', keys() === 'look,look:boxes,look:people,look:houses,look:graph-temp,look:graph-rain' && list().filter((b) => b.chosen).map((b) => b.key).join() === 'look:boxes'
+    check('*** one press: the looks, with the one it has marked ***', keys() === 'look,look:boxes,look:people,look:houses,look:graph-temp,look:graph-rain' /* 'scene' only where the background has places */ && list().filter((b) => b.chosen).map((b) => b.key).join() === 'look:boxes'
       && list()[0].expanded === true, keys());
     impl.barPress('look:houses'); await flush();
     const h = t.qa('.wx-person');
