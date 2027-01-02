@@ -91,6 +91,11 @@ If a job already has a home, call it. `one_home` lists the jobs that must have e
 `web/server/test_one_version.py` fails when a second copy appears. A new job others will want gets its own file and a
 row in `ONE_HOME` (in `register.py`).
 
+**Everything is built from shared pieces: pictures, objects, people, movements, and sounds as well as code.** Look for the piece first
+(`--find lamp`, `--find waving`). If it is there, use it. If not, make it in the site's style, for anybody to use and not for one module, and put
+it in the shared file for its kind (`PIECE_TABLES` in `register.py` names them; 3D things go in `props3d.js`). `--find` reads those files, so it is
+on the list as soon as it is in one. `web/server/test_register.py` names a new table of drawings that has no row there.
+
 The shared parts are listed first, by everyday words: `--find timer`, `--find scoreboard`, `--find settings menu`. A part
 you lift out for others gets a row in `PARTS` (also in `register.py`). Many parts still have copies from before; they are
 listed in `web/tools/known_copies.json`, and these two name only what is new:
