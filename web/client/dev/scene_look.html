@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- LOOKS AT one moving scene by itself, for an artwork check (docs: ARTWORK_CHECKED.md, private). Not a test.
+     ?scene=winter   ?time=dawn|day|dusk|night   ?weather=clear|cloudy|rain|snow   ?concert=1 a concert standing in it   ?dnd=dungeon|words
+     ?motion=still|calm|light|gentle   ?people=5 that many in the band, and one on the big screen   the size is the browser window's -->
+<html><head><meta charset="utf-8"><title>scene look</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../live_notices.css">
+<style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0;overflow:hidden}</style></head>
+<body><div id="stage"></div>
+<script type="module">
+import { mountScene } from '../livescene.js';
+import { wearDnd } from '../dnd_behind.js';
+import { setScenePeople } from '../scene_people.js';
+const ask = new URLSearchParams(location.search), scene = ask.get('scene') || 'nimrod', n = Number(ask.get('people')) || 0;
+const stage = document.getElementById('stage'), time = ask.get('time'), weather = ask.get('weather');
+if (n) setScenePeople('look', { list: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, label: `Day ${i + 1}` })), now: { id: 'now', label: 'Now', number: '48°' } });
+window.look = mountScene(stage, { scene, overlays: [], motion: ask.get('motion') || 'gentle',
+  sky: time || weather ? { time: time || 'day', weather: weather || 'clear' } : null, sceneSettings: ask.get('concert') ? { [scene]: { concert: true } } : null });
+if (ask.get('dnd')) wearDnd(stage, ask.get('dnd'));
+document.title = 'scene look: up';
+</script></body></html>
