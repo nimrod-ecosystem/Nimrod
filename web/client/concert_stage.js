@@ -172,6 +172,11 @@ const FONT = {};
 FONT['\u00b0'] = [0, 6, 9, 9, 6];      // the degree sign, for the weather: drawn here, not from that font
 /** The words as columns of dots, six to a letter. A letter it has no drawing for is a gap. */
 export const wordColumns = (words) => [...signLetters(words).slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
+/** The same words in fewer columns, for a sign that stands still: each letter without its empty sides, and a capital I as one plain stroke. */
+export const narrowColumns = (words) => [...signLetters(words).slice(0, 200)].flatMap((ch) => {
+  const g = ch === 'I' ? [0x7F] : FONT[ch] || [0, 0], a = g.findIndex(Boolean);
+  return [...(a < 0 ? g : g.slice(a, g.findLastIndex(Boolean) + 1)), 0];
+});
 /** What the words look like with their first column at `left`: 8 rows of 32, a colour or null. `color`: one, or (x) => one. */
 export function wordFrame(columns, left, color = '#ffffff') {
   const at = typeof color === 'function' ? color : () => color;
@@ -193,7 +198,7 @@ const SAFE_SPEED = 2;
 function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const canvases = [...box.querySelectorAll('.cs-sign')], view = box.ownerDocument.defaultView;
   const time = clock || (() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; });
-  const clean = (c = {}) => ({ columns: wordColumns(c.words || words || SIGN.words), speed: Math.min(20, Math.max(1, +c.speed || SIGN.speed)),
+  const clean = (c = {}) => ({ columns: wordColumns(c.words || words || SIGN.words), narrow: narrowColumns(c.words || words || SIGN.words), speed: Math.min(20, Math.max(1, +c.speed || SIGN.speed)),
     startAt: Number.isFinite(c.startAt) ? c.startAt : now(), color: HEX.test(c.color || '') ? c.color : null,
     clockSeconds: Number.isFinite(c.clockSeconds) ? Math.min(60, Math.max(0, c.clockSeconds)) : SIGN.clockSeconds, own: !Number.isFinite(c.startAt) });
   let run = clean(), held = null, timer = 0, seen = false, last = '', asked = '', chose = null;
@@ -218,10 +223,11 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const picture = () => {
     const t = wordColumns(time()), clockFrame = () => wordFrame(t, centred(t));
     if (chose?.signShows === 'clock') return clockFrame();
-    // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
-    const short = quiet() && run.columns.length - 1 > SIGN.cols && chose?.signShort ? wordColumns(chose.signShort) : null;
-    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), run.color || rainbow(0));
-    if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
+    // Still: words that fit stand there, or fit when narrow. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
+    const fits = (c) => c.length - 1 <= SIGN.cols, still = [run.columns, run.narrow].find(fits);
+    const short = quiet() && !still && chose?.signShort ? wordColumns(chose.signShort) : null;
+    if (short && fits(short)) return wordFrame(short, centred(short), run.color || rainbow(0));
+    if (quiet()) return still ? wordFrame(still, centred(still), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
     if (at.dark) return cleanFrame(null);
@@ -253,9 +259,7 @@ const CSS = `
 .cs{position:absolute;inset:0;overflow:hidden;container-type:size;background:#0b0e18}
 .cs-set{background:none}
 .cs-in{position:absolute;left:50%;top:50%;width:max(100cqw,177.778cqh);height:max(100cqh,56.25cqw);translate:-50% -50%}
-/* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
-   stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
-@container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
+/* An upright screen shows the middle too: the singer on the big screen, with the band behind. (It showed the guitar and the drums until the screen had somebody on it.) */
 /* In another scene the whole of it shows, standing at the bottom of the spot that scene gives it. */
 .cs.cs-set{overflow:visible}
 .cs-set>.cs-in{left:50%;top:auto;bottom:0;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw);translate:-50% 0}
@@ -385,7 +389,7 @@ export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL}" width="${STAGE_W}" height="${STAGE_H}">${hallArt()}${screenArt()}${setArt()}`
     + `<svg x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">${crewArt(band)}<g transform="translate(${b.x} ${b.y}) scale(${CLOSE})">${singerArt(people?.now)}<ellipse cx="${MOUTH.x}" cy="${MOUTH.y}" rx="${MOUTH.w / 2}" ry="${MOUTH.h * 0.35}" fill="#7a2e2a"/></g>${saysArt(people?.now)}</svg>`
     + LIGHTS.map((l, i) => `<g transform="translate(${l.x} ${LAMP_Y}) rotate(${-l.lean}) translate(${-BEAM_W / 2} 0)">${beamArt(l, i)}</g>`).join('') + lampsArt()
-    + SIGNS.map(([x, y]) => wordFrame(wordColumns(SIGN.words), 0, '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
+    + SIGNS.map(([x, y]) => wordFrame(narrowColumns(SIGN.words), centred(narrowColumns(SIGN.words)), '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
     + midArt() + poolArt(band) + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
 }
 
