@@ -47,3 +47,20 @@ export function voiceVars(id, font, usual) {
     vars: { '--words-weight': String(v?.titleWeight || 800), '--words-track': v?.track ? `${v.track}em` : 'normal',
       '--words-case': v?.upper ? 'uppercase' : 'none', '--words-caps': v?.smallCaps ? 'small-caps' : 'normal' } };
 }
+
+/**
+ * *** THE SAME VOICE ON A PANEL'S HEADINGS AND BIG WORDS (row 2.954, 2027-01-01, beta). *** Mike: "I wouldn't mind each theme having sort
+ * of its own little flavor". Three themes first, as different as the voices get, and a picture of them before the rest: a name added here
+ * is all another one takes.
+ *   HEADINGS AND BIG WORDS ONLY (kiosk.css has the list). Small text stays in the plain face: it is what is hardest to read in another.
+ *   NO ALL-CAPITALS, where the corner clock has them: a heading can be a word somebody is learning to spell.
+ *   A FONT SOMEBODY CHOSE ON THIS DEVICE (`chosen`) WINS, spacing and small capitals with it, and so does a theme made with a font of its own.
+ * `initial` is "not set", said out loud: a panel in a theme of its own, on a dashboard in one of these, must not get the dashboard's.
+ */
+// A long word in small capitals is about an eighth wider, and one that just fit its panel no longer did (head_type_test.html measures it).
+const CAPS_FIT = 0.88;
+export const HEAD_THEMES = Object.freeze(['newYear', 'steampunk', 'cyberpunk']);
+export function headVars(id, font, usual, chosen = '') {
+  const v = HEAD_THEMES.includes(id) && font === usual && !chosen ? TYPE_VOICE[id] : null;
+  return { '--head-face': v ? v.family : 'initial', '--head-track': v?.track ? `${v.track}em` : 'initial', '--head-caps': v?.smallCaps ? 'small-caps' : 'initial', '--head-fit': v?.smallCaps ? String(CAPS_FIT) : 'initial' };
+}
