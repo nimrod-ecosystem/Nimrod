@@ -30,6 +30,10 @@ switch with no request, the switch verbs, and that teardown leaves no timer behi
 <div class="live" id="week" style="width:1100px;height:640px"></div>
 <div class="live" id="pquarter" style="width:360px;height:300px"></div>
 <div class="live" id="phone" style="width:375px;height:640px"></div>
+<div class="live" id="houses" style="width:1100px;height:640px"></div>
+<div class="live" id="graph" style="width:1100px;height:640px"></div>
+<div class="live" id="grain" style="width:375px;height:640px"></div>
+<div class="live" id="hphone" style="width:375px;height:640px"></div>
 
 <script type="module">
 import '../modules/weather.js';
@@ -43,11 +47,12 @@ import { expectFor } from '../health.js';
 import { iconSvg, ICON_KINDS } from '../weather_icons.js';
 import { DAY_PEOPLE, personOfDay, printOn, dressFor, skyOver, dayPersonSvg } from '../weather_people.js';
 import { OUTFITS } from '../character_kit.js';
+import { DAY_HOUSES, dayHouseSvg } from '../weather_houses.js';
 import { contrast } from '../theme.js';
 import { MAX_DAYS, MAX_HOURS,
   OPEN_METEO_FORECAST, OPEN_METEO_GEOCODE, CREDIT, DEFAULTS, REFRESH_OPTIONS, MAX_REFRESH_MIN, MATCHES, FETCH_TIMEOUT_MS,
   describeCode, resolvePlace, resolveUnits, temp, windWords, forecastUrl, geocodeUrl, placesFrom, normalizeForecast,
-  spokenNow, spokenDay, hourLabel, dayLabel, roundCoord,
+  spokenNow, spokenDay, hourGraph, hourLabel, dayLabel, roundCoord,
 } from '../modules/weather.js';
 
 const out = document.getElementById('results');
@@ -552,7 +557,7 @@ try {
     check('no weather yet: nothing to put on the bar', t.inst.impl.barButtons() === null || t.probe().status !== 'ok');
     await flush();
     const keys = () => (t.inst.impl.barButtons() || []).map((b) => b.key).join();
-    check('*** it lends previous, hours or days, and next ***', t.inst.impl.barWith === 'picked' && keys() === 'prev,view,next', keys());
+    check('*** it lends previous, hours or days, and next ***', t.inst.impl.barWith === 'picked' && keys() === 'prev,view,look,much,next', keys());
     const says = (k) => t.inst.impl.barButtons().find((b) => b.key === k)?.label;
     check('*** on the bar, Next and Previous say of what; on the panel they are short ***', says('prev') === '◂ Previous days' && says('next') === 'Next days ▸' && t.text('.wx-nav [data-key="next"]') === 'Next ▸', `${says('prev')}|${says('next')}|${t.text('.wx-nav [data-key="next"]')}`);
     t.inst.impl.barCarries(true);
@@ -640,12 +645,59 @@ try {
     check('and back to the boxes, with no new request', !t.q('.wx-person') && t.qa('.wx-day').length === 7 && t.net.forecasts().length === 1);
     t.inst.destroy();
   }
+
+  // (row 2.953) Mike, 2027-01-02: "on the control tab of the transport bar. I'd like to be able to choose like how it's visualized".
+  section('how it looks, and how much, from the bar');
+  {
+    const t = mount({ saved: { place: '39.8, -89.6', atOnce: 7 }, host: scratch(1100, 640) });
+    await flush();
+    const impl = t.inst.impl, list = () => impl.barButtons() || [], keys = () => list().map((b) => b.key).join();
+    impl.barCarries(true);
+    check('*** the bar says how it looks now, and how many ***', list().some((b) => b.label === 'Look: Standard ▸') && list().some((b) => b.label === 'How many: 7 ▸'), list().map((b) => b.label).join(' | '));
+    impl.barPress('look');
+    check('*** one press: the looks, with the one it has marked ***', keys() === 'look,look:boxes,look:people,look:houses,look:graph-temp,look:graph-rain' && list().filter((b) => b.chosen).map((b) => b.key).join() === 'look:boxes'
+      && list()[0].expanded === true, keys());
+    impl.barPress('look:houses'); await flush();
+    const h = t.qa('.wx-person');
+    check('*** the second: each day is a house, with that day’s high on its sign ***', h.length === 7 && h.every((b) => b.querySelector('[data-house]')) && h.map((b) => b.querySelector('[data-print]').dataset.print).join() === '72°,64°,34°,77°,68°,59°,82°',
+      h.map((b) => b.querySelector('[data-print]')?.dataset.print).join());
+    check('kept, in the setting the menu has, with no new request', t.state.get().daysAs === 'houses' && t.net.forecasts().length === 1);
+    check('the sky is over the houses as it is over the people', h.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join() === '-,rain,snow,-,-,-,storm');
+    check('a switch lands on the houses', (t.pub('next'), t.probe().lit === 0));
+    check('the list stays open for another look, and the same button closes it', list()[0].key === 'look' && (impl.barPress('look'), keys().includes('view')));
+    impl.barPress('much'); impl.barPress('much:3'); await flush();
+    check('*** how many: three at a time ***', t.qa('.wx-person').length === 3 && t.state.get().atOnce === 3);
+    impl.barFold();
+    check('*** another panel picked, or the bar put away: the list is shut ***', keys().startsWith('prev,view,look,much'), keys());
+    impl.barPress('view'); await flush();
+    check('*** the hours as houses too ***', t.qa('.wx-hour [data-house]').length === 3);
+    impl.barPress('look'); impl.barPress('look:people'); await flush();
+    check('...and as people, three different ones', t.qa('.wx-hour [data-print]').length === 3 && !t.q('[data-house]'));
+    impl.barPress('look:graph-temp'); impl.barPress('look'); await flush();
+    const g = () => t.q('[data-weather-graph]');
+    check('*** the temperature as a graph, a day of hours ***', g()?.dataset.weatherGraph === 'temp' && g().querySelectorAll('circle').length === 24 && !t.q('.wx-hours,.wx-days'), String(g()?.querySelectorAll('circle').length));
+    check('...with its high and low in words', /^Temperature, next 24 hours\. High \d+ at .+, low \d+ at .+\.$/.test(g().getAttribute('aria-label')), g().getAttribute('aria-label'));
+    check('...and nothing on the bar that a graph does not have', keys() === 'look,much' && list()[1].label === 'Hours: 24 ▸', keys());
+    impl.barPress('much'); impl.barPress('much:12'); await flush();
+    check('*** how many hours ***', g().querySelectorAll('circle').length === 12 && t.state.get().graphHours === 12 && t.state.get().atOnce === 3);
+    t.press('[data-weather-graph]');
+    check('pressing it says so', t.said.at(-1) === g().getAttribute('aria-label'), t.said.at(-1));
+    impl.barPress('much'); impl.barPress('look'); impl.barPress('look:graph-rain'); await flush();
+    check('*** rain or snow, as bars out of a hundred ***', g().dataset.weatherGraph === 'rain' && g().querySelectorAll('rect').length === 12 && /100%/.test(g().textContent), g().getAttribute('aria-label'));
+    check('nothing scrolls sideways', t.q('.wx').scrollWidth <= t.q('.wx').clientWidth + 1);
+    t.inst.destroy();
+    const old = { now: {}, days: [], hours: [{ time: '2026-09-30T15:00', tempC: -4, rainPct: 0 }, { time: '2026-09-30T16:00', tempC: -4, rainPct: 0 }] };
+    check('a forecast kept from before, and one temperature all day, still draw', hourGraph(old, 'temp', 24, 'c').opts.max > hourGraph(old, 'temp', 24, 'c').opts.min && hourGraph(old, 'rain', 24, 'c').words === 'None expected.' && hourGraph({ hours: [] }, 'temp', 24, 'c') === null);
+    check('seven houses, no two the same', new Set([0, 1, 2, 3, 4, 5, 6].map((i) => dayHouseSvg({ maxC: 15, minC: 15 }, { which: i, icon: 'sun' }))).size === 7 && DAY_HOUSES.length === 7);
+    check('smoke when it is cold, flowers when it is warm, a light in the window at night', /vk-smoke/.test(dayHouseSvg({ minC: -5, maxC: 0 }, { which: 0 })) && !/vk-smoke/.test(dayHouseSvg({ minC: 24, maxC: 30 }, { which: 0 }))
+      && dayHouseSvg({ minC: 15, maxC: 15 }, { which: 0, night: true }) !== dayHouseSvg({ minC: 15, maxC: 15 }, { which: 0 }));
+  }
 } catch (err) {
   check('the suite ran to the end without throwing', false, String(err && err.stack || err));
 }
 
 // The live look, with fake data: three sizes.
-const PEOPLE = { week: { daysAs: 'people', atOnce: 7 }, pquarter: { daysAs: 'people' }, phone: { daysAs: 'people' } };
+const PEOPLE = { week: { daysAs: 'people', atOnce: 7 }, pquarter: { daysAs: 'people' }, phone: { daysAs: 'people' }, houses: { daysAs: 'houses', atOnce: 7 }, graph: { daysAs: 'graph-temp', graphHours: 48 }, grain: { daysAs: 'graph-rain' }, hphone: { daysAs: 'houses', show: 'hours' } };
 for (const id of ['big', 'quarter', 'window', ...Object.keys(PEOPLE)]) {
   const net = fakeNet();
   const inst = mountModule('weather', { mount: document.getElementById(id), bus: createBus(), state: fakeState({ place: '39.8, -89.6', ...PEOPLE[id] }),
