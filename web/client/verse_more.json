@@ -67,7 +67,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Analects"
      },
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Judaism",
@@ -85,7 +85,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Hillel_the_Elder"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -142,7 +142,7 @@
      "by": "F. Max Müller",
      "url": "https://www.gutenberg.org/ebooks/2017",
      "but": "The Dhammapada says how hatred ends. Matthew asks for love whether it ends or not.",
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -219,7 +219,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Meditations"
      },
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Judaism",
@@ -227,7 +227,7 @@
      "says": "Moses asks God not to speak of troubles still to come, because each trouble is enough in its own time.",
      "url": "https://www.sefaria.org/Berakhot.9b",
      "but": "The saying is nearly the same. There it is Moses asking God, and here it is Jesus teaching a crowd.",
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -277,7 +277,7 @@
      "by": "F. Max Müller",
      "url": "https://www.gutenberg.org/ebooks/2017",
      "but": "The Dhammapada goes on to greed and lying. Paul is writing about people who have wronged you.",
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Islam",
@@ -285,7 +285,7 @@
      "says": "Good and evil are not equal. Answer evil with something better, and an enemy may become like a close friend.",
      "url": "https://quran.com/41/34",
      "but": "The Quran adds what may come of it: an enemy turned into a friend.",
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -348,7 +348,7 @@
      "by": "F. Max Müller",
      "url": "https://www.gutenberg.org/ebooks/2017",
      "but": "Both set winning a battle beside ruling yourself. Proverbs is about temper, and the Dhammapada is about the whole self.",
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Taoism",
@@ -366,7 +366,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
      },
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Judaism",
@@ -384,7 +384,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Pirkei_Avot"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -457,7 +457,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Enchiridion_of_Epictetus"
      },
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Taoism",
@@ -475,7 +475,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -544,7 +544,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Diogenes_Laertius"
      },
-     "status": "unverified"
+     "status": "verified"
     },
     {
      "from": "Confucianism",
@@ -563,7 +563,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Analects"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -623,7 +623,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Meditations"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -702,7 +702,7 @@
       "known": "archaeology",
       "source": "https://pleiades.stoa.org/places/149576487"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   },
@@ -767,7 +767,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Diogenes_Laertius"
      },
-     "status": "unverified"
+     "status": "verified"
     }
    ]
   }
