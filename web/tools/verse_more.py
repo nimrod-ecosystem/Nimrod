@@ -161,7 +161,7 @@ CHECKED: dict[tuple[str, str], str] = {
     ('PRO 16:32', 'Tao Te Ching, chapter 33'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/216',
     ('PRO 16:32', 'Pirkei Avot 4:1'): '2027-01-02, our own words, against the page: https://www.sefaria.org/Pirkei_Avot.4.1',
     ('PHI 4:11', 'Enchiridion 8'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/10661',
-    ('PHI 4:11', 'Tao Te Ching, chapter 46'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/216',
+    # PHI 4:11 beside Tao Te Ching 46 is off until its `but` line is mended: the next verse, 4:12, speaks of plenty as well as need.
     ('JAM 1:19', 'Diogenes Laertius, Lives, book 7'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/57342',
     ('JAM 1:19', 'Analects 4.24'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/3330',
     ('ECC 3:1', 'Meditations 4.23'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/15877',
