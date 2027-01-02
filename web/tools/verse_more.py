@@ -68,7 +68,7 @@ MORE = {
              'but': 'The Dhammapada says how hatred ends. Matthew asks for love whether it ends or not.'},
         ]},
     'MAT 6:34': {
-        'differ': 'Each has its own word for worrying: "solicitous" here, "take no thought" in the King James, and "anxious" in the other two.',
+        'differ': 'Each has its own word for worrying: "solicitous" here, "take therefore no thought" in the King James, and "anxious" in the other two.',
         'words': {'solicitous': 'worried', 'morrow': 'the next day', 'evil': 'here, trouble', 'thereof': 'of it'},
         'echoes': [
             {**MARCUS, 'work': 'Meditations 7.8', 'words': 'Let not future things disturb thee, for thou wilt come to them, if it shall be necessary, having with thee the same reason which now thou usest for present things.',
@@ -107,10 +107,10 @@ MORE = {
              'words': 'Seek not that the things which happen should happen as you wish; but wish the things which happen to be as they are, and you will have a tranquil flow of life.',
              'but': 'Epictetus finds calm by changing what he wishes for. Two verses later, Paul says his strength comes from someone else.'},
             {**TAO, 'work': 'Tao Te Ching, chapter 46', 'words': 'Therefore the sufficiency of contentment is an enduring and unchanging sufficiency.',
-             'but': 'The Tao Te Ching is warning rulers about always wanting more. Paul is talking about getting by with little.'},
+             'but': 'The Tao Te Ching warns against always wanting more. Paul says he has learned to be content with plenty or with little.'},
         ]},
     'JAM 1:19': {
-        'differ': 'They begin differently: "You know" here and in the American Standard Version, "Wherefore" in the King James, and "So, then" in the World English Bible.',
+        'differ': 'They begin differently: "You know" here, "Ye know" in the American Standard Version, "Wherefore" in the King James, and "So, then" in the World English Bible.',
         'words': {'brethren': 'brothers; here, everyone in the group', 'swift': 'quick'},
         'echoes': [
             {**LIVES, 'who': 'Zeno of Citium', 'work': 'Diogenes Laertius, Lives, book 7', 'words': 'we have two ears and only one mouth, that we may hear more and speak less.',
@@ -119,7 +119,7 @@ MORE = {
              'but': 'Confucius sets speaking beside doing. James sets it beside listening.'},
         ]},
     'ECC 3:1': {
-        'differ': 'The other three name both a season and a time for every purpose. This one says that all things pass in their times.',
+        'differ': 'All four name a season. The other three go on to a time for every purpose. This one says that all things pass in their times.',
         'echoes': [
             {**MARCUS, 'work': 'Meditations 4.23', 'words': 'Nothing for me is too early nor too late, which is in due time for thee.',
              'but': 'Marcus Aurelius is speaking to the universe, and he is glad of its timing. Ecclesiastes goes on to say that people cannot work the timing out.'},
@@ -161,7 +161,7 @@ CHECKED: dict[tuple[str, str], str] = {
     ('PRO 16:32', 'Tao Te Ching, chapter 33'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/216',
     ('PRO 16:32', 'Pirkei Avot 4:1'): '2027-01-02, our own words, against the page: https://www.sefaria.org/Pirkei_Avot.4.1',
     ('PHI 4:11', 'Enchiridion 8'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/10661',
-    ('PHI 4:11', 'Tao Te Ching, chapter 46'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/216',
+    # PHI 4:11 beside Tao Te Ching 46 is off until its mended `but` line has been read again.
     ('JAM 1:19', 'Diogenes Laertius, Lives, book 7'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/57342',
     ('JAM 1:19', 'Analects 4.24'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/3330',
     ('ECC 3:1', 'Meditations 4.23'): '2027-01-02, the quotation, in the book itself: https://www.gutenberg.org/ebooks/15877',

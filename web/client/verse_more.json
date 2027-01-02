@@ -181,7 +181,7 @@
      "source": "https://en.wikipedia.org/wiki/World_English_Bible"
     }
    ],
-   "differ": "Each has its own word for worrying: \"solicitous\" here, \"take no thought\" in the King James, and \"anxious\" in the other two.",
+   "differ": "Each has its own word for worrying: \"solicitous\" here, \"take therefore no thought\" in the King James, and \"anxious\" in the other two.",
    "compare": "https://www.biblegateway.com/verse/en/Matthew%206:34",
    "words": [
     {
@@ -465,7 +465,7 @@
      "words": "Therefore the sufficiency of contentment is an enduring and unchanging sufficiency.",
      "by": "James Legge",
      "url": "https://www.gutenberg.org/ebooks/216",
-     "but": "The Tao Te Ching is warning rulers about always wanting more. Paul is talking about getting by with little.",
+     "but": "The Tao Te Ching warns against always wanting more. Paul says he has learned to be content with plenty or with little.",
      "when": {
       "from": "-0400",
       "to": "-0300",
@@ -475,7 +475,7 @@
       "known": "estimate",
       "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
      },
-     "status": "verified"
+     "status": "unverified"
     }
    ]
   },
@@ -514,7 +514,7 @@
      "source": "https://en.wikipedia.org/wiki/World_English_Bible"
     }
    ],
-   "differ": "They begin differently: \"You know\" here and in the American Standard Version, \"Wherefore\" in the King James, and \"So, then\" in the World English Bible.",
+   "differ": "They begin differently: \"You know\" here, \"Ye know\" in the American Standard Version, \"Wherefore\" in the King James, and \"So, then\" in the World English Bible.",
    "compare": "https://www.biblegateway.com/verse/en/James%201:19",
    "words": [
     {
@@ -602,7 +602,7 @@
      "source": "https://en.wikipedia.org/wiki/World_English_Bible"
     }
    ],
-   "differ": "The other three name both a season and a time for every purpose. This one says that all things pass in their times.",
+   "differ": "All four name a season. The other three go on to a time for every purpose. This one says that all things pass in their times.",
    "compare": "https://www.biblegateway.com/verse/en/Ecclesiastes%203:1",
    "words": [],
    "echoes": [
