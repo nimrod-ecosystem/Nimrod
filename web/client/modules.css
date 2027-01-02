@@ -1990,7 +1990,7 @@ html[data-live-scene] body{background:transparent}
 .fw-line{flex:1 0 150px}
 .fw-line .tl{padding:0;justify-content:safe center}
 .fw-line .tl-tick,.fw-line .tl-band{font-size:14px}
-.fw-line .tl-card,.fw-line .tl-buttons,.fw-line [data-tl-more]{display:none}   /* the card is beside it already, and buttons are the bar's */
+.fw-line .tl-card,.fw-line .tl-buttons,.fw-line [data-tl-more],.fw-line .tl-key{display:none}   /* the card is beside it already, and buttons are the bar's */
 .fw-small{margin:0}
 @container (max-aspect-ratio:1/1){ .dyk-both{flex-direction:column} }
 /* More about a verse (verse_more.js). In .dyk, so its buttons are the panel's own. */
@@ -2098,14 +2098,40 @@ html[data-live-scene] body{background:transparent}
    a bar for a span, dashed edges for a century or "about"), the ruler under them; the chosen mark filled with the accent
    and ringed. The chosen item's card (Did you know's own) under the line; the panel's usual buttons at the foot. No motion. */
 .tl{display:flex;flex-direction:column;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2cqmin,14px);box-sizing:border-box;container-type:size}
-.tl-line{position:relative;flex:0 0 auto;height:calc(var(--lanes,1) * max(22px,5.5cqmin) + max(30px,7cqmin));margin:0 max(8px,2cqmin)}
+.tl-line{position:relative;flex:0 0 auto;--row:max(22px,5.5cqmin);height:calc(var(--lanes,1) * var(--row) + max(30px,7cqmin));margin:0 max(8px,2cqmin)}
 .tl-axis{position:absolute;left:0;right:0;bottom:max(22px,5cqmin);border-top:max(2px,.5cqmin) solid var(--border)}
-.tl-mark{position:absolute;bottom:calc(max(22px,5cqmin) + max(4px,1cqmin) + var(--lane,0) * max(22px,5.5cqmin));height:max(16px,4cqmin);
-  padding:0;border:max(1px,.4cqmin) solid var(--text);background:var(--surface);cursor:pointer;box-sizing:border-box}
-.tl-dot{width:max(16px,4cqmin);border-radius:50%;transform:translateX(-50%)}
-.tl-bar{border-radius:max(6px,1.5cqmin);min-width:max(16px,4cqmin)}
+.tl-mark{position:absolute;bottom:calc(max(22px,5cqmin) + max(4px,1cqmin) + var(--lane,0) * var(--row));height:max(18px,4.4cqmin);
+  padding:0;border:max(1px,.3cqmin) solid var(--text);background:var(--kl,var(--surface));color:#111;cursor:pointer;box-sizing:border-box}
+.tl-dot,.tl-pin{width:max(18px,4.4cqmin);border-radius:50%;transform:translateX(-50%)}
+.tl-bar{border-radius:max(6px,1.5cqmin);min-width:max(18px,4.4cqmin)}
 .tl-mark.tl-fuzzy{border-style:dashed}
-.tl-mark.tl-sel{background:var(--accent, var(--text));text-shadow:none;border-color:var(--accent, var(--text));outline:max(2px,.6cqmin) solid var(--text);outline-offset:max(2px,.5cqmin)}
+.tl-mark.tl-sel{z-index:2;outline:max(3px,.7cqmin) solid var(--text);outline-offset:max(2px,.4cqmin)}
+/* (2027-01-02, time_look.js) The color and the sign of its part of history, and a few words beside it. --kl and --kd are its color on a light and a dark theme. */
+.tl-mark svg,.tl-key svg{display:block;height:72%;aspect-ratio:1;margin:auto;fill:currentColor}
+.tl-span,.tl-key i{background:var(--kl,var(--text-muted))}
+@supports (color:light-dark(#000,#fff)){ .tl-mark:not(.tl-brick){background:light-dark(var(--kl,var(--surface)),var(--kd,var(--surface)))} .tl-span,.tl-key i{background:light-dark(var(--kl,var(--text-muted)),var(--kd,var(--text-muted)))} }
+.tl[data-tl-look="named"] .tl-line{--row:max(27px,6.2cqmin)}
+.tl-span,.tl-words{position:absolute;bottom:calc(max(22px,5cqmin) + max(4px,1cqmin) + var(--lane,0) * var(--row))}
+.tl-span{height:max(4px,1cqmin);border-radius:max(2px,.5cqmin)}
+.tl-span.tl-fuzzy{-webkit-mask:repeating-linear-gradient(90deg,#000 0 8px,#0000 8px 12px);mask:repeating-linear-gradient(90deg,#000 0 8px,#0000 8px 12px)}
+.tl-words{box-sizing:border-box;padding:0 calc(max(9px,2.2cqmin) + max(6px,1.2cqmin)) 0 calc(max(9px,2.2cqmin) + max(5px,1.2cqmin));height:max(18px,4.4cqmin);font-size:clamp(12px,2.7cqmin,19px);line-height:max(15px,3.7cqmin);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tl-words.tl-open{font-weight:700;padding-left:calc(max(9px,2.2cqmin) + max(11px,2.3cqmin))}   /* clear of the ring */
+.tl-words.tl-open[data-left]{padding-left:calc(max(9px,2.2cqmin) + max(5px,1.2cqmin));padding-right:calc(max(9px,2.2cqmin) + max(11px,2.3cqmin))}
+.tl-grid{position:absolute;top:0;bottom:max(22px,5cqmin);border-left:1px solid var(--border);opacity:.6}
+.tl-key{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin:0;font-size:clamp(12px,2.5cqmin,18px);line-height:1.5}
+.tl-key span{display:inline-flex;align-items:center;gap:6px}
+.tl-key i{display:flex;width:1.35em;height:1.35em;border:1px solid var(--text);border-radius:50%;color:#111;box-sizing:border-box}
+/* (time_wall.js) The castle wall. A mark is the front of its brick: the brick is the picture's, so the mark has no color of its own. */
+.tl-line.tl-wall{height:auto;padding-top:calc(clamp(13px,3.4cqmin,24px) * 1.9)}
+.tl-wall .tl-rule{position:relative;margin-top:max(3px,.8cqmin)}
+.tl-built{position:relative}
+.tl-built svg.bb-svg{display:block;width:100%;height:auto}
+.tl-mark.tl-brick{bottom:auto;background:none;border-color:transparent;border-radius:3px}
+.tl-mark.tl-brick.tl-fuzzy{border-color:#111}
+.tl-mark.tl-brick.tl-sel{outline-color:#111;outline-offset:0;box-shadow:inset 0 0 0 3px #fff}
+.tl[data-tl-look="bricks"] .tl-key i{border-radius:3px}
+.tl-sign.tl-flag{top:auto;bottom:100%;font-size:clamp(13px,3.4cqmin,24px)}
+.tl-known[hidden],.tl-key[hidden]{display:none}
 .tl-mark:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 .tl-rule{position:absolute;left:0;right:0;bottom:0;height:max(20px,4.6cqmin)}
 .tl-tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}

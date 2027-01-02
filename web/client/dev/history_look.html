@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- LOOKS AT the ready-made "Through history" dashboard on a real screen (row 2.714), for a picture. Not a test.
-     ?theme=default|dusk|...   ?surface=clear|veil|solid   ?show=1 the slideshow   ?row={"withPictures":true} its settings   ?press=.k-swapc presses that first (the map)   the size is the browser window's -->
+     ?theme=default|dusk|...   ?surface=clear|veil|solid   ?show=1 the slideshow   ?row={"withPictures":true} its settings   ?line={"look":"bricks"} the timeline's   ?press=.k-swapc presses that first (the map)   the size is the browser window's -->
 <html><head><meta charset="utf-8"><title>history look</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css"><link rel="stylesheet" href="../kiosk.css">
 <style>html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.5 var(--font);overflow:hidden}#stage{position:fixed;inset:0;display:flex;overflow:hidden}#stage>*{flex:1;min-width:0}</style></head><body><div id="stage"></div>
@@ -13,7 +13,7 @@ const ask = new URLSearchParams(location.search), theme = ask.get('theme') || 'd
 const rec = prebuiltRecord('history'), refs = Object.fromEntries(rec.modules.map((m) => [m.ref, `look-${m.ref}`]));
 const draft = createDraft();
 draft.seed('settings', { ...recordSettings(rec, refs), theme, ...(surface ? { panelSurface: surface } : {}) });
-for (const m of rec.modules) if (m.state || ask.get('show') || ask.get('row')) draft.seed(refs[m.ref], { ...m.state, ...(m.type === 'history' && ask.get('show') ? { slideshow: true } : {}), ...(m.type === 'history' ? JSON.parse(ask.get('row') || '{}') : {}) });
+for (const m of rec.modules) if (m.state || ask.get('show') || ask.get('row') || ask.get('line')) draft.seed(refs[m.ref], { ...m.state, ...(m.type === 'history' && ask.get('show') ? { slideshow: true } : {}), ...(m.type === 'history' ? JSON.parse(ask.get('row') || '{}') : m.type === 'timeline' ? JSON.parse(ask.get('line') || '{}') : {}) });
 window.look = await mountEmbeddedScreen({ stage: document.getElementById('stage'), layout: layoutFor(rec, refs), wrapState: (h, k) => draft.wrap(h, k),
   record: { id: 'look-history', name: rec.name, person_id: null, modules: rec.modules.map((m, i) => ({ id: refs[m.ref], type: m.type, position: i })) } });
 // Up means what it opened on is drawn, not only the panels round it: the packs come later than they do. `hub`: for a test to open one it chose.
