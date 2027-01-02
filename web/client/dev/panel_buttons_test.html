@@ -263,8 +263,13 @@ try {
     check(`[${path}] another panel touched: they leave the bar`, await until(() => !bars().length, 3000), bars().map((b) => b.textContent).join('|'));
     // The key puts the bar away when it is up, and brings it when it has gone by itself: pressed again if it was the second.
     const key = async (want) => { for (let i = 0; i < 2; i++) { k.bus.publish(BAR_TOGGLE_TOPIC, { from: 'test' }); if (await until(want, 1500)) return true; } return false; };
-    check(`[${path}] *** the bar put away: the buttons are on the panel, so they are always somewhere ***`, await key(() => seen(dyk())));
+    // (2027-01-02, Mike: "if I hide the transport bar, the buttons go onto the modules. I don't like that at all". They used to.)
+    const hidden = () => k.barToggle().hiddenByKey && !k.barToggle().showing, size = () => J([0, 1, 2, 3].map((i) => { const r = R(cell(i)); return [r.left, r.top, r.width, r.height].map(Math.round); })), before = size();
+    check(`[${path}] *** the bar hidden: no buttons come onto the panel, and nothing moves ***`, await key(hidden) && (await sleep(300), !seen(dyk())) && size() === before, `${seen(dyk())} ${before} ${size()}`);
+    const st = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER }); await st.load(); st.set({ barGone: 'panel' }); await st.flush();
+    check(`[${path}] *** the setting: they are on the panel while the bar is hidden ***`, await until(() => seen(dyk()), 8000));
     check(`[${path}] ...and off it when the bar is back`, await key(() => !seen(dyk())));
+    st.destroy();
     k.done();
   }
   for (const [W, H] of [[1920, 1080], [390, 844]]) for (const dash of [false, true]) {

@@ -77,7 +77,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_GONE_FIELD, barGoneClear, isOutsideBar, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -4310,6 +4310,7 @@ export async function mountKiosk(root, {
     try { applyZoomFocus(kioskEl, s?.zoomFocus); } catch (err) { console.error('kiosk: zoom on focus', err); }
     applyFit(s);
     syncCarried();
+    if (useDashboard) { try { bus.publish(SHELL_STATE, { barClear: barGoneClear(s) }); } catch { /* not built yet: it is asked at mount */ } }
     try { panelRing?.apply(s?.[PANEL_RING_FIELD.key]); } catch (err) { console.error('kiosk: panel ring', err); }   // panel ring
     try { applyPanelCorners(kioskEl, cornersOnFrom(s, panelCornersDefault)); } catch (err) { console.error('kiosk: corners', err); }   // row 2.191
     // (row 2.191) "Arrange buttons on the bar": both bars hear it now.
@@ -6017,7 +6018,7 @@ export async function mountKiosk(root, {
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
     plainBarHoldMs: ['devices', 1], hideAskTimeoutMs: ['audio', 2],
     // bar toggle (2026-10-06): the bar's key and whether it comes up by itself, under "The bar" on Devices.
-    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
+    [BAR_QUIET_FIELD.key]: ['devices', 2], [BAR_GONE_FIELD.key]: ['devices', 2], [BAR_SELF_FIELD.key]: ['devices', 2], [BAR_PIN_FIELD.key]: ['devices', 2],
     [ARRANGE_OPEN_FIELD.key]: ['devices', 2],   // (row 2.191) under "The bar", with how it comes and goes
     [BAR_TABS_FIELD.key]: ['devices', 2], [BAR_LINE_FIELD.key]: ['devices', 2], [BAR_ORDER_KEY]: ['devices', 2],   // tabs on the bar, under "The bar"
     [BAR_PERSON_KEY]: ['devices', 2],   // (ruling 34) the person button
@@ -6917,6 +6918,7 @@ export async function mountKiosk(root, {
     { ...BAR_LOOK_FIELD, options: BAR_LOOK_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_PIN_FIELD },
     { ...BAR_QUIET_FIELD, options: BAR_QUIET_FIELD.options.map((o) => ({ ...o })) },
+    { ...BAR_GONE_FIELD, options: BAR_GONE_FIELD.options.map((o) => ({ ...o })) },
     { ...BAR_SELF_FIELD, options: BAR_SELF_FIELD.options.map((o) => ({ ...o })) },
     // (row 2.191) "Arrange buttons on the bar": folded behind "Arrange ▸" (default) or always shown.
     ...(barTabsNow().on ? [] : [{ ...ARRANGE_OPEN_FIELD, default: !!arrangeOpenDefault }]),      // with tabs there is nothing folded
@@ -8610,9 +8612,9 @@ export async function mountKiosk(root, {
     return { id: rec.id, name: panelName(rec), items, nav };
   }
   let pickedCarried = null;       // whether panels were last told that a bar can come up with their buttons on it
-  // A bar that is away for a moment can still come up at a touch. One put away by its key, or that waits to be asked, cannot: then
-  // the panels draw their own, so there is no screen where the buttons are nowhere.
-  const barCanCarry = () => barMayPopUp() || (embedded && barShowing());
+  // A bar that is away for a moment can still come up at a touch. One that waits to be asked cannot: then the panels draw their own. One
+  // somebody HID leaves them off, unless the screen says otherwise (bar_toggle.js BAR_GONE_FIELD has the argument and the ways back).
+  const barCanCarry = () => barGoneClear(settings.get()) || barMayPopUp() || (embedded && barShowing());
   function tellPicked() {
     if (torn) return;
     const s = pickedBarState();
@@ -8632,8 +8634,23 @@ export async function mountKiosk(root, {
     if (!useDashboard || torn) { barNumbers?.sync(); return; }
     let gb = null;
     try { gb = gameBarState(); } catch { gb = null; }
+    gameNeedsBar(gb);
     try { bus.publish(SHELL_STATE, { gameBar: gb }); } catch { /* not load-bearing */ }
     try { barNumbers?.sync(); } catch (err) { console.error('kiosk: bar numbers', err); }
+  }
+  // *** A GAME WHOSE BUTTONS WENT AWAY WITH THE BAR IS NOT STRANDED (bar_toggle.js BAR_GONE_FIELD). *** The bar comes back when a game not seen on
+  // it before has buttons for it, and when a key or a switch has just moved the light onto one of them. JUST: 300 ms, for a game says so in the
+  // same turn or the next frame or two; its own timers move the light too, and those are nobody asking.
+  let gameSeen = null, gameLit = null, edgeAt = 0;
+  const gameCarriedHidden = () => !!gameBarOn && !barShowing();
+  function gameNeedsBar(gb) {
+    const lit = gb?.items.find((it) => it.on)?.key || null, moved = !!lit && lit !== gameLit && Date.now() - edgeAt < 300;
+    gameLit = lit;
+    if (!gb) return;
+    const first = gb.id !== gameSeen;
+    gameSeen = gb.id;
+    if (!(first || moved) || !barGoneClear(settings.get()) || !placedBarEl() || barShowing()) return;
+    setTimeout(() => { if (!torn && placedBarEl() && !barShowing()) showBarByKey(); }, 0);      // once the bar has heard what it is to carry
   }
   let barNumbers = null;           // hardware buttons 1 to 8, for what is on the bar (made below, once there is a bar)
   let gameBarOn = null;            // the panel whose buttons the bar is showing now
@@ -12127,16 +12144,26 @@ export async function mountKiosk(root, {
       try { wait = trayOpenMsFrom(settings.get() || {}); } catch { wait = BAR_HIDE_MS; }
       if (wait === 0) return;
     }
-    hideT = setTimeout(() => {
-      hideT = null;
-      if (!embedded) controlsEl.classList.add('hidden');    // an embed's bar stays: see kiosk.css
-      try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
-      if (!embedded) foldArrange();                          // (row 2.191) nobody is looking at the bar now
-      // The picker goes with the bar it hangs off. This is the "what if nobody answers"
-      // answer for it: left alone, it puts itself away and the screen is back to what it was
-      // doing, with nothing having been decided on anybody's behalf.
-      toggleScreens(false);
-    }, wait);
+    hideT = setTimeout(putBarDown, wait);
+  }
+  function putBarDown() {
+    clearTimeout(hideT); hideT = null;
+    if (!embedded) controlsEl.classList.add('hidden');    // an embed's bar stays: see kiosk.css
+    try { liftCorners(); } catch { /* the corners come back down with it; not load-bearing */ }
+    if (!embedded) foldArrange();                          // (row 2.191) nobody is looking at the bar now
+    // The picker goes with the bar it hangs off. This is the "what if nobody answers"
+    // answer for it: left alone, it puts itself away and the screen is back to what it was
+    // doing, with nothing having been decided on anybody's behalf.
+    toggleScreens(false);
+  }
+  // A PRESS OUTSIDE PUTS IT DOWN (bar_toggle.js `isOutsideBar` argues it). Not while somebody is being shown the bar, is asking it what something
+  // is, is moving panels about, or is on a call, whose controls are on it.
+  let besideBar = false;            // the press was beside the bar, and the pointer has not gone away since
+  const barStays = () => { try { return barHeld || barPinned() || !!callState || !!editorNow() || !!arr.editing?.() || !!kioskEl.querySelector('.k-controls[data-what],.tb-bar[data-what]'); } catch { return true; } };
+  function pressPutsDown(e) {
+    if (embedded || useDashboard || !barShowing() || barStays() || !isOutsideBar(e.target)) return false;      // a placed bar sees to itself
+    besideBar = true; putBarDown();
+    return true;
   }
 
   // *** BAR TOGGLE (2026-10-06; bar_toggle.js argues the key, the two settings and why nobody is stranded). ***
@@ -12181,7 +12208,7 @@ export async function mountKiosk(root, {
     const slots = (Array.isArray(lay.slots) ? lay.slots : []).filter(Boolean);
     return slots.length === 1 && slots[0] === id;
   }
-  const barQuiet = createBarQuiet({ settings: () => settings.get() || {}, playing: gamePlaying, fills: gameFillsScreen });
+  const barQuiet = createBarQuiet({ settings: () => settings.get() || {}, playing: gamePlaying, fills: gameFillsScreen, needed: () => gameCarriedHidden() });
   const placedBarEl = () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null);
   function barShowing() {
     const placed = placedBarEl();
@@ -12334,7 +12361,7 @@ export async function mountKiosk(root, {
     if (onModuleControl(e.target)) return;   // bar while playing: resting on a module's button near it is aiming at the button
     const r = controlsEl.getBoundingClientRect();
     if (e.clientX >= r.left - BAR_REVEAL_MARGIN_PX && e.clientX <= r.right + BAR_REVEAL_MARGIN_PX
-        && e.clientY >= r.top - BAR_REVEAL_MARGIN_PX) autoPoke();   // bar toggle: unless the bar is to stay away
+        && e.clientY >= r.top - BAR_REVEAL_MARGIN_PX) { if (!besideBar) autoPoke(); } else besideBar = false;   // bar toggle: unless the bar is to stay away
   }
   // *** `mousemove` ALONE MEANT NO TOUCH SCREEN COULD EVER SEE THIS BAR AGAIN. ***
   //
@@ -12430,6 +12457,7 @@ export async function mountKiosk(root, {
   // hidden when this press began sits the rest of it out, so the press stays with what was under it.
   let endWakePress = () => {};
   const pokeOnPress = (e) => {
+    if (pressPutsDown(e)) return;
     const wasHidden = controlsEl.classList.contains('hidden');
     // bar while playing (row 2.65, measured: a touch on a Quiz mix answer tile brought the bar): a press on a module's
     // own control is aimed at it -- no bar, and its 3 s is not stretched. Held still, it brings the bar (`startBarHold`).
@@ -13014,6 +13042,7 @@ export async function mountKiosk(root, {
     }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
+  offsScreen.push(bus.subscribe(EDGE_TOPIC, (e) => { if (e?.phase === 'down' && !isBarToggleEdge(e.device, e.control)) edgeAt = Date.now(); }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
   for (const t of ['music/now', 'music/controls-changed']) {
     offsScreen.push(bus.subscribe(t, () => { try { syncPlayPause(); } catch { /* not drawn yet */ } }));
@@ -13559,7 +13588,7 @@ export async function mountKiosk(root, {
           host: hostPage, menuOpen: () => !!menu.isOpen(), barHeld: () => barHeld, barPinned: () => barPinned(),
           // bar toggle (2026-10-06): may the placed bar come up by itself, did the key hide it, and is this
           // press the toggle's own (so it does not wake the bar it is about to toggle).
-          barMayPopUp: () => barMayPopUp(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
+          barMayPopUp: () => barMayPopUp(), barClear: () => barGoneClear(settings.get()), barStays: () => barStays(), barKeyHidden: () => { try { return barQuiet.hiddenByKey(); } catch { return false; } },
           isBarToggleKey: (e) => isBarToggleKey(e), isBarToggleEdge: (device, control) => isBarToggleEdge(device, control),
           // 2026-10-02: what the placed bar's Pause / Play and a live call's controls show at mount.
           playPause: () => playPauseState(), callControls: () => callState,
