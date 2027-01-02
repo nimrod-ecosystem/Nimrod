@@ -5,6 +5,7 @@
 <body><h1>The clock in the scene</h1><div id="summary">running</div><div id="results"></div><div id="at"></div>
 <script type="module">
 import { DIGITS, LIGHTS, timeDigits, changedPlaces, createSnowClock } from '../scene_clock_art.js';
+import { STREETS, createSignClock } from '../scene_clock_sign.js';
 import { sceneHasClock, wantSceneClock, sceneClockWanted } from '../scene_clock.js';
 import { mountScene } from '../livescene.js';
 import { SMALL_CLOCK_FIELD, clockChoiceOf, clockPatchFor, clockInScene, clockCornerOf } from '../arrangement.js';
@@ -43,6 +44,21 @@ try {
   check('a minute that turns while he is at it: the right time at once', !busy() && line(3) === DIGITS[3]);
   c.destroy(); check('it leaves nothing behind', !host.childNodes.length); host.remove();
 
+  // The man with the sign, on the same timekeeping.
+  for (const [k, l] of Object.entries(STREETS)) check(`${k}: the sign reads, 7:1`, contrast(l.line, l.board) >= 7, contrast(l.line, l.board).toFixed(2));
+  {
+    let t = T(9, 59), calm = false;
+    const h = box(), g = createSignClock(h, { now: () => t, still: () => calm }), q = (s) => h.querySelector(s), d = (i) => q(`[data-slot="${i}"]`).getAttribute('d');
+    const held = () => q('[data-hands]').style.display === '' && q('[data-front]').style.display === '' && q('[data-man="up"]').style.display === 'none', says = () => q('svg').getAttribute('aria-label');
+    check('*** the sign has the time the moment it opens ***', held() && says() === 'Street sign clock: 9:59' && d(0) === '' && d(1) === DIGITS[9] && d(3) === DIGITS[9]);
+    t = T(10, 0); g.sync();
+    check('the minute turns: the sign is in the air, and its back comes round', await until(() => !held() && q('[data-back]').style.display === '', 3000) && says() === 'Street sign clock: 10:00');
+    check('*** ...and he catches it with the new time on it ***', await until(held) && d(0) === DIGITS[1] && d(1) === DIGITS[0] && d(3) === DIGITS[0]);
+    calm = true; t = T(10, 1); g.sync();
+    check('with movement off he only has the new time', held() && d(3) === DIGITS[1]);
+    g.destroy(); check('he leaves nothing behind', !h.childNodes.length); h.remove();
+  }
+
   // The scene, and who wants a clock in it.
   const up = () => document.documentElement.hasAttribute('data-scene-clock'), me = {};
   const b = box(), s = mountScene(b, { scene: 'winter', motion: 'still' });
@@ -65,6 +81,8 @@ try {
   check('he and his digits are inside the picture', r.left >= w.left && r.right <= w.right && r.bottom <= w.bottom + 1, `${JSON.stringify(r)} ${JSON.stringify(w)}`);
   s.set({ scene: 'fall' });
   check('a scene with no place for one: none, so the corner clock shows', !b.querySelector('.snow-clock') && !up());
+  s.set({ scene: 'cyberpunk' });
+  check('*** in Cyberpunk, the man with the sign, behind the rain ***', await until(() => b.querySelector('.sign-clock') && up(), 3000) && !!(b.querySelector('[data-clock-seat]').compareDocumentPosition(b.querySelector('.ng-rain')) & 4));
   s.set({ scene: 'winter', sceneSettings: { winter: { concert: true } } }); await wait(60);
   check('a concert in the clearing: none', !b.querySelector('.snow-clock') && !up());
   s.set({ sceneSettings: null });
@@ -74,7 +92,7 @@ try {
   wantSceneClock(me, false);
   check('not wanted any more: gone', !b.querySelector('.snow-clock') && !up());
   s.destroy();
-  check('places: Winter, and no name from Object', sceneHasClock('winter') && !sceneHasClock('fall') && !sceneHasClock('constructor'));
+  check('places: Winter and Cyberpunk, and no name from Object', sceneHasClock('winter') && sceneHasClock('cyberpunk') && !sceneHasClock('fall') && !sceneHasClock('constructor'));
 
   // The setting, and the corner clock.
   const doc = (clock) => ({ kiosk: { clock } });

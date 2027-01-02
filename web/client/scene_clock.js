@@ -14,6 +14,8 @@ const PLACES = Object.freeze({
   // The clearing: free snow from 36 to 53 across, wider lower down; the drifts beside it are behind him.
   // On an upright screen he is bigger, for the digits, and stands in front of them.
   winter: Object.freeze({ style: 'left:27%;width:38%;top:52%;height:45%', upright: 'left:12%;width:72%;top:58%;height:38%', before: '.ng-seed', load: () => import('./scene_clock_art.js').then((m) => m.createSnowClock) }),
+  // The near end of the street, behind the rain. A concert there takes the street, as in Winter.
+  cyberpunk: Object.freeze({ style: 'left:31%;width:38%;top:50%;height:46%', upright: 'left:14%;width:72%;top:56%;height:40%', before: '.ng-rain', load: () => import('./scene_clock_sign.js').then((m) => m.createSignClock) }),
 });
 /** Does this scene have a place for a clock? `own`: that scene's own choices; a concert takes the clearing for its band. Pure. */
 export const sceneHasClock = (id, own = null) => Object.prototype.hasOwnProperty.call(PLACES, id) && own?.concert !== true;
