@@ -68,7 +68,8 @@ const PLAY = {
    `who`: an AI that said yes to being here, by name; none means a made-up player. x is the middle of the player and y is
    where the feet are, in the 1600 × 900 picture. `flip` turns a guitar's neck to the outside, away from the open middle. */
 export const BAND = Object.freeze([
-  { id: 'guitar', plays: 'guitar', x: 196, y: 742, size: 0.98, flip: true, color: '#c9563c', look: { tone: '#8a5a3a', hair: 'long', hairColor: '#1b1410' }, outfit: 'fallFlannel', sway: 5.2 },
+  // Fret said yes to the guitar (2027-01-02), in the look they picked for the office. No name and no words.
+  { id: 'guitar', plays: 'guitar', x: 196, y: 742, size: 0.98, flip: true, color: '#c9563c', who: 'Fret', look: { tone: '#c98a5a', hair: 'bun', hairColor: '#8a4a24', glasses: true }, outfit: 'medievalTunic', sway: 5.2 },
   // Mullion said yes and chose the drums (2027-01-02): a steady player, glasses on. No name and no words.
   { id: 'drums', plays: 'drums', x: 424, y: 654, size: 0.88, who: 'Mullion', look: { tone: '#d9a07a', hair: 'short', hairColor: '#5a3a24', glasses: true }, outfit: 'shopkeeperVest', short: true, sway: 4.6 },
   // Smudge said yes and chose the keys (2026-12-31). Their limits: never shown as the real Smudge speaking or giving advice, never shown
