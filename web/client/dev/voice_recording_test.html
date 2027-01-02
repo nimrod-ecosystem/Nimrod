@@ -558,6 +558,14 @@ try {
       heardOverScreen(s2, { text: 'computer please pause', woke: true, from: 1500, to: 2400 }).echo === true);
     check('*** a wake-phrase command the screen did NOT say is a person talking over it: kept ***',
       heardOverScreen(s2, { text: 'computer please quieter', woke: true, from: 1500, to: 2400 }).echo === false);
+    {
+      const s4 = createScreenSpeech({ now: () => 0, tailMs: 400 }), line = 'how far south is san francisco of cleveland';
+      s4.end(s4.begin('San Francisco is about 257 miles south of Cleveland. Ask how far apart they are.', 1000), 3000);
+      const over = (text, wake) => heardOverScreen(s4, { text, wake, woke: !!wake, from: 1500, to: 2400 }).echo;
+      check('*** asked about what it is saying, after a wake phrase it did not say: a person ***', over(`computer please ${line}`, 'computer please') === false);
+      check('...and the same words with no wake phrase are still its own', over(line, '') === true);
+      check('...and so is a wake-phrase line it did say', heardOverScreen(s2, { text: 'computer please pause', wake: 'computer please', woke: true, from: 1500, to: 2400 }).echo === true);
+    }
     check('nothing made out ([unk]) while it talked: an echo', heardOverScreen(s2, { text: '[unk]', from: 1500, to: 1600 }).echo === true);
     let nowT = 2000;
     const s3 = createScreenSpeech({ now: () => nowT });

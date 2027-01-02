@@ -2750,7 +2750,7 @@ export function attachSpeech(input, {
     // THE SCREEN HEARING ITSELF (screen_speech.js): before anything else, the near-miss answer included. Not for
     // a wake detector's own event (it heard the wake phrase, not a transcript of the screen).
     if (screenSpeech && !rawDetail?.wake && !held) {
-      const r = heardOverScreen(screenSpeech, { text, woke: w.woke, from: rawDetail?.voiceFrom, to: rawDetail?.voiceTo });
+      const r = heardOverScreen(screenSpeech, { text, woke: w.woke, wake: w.woke ? normalize(text).slice(0, w.rest ? -w.rest.length : undefined) : '', from: rawDetail?.voiceFrom, to: rawDetail?.voiceTo });
       if (r.echo) { report({ text, verb: null, woke: w.woke, echo: true, screen: true }); return; }
     }
     // A QUESTION IS UP: this may be its answer, and the answer comes before anything else.

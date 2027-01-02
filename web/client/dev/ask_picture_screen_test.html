@@ -27,7 +27,7 @@ import { createState } from '../state.js';
 import { createProfilesClient } from '../profile.js';
 import { INPUTS_KEY } from '../input_runtime.js';
 import { mountKiosk } from '../kiosk.js';
-import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC } from '../input_speech.js';
+import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, HEARD_TOPIC } from '../input_speech.js';
 
 const { check, section, finish } = harness();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,6 +58,7 @@ try {
   const ear = { onText: null, running: false, start(f) { this.onText = f; this.running = true; }, stop() { this.running = false; } };
   const k = await mountKiosk(el, { user: USER, profileId: p.id, profiles, bus, storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, makeRecognizer: () => ear });
   { const o = k.output(), real = o.say; o.say = (t, ...a) => { spoken.push(t); return real.call(o, t, ...a); }; }
+  const reports = []; bus.subscribe(HEARD_TOPIC, (m) => reports.push(m));      // what the screen made of each sentence, for a failure to show
   const say = (t) => ear.onText(t), head = () => el.querySelector('.ap-head')?.textContent || '', maps = () => el.querySelectorAll('.ap-map canvas');
   check('(setup) it is listening', await until(() => ear.running));
 
@@ -89,7 +90,16 @@ try {
   check('*** ...and "how far is Grandma\'s house" ***', await until(() => toAI.length === 2, 5000) && toAI[1] === "how far is grandma's house", J(toAI));
   check('...and nothing opens over the AI', !el.querySelector('.ap'), head());
   say('computer please how far south is san francisco of cleveland');
-  check('...and two towns still get the map', await until(() => /257 miles south/.test(head()) && maps().length === 1) && toAI.length === 2, J([head(), toAI]));
+  check('...and two towns still get the map', await until(() => /257 miles south/.test(head()) && maps().length === 1) && toAI.length === 2, J([head(), toAI, reports.at(-1)]));
+
+  say('computer please close that'); await until(() => !el.querySelector('.ap'), 5000);
+  say('computer please how far is heaven');
+  check('the other order, towns first: the next place that is no town still goes to the AI', await until(() => toAI.length === 3, 5000) && !el.querySelector('.ap'), J([toAI, head()]));
+  bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'nimrod-ai', instanceId: 'ai', open: false });
+  say('computer please how far south is san francisco of cleveland'); await until(() => /257 miles south/.test(head()));
+  const before = spoken.length;
+  say('computer please how far south is san francisco of cleveland');
+  check('*** the same question again while it is being answered is answered again ***', await until(() => spoken.slice(before).some((t) => /257 miles south/.test(t)), 5000), J([spoken.slice(before), reports.at(-1)]));
   st.destroy?.(); k.destroy?.();
   finish();
 } catch (err) { finish(err); }
