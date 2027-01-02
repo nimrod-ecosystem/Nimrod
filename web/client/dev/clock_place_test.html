@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>the small clock in a corner of one panel - test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  .box{position:fixed;left:0;top:0;overflow:hidden;border:0}
+  .box .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>The small clock in a corner of one panel (row 2.954)</h1>
+<p>A real kiosk, on both paths: the clock in each corner of a panel, what it covers, and the bar's and the menu's rows. Needs the server (<code>SUITE_BASE</code>).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+import { CLOCK_ON_ALL, CLOCK_ON_KEY, clockOnOf, clockOnOptions } from '../clock_place.js';
+
+const USER = 'clockplace-' + Math.floor(Math.random() * 1e6);
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const profiles = createProfilesClient({ user: USER });
+const W = 1100, H = 760;
+
+async function open({ dash, types, kiosk, width = W }) {
+  const p = await profiles.create('screen');
+  const ids = [];
+  for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  const h = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
+  await h.load().catch(() => {}); h.set({ kiosk: kiosk(ids) }); await h.flush(); h.destroy();
+  const box = document.createElement('div');
+  box.className = 'box'; box.style.width = `${width}px`; box.style.height = `${H}px`;
+  document.body.append(box);
+  const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus: createBus(), storage: mem(), session: mem(),
+    makeState: (key, o = {}, f = p.id) => createState({ url: profiles.stateURL(f, key), user: USER, ...o }),
+    navigate: () => {}, reloadPage: () => {}, dashboardDefault: !!dash, barTabsDefault: true });
+  await until(() => box.querySelector('.k-clock .clock') && box.querySelectorAll('.k-cell .k-mod button').length > 1, 15000);
+  await sleep(300);
+  const clock = () => box.querySelector('.k-clock'), cell = (kind) => box.querySelector(`.k-cell[data-kind="${kind}"]`);
+  return { box, k, ids, clock, cell, pid: p.id,
+    seen: () => { const c = clock()?.querySelector('.clock'); return !!c && getComputedStyle(c).visibility !== 'hidden' && c.getBoundingClientRect().width > 0; },
+    done() { try { k.destroy(); } catch { /* gone */ } box.remove(); } };
+}
+const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+const apart = (a, b) => a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1;
+const say = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round).join();
+
+try {
+  check('the whole dashboard unless a panel is named', clockOnOf({}) === null && clockOnOf({ kiosk: { clock: { on: CLOCK_ON_ALL } } }) === null && clockOnOf({ kiosk: { clock: { on: 'x1' } } }) === 'x1' && clockOnOf({ kiosk: { clock: { on: 3 } } }) === null);
+  check('two panels of one name are told apart', clockOnOptions([{ id: 'a', name: 'Photos' }, { id: 'b', name: 'Clock' }, { id: 'c', name: 'Photos' }]).map((o) => o.label).join() === 'The whole dashboard,Photos 1,Clock,Photos 2');
+
+  for (const dash of [false, true]) {
+    const at = dash ? 'dashboard path' : 'plain path';
+    for (const corner of ['tl', 'tr', 'bl', 'br']) {
+      const s = await open({ dash, types: ['calculator', 'word_hands', 'clock'], kiosk: ([a, b]) => ({ clock: { corner, on: b }, layout: { preset: 'side', slots: [a, b] } }) });
+      const c = s.clock().getBoundingClientRect(), box = s.cell('word_hands').getBoundingClientRect(), mod = s.cell('word_hands').querySelector('.k-mod').getBoundingClientRect();
+      check(`*** ${at}, ${corner}: the clock is in that corner of that panel ***`, s.seen() && inside(c, box)
+        && Math.abs(corner[0] === 't' ? c.top - box.top : box.bottom - c.bottom) < 12 && Math.abs(corner[1] === 'l' ? c.left - box.left : box.right - c.right) < 12, `${say(c)} in ${say(box)}`);
+      check(`*** ${at}, ${corner}: ...and covers nothing of the panel's ***`, apart(c, mod) && mod.height > 0, `${say(c)} over ${say(mod)}`);
+      check(`${at}, ${corner}: the strip is one line, not a big part of the panel`, c.height < 60, String(c.height));
+      check(`${at}, ${corner}: the other panel gives up no room`, Math.abs(s.cell('calculator').querySelector('.k-mod').getBoundingClientRect().height - s.cell('calculator').getBoundingClientRect().height) < 4);
+      if (corner === 'br') {
+        // What is bigger, and what is behind it.
+        s.k.promote(s.ids[1]); await sleep(300);
+        const big = s.cell('word_hands').getBoundingClientRect(), c2 = s.clock().getBoundingClientRect();
+        check(`*** ${at}: its panel made bigger takes the clock along, a game included ***`, s.seen() && inside(c2, big) && apart(c2, s.cell('word_hands').querySelector('.k-mod').getBoundingClientRect()), `${say(c2)} in ${say(big)}`);
+        s.k.demote?.(); await sleep(200);
+        s.k.promote(s.ids[0]); await sleep(300);
+        check(`*** ${at}: another panel made bigger hides it with its panel ***`, !s.seen());
+        s.clock().querySelector('.clock').dataset.alerted = '1';
+        check(`${at}: ...but a finished timer shows`, s.seen());
+        s.clock().querySelector('.clock').dataset.alerted = '0';
+        s.k.demote?.(); await sleep(300);
+        check(`${at}: smaller again, it is back on its panel`, s.seen() && inside(s.clock().getBoundingClientRect(), s.cell('word_hands').getBoundingClientRect()));
+      }
+      s.done();
+    }
+    for (const surface of ['solid', 'veil', 'clear']) {
+      const s = await open({ dash, types: ['calculator', 'word_hands', 'clock'], kiosk: ([a, b]) => ({ clock: { corner: 'tl', on: b }, layout: { preset: 'side', slots: [a, b] } }) });
+      const k = s.box.querySelector('.kiosk'); k.dataset.panelSurface = surface; await sleep(200);
+      const cell = s.cell('word_hands'), strip = getComputedStyle(cell, '::before').backgroundColor, mod = getComputedStyle(cell.querySelector('.k-mod')).backgroundColor;
+      check(`${at}: a ${surface} panel's strip has the panel's own background`, strip === mod, `${strip} beside ${mod}`);
+      check(`${at}: ...and the clock on it has none`, getComputedStyle(s.clock().querySelector('.k-mod')).backgroundColor === 'rgba(0, 0, 0, 0)');
+      s.done();
+    }
+    {
+      const s = await open({ dash, types: ['calculator', 'word_hands', 'clock'], kiosk: ([a, b]) => ({ clock: { corner: 'br', on: 'gone' }, layout: { preset: 'side', slots: [a, b] } }) });
+      check(`*** ${at}: a panel that is not here any more: a corner of the whole dashboard ***`, s.seen() && !s.box.querySelector('[data-clock-room]') && s.clock().getBoundingClientRect().right > W - 60, say(s.clock().getBoundingClientRect()));
+      s.done();
+    }
+  }
+
+  // The rows: the menu's and the bar's are the same two.
+  for (const width of [1100, 390]) {
+    const s = await open({ dash: false, width, types: ['calculator', 'word_hands', 'clock'], kiosk: ([a, b]) => ({ clock: { corner: 'off' }, layout: { preset: 'side', slots: [a, b] } }) });
+    const bar = s.box.querySelector('.k-controls'), $ = (sel) => bar.querySelector(sel), set = (v) => $(`[data-clock-set="${v}"]`);
+    // Its rows are made when it opens.
+    const row = (key) => { s.k.menu.open(); const r = s.k.menu.items().find((i) => i.id === `set:${key}`) || null; s.k.menu.close(); return r; };
+    if (!s.k.barToggle().showing) { s.k.bus().publish('system/bar-toggle', {}); await sleep(200); }
+    await until(() => $('[data-tab="modules"]'));
+    $('[data-tab="modules"]').click(); await sleep(200);
+    const opener = $('[data-tab-key="clock"]');
+    check(`*** ${width}: Small clock is on the Modules tab ***`, opener?.dataset.place === '7' && opener.getClientRects().length > 0, opener?.outerHTML);
+    check(`${width}: off, there is no row for where`, !s.seen() && !row(CLOCK_ON_KEY));
+    opener.click(); await sleep(200);
+    check(`${width}: it opens its rows, and says it is off`, opener.getAttribute('aria-expanded') === 'true' && set('corner:off')?.getAttribute('aria-pressed') === 'true' && !set(`on:${CLOCK_ON_ALL}`));
+    check(`${width}: each can be pressed by a fingertip`, [...bar.querySelectorAll('[data-clock-set]')].every((b) => b.getBoundingClientRect().height >= 43));
+    set('corner:tr').click(); await sleep(400);
+    check(`*** ${width}: a corner pressed turns it on there ***`, s.seen() && set('corner:tr')?.getAttribute('aria-pressed') === 'true' && set(`on:${CLOCK_ON_ALL}`)?.getAttribute('aria-pressed') === 'true');
+    check(`*** ${width}: ...and the settings menu says the same ***`, row('clockCorner')?.value === 'tr' && row(CLOCK_ON_KEY)?.tab === 'display', JSON.stringify([row('clockCorner'), row(CLOCK_ON_KEY)]));
+    set(`on:${s.ids[1]}`)?.click(); await sleep(400);
+    check(`*** ${width}: a module pressed puts it on that module ***`, s.seen() && inside(s.clock().getBoundingClientRect(), s.cell('word_hands').getBoundingClientRect()) && set(`on:${s.ids[1]}`)?.getAttribute('aria-pressed') === 'true');
+    check(`${width}: ...and it is kept`, await until(async () => { const h = createState({ url: profiles.stateURL(s.pid, 'settings'), user: USER }); const v = await h.load(); h.destroy(); return v?.kiosk?.clock?.on === s.ids[1] && v.kiosk.clock.corner === 'tr'; }));
+    $('[data-tab="sound"]').click(); await sleep(200);
+    check(`${width}: another tab puts the rows away`, !$('[data-clock-set]') && opener.getAttribute('aria-expanded') === 'false');
+    $('[data-tab="modules"]').click(); await sleep(100); opener.click(); await sleep(200);
+    set('corner:off').click(); await sleep(400);
+    check(`${width}: Off, and its panel has its room back`, !s.seen() && !s.box.querySelector('[data-clock-room]'));
+    s.done();
+  }
+} catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + err.stack })); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

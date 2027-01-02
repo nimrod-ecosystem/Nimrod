@@ -44,6 +44,25 @@ export const WORD_STYLES = Object.freeze({
   medieval: dark(['#4a1a12'], '#f4ecd8', '#2a1e12', drop('#000000', 0.35)),
   halloween: light(['#ffb84a', '#e8632a'], '#2a1f3a', '#ffe08a', glow('#9cf08a', 0.14, 0.35)),
   christmas: light([WHITE], '#b0242a', WHITE, drop('#1e4a2a', 0.5)),
+  // Fifteen more (Design, 2026-12-28, private repo, docs/from_design/notes_20261228/type/textStyle.js).
+  concert: light(['#ffe2a8'], '#1a1430', '#a99aee', glow('#e8a34c', 0.14, 0.5)),
+  dusk: light(['#e8eef0'], '#12181c', '#8fae63', glow('#63b9cb', 0.12, 0.35)),
+  warm: dark(['#5a2a12'], '#fffaf3', '#3a2417', drop('#8a4a20', 0.3)),
+  forge: dark(['#0d2f34'], WHITE, '#b5651d', drop('#0d2f34', 0.3)),
+  newYear: light(['#f6d77a'], '#0c0e1c', '#f4f4fa', glow('#d9b34a', 0.14, 0.5)),
+  lunarNewYear: light(['#ffc457'], '#8a1a16', '#ffe8c0', drop('#1a0e14', 0.5)),
+  valentines: dark(['#9c3357'], WHITE, '#3a1e28', drop('#9c3357', 0.25)),
+  stPatricks: dark(['#1f6a3a'], WHITE, '#173a24', drop('#173a24', 0.3)),
+  easter: dark(['#4a3a8a'], WHITE, '#6a5aa8', drop('#6a5aa8', 0.22)),
+  july4: light([WHITE], '#1a2a6a', WHITE, drop('#c9483b', 0.6)),
+  diwali: light(['#ffd27a'], '#3a1640', '#e8833a', glow('#e8833a', 0.14, 0.5)),
+  harvest: dark(['#7a3a10'], '#fff3dc', '#3a2414', drop('#7a3a10', 0.3)),
+  hanukkah: light(['#f2f5fa'], '#24408a', '#ffd36e', glow('#9ec0ff', 0.12, 0.4)),
+});
+/** Fall and Summer again, for their screens, whose words are the other way round from the scene's: a panel's big words (`panelHeadStyle`). */
+export const SCREEN_STYLES = Object.freeze({
+  fall: light(['#f6e2c4'], '#3a1a08', '#dcc08a', drop('#000000', 0.45)),
+  summer: dark(['#17323d'], WHITE, '#c4561a', drop('#8a3a10', 0.25)),
 });
 
 const lum = (hex) => {
@@ -57,18 +76,16 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 
 /**
  * A theme's word style: { fill, edge, line, drop, glow, drawn }. PURE.
- * A THEME DESIGN HAS NOT DRAWN (`drawn: false`: most holidays, Dusk, Warm, Forge, High contrast, one somebody made) GETS ONE
- * FROM ITS OWN COLORS: its words, edged in its page color, with a line of the words' color outside. Design's file gives a
- * holiday its season's instead. FOR that: a person drew it. AGAINST, and it decides it: Valentine's Day in Winter's blue is
- * not colored to suit Valentine's Day, and the words and page of a theme are already held to 4.5 to 1.
+ * A THEME DESIGN HAS NOT DRAWN (`drawn: false`: High contrast, one somebody made) GETS ONE
+ * FROM ITS OWN COLORS: its words, edged in its page color, with a line of the words' color outside. The words and page of a theme
+ * are already held to 4.5 to 1.
  */
-export function wordStyle(theme) {
-  const own = Object.prototype.hasOwnProperty.call(WORD_STYLES, theme?.id) ? WORD_STYLES[theme.id] : null;
-  if (own) {
-    const fill = own.fill.reduce((a, b) => (ratio(b, own.edge) > ratio(a, own.edge) ? b : a));
-    return { drop: null, glow: null, ...own, fill, drawn: true };
-  }
-  return { ...ownWordStyle(theme), drop: null, glow: null, drawn: false };
+export function wordStyle(theme) { return drawnIn(WORD_STYLES, theme) || { ...ownWordStyle(theme), drop: null, glow: null, drawn: false }; }
+function drawnIn(styles, theme) {
+  const own = Object.prototype.hasOwnProperty.call(styles, theme?.id) ? styles[theme.id] : null;
+  if (!own) return null;
+  const fill = own.fill.reduce((a, b) => (ratio(b, own.edge) > ratio(a, own.edge) ? b : a));
+  return { drop: null, glow: null, ...own, fill, drawn: true };
 }
 /**
  * The theme's OWN words, edged: { fill, edge, line }. PURE. Also what small words on a clear panel wear, in every theme, the drawn ones
@@ -107,12 +124,12 @@ export function wordEdges(style, { small = false } = {}) {
 
 /**
  * A panel's BIG words (the time, the temperature, a heading) with no background behind them: Design's drawing for the theme, where it
- * goes with the theme's other words. PURE. Fall's is brown on cream and its screens' words are pale, so there, and in a theme nobody
- * has drawn, it is the theme's own words with one edge (`one`): a second line of the letters' own color crowded them (seen over the
- * concert stage, 2026-12-27).
+ * goes with the theme's other words. PURE. Fall's scene is lettered brown on cream and its screens' words are pale, so a theme like that has
+ * a second drawing for screens (SCREEN_STYLES). In a theme nobody has drawn it is the theme's own words with one edge (`one`): a second
+ * line of the letters' own color crowded them (seen over the concert stage, 2026-12-27).
  */
 export function panelHeadStyle(theme) {
-  const s = wordStyle(theme), own = ownWordStyle(theme), isLight = (st) => lum(st.fill) > lum(st.edge);
+  const s = drawnIn(SCREEN_STYLES, theme) || wordStyle(theme), own = ownWordStyle(theme), isLight = (st) => lum(st.fill) > lum(st.edge);
   return s.drawn && isLight(s) === isLight(own) ? s : { ...own, drop: null, glow: null, drawn: false, one: true };
 }
 

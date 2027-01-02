@@ -337,13 +337,16 @@ try {
           && screen.right - c.right < W * 0.06 && c.top - screen.top < H * 0.08, J(c));
         check(`${tag} *** ...and SMALL: under a tenth of the screen, over the photos (not a panel of its own) ***`,
           !!c && (c.width * c.height) < 0.1 * W * H && k.cells().length === 1 && !k.box.querySelector('.k-placed'), J(c));
-        // READABLE OVER A LIGHT PHOTO AND A DARK ONE: the HUD's own backing carries the contrast.
+        // READABLE OVER A LIGHT PHOTO AND A DARK ONE: the panels' background carries the contrast, or, fully clear, the letters'
+        // own solid edge, all the way round (row 2.954; clock_hud_contrast_test.html has every theme).
         const time = k.clockEl()?.querySelector('.time');
-        const bg = parseColor(getComputedStyle(k.clockEl()).backgroundColor);
+        const bg = parseColor(getComputedStyle(k.clockEl().querySelector('.k-mod')).backgroundColor);
+        const edge = time ? [...getComputedStyle(time).textShadow.matchAll(/(rgba?\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px 0px/g)] : [];
         const fg = time ? parseColor(getComputedStyle(time).color) : [0, 0, 0, 0];
-        const onLight = contrast(hex(fg), hex(over(bg, LIGHT))), onDark = contrast(hex(fg), hex(over(bg, DARK)));
+        const edged = bg[3] === 0 && edge.length >= 8, under = (p) => hex(edged ? parseColor(edge[0][1]) : over(bg, p));
+        const onLight = contrast(hex(fg), under(LIGHT)), onDark = contrast(hex(fg), under(DARK));
         check(`${tag} *** the time reads over a LIGHT photo (${onLight.toFixed(2)}:1) and a DARK one (${onDark.toFixed(2)}:1) ***`,
-          !!time && bg[3] >= 0.5 && fg[3] === 1 && onLight >= 4.5 && onDark >= 4.5, `bg ${J(bg)} fg ${J(fg)}`);
+          !!time && (edged || bg[3] >= 0.5) && fg[3] === 1 && onLight >= 4.5 && onDark >= 4.5, `bg ${J(bg)} fg ${J(fg)}`);
         check(`${tag} no panel chrome on it: no promote corner, no ring`, !k.clockEl()?.querySelector('.k-promote'));
         k.done();
       }

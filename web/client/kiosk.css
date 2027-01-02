@@ -54,9 +54,8 @@
    * black below, so a screen somebody sleeps next to does not become a lit rectangle — the
    * panels get legible without the room getting brighter.
    *
-   * NOT APPLIED TO THE HUD. `.k-clock` and `.k-mirror` are overlays on the dark frame, not
-   * panels on it, and they already set their own colours against it. Scoped to `.k-stage` so
-   * they are untouched. */
+   * NOT APPLIED TO THE MIRROR, an overlay on the dark frame. The corner clock was one too until 2027-01-02; it has the
+   * panels' colors and background now (`.k-clock`, below). */
   /* `isolation:isolate` -- the ambient layer (below) needs `.k-stage`'s panels to explicitly
      out-rank it in z-order, and without a stacking context rooted here a positioned, z-indexed
      sibling (band 100) would paint IN FRONT of `.k-stage` (z-index:auto) regardless of which
@@ -322,31 +321,56 @@
   .kiosk[data-mirror-corner="tl"] .k-mirror{top:2.5vmin;left:2.5vmin}
   .kiosk[data-mirror-corner="br"] .k-mirror{bottom:2.5vmin;right:2.5vmin}
   .kiosk[data-mirror-corner="bl"] .k-mirror{bottom:2.5vmin;left:2.5vmin}
-  /* translucent clock HUD — corner is a per-profile setting (default bottom-left)
-     *** ITS OWN BACKING, DARK ENOUGH TO READ OVER ANYTHING (Stage 4 bench soak, 2026-10-01). ***
-     This was `rgba(255,255,255,.14)` under near-white text: fine over the dark frame it was drawn
-     for, and nearly invisible the moment it sat over a panel instead — on High Contrast the photos
-     panel's white letterbox put pale text on white. A HUD floats over whatever is under its
-     corner, so the backing has to carry the contrast by itself: the theme's own `--letterbox`,
-     at most of its strength, under the theme's own `--on-dark` (the role defined as "text over
-     the letterbox"). Measured by dev/clock_hud_contrast_test.html over pure white AND pure black,
-     the two extremes everything else lies between, in every theme. */
-  .k-clock{position:absolute;z-index:calc(var(--z-floating) + 1);padding:9px 15px;border-radius:12px;
-    background:color-mix(in srgb, var(--letterbox) 82%, transparent);color:var(--on-dark);max-width:34vw}
+  /* THE CORNER CLOCK IS A SMALL PANEL, IN THE THEME'S COLORS, ON THE BACKGROUND THE PANELS HAVE (Mike, 2027-01-02: "If your settings
+     are for a transparent background for everything, that should be a transparent background as well. And it should go along with the
+     theme"). "Panel backgrounds" decides, or the clock's own "This panel's background"; there is no setting of its own.
+       solid   the theme's surface    see-through   the panels' tint    fully clear   nothing behind the words
+     IT FLOATS OVER ANYTHING, and used to carry a dark sheet for that (2026-10-01: pale words on white). Solid and see-through carry
+     their words on any picture (4.5 to 1 over white and over black). Fully clear has the letters' own edge, which is solid and all
+     the way round, so what is behind never touches them (words_over.js); modules.css has the sizes. All three are measured in
+     every theme by dev/clock_hud_contrast_test.html. Fully clear gets no tint over a bright place either, which a clear
+     PANEL does (`data-place-behind`, above): that is for a panel's many small words, and this has two lines, both edged.
+     The background is on the module, not on the corner's box: a clock with a theme of its own has that theme's colors there. */
+  .k-clock{position:absolute;z-index:calc(var(--z-floating) + 1);max-width:34vw}
+  .k-clock > .k-mod{box-sizing:border-box;padding:9px 15px;border-radius:12px;background:var(--surface);color:var(--text)}
+  .kiosk[data-panel-surface="veil"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="veil"]{background:var(--notice-veil,var(--surface))}
+  .kiosk[data-panel-surface="clear"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="clear"]{background:transparent;text-shadow:var(--words-edge-own,var(--panel-halo))}
+  .kiosk .k-clock > .k-mod[data-panel-surface="solid"]{background:var(--surface);text-shadow:none}
+  .kiosk .k-clock > .k-mod[data-panel-surface="veil"]{text-shadow:none}
   .kiosk[data-clock-corner="bl"] .k-clock{bottom:2.5vmin;left:2.5vmin}
   .kiosk[data-clock-corner="br"] .k-clock{bottom:2.5vmin;right:2.5vmin}
   .kiosk[data-clock-corner="tl"] .k-clock{top:2.5vmin;left:2.5vmin}
   .kiosk[data-clock-corner="tr"] .k-clock{top:2.5vmin;right:2.5vmin}
   .k-clock .k-mod{width:100%}
-  /* (row 2.781) A corner clock with a theme of its own sits on that theme's picture, not on the dark sheet: its words are that theme's. */
-  .k-clock .k-mod[data-page-colours]{--on-dark:var(--text) !important}
   .k-clock .clock{align-items:flex-start;gap:2px}
-  .k-clock .clock .time{color:var(--on-dark);font-size:2.6rem}
+  .k-clock .clock .time{color:var(--text);font-size:2.6rem}
+  /* ITS LETTERING IS THE THEME'S TOO (Mike, 2027-01-02: "I wouldn't mind each theme having sort of its own little flavor"): the typeface,
+     weight, spacing and capitals of the theme's type voice (type_voice.js), on any background. With no background its time also wears the
+     theme's drawn colors and edge (modules.css). `lining-nums`: Georgia's own figures go up and down, which is hard to read as a time. */
+  .k-clock .clock :is(.time,.date,.cd-label,.cd-value,.cd-status){font-family:var(--words-face,var(--font));letter-spacing:var(--words-track,normal);
+    text-transform:var(--words-case,none);font-variant-caps:var(--words-caps,normal);font-variant-numeric:tabular-nums lining-nums}
+  .k-clock .clock :is(.time,.cd-value){font-weight:var(--words-weight,800)}
   .k-clock .clock .when{display:none}
-  .k-clock .clock .date{color:var(--on-dark);font-size:.95rem}
-  /* A countdown in the corner too: clock.js colours these for a PANEL (`--text-strong`, dark in
-     every light theme), which on this dark backing would be dark on dark. */
-  .k-clock .clock .cd-label,.k-clock .clock .cd-value,.k-clock .clock .cd-status{color:var(--on-dark)}
+  /* IN A CORNER OF ONE PANEL (clock_place.js, row 2.954). The panel gives it a strip along that edge, with the panel's own background, so the
+     clock itself has none. One line, the date beside the time: a strip is taken from the panel. Last, and by weight, over the rules above. */
+  .k-cell[data-clock-room],.k-pcell[data-clock-room]{box-sizing:border-box}
+  [data-clock-room="top"]{padding-top:var(--clock-room) !important}
+  [data-clock-room="bottom"]{padding-bottom:var(--clock-room) !important}
+  [data-clock-room]::before{content:"";position:absolute;left:0;right:0;height:var(--clock-room);background:var(--surface);pointer-events:none}
+  [data-clock-room="top"]::before{top:0}
+  [data-clock-room="bottom"]::before{bottom:0}
+  .kiosk[data-panel-surface="veil"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
+  [data-clock-room]:has(> .k-mod[data-panel-surface="veil"])::before{background:var(--notice-veil,var(--surface))}
+  .kiosk[data-panel-surface="clear"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
+  [data-clock-room]:has(> .k-mod[data-panel-surface="clear"])::before{background:none}
+  .kiosk .k-clock.k-clock[data-on] > .k-mod.k-mod{background:none;padding:0;text-shadow:none}
+  .kiosk .k-clock.k-clock[data-on="clear"] > .k-mod.k-mod{text-shadow:var(--words-edge-own,var(--panel-halo))}
+  .k-clock[data-on] .clock{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 .6em}
+  .k-clock[data-on] .clock .time{font-size:1.6rem}
+  .k-clock[data-on-away]:not(:has(.clock[data-alerted="1"])){visibility:hidden}
+  .k-clock .clock .date{color:var(--text);font-size:.95rem}
+  /* A countdown in the corner too: one word color, since a warm or quiet one is chosen to read on a solid panel. */
+  .k-clock .clock :is(.cd-label,.cd-value,.cd-status){color:var(--text)}
   /* "Show a small clock: Off" (arrangement.js SMALL_CLOCK_FIELD): the corner clock is hidden, its module kept, so
      turning it back on is instant and its own settings are as they were. On either root (`.view` carries the
      corners on the dashboard path). */
@@ -354,7 +378,7 @@
   /* A GAME ALONE ON THE SCREEN IS NOT COVERED (2026-12-25; arrangement.js CLOCK_GAMES_FIELD argues it). The corner clock and
      mirror, and a clock laid over the dashboard, step aside; hidden, not unmounted. A clock whose alarm or timer has gone off
      shows. While something is being edited they show too, so they can be found and moved. */
-  [data-game-alone]:not(:has([data-editing])) > .k-clock:not(:has(.clock[data-alerted="1"])),
+  [data-game-alone]:not(:has([data-editing])) > .k-clock:not([data-on],:has(.clock[data-alerted="1"])),
   [data-game-alone]:not(:has([data-editing])) > .k-placed-overlay > .k-pcell[data-kind="clock"]:not([data-promoted]):not(:has(.clock[data-alerted="1"])),
   .kiosk:not(.mirror-full) [data-game-alone]:not(:has([data-editing])) > .k-mirror,
   .kiosk[data-game-alone]:not(.mirror-full):not(:has([data-editing])) > .k-mirror{visibility:hidden}
@@ -371,7 +395,7 @@
      on a muddy grey. Opaque costs the corner of the picture the overlay covers, and an overlay is small.
      Not the "Panel backgrounds" setting either: see-through panels were calibrated against a live theme behind
      them (`--board-veil`), not against a photograph directly under a small box. The corner clock is not a placed
-     overlay and keeps its own darker backing (`.k-clock`, above), which carries `--on-dark` words. */
+     overlay: it follows the panels' background (`.k-clock`, above). */
   .k-placed-overlay > .k-pcell > .k-mod{background:var(--surface);color:var(--text);border:1px solid var(--border);
     border-radius:12px;overflow:hidden;box-sizing:border-box}
   /* MIRROR MODE (M): the camera fills the whole screen */

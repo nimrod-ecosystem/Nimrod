@@ -2244,21 +2244,21 @@ html[data-live-scene] body{background:transparent}
    A NEW MODULE'S small quiet words go in this list, unless they are on a button or a card with a background, where they already read.
    Left out for that reason: the call screen, Hello window, the score board, play objects, notes. A word that is a color for a reason
    (late, missed, failed) keeps it, and gets the edge. */
-:is(.k-stage .k-mod[data-panel-surface="clear"],
-  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(
+:is(:is(.k-stage,.k-clock) .k-mod[data-panel-surface="clear"],
+  .kiosk[data-panel-surface="clear"] :is(.k-stage,.k-clock) .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(
   .clock .when,.clock .date,/* facts, quotes, words, verses, history */ .dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.vm-small,
   /* trivia */ .tv-count,.tv-score,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
   /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
   /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.st-head,:where(.st-item:not(.on)) .st-hint,.chp-note,:where(.chp-tile:not([aria-pressed="true"])) .chp-hint,/* (:where: a longer name here would make the whole list outweigh the big words below) */.spg-note,.ng-where,.ng-status,
-  /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.w-more,.w-none,.clock-note,
+  /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.k-clock .cd-status,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
   /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-count,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,
   /* (2026-12-27) WORDS IN A BUTTON WITH NO BACKGROUND, any size: a browser gives a button `text-shadow:none`, so the panel's halo never
      reaches them. "Partly cloudy" had nothing round it. */ .wf-idk,.wf-contest,.al-idk,.tv-levelbtn,.tv-contest,.tv-review-btn,.wh-read){
   color:var(--text);opacity:1;font-weight:600;text-shadow:var(--words-edge-own,var(--panel-halo))}
-:is(.k-stage .k-mod[data-panel-surface="clear"],
-  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp,.wx-words){font-weight:800}
-:is(.k-stage .k-mod[data-panel-surface="clear"],
-  .kiosk[data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.clock .time,.wx-temp,.dyk-word,.wx-msg-title){
+:is(:is(.k-stage,.k-clock) .k-mod[data-panel-surface="clear"],
+  .kiosk[data-panel-surface="clear"] :is(.k-stage,.k-clock) .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.dyk-head,.wx-temp,.wx-words){font-weight:800}
+:is(:is(.k-stage,.k-clock) .k-mod[data-panel-surface="clear"],
+  .kiosk[data-panel-surface="clear"] :is(.k-stage,.k-clock) .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(.clock .time,.k-clock .cd-value,.wx-temp,.dyk-word,.wx-msg-title){
   /* the big ones wear the theme's drawn lettering (words_over.js panelHeadStyle) */ color:var(--words-head,var(--text));text-shadow:var(--words-edge-head,var(--panel-halo))}

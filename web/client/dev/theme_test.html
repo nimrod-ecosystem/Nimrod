@@ -976,14 +976,15 @@ const settingsHandle = (profiles, pid) => createState({ url: profiles.stateURL(p
     check('*** every theme has words that stand 4.5 to 1 or more out from their own edge, so what is behind never matters ***', styles.length > 20 && !low.length, low.join(', '));
     check('the heading\'s outer line stands out from its edge too: 3 to 1', styles.every(([, w]) => contrast(w.edge, w.line) >= 3),
       styles.filter(([, w]) => contrast(w.edge, w.line) < 3).map(([id]) => id).join(', '));
-    check('Design drew 13; the rest are made from their own words and page color', styles.filter(([, w]) => w.drawn).length === 13
-      && Object.keys(W.WORD_STYLES).every((id) => THEMES[id]) && W.wordStyle(paintedTheme('valentines')).fill === THEMES.valentines.vars['--text']);
+    const undrawn = styles.filter(([, w]) => !w.drawn).map(([id]) => id);
+    check('Design drew every theme but High contrast, which is made from its own words and page color', undrawn.join() === 'contrast'
+      && [W.WORD_STYLES, W.SCREEN_STYLES].every((o) => Object.keys(o).every((id) => THEMES[id])) && W.wordStyle(paintedTheme('contrast')).fill === THEMES.contrast.vars['--text'], undrawn.join(', '));
     check('a theme somebody saved below the reading floor still gets words that read', W.fillOnEdge(W.wordStyle({ id: 'mine-x', vars: { '--text': '#888888', '--bg': '#999999' } })) >= 4.5);
     const heads = styles.map(([id]) => [id, W.panelHeadStyle(paintedTheme(id)), W.ownWordStyle(paintedTheme(id))]);
     check('*** a clear panel\'s big words read from their edge, 4.5 to 1, in every theme ***', heads.every(([, h]) => W.fillOnEdge(h) >= 4.5), heads.filter(([, h]) => W.fillOnEdge(h) < 4.5).map(([id]) => id).join(', '));
     const light = (h) => contrast(h.fill, '#000000') > contrast(h.edge, '#000000');
     check('...and are light where the panel\'s other words are light, dark where they are dark', heads.every(([, h, o]) => light(h) === light(o)));
-    check('...in Design\'s own drawing for most of the 13', heads.filter(([, h]) => h.drawn).length >= 7, heads.filter(([, h]) => h.drawn).map(([id]) => id).join(', '));
+    check('...in Design\'s own drawing in every theme it drew', heads.filter(([, h]) => !h.drawn).map(([id]) => id).join() === 'contrast', heads.filter(([, h]) => !h.drawn).map(([id]) => id).join(', '));
     const host = document.createElement('div');
     host.innerHTML = '<p class="words-over" style="font-size:20px">In 1631</p><h2 class="words-over-big" style="font-size:40px">The Taj Mahal</h2><style></style>';
     document.body.append(host);
