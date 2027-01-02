@@ -156,6 +156,12 @@ try {
     [{ from: '1001', to: '2000', precision: 'millennium' }, 'the 2nd millennium'], [{ from: '2021', precision: 'century' }, 'the 21st century'],
     [null, ''],
   ].every(([w, s]) => whenWords(w) === s), J([{ from: '1501', to: '1600', precision: 'century' }].map(whenWords)));
+  check('*** a century or a millennium from 1000 BC back is said by its year ***', [
+    [{ from: '-9600', to: '-8200', precision: 'century' }, 'about 9600 BC to 8200 BC'], [{ from: '-4600', precision: 'century' }, 'about 4600 BC'],
+    [{ from: '-12600', precision: 'century' }, 'about 12,600 BC'], [{ from: '-1000', to: '-0700', precision: 'century' }, 'about 1000 BC to 700 BC'],
+    [{ from: '-0840', to: '-0420', precision: 'century' }, 'the 9th century BC to the 5th century BC'], [{ from: '-0200', precision: 'millennium' }, 'the 1st millennium BC'],
+    [{ from: '-66000000', precision: 'millennium' }, '66 million years ago'],
+  ].every(([w, s]) => whenWords(w) === s), J(['-9600', '-12600'].map((f) => whenWords({ from: f, precision: 'century' }))));
   // (2026-11-28, the timeline of everything) deep time: a year alone of up to eleven digits, said as people say it.
   check('*** deep time: kept, and said "66 million years ago", "13.8 billion years ago", "12,000 BC" ***',
     col({ when: { from: '-13800000000', about: true } }).when?.from === '-13800000000'

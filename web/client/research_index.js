@@ -273,6 +273,10 @@ const ordinal = (n) => { const t = n % 100; const s = (t >= 11 && t <= 13) ? 'th
 /** One end of a `when` in words, at its precision: "May 24, 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
 const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const upTo2 = (n) => String(Number(n.toFixed(2)));
+// "The 96th century BC" is a date nobody pictures, so from 1000 BC back a century or a millennium is said by its year: "about 9600 BC". A thousand,
+// argued: up to "the 9th century BC" people do say it by the century, and a number of two digits has to be counted back from.
+const COUNTED_BC = -1000, MILLION_BC = -1e6;
+const byItsYear = (c) => ['century', 'millennium'].includes(c.precision) && yearOf(c.from) <= COUNTED_BC && yearOf(c.from) > MILLION_BC;
 function endWords(d, precision) {
   const y = yearOf(d);
   const bc = y < 0;
@@ -296,10 +300,11 @@ function endWords(d, precision) {
 export function whenWords(w) {
   const c = cleanWhen(w);
   if (!c) return '';
-  const a = endWords(c.from, c.precision);
-  const b = endWords(c.to, c.precision);
+  const rough = byItsYear(c), precision = rough ? 'year' : c.precision;
+  const a = endWords(c.from, precision);
+  const b = endWords(c.to, precision);
   const span = a === b ? a : `${a} to ${b}`;
-  return c.about ? `about ${span}` : span;
+  return c.about || rough ? `about ${span}` : span;
 }
 
 // ---- where a `when` sits, in years ---------------------------------------------------------------------------------------

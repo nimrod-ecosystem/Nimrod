@@ -1,0 +1,3884 @@
+{
+ "schema": "nimrod.research.v1",
+ "kind": "facts",
+ "name": "timeline",
+ "generated": "2027-01-02",
+ "items": [
+  {
+   "kind": "fact",
+   "text": "About 20,000 years ago, at the height of the last ice age, glaciers covered about a quarter of all the land on Earth. So much water was locked up in ice that the oceans stood over 400 feet below where they are now.",
+   "topic": "nature",
+   "note": "Another USGS page gives about 125 meters lower. A study listed by USGS says nearly all ice sheets were at their largest from about 26,500 to between 20,000 and 19,000 years ago.",
+   "sources": [
+    {
+     "url": "https://www.usgs.gov/faqs/how-does-present-glacier-extent-and-sea-level-compare-extent-glaciers-and-global-sea-level",
+     "title": "How does present glacier extent and sea level compare to the extent of glaciers and global sea level during the Last Glacial Maximum (LGM)?",
+     "publisher": "U.S. Geological Survey"
+    },
+    {
+     "url": "https://pubs.usgs.gov/fs/fs2-00/",
+     "title": "Sea Level and Climate, Fact Sheet 002-00",
+     "publisher": "U.S. Geological Survey"
+    },
+    {
+     "url": "https://www.usgs.gov/publications/last-glacial-maximum",
+     "title": "The last glacial maximum",
+     "publisher": "U.S. Geological Survey"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "ice age",
+    "glaciers",
+    "sea level"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__014",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.usgs.gov/faqs/how-does-present-glacier-extent-and-sea-level-compare-extent-glaciers-and-global-sea-level",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-18000",
+    "precision": "millennium"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 300,000 years ago, early people came back to the same fireplace again and again in a cave in what is now Israel. Burnt animal bones and meat-cutting tools lay around it.",
+   "topic": "history",
+   "note": "The date is approximate. The page calls it the earliest clear evidence, as of 2014, of fires built repeatedly in one place over time. It does not claim to be the first use of fire.",
+   "sources": [
+    {
+     "url": "https://www.eurekalert.org/news-releases/849069",
+     "title": "300,000-year-old hearth found",
+     "publisher": "Weizmann Institute of Science, via EurekAlert"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "fire",
+    "cooking",
+    "Qesem Cave",
+    "prehistory"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__015",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.eurekalert.org/news-releases/849069",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-298000",
+    "precision": "millennium"
+   },
+   "place": {
+    "name": "Qesem Cave, Israel",
+    "lat": 32.11,
+    "lon": 34.98,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Qesem_Cave"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 73,000 years ago, somebody in South Africa drew a pattern of crossed red lines on a small piece of stone. They used a lump of ochre, a natural red pigment, like a crayon.",
+   "topic": "history",
+   "note": "The researchers called it the earliest known drawing in 2018. Whether to call it art is a matter of opinion: the leader of the research team calls it a symbol, and another expert says it could be a doodle.",
+   "sources": [
+    {
+     "url": "https://www.nature.com/articles/s41586-018-0514-3",
+     "title": "An abstract drawing from the 73,000-year-old levels at Blombos Cave, South Africa",
+     "publisher": "Nature"
+    },
+    {
+     "url": "https://www.nationalgeographic.com/science/article/news-ancient-humans-art-hashtag-ochre-south-africa-archaeology",
+     "title": "73,000-Year-Old Doodle May Be World's Oldest Drawing",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "art",
+    "drawing",
+    "ochre",
+    "Blombos Cave",
+    "prehistory"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__016",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nature.com/articles/s41586-018-0514-3",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-71000",
+    "precision": "millennium"
+   },
+   "place": {
+    "name": "Blombos Cave, South Africa",
+    "lat": -34.4144,
+    "lon": 21.2225,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Blombos_Cave"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People had reached Australia by about 50,000 years ago. Even with the sea lower than it is today, getting there took several sea crossings, and at least one was close to 100 kilometers, or about 60 miles.",
+   "topic": "history",
+   "note": "Sources differ on the date. The National Museum of Australia says at least 65,000 years, from a site called Madjedbebe. A 2018 review doubts that site's age and puts the arrival around 48,000 to 50,000 years ago. In an Aboriginal and Torres Strait Islander view of creation, the museum says, people have always been there. Australia and New Guinea were then one land, called Sahul.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579762/",
+     "title": "Early human settlement of Sahul was not an accident",
+     "publisher": "Scientific Reports"
+    },
+    {
+     "url": "https://www.nma.gov.au/defining-moments/resources/evidence-of-first-peoples",
+     "title": "Evidence of first peoples",
+     "publisher": "National Museum of Australia"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6112744/",
+     "title": "When did Homo sapiens first reach Southeast Asia and Sahul?",
+     "publisher": "Proceedings of the National Academy of Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Australia",
+    "First Australians",
+    "sea travel",
+    "migration",
+    "prehistory"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__017",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6579762/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-63000",
+    "to": "-46000",
+    "precision": "millennium"
+   },
+   "place": {
+    "name": "Australia",
+    "lat": -25,
+    "lon": 133,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Australia"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Hunter-gatherers in China were making clay pots about 20,000 years ago, roughly 10,000 years before people there began farming. Scorch marks suggest that the pots were used for cooking.",
+   "topic": "inventions",
+   "note": "It was the oldest known pottery when the study came out in 2012.",
+   "sources": [
+    {
+     "url": "https://www.bu.edu/articles/2012/a-prehistoric-pottery-barn/",
+     "title": "A Prehistoric Pottery Barn",
+     "publisher": "Boston University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pottery",
+    "China",
+    "cooking",
+    "Ice Age"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__018",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.bu.edu/articles/2012/a-prehistoric-pottery-barn/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-18000",
+    "precision": "millennium"
+   },
+   "place": {
+    "name": "Xianrendong Cave, China",
+    "lat": 28.7361,
+    "lon": 117.1736,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Xianren_Cave"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Dogs were living with people thousands of years before farming began. By about 14,300 years ago, closely related dogs were already spread across Europe and into what is now Türkiye.",
+   "topic": "animals",
+   "note": "This comes from ancient DNA published in 2026. The oldest animal tested, from Pınarbaşı in Türkiye, is about 15,800 years old. When and where wolves first became dogs is still argued about.",
+   "sources": [
+    {
+     "url": "https://eprints.whiterose.ac.uk/id/eprint/239626/",
+     "title": "Dogs were widely distributed across western Eurasia during the Palaeolithic",
+     "publisher": "Nature, via White Rose Research Online"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4035915/",
+     "title": "Current perspectives and the future of domestication studies",
+     "publisher": "Proceedings of the National Academy of Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "dogs",
+    "ancient DNA",
+    "Ice Age",
+    "animals and people"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__019",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://eprints.whiterose.ac.uk/id/eprint/239626/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-13800",
+    "to": "-12300",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 14,550 years ago, people in what is now Florida cut up a mastodon, an extinct relative of the elephant, beside a pond. The place is now under a river.",
+   "topic": "history",
+   "note": "The people may have hunted the animal or found it already dead. They were probably not the first in the Americas: footprints at White Sands, New Mexico, are dated to 21,000 to 23,000 years ago. Critics questioned that age, and later studies in 2023 and 2025 supported it.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4928949/",
+     "title": "Pre-Clovis occupation 14,550 years ago at the Page-Ladson site, Florida, and the peopling of the Americas",
+     "publisher": "Science Advances"
+    },
+    {
+     "url": "https://www.usgs.gov/news/national-news-release/study-confirms-age-oldest-fossil-human-footprints-north-america",
+     "title": "Study confirms age of oldest fossil human footprints in North America",
+     "publisher": "United States Geological Survey"
+    },
+    {
+     "url": "https://news.arizona.edu/news/earliest-evidence-humans-americas-confirmed-new-u-study",
+     "title": "Earliest evidence of humans in the Americas confirmed in new U of A study",
+     "publisher": "University of Arizona"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Americas",
+    "Florida",
+    "mastodon",
+    "migration",
+    "Ice Age"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__020",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4928949/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-12600",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Page-Ladson, Florida",
+    "lat": 30.1702,
+    "lon": -83.9577,
+    "known": "record",
+    "source": "https://www.wikidata.org/wiki/Q3485462"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Farming was not invented just once. People in at least 11 different parts of the world began raising plants or animals on their own, starting about 12,000 years ago.",
+   "topic": "food",
+   "note": "The study names two busy periods, about 12,000 to 9,000 years ago and about 7,000 to 4,000 years ago. It says that several more regions have been suggested.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4035915/",
+     "title": "Current perspectives and the future of domestication studies",
+     "publisher": "Proceedings of the National Academy of Sciences"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "farming",
+    "crops",
+    "domestication",
+    "world history"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__021",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4035915/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-10000",
+    "to": "-2000",
+    "precision": "millennium"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "By about 5000 BC, people in what is now Serbia were heating colorful rocks to get copper metal out of them. It is some of the earliest copper smelting known.",
+   "topic": "inventions",
+   "note": "Smelting means using heat to get metal out of rock. The colors that seem to have mattered were black and green. The 2015 study called it the earliest found. Archaeology magazine gives that to Yumuktepe in Türkiye, at about the same date, and says people at Gre Filla, also in Türkiye, may have tried smelting copper 9,000 years ago. That is not confirmed.",
+   "sources": [
+    {
+     "url": "https://discovery.ucl.ac.uk/id/eprint/1470180/",
+     "title": "Inventing Metallurgy in Western Eurasia: a Look Through the Microscope Lens",
+     "publisher": "Cambridge Archaeological Journal, via University College London"
+    },
+    {
+     "url": "https://archaeology.org/news/2025/03/17/new-evidence-emerges-on-origins-of-metallurgy/",
+     "title": "New Evidence Emerges on Origins of Metallurgy",
+     "publisher": "Archaeology Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "copper",
+    "metal",
+    "smelting",
+    "Serbia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__022",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://discovery.ucl.ac.uk/id/eprint/1470180/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-5000",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Serbia",
+    "lat": 44,
+    "lon": 21,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Serbia"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some of the earliest writing in the world is a record of beer. A clay tablet made in southern Iraq around 3100 to 3000 BC keeps count of the beer that workers got as rations.",
+   "topic": "history",
+   "note": "Many of the first tablets are accounts from the city of Uruk and places linked to it. The Metropolitan Museum of Art says that writing may have an older and more complicated history, with possible early systems in Syria and Türkiye.",
+   "sources": [
+    {
+     "url": "https://artsandculture.google.com/asset/the-first-writing-counting-beer-for-the-workers/fgF9ioy89DC2Uw",
+     "title": "The first writing: counting beer for the workers",
+     "publisher": "British Museum, on Google Arts & Culture"
+    },
+    {
+     "url": "https://www.metmuseum.org/essays/the-origins-of-writing",
+     "title": "The Origins of Writing",
+     "publisher": "The Metropolitan Museum of Art"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "writing",
+    "beer",
+    "Mesopotamia",
+    "Iraq",
+    "work"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__023",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://artsandculture.google.com/asset/the-first-writing-counting-beer-for-the-workers/fgF9ioy89DC2Uw",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-3100",
+    "to": "-3000",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Iraq",
+    "lat": 33,
+    "lon": 43,
+    "note": "the country; the tablet is from the south",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Iraq"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some researchers think that Homo naledi, an extinct human relative with a small brain, buried its dead in a cave in South Africa more than 240,000 years ago. Others say that the evidence does not show burial.",
+   "topic": "science",
+   "note": "Some of the remains are dated between 335,000 and 241,000 years ago. The burial study came out in 2023 and was revised in 2025. For: Parts of the skeletons were still joined together, which suggests that the bodies were covered quickly. The team says that sliding or slumping sediment does not explain it. Against: Another team checked the soil data in the first version of the study, and could not find the differences that were said to mark a burial pit. The burial team has since redone that part. One reviewer of the 2025 version was convinced, but another found the evidence incomplete, because it is not known for sure how the bodies got into the cave chamber.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12401548/",
+     "title": "Evidence for deliberate burial of the dead by Homo naledi",
+     "publisher": "eLife"
+    },
+    {
+     "url": "https://www.gmu.edu/news/2024-07/george-mason-researcher-debunks-popular-narrative-about-ancient-human-ancestors",
+     "title": "George Mason researcher debunks popular narrative about ancient human ancestors",
+     "publisher": "George Mason University"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Homo naledi",
+    "human evolution",
+    "burial",
+    "South Africa"
+   ],
+   "difficulty": "hard",
+   "id": "facts__timeline__024",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12401548/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-333000",
+    "to": "-239000",
+    "precision": "millennium"
+   },
+   "place": {
+    "name": "Rising Star Cave, South Africa",
+    "lat": -26.0204,
+    "lon": 27.7092,
+    "known": "record",
+    "source": "https://www.wikidata.org/wiki/Q16899337"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some archaeologists think that Neanderthals painted in caves in Spain more than 64,000 years ago, long before our own species is thought to have lived there. Others doubt the dates.",
+   "topic": "history",
+   "note": "The three caves are La Pasiega, Maltravieso, and Ardales. The dates come from mineral crusts that formed on top of the paint. For: The crusts on top of the paint were dated to more than 64,000 years ago, about 20,000 years before modern humans are thought to have reached Europe, so the paint should be at least that old. Against: Water running over the cave walls could have washed uranium out of the crusts and made them seem far older than they are. The art could then be the work of modern humans.",
+   "sources": [
+    {
+     "url": "https://www.southampton.ac.uk/news/2018/02/neanderthals-art.page",
+     "title": "Earliest Cave Paintings Were Made By Neanderthals, Scientists Discover",
+     "publisher": "University of Southampton"
+    },
+    {
+     "url": "https://archaeology.org/news/2019/10/30/191030-spain-neanderthal-cave-art/",
+     "title": "Dating Questions Spark Neanderthal Cave Art Debate",
+     "publisher": "Archaeology Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Neanderthals",
+    "cave art",
+    "Spain",
+    "dating"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__025",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.southampton.ac.uk/news/2018/02/neanderthals-art.page",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-62000",
+    "precision": "millennium"
+   },
+   "place": {
+    "name": "Spain",
+    "lat": 40,
+    "lon": -4,
+    "note": "the country, not one cave",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Spain"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some researchers think that dots and lines painted beside animals in Ice Age caves were a kind of calendar. In their view, the marks counted the months from spring to when each animal mated or gave birth.",
+   "topic": "history",
+   "note": "The marks studied are between about 37,000 and 13,000 years old. The team also reads a Y-shaped sign as 'to give birth'. Its lead author, Bennett Bacon, is an independent researcher. For: The team compared more than 800 rows of marks with the yearly life of each animal. For most of the animals, the numbers fit the months when they mate or give birth, and mating fit best. Against: Three specialists say that the idea, as it was presented, cannot be tested. In their view, the numbers only show that short rows of marks are the most common, which could mean many things, and the claim of early writing is not supported.",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/journals/cambridge-archaeological-journal/article/an-upper-palaeolithic-protowriting-system-and-phenological-calendar/6F2AD8A705888F2226FE857840B4FE19",
+     "title": "An Upper Palaeolithic Proto-writing System and Phenological Calendar",
+     "publisher": "Cambridge Archaeological Journal"
+    },
+    {
+     "url": "https://www.cambridge.org/core/journals/cambridge-archaeological-journal/article/evaluating-the-evidence-for-lunar-calendars-in-upper-palaeolithic-parietal-art/33D4BE1ACD91E3B01A5B2ED83015D36B",
+     "title": "Evaluating the evidence for lunar calendars in Upper Palaeolithic parietal art",
+     "publisher": "Cambridge Archaeological Journal"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Ice Age",
+    "cave art",
+    "calendar",
+    "writing",
+    "animals"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__026",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.cambridge.org/core/journals/cambridge-archaeological-journal/article/an-upper-palaeolithic-protowriting-system-and-phenological-calendar/6F2AD8A705888F2226FE857840B4FE19",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-35000",
+    "to": "-11000",
+    "precision": "millennium"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Beer before bread: some archaeologists think that people first grew grain to brew beer for feasts, not to bake bread. Scholars have argued about it in print since 1953, and it is still not settled.",
+   "topic": "food",
+   "note": "The date is the age of the possible beer traces at Raqefet Cave, 13,700 to 11,700 years ago. In October 1953 the journal American Anthropologist printed a discussion called 'Did Man Once Live by Beer Alone?' Robert Braidwood put the question to his colleagues after the botanist Jonathan D. Sauer raised it. They leaned toward gruel first, then bread, then bread and beer. For: Plant traces in stone mortars about 13,000 years old look like brewing, thousands of years before farmed grain appeared in the region. Some wild grains also had husks stuck to them, which made them poor for bread but fine for beer. Against: In the 1953 discussion, the botanist Paul Mangelsdorf argued that early farmers needed grain as food, and would hardly have given that up for alcohol. Another archaeologist says that the mortars were for grinding barley into flour, and that the traces are food that fermented by accident. Bread remains in Jordan may be just as old or older.",
+   "sources": [
+    {
+     "url": "https://digitalcommons.usf.edu/kip_articles/1910/",
+     "title": "Fermented beverage and food storage in 13,000 y-old stone mortars at Raqefet Cave, Israel: Investigating Natufian ritual feasting",
+     "publisher": "Journal of Archaeological Science: Reports, abstract at the University of South Florida"
+    },
+    {
+     "url": "https://news.stanford.edu/stories/2018/09/crafting-beer-lead-cereal-cultivation",
+     "title": "An ancient thirst for beer may have inspired agriculture, Stanford archaeologists say",
+     "publisher": "Stanford University"
+    },
+    {
+     "url": "https://www.penn.museum/sites/expedition/bread-and-beer/",
+     "title": "Bread and Beer: The Early Use of Cereals in the Human Diet",
+     "publisher": "Penn Museum, Expedition Magazine"
+    },
+    {
+     "url": "https://daily.jstor.org/did-humans-once-live-by-beer-alone-an-oktoberfest-tale/",
+     "title": "Did Humans Once Live by Beer Alone? An Oktoberfest Tale",
+     "publisher": "JSTOR Daily"
+    },
+    {
+     "url": "https://www.discovermagazine.com/planet-earth/was-the-first-beer-brewed-for-the-dead",
+     "title": "Was the First Beer Brewed for the Dead?",
+     "publisher": "Discover Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "beer",
+    "bread",
+    "farming",
+    "feasts",
+    "Natufian"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__027",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://digitalcommons.usf.edu/kip_articles/1910/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-11700",
+    "to": "-9700",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Raqefet Cave, Israel",
+    "lat": 32.654,
+    "lon": 35.0774,
+    "note": "one cave where early brewing has been claimed",
+    "known": "record",
+    "source": "https://www.wikidata.org/wiki/Q13581163"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "At least 37 groups of large animals had vanished from North America by about 11,700 years ago. Some scientists think that human hunters were the main cause, and others blame the changing climate.",
+   "topic": "nature",
+   "note": "The groups counted are genera, which are sets of closely related species. Some researchers think that people and climate both played a part. People as the cause: A review of the evidence worldwide found strong support for human pressure, and little for climate. It says that in eastern North America large animals were already declining in a fairly mild period, before a cold spell that has been suggested as the cause. Climate as the cause: A study of dated remains in North America found that the animals declined as temperatures fell, with no lasting link to the number of people.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11895740/",
+     "title": "The late-Quaternary megafauna extinctions: Patterns, causes, ecological consequences and implications for ecosystem management in the Anthropocene",
+     "publisher": "Cambridge Prisms: Extinction"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7886903/",
+     "title": "Climate change, not human population growth, correlates with Late Quaternary megafauna declines in North America",
+     "publisher": "Nature Communications"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "extinction",
+    "Ice Age",
+    "mammoths",
+    "climate",
+    "hunting"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__028",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11895740/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-9700",
+    "precision": "millennium"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Hunter-gatherers in what is now Türkiye raised huge carved stone pillars at Göbekli Tepe more than 10,000 years ago. The archaeologist Klaus Schmidt thought that gathering to build such a temple led people to start farming, but newer digs suggest that people lived there all along.",
+   "topic": "history",
+   "note": "The age of the site is settled: UNESCO gives 9600 to 8200 BC. What is argued about is whether it was a temple without a village, and whether it led to farming. For: The pillars are older than the first farmed grain in the area, and Schmidt's team found no hearths, houses, or trash pits. The work would have taken hundreds of people, who all had to be fed and housed, and that may have pushed them toward a settled life. Against: Later digs reached the deepest layers and found hearths, tools, and signs of daily life from the beginning, along with houses and a channel for rainwater. Lee Clare, who took over the dig after Schmidt, thinks that the builders were holding on to the hunter-gatherer way of life, not starting farming.",
+   "sources": [
+    {
+     "url": "https://whc.unesco.org/en/list/1572/",
+     "title": "Göbekli Tepe",
+     "publisher": "UNESCO World Heritage Centre"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/history/gobekli-tepe-the-worlds-first-temple-83613665/",
+     "title": "Gobekli Tepe: The World's First Temple?",
+     "publisher": "Smithsonian Magazine"
+    },
+    {
+     "url": "https://archaeology.org/issues/may-june-2021/features/turkey-gobekli-tepe-hunter-gatherers/",
+     "title": "Last Stand of the Hunter-Gatherers?",
+     "publisher": "Archaeology Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Göbekli Tepe",
+    "Türkiye",
+    "temples",
+    "farming",
+    "archaeology"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__029",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://whc.unesco.org/en/list/1572/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-9600",
+    "to": "-8200",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Göbekli Tepe, Türkiye",
+    "lat": 37.2236,
+    "lon": 38.9217,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Göbekli_Tepe"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Gunditjmara people of Australia were building stone channels to trap eels at least 6,600 years ago. In 2017 an archaeologist who dated one trap at Lake Condah called it the oldest stone-walled fish trap known in the world.",
+   "topic": "history",
+   "note": "The date is a minimum, from charcoal in flood mud that partly buried the trap. A dam wall there was added about 500 years ago. A stone fish weir under the sea off Alaska, confirmed in 2022, may be at least 11,100 years old. That age is worked out from past sea levels.",
+   "sources": [
+    {
+     "url": "https://theconversation.com/the-detective-work-behind-the-budj-bim-eel-traps-world-heritage-bid-71800",
+     "title": "The detective work behind the Budj Bim eel traps World Heritage bid",
+     "publisher": "The Conversation (Ian McNiven, Monash University)"
+    },
+    {
+     "url": "https://www.sea.museum/2017/01/11/an-australian-stonehenge",
+     "title": "An Australian Stonehenge?",
+     "publisher": "Australian National Maritime Museum"
+    },
+    {
+     "url": "https://oceanexplorer.noaa.gov/expedition-feature/22sunfish-features-fish-weir/",
+     "title": "Scientists Discover Ancient Underwater Fish Weir in Southeast Alaska",
+     "publisher": "NOAA Ocean Exploration"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Budj Bim",
+    "Gunditjmara",
+    "Australia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__030",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://theconversation.com/the-detective-work-behind-the-budj-bim-eel-traps-world-heritage-bid-71800",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-4600",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Lake Condah, Australia",
+    "lat": -38.0628,
+    "lon": 141.8328,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lake_Condah"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Gunditjmara people had long known about the old eel traps at Lake Condah in Australia. In 2005 they and archaeologists from Monash University began a project that dug at one trap and worked out its great age.",
+   "topic": "history",
+   "note": "2005 is when the research began, not when the great age was announced. The first tests suggested only about 500 years; later ones gave at least 6,600. Other archaeologists had recorded traps there earlier.",
+   "sources": [
+    {
+     "url": "https://latrobejournal.slv.vic.gov.au/latrobejournal/issue/latrobe-85/t1-g-t8.html",
+     "title": "Fishers and Farmers: historicising the Gunditjmara freshwater fishery, Western Victoria",
+     "publisher": "La Trobe Journal, State Library Victoria"
+    },
+    {
+     "url": "https://theconversation.com/the-detective-work-behind-the-budj-bim-eel-traps-world-heritage-bid-71800",
+     "title": "The detective work behind the Budj Bim eel traps World Heritage bid",
+     "publisher": "The Conversation (Ian McNiven, Monash University)"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Budj Bim",
+    "Gunditjmara",
+    "Australia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__031",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://latrobejournal.slv.vic.gov.au/latrobejournal/issue/latrobe-85/t1-g-t8.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "2005",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Lake Condah, Australia",
+    "lat": -38.0628,
+    "lon": 141.8328,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lake_Condah"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 5,000 years ago, people in Orkney, Scotland, lived in a village of stone houses with stone furniture. The village, Skara Brae, is older than Stonehenge and the pyramids of Egypt.",
+   "topic": "history",
+   "note": "The years are when people lived there, from a 2017 re-check of the radiocarbon dates. Tests in the early 1970s had suggested 3200 to 2200 BC. Most of the larger houses seen today date from about 2900 BC.",
+   "sources": [
+    {
+     "url": "https://www.nessofbrodgar.co.uk/skarabrae-date-and-extent/",
+     "title": "Skara Brae: date and extent of the settlement",
+     "publisher": "The Ness of Brodgar Project"
+    },
+    {
+     "url": "https://nessofbrodgar.co.uk/skarabrae",
+     "title": "Skara Brae",
+     "publisher": "The Ness of Brodgar Project"
+    },
+    {
+     "url": "https://blog.historicenvironment.scot/2026/01/the-story-of-skara-brae/",
+     "title": "The Story of Skara Brae",
+     "publisher": "Historic Environment Scotland"
+    },
+    {
+     "url": "https://www.historicenvironment.scot/visit-a-place/places/skara-brae/",
+     "title": "Skara Brae",
+     "publisher": "Historic Environment Scotland"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Skara Brae",
+    "Scotland"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__032",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nessofbrodgar.co.uk/skarabrae-date-and-extent/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-3300",
+    "to": "-2500",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Skara Brae, Orkney, Scotland",
+    "lat": 59.0487,
+    "lon": -3.3417,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Skara_Brae"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around 1850 a great storm swept sand and plants off the shore in Orkney, Scotland, and uncovered the stone village of Skara Brae. William Watt, who lived nearby, began to explore it.",
+   "topic": "history",
+   "note": "Most accounts say 1850, but early writers were less sure of the year. One Orkney historian argued that the place was known before then; the Ness of Brodgar page disagrees with him.",
+   "sources": [
+    {
+     "url": "https://blog.historicenvironment.scot/2026/01/the-story-of-skara-brae/",
+     "title": "The Story of Skara Brae",
+     "publisher": "Historic Environment Scotland"
+    },
+    {
+     "url": "https://nessofbrodgar.co.uk/skarabrae",
+     "title": "Skara Brae",
+     "publisher": "The Ness of Brodgar Project"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Skara Brae",
+    "Scotland"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__033",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://blog.historicenvironment.scot/2026/01/the-story-of-skara-brae/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1850",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Skara Brae, Orkney, Scotland",
+    "lat": 59.0487,
+    "lon": -3.3417,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Skara_Brae"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 4,500 years ago, the city of Mohenjo-daro was thriving near the Indus River in what is now Pakistan. Nearly every house had a place to bathe and a drain.",
+   "topic": "history",
+   "note": "The years are the city's best days, about 2500 to 1900 BC, not one building date. New dates reported in 2026 say people lived there as early as 2700 to 2600 BC.",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/history/article/mohenjo-daro",
+     "title": "Rediscovering the lost city of Mohenjo Daro",
+     "publisher": "National Geographic"
+    },
+    {
+     "url": "https://www.lindahall.org/about/news/scientist-of-the-day/r-d-banerji/",
+     "title": "Scientist of the Day: R. D. Banerji",
+     "publisher": "Linda Hall Library"
+    },
+    {
+     "url": "https://archaeology.org/news/2026/04/06/new-dates-push-back-occupation-of-mohenjo-daro/",
+     "title": "New Dates Push Back Occupation of Mohenjo-Daro",
+     "publisher": "Archaeology Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mohenjo-daro",
+    "Indus civilization",
+    "Pakistan"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__034",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nationalgeographic.com/history/article/mohenjo-daro",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-2500",
+    "to": "-1900",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Mohenjo-daro, Pakistan",
+    "lat": 27.3292,
+    "lon": 68.1389,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mohenjo-daro"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the early 1920s the Indian archaeologist R. D. Banerji heard about a buried place with a Buddhist monument on top. He dug test trenches and became convinced that a much older city lay underneath, and he was right. It was Mohenjo-daro.",
+   "topic": "history",
+   "note": "He was surveying the area in 1920, and 1922 is the date usually given for the discovery. National Geographic says archaeologists first visited in 1911.",
+   "sources": [
+    {
+     "url": "https://www.lindahall.org/about/news/scientist-of-the-day/r-d-banerji/",
+     "title": "Scientist of the Day: R. D. Banerji",
+     "publisher": "Linda Hall Library"
+    },
+    {
+     "url": "https://www.nationalgeographic.com/history/article/mohenjo-daro",
+     "title": "Rediscovering the lost city of Mohenjo Daro",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Mohenjo-daro",
+    "Indus civilization",
+    "Pakistan"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__035",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.lindahall.org/about/news/scientist-of-the-day/r-d-banerji/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1920",
+    "to": "1922",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Mohenjo-daro, Pakistan",
+    "lat": 27.3292,
+    "lon": 68.1389,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mohenjo-daro"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Borobudur, on the island of Java in Indonesia, is the largest Buddhist temple in the world. It was built more than 1,100 years ago. At the top, 72 small domed shrines called stupas stand around one large one.",
+   "topic": "history",
+   "note": "No written record says who built it. The years 780 to 840 are what is believed; National Geographic says the 700s and 800s.",
+   "sources": [
+    {
+     "url": "https://artsandculture.google.com/story/3gVhv62Fw1VxJw",
+     "title": "Mahakarya Borobudur",
+     "publisher": "Taman Wisata Candi Borobudur, on Google Arts & Culture"
+    },
+    {
+     "url": "https://www.nationalgeographic.com/travel/article/javas-ancient-buddhist-masterpiece",
+     "title": "Java's Ancient Buddhist Masterpiece",
+     "publisher": "National Geographic"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Borobudur",
+     "title": "Borobudur",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Borobudur",
+    "Indonesia"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__036",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://artsandculture.google.com/story/3gVhv62Fw1VxJw",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0780",
+    "to": "0840",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Borobudur, Java, Indonesia",
+    "lat": -7.608,
+    "lon": 110.204,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Borobudur"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The temple of Borobudur had been left empty and was hidden under earth and jungle, but people living nearby in Java knew it was there. In 1814 the island's British ruler heard about it from them and sent a team to uncover it.",
+   "topic": "history",
+   "note": "The ruler was Stamford Raffles, and Hermann Cornelius led the team. The whole temple was not cleared until 1835. Many accounts say volcanic ash buried the temple, and a 2010 study disagrees.",
+   "sources": [
+    {
+     "url": "https://artsandculture.google.com/story/3gVhv62Fw1VxJw",
+     "title": "Mahakarya Borobudur",
+     "publisher": "Taman Wisata Candi Borobudur, on Google Arts & Culture"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Borobudur",
+     "title": "Borobudur",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://digitalcommons.usf.edu/geo_facpub/609",
+     "title": "Borobudur, a Basin under Volcanic Influence: 361,000 Years BP to Present",
+     "publisher": "Journal of Volcanology and Geothermal Research, via University of South Florida"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Borobudur",
+    "Indonesia"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__037",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://artsandculture.google.com/story/3gVhv62Fw1VxJw",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1814",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Borobudur, Java, Indonesia",
+    "lat": -7.608,
+    "lon": 110.204,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Borobudur"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Ancestors of the Shona people built the stone city of Great Zimbabwe in southern Africa, starting about 900 years ago or a little earlier. They used no mortar, and some walls stand more than 30 feet high.",
+   "topic": "history",
+   "note": "Sources differ: Archaeology Magazine says the 1100s to the 1400s, and Wikipedia says major work began in the 1000s. The dates here cover both. NOVA gives the highest walls as 32 feet, Wikipedia as 36. The Venda and Lemba peoples also say that their ancestors built it.",
+   "sources": [
+    {
+     "url": "https://archive.archaeology.org/9807/abstracts/africa.html",
+     "title": "Riddle of Great Zimbabwe",
+     "publisher": "Archaeology Magazine, Archaeological Institute of America"
+    },
+    {
+     "url": "https://www.pbs.org/wgbh/nova/article/mysteries-of-great-zimbabwe",
+     "title": "Mysteries of Great Zimbabwe",
+     "publisher": "PBS NOVA"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Great_Zimbabwe",
+     "title": "Great Zimbabwe",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Great Zimbabwe",
+    "Shona",
+    "Zimbabwe"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__038",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://archive.archaeology.org/9807/abstracts/africa.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1000",
+    "to": "1499",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Great Zimbabwe, Zimbabwe",
+    "lat": -20.2667,
+    "lon": 30.9333,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Great_Zimbabwe"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1871 local Karanga people led the German traveler Carl Mauch to the stone city of Great Zimbabwe. He wrongly decided that outsiders had built it, but later digs confirmed that it was the work of Africans.",
+   "topic": "history",
+   "note": "The place was never unknown: a Portuguese captain wrote about it in 1531 and gave the local name for it. Gertrude Caton-Thompson dug there in 1929.",
+   "sources": [
+    {
+     "url": "https://www.pbs.org/wgbh/nova/article/mysteries-of-great-zimbabwe",
+     "title": "Mysteries of Great Zimbabwe",
+     "publisher": "PBS NOVA"
+    },
+    {
+     "url": "https://archive.archaeology.org/9807/abstracts/africa.html",
+     "title": "Riddle of Great Zimbabwe",
+     "publisher": "Archaeology Magazine, Archaeological Institute of America"
+    },
+    {
+     "url": "https://trowelblazers.com/?p=160",
+     "title": "Article on Gertrude Caton-Thompson",
+     "publisher": "TrowelBlazers"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Great Zimbabwe",
+    "Karanga",
+    "Zimbabwe"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__039",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.pbs.org/wgbh/nova/article/mysteries-of-great-zimbabwe",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1871-09-05",
+    "precision": "day"
+   },
+   "place": {
+    "name": "Great Zimbabwe, Zimbabwe",
+    "lat": -20.2667,
+    "lon": 30.9333,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Great_Zimbabwe"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1200s, ancestors of today's Pueblo people built Cliff Palace in a huge hollow in a canyon wall in Colorado. This village had about 150 rooms, and it is the largest cliff dwelling in North America.",
+   "topic": "history",
+   "note": "Tree rings in the wood give dates from 1209 to the early 1270s. The room count is the National Park Service's present one; the older brochure used for the dates says 217.",
+   "sources": [
+    {
+     "url": "https://npshistory.com/publications/meve/brochures/cliff-palace-3.pdf",
+     "title": "Cliff Palace trail brochure",
+     "publisher": "Mesa Verde National Park brochure, on npshistory.com"
+    },
+    {
+     "url": "https://www.nps.gov/meve/learn/historyculture/cliff_dwellings_home.htm",
+     "title": "Cliff Dwellings, Mesa Verde National Park",
+     "publisher": "National Park Service"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Cliff_Palace",
+     "title": "Cliff Palace",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Cliff Palace",
+    "Mesa Verde",
+    "Pueblo"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__040",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://npshistory.com/publications/meve/brochures/cliff-palace-3.pdf",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1209",
+    "to": "1270",
+    "precision": "decade"
+   },
+   "place": {
+    "name": "Mesa Verde, Colorado",
+    "lat": 37.1667,
+    "lon": -108.4728,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Cliff_Palace"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On December 18, 1888, two men looking for lost cattle in Colorado saw Cliff Palace, a village built into a canyon wall. A Ute man named Acowitz had told them about it, and the Ute people already knew of these old homes.",
+   "topic": "history",
+   "note": "The two men were Richard Wetherill, a rancher, and Charles Mason. Richard's brother Al had seen the place the year before but had not gone in. The Park Service says Acowitz rode with them that day. Mason said, many years later, that Acowitz had told them about the place before.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/meve/learn/historyculture/stories.htm",
+     "title": "Histories of Mesa Verde",
+     "publisher": "National Park Service"
+    },
+    {
+     "url": "https://gazette.com/2025/10/06/touring-colorados-most-famous-and-wondrous-cliff-dwelling/",
+     "title": "Touring Colorado's most famous and wondrous cliff dwelling",
+     "publisher": "The Gazette"
+    },
+    {
+     "url": "https://npshistory.com/nature_notes/meve/vol7-1g.htm",
+     "title": "Mesa Verde Notes, volume 7, number 1",
+     "publisher": "National Park Service, via NPS History"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Cliff Palace",
+    "Mesa Verde",
+    "Ute"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__041",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nps.gov/meve/learn/historyculture/stories.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1888-12-18",
+    "precision": "day"
+   },
+   "place": {
+    "name": "Mesa Verde, Colorado",
+    "lat": 37.1667,
+    "lon": -108.4728,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Cliff_Palace"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Inca built Machu Picchu high in the Andes of Peru in the 1400s, probably in the first half. In its central buildings, the stones were shaped to fit so tightly, without mortar, that a knife blade will not go between them.",
+   "topic": "history",
+   "note": "A 2021 study dated human remains and found that the site was in use from about 1420. Older estimates, from Spanish-era records, put the building after 1440, and perhaps as late as 1460.",
+   "sources": [
+    {
+     "url": "https://news.yale.edu/2021/08/04/machu-picchu-older-expected-study-reveals",
+     "title": "Machu Picchu older than expected, study reveals",
+     "publisher": "Yale University"
+    },
+    {
+     "url": "https://www.nationalgeographic.com/travel/article/machu-picchu",
+     "title": "Machu Picchu",
+     "publisher": "National Geographic"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Machu_Picchu",
+     "title": "Machu Picchu",
+     "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.cambridge.org/core/product/10254F52B68EAC0960DB85D91BB66593/core-reader",
+     "title": "When Did the Incas Build Machu Picchu and Its Satellite Sites? New Approaches Based on Radiocarbon Dating",
+     "publisher": "Radiocarbon, Cambridge University Press"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Machu Picchu",
+    "Inca",
+    "Peru"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__042",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://news.yale.edu/2021/08/04/machu-picchu-older-expected-study-reveals",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1420",
+    "to": "1460",
+    "precision": "decade"
+   },
+   "place": {
+    "name": "Machu Picchu, Peru",
+    "lat": -13.1633,
+    "lon": -72.5456,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Machu_Picchu"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Machu Picchu was never lost to the people who lived near it. When the explorer Hiram Bingham arrived from the United States in 1911, families were farming on its terraces, and a local boy showed him the way.",
+   "topic": "history",
+   "note": "Melchor Arteaga, who farmed in the valley, told Bingham about the ruins and offered to guide him. Agustín Lizárraga had written his name on a stone there in 1902.",
+   "sources": [
+    {
+     "url": "https://www.thecollector.com/machu-picchu-bingham-discovery/",
+     "title": "Machu Picchu Unveiled: Why Hiram Bingham Didn't \"Discover\" It",
+     "publisher": "TheCollector"
+    },
+    {
+     "url": "https://www.nationalgeographic.com/travel/article/machu-picchu",
+     "title": "Machu Picchu",
+     "publisher": "National Geographic"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "Machu Picchu",
+    "Inca",
+    "Peru"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__043",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2026-12-31"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.thecollector.com/machu-picchu-bingham-discovery/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1911-07-24",
+    "precision": "day"
+   },
+   "place": {
+    "name": "Machu Picchu, Peru",
+    "lat": -13.1633,
+    "lon": -72.5456,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Machu_Picchu"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 4,000 years ago, cattle herders near the Caspian Sea, in what is now Azerbaijan, were playing a board game on patterns of small holes pecked into stone. People in Egypt played the same game, which is now often called hounds and jackals.",
+   "topic": "history",
+   "note": "Six boards were found. The best recorded, at Capmali in Gobustan, is tied to the herders' Middle Bronze Age layer by where it lies, not by a direct date on the carving. The paper gives late third to early second millennium BC. Where the game began is argued over, so the text does not say. Scholars call it the game of fifty-eight holes.",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/journals/european-journal-of-archaeology/article/herding-with-the-hounds-the-game-of-fiftyeight-holes-in-the-abseron-peninsula/3D308A06C1EED64BF5BB185B9DCCFBA1",
+     "title": "Herding with the Hounds: The Game of Fifty-eight Holes in the Abseron Peninsula",
+     "publisher": "European Journal of Archaeology, Cambridge University Press"
+    },
+    {
+     "url": "https://www.metmuseum.org/art/collection/search/543867",
+     "title": "Game of Hounds and Jackals",
+     "publisher": "The Metropolitan Museum of Art"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "games",
+    "bronze-age",
+    "herders"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__044",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.cambridge.org/core/journals/european-journal-of-archaeology/article/herding-with-the-hounds-the-game-of-fiftyeight-holes-in-the-abseron-peninsula/3D308A06C1EED64BF5BB185B9DCCFBA1",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-2200",
+    "to": "-1800",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Gobustan, Azerbaijan",
+    "lat": 40.125,
+    "lon": 49.375,
+    "note": "one of the places; others are near Baku",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Gobustan_State_Historical_and_Cultural_Reserve"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around 1740 BC, children in the city of Nippur, in what is now Iraq, were learning to write on clay in a small house. Old lessons were often thrown into bins so that the clay could be used again.",
+   "topic": "history",
+   "note": "The house is called House F. Scholars widely take it to be a scribal school. Back to School in Babylonia, a book from the University of Chicago, gives its main use as the early years of King Samsu-iluna (1749 to 1712 BC), and more than 1,400 tablets and pieces were found in 1952. It puts the age of beginners at probably five or six.",
+   "sources": [
+    {
+     "url": "https://isac.uchicago.edu/sites/default/files/uploads/shared/docs/Publications/ISACMP/isacmp1.pdf",
+     "title": "Back to School in Babylonia (ISAC Museum Publications 1)",
+     "publisher": "Institute for the Study of Ancient Cultures, University of Chicago"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "school",
+    "writing",
+    "mesopotamia",
+    "childhood"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__045",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://isac.uchicago.edu/sites/default/files/uploads/shared/docs/Publications/ISACMP/isacmp1.pdf",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1749",
+    "to": "-1739",
+    "precision": "decade"
+   },
+   "place": {
+    "name": "Nippur, Iraq",
+    "lat": 32.1264,
+    "lon": 45.2334,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Nippur"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 3,600 years ago, potters in the kingdom of Kush, in what is now Sudan, shaped cups with very thin walls by hand, without a potter's wheel. They fired the cups upside down, which turned the rims black and left the rest red.",
+   "topic": "art",
+   "note": "These are called Kerma beakers or tulip beakers. University College London gives 1750 to 1550 BC for their making. The Met dates its own example to about 1802 to 1640 BC.",
+   "sources": [
+    {
+     "url": "https://blogs.ucl.ac.uk/museums/2018/09/07/object-of-the-week-357-a-sudanese-tulip-in-bloomsbury/",
+     "title": "Object of the Week 357: A Sudanese Tulip in Bloomsbury",
+     "publisher": "Petrie Museum, University College London"
+    },
+    {
+     "url": "https://www.metmuseum.org/art/collection/search/545772",
+     "title": "Classic Kerma Beaker",
+     "publisher": "The Metropolitan Museum of Art"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pottery",
+    "kush",
+    "nubia",
+    "africa"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__046",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://blogs.ucl.ac.uk/museums/2018/09/07/object-of-the-week-357-a-sudanese-tulip-in-bloomsbury/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1750",
+    "to": "-1550",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Kerma, Sudan",
+    "lat": 19.6008,
+    "lon": 30.4097,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kerma"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "An Egyptian scroll from about 3,600 years ago describes 48 cases of wounds and injuries. Case by case, it sets out what the injury looks like, what the healer should conclude, and how to treat it. Those cases hardly mention magic, but the back of the scroll has a set of magic spells.",
+   "topic": "science",
+   "note": "The Edwin Smith Papyrus, owned by the New York Academy of Medicine. The library says it was written around the 17th century BC and is probably based on material about a thousand years older. The library counts one incantation in the injury text. The back of the scroll holds a separate collection of incantations and recipes, and Breasted says the same scribe copied most of it. The last part is in a different hand. This is history, not medical advice.",
+   "sources": [
+    {
+     "url": "https://www.nlm.nih.gov/pubs/techbull/ma10/ma10_hmd_reprint_papyrus.html",
+     "title": "An Ancient Medical Treasure at Your Fingertips",
+     "publisher": "U.S. National Library of Medicine"
+    },
+    {
+     "url": "https://isac.uchicago.edu/sites/default/files/uploads/shared/docs/oip4.pdf",
+     "title": "The Edwin Smith Surgical Papyrus, Volume 2",
+     "publisher": "Institute for the Study of Ancient Cultures, University of Chicago"
+    },
+    {
+     "url": "https://archive.org/details/oip3_20220624",
+     "title": "The Edwin Smith Surgical Papyrus, Volume 1",
+     "publisher": "Oriental Institute, University of Chicago, via Internet Archive"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "egypt",
+    "writing"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__047",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nlm.nih.gov/pubs/techbull/ma10/ma10_hmd_reprint_papyrus.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1700",
+    "to": "-1600",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Egypt",
+    "lat": 26,
+    "lon": 30,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Egypt"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than 3,000 years ago, hunter-gatherers in what is now Louisiana built five mounds and six great curved ridges of earth, carrying the soil by the basket. Some of the stone they used came from as far as 1,000 miles away.",
+   "topic": "history",
+   "note": "Poverty Point. The name comes from a later plantation; little is known of the builders' own name or language. One National Park Service page gives 1700 to 1100 BC. Another gives roughly 1650 to 700 BC. A 2024 study argues that the earthworks went up quickly, in about 1350 to 1250 BC.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/articles/000/monumental-earthworks-of-poverty-point-world-heritage-site.htm",
+     "title": "Monumental Earthworks of Poverty Point World Heritage Site",
+     "publisher": "U.S. National Park Service"
+    },
+    {
+     "url": "https://whc.unesco.org/en/list/1435/",
+     "title": "Monumental Earthworks of Poverty Point",
+     "publisher": "UNESCO World Heritage Centre"
+    },
+    {
+     "url": "https://www.cambridge.org/core/product/E00DB4D0A722C508597D24B47F33660F/core-reader",
+     "title": "Chronological Hygiene and Bayesian Modeling of Poverty Point Sites in the Lower Mississippi Valley, circa 4200 to 3200 cal BP",
+     "publisher": "American Antiquity, Cambridge University Press"
+    },
+    {
+     "url": "https://www.nps.gov/articles/povertypoint.htm",
+     "title": "Louisiana: Poverty Point National Monument",
+     "publisher": "National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "native-american-history",
+    "earthworks",
+    "trade"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__048",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nps.gov/articles/000/monumental-earthworks-of-poverty-point-world-heritage-site.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1700",
+    "to": "-1100",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Poverty Point, Louisiana",
+    "lat": 32.6367,
+    "lon": -91.4114,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Poverty_Point"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A clay tablet with a list of names and numbers, written by a Mycenaean scribe in Greece more than 3,300 years ago, survived by accident. It was thrown into a trash pit, and when the trash was burned, the fire baked the clay hard.",
+   "topic": "words and languages",
+   "note": "The Iklaina tablet, dated 1450 to 1350 BC and found in the summer before the April 2011 report. Its script, Linear B, was read in 1952 by Michael Ventris, building on work by Alice Kober and Emmett Bennett, and its language is an early form of Greek. The report calls it the oldest readable text in Europe.",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/culture/article/110330-oldest-writing-europe-tablet-greece-science-mycenae-greek",
+     "title": "Ancient Tablet Found: Oldest Readable Writing in Europe",
+     "publisher": "National Geographic"
+    },
+    {
+     "url": "https://www.classics.cam.ac.uk/sites/default/files/process.pdf",
+     "title": "The Decipherment Process",
+     "publisher": "Faculty of Classics, University of Cambridge"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "writing",
+    "mycenaeans",
+    "greece"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__049",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nationalgeographic.com/culture/article/110330-oldest-writing-europe-tablet-greece-science-mycenae-greek",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1450",
+    "to": "-1350",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Iklaina, Greece",
+    "lat": 36.995,
+    "lon": 21.7233,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Iklaina"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than 3,000 years ago, the kings of Shang China asked their ancestors and gods about the weather. Heat was used to crack a tortoise shell or an ox bone, the cracks were read as the answer, and questions such as whether it would rain were often carved on the same piece.",
+   "topic": "history",
+   "note": "A shell at the Smithsonian carries two inscriptions about rain and one about a hunt that took twenty deer, and it is dated about 1250 to 1200 BC. Sources differ on who read the cracks: the Smithsonian says a shaman, and JSTOR Daily says the king himself.",
+   "sources": [
+    {
+     "url": "https://asia-archive.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-object/inscribed-tortoise-shell-oracle-bone/",
+     "title": "Inscribed tortoiseshell (oracle bone)",
+     "publisher": "Smithsonian National Museum of Asian Art"
+    },
+    {
+     "url": "https://museum.sinica.edu.tw/en/collection/7/item/505/",
+     "title": "Inscribed Plastron Ping 0063",
+     "publisher": "Museum of the Institute of History and Philology, Academia Sinica"
+    },
+    {
+     "url": "https://daily.jstor.org/how-to-read-bones-like-a-scapulimancer/",
+     "title": "How to Read the Bones Like a Scapulimancer",
+     "publisher": "JSTOR Daily"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "oracle-bones",
+    "weather",
+    "shang",
+    "writing"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__050",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://asia-archive.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-object/inscribed-tortoise-shell-oracle-bone/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-1250",
+    "to": "-1200",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Anyang, China",
+    "lat": 36.1225,
+    "lon": 114.3186,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Yinxu"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 2,800 years ago, Lapita people sailed to Tonga and settled there, becoming the first known people in Polynesia. The date comes from pieces of coral that they had used as files to smooth things such as wood.",
+   "topic": "geography",
+   "note": "The paper dates the oldest file from Nukuleka to 2838 years before present, give or take 8. The date is given to the century, the 800s BC. The study's authors call this the first settlement in Polynesia.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3492438/",
+     "title": "High Precision U/Th Dating of First Polynesian Settlement",
+     "publisher": "PLOS ONE"
+    },
+    {
+     "url": "https://www.livescience.com/24614-first-polynesians-settlement.html",
+     "title": "First Polynesians Arrived in Tonga 2,800 Years Ago",
+     "publisher": "Live Science"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "lapita",
+    "pacific",
+    "voyaging",
+    "tonga"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__051",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3492438/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0890",
+    "to": "-0820",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Nukuleka, Tonga",
+    "lat": -21.1514,
+    "lon": -175.1261,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Nukuleka"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People in West Africa were making iron by about 2,400 years ago, and perhaps centuries earlier. Some historians think that Africans south of the Sahara invented iron smelting on their own, and others think that the skill reached them from the north.",
+   "topic": "inventions",
+   "note": "The historian Jan Vansina says the early sites cannot be dated more closely than 840 to 420 BC, because radiocarbon dates from those centuries all come out alike. Claims of much older iron, near 2000 BC at Oboui in the Central African Republic, are disputed. For: Vansina says that if the earliest true dates fall before 800 BC, they would support a separate invention. Some radiocarbon dates for smelting south of the Sahara are older than known ironworking in Carthage or Meroe, the places it was once thought to have come from, and the archaeologists Eggert and Holl have argued for a separate invention. Against: Many early dates are insecure, because the dated material may not belong with the iron. Vansina adds that if the true dates fall after 800 BC, the case for borrowing is stronger.",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/41F1892C8476F077008D2C08AAA4085E/S0361541300004101a.pdf/linguistic-evidence-for-the-introduction-of-ironworking-into-bantu-speaking-africa.pdf",
+     "title": "Linguistic Evidence for the Introduction of Ironworking into Bantu-Speaking Africa (2006)",
+     "publisher": "History in Africa, Cambridge University Press"
+    },
+    {
+     "url": "https://whc.unesco.org/en/list/1602/",
+     "title": "Ancient Ferrous Metallurgy Sites of Burkina Faso",
+     "publisher": "UNESCO World Heritage Centre"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Iron_metallurgy_in_Africa",
+     "title": "Iron metallurgy in Africa",
+     "publisher": "Wikipedia"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "iron",
+    "africa",
+    "metalworking"
+   ],
+   "difficulty": "hard",
+   "id": "facts__timeline__052",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/41F1892C8476F077008D2C08AAA4085E/S0361541300004101a.pdf/linguistic-evidence-for-the-introduction-of-ironworking-into-bantu-speaking-africa.pdf",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0840",
+    "to": "-0420",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Some historians think that Phoenician sailors went all the way around Africa about 2,600 years ago, stopping each autumn to plant grain and wait for the harvest. Others doubt it, because the story comes from one short account by the Greek writer Herodotus.",
+   "topic": "geography",
+   "note": "Herodotus says that the Egyptian king Necho II, who ruled from 610 to 595 BC, sent them. He gives no year for the voyage, so the king's reign is used. For: The sailors said that the sun stood to their right, in the north, as they sailed west around the south of Africa. Herodotus did not believe it, but it is what sailors there would see. Against: Herodotus is the only source for this voyage, and he gives no sailors' names and few details. Later Greek writers were doubtful, and the crew could have seen the sun in the north and then turned back.",
+   "sources": [
+    {
+     "url": "https://www.badancient.com/claims/phoenicians-africa/",
+     "title": "Did the Phoenicians circumnavigate Africa?",
+     "publisher": "Bad Ancient"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "phoenicians",
+    "sailing",
+    "exploration",
+    "africa"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__053",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.badancient.com/claims/phoenicians-africa/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0610",
+    "to": "-0595",
+    "precision": "decade"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Travelers on official business in the Persian Empire carried a sealed document that said how much food they should be given along the road. Clerks wrote down food handed out to travelers, workers, and others on clay tablets, and thousands of these tablets were found at Persepolis.",
+   "topic": "history",
+   "note": "The tablets edited so far date from 509 to 493 BC, in the reign of Darius I.",
+   "sources": [
+    {
+     "url": "https://isac.uchicago.edu/research/publications/oip/oip-92-persepolis-fortification-tablets",
+     "title": "Persepolis Fortification Tablets (OIP 92)",
+     "publisher": "Institute for the Study of Ancient Cultures, University of Chicago"
+    },
+    {
+     "url": "https://www.uni-muenster.de/imperia/md/content/altoriental/archives_from_the_achaemenid_heartland_by_mark_tamerus.pdf",
+     "title": "Archives from the Achaemenid Heartland",
+     "publisher": "University of Münster"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "persia",
+    "travel",
+    "writing",
+    "food"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__054",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://isac.uchicago.edu/research/publications/oip/oip-92-persepolis-fortification-tablets",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0509",
+    "to": "-0493",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Persepolis, Iran",
+    "lat": 29.935,
+    "lon": 52.89,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Persepolis"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A wool carpet made more than 2,200 years ago still has its red, yellow, and blue colors. It was buried in a tomb of the Pazyryk, a nomadic people of the mountains where Russia, Kazakhstan, and Mongolia now meet, and frozen ground kept it safe.",
+   "topic": "art",
+   "note": "Sources differ on the date: the Paul Scherrer Institute gives about 400 BC, Archaeology magazine says it was buried nearly 2,500 years ago, and a University of Washington page on the Hermitage collection lists it at 252-238 BC. Who wove it is not settled: Archaeology says Pazyryk artisans or their trading partners. The institute and the magazine both call it the oldest known pile carpet. Tests suggest the wool was fermented before dyeing.",
+   "sources": [
+    {
+     "url": "https://archaeology.org/issues/july-august-2021/digs-discoveries/digs-russia-pazyryk-carpet/",
+     "title": "Red Carpet Treatment",
+     "publisher": "Archaeology Magazine, Archaeological Institute of America"
+    },
+    {
+     "url": "https://www.psi.ch/en/sls/phoenix/scientific-highlights/high-resolution-xrf-imaging-yields-insights-into-the-dyeing-0",
+     "title": "Insights into the world's oldest pile carpet",
+     "publisher": "Paul Scherrer Institute"
+    },
+    {
+     "url": "https://depts.washington.edu/silkroad/museums/shm/shmpazyryk.html",
+     "title": "State Hermitage Museum: Southern Siberia/Pazyryk",
+     "publisher": "Silk Road Seattle, University of Washington"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "textiles",
+    "carpet",
+    "nomads",
+    "color"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__055",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://archaeology.org/issues/july-august-2021/digs-discoveries/digs-russia-pazyryk-carpet/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0500",
+    "to": "-0201",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Pazyryk tombs, Altai Mountains, Russia",
+    "lat": 50.7464,
+    "lon": 88.0725,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Pazyryk_burials"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 200s BC, Ashoka, a ruler in India, had messages to his people carved into rock. In one, he says he provided medical care for both people and animals, had healing plants grown where they were missing, and had wells dug and trees planted along the roads.",
+   "topic": "history",
+   "note": "This is Major Rock Edict II, and it is the king's own claim. The edict gives no year, but it names a Greek king, Antiochus, taken to be Antiochus II (ruled 261-246 BC). The translator's notes date one copy to 257 BC.",
+   "sources": [
+    {
+     "url": "https://www.cs.colostate.edu/~malaiya/ashoka.html",
+     "title": "King Ashoka: His Edicts and His Times",
+     "publisher": "Colorado State University, Yashwant K. Malaiya's pages"
+    },
+    {
+     "url": "https://www.pbs.org/thestoryofindia/gallery/photos/6.html",
+     "title": "Edicts of Ashoka",
+     "publisher": "PBS, The Story of India"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "india",
+    "ashoka",
+    "medicine",
+    "animals",
+    "roads"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__056",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.cs.colostate.edu/~malaiya/ashoka.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0300",
+    "to": "-0201",
+    "precision": "century"
+   },
+   "place": {
+    "name": "India",
+    "lat": 21,
+    "lon": 78,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/India"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In what is now Guatemala, a Maya painter wrote the day name 7 Deer on a plaster wall more than 2,200 years ago. It belongs to a 260-day calendar that Maya day keepers in Guatemala still use.",
+   "topic": "history",
+   "note": "The fragments date to between 300 and 200 BC; the University of Texas rounds this to 300 BC. The University of Texas and Live Science both call it the earliest known Maya calendar record.",
+   "sources": [
+    {
+     "url": "https://news.utexas.edu/2022/12/07/oldest-evidence-of-maya-calendar-discovered-in-guatemala",
+     "title": "Oldest Evidence of Maya Calendar Discovered in Guatemala",
+     "publisher": "The University of Texas at Austin"
+    },
+    {
+     "url": "https://www.livescience.com/earliest-evidence-maya-calendar",
+     "title": "Earliest evidence of Maya divination calendar discovered in ancient temple",
+     "publisher": "Live Science"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "maya",
+    "calendar",
+    "writing",
+    "time"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__057",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://news.utexas.edu/2022/12/07/oldest-evidence-of-maya-calendar-discovered-in-guatemala",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0300",
+    "to": "-0200",
+    "precision": "century"
+   },
+   "place": {
+    "name": "San Bartolo, Guatemala",
+    "lat": 17.5517,
+    "lon": -89.4089,
+    "known": "record",
+    "source": "https://www.wikidata.org/wiki/Q795599"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than 2,000 years ago, the people of Meroe, a kingdom on the Nile in what is now Sudan, began writing their language in signs of their own, based on Egyptian ones. In the early 1900s, a scholar named Francis Llewellyn Griffith worked out what sounds the signs stand for, but most of the words are still not understood.",
+   "topic": "words and languages",
+   "note": "A Cambridge book gives the 3rd century BC, and elsewhere seems to put the oldest examples in the 2nd century BC; the scholar Claude Rilly said in 2016 that it was around the second half of the 3rd century BC. Writing lasted until about AD 420 or a little later. Rilly dates Griffith's work to 1907-1911 and wrote in 2016 that no more than about a hundred words could be translated with some certainty.",
+   "sources": [
+    {
+     "url": "https://assets.cambridge.org/97811070/08663/excerpt/9781107008663_excerpt.htm",
+     "title": "The Meroitic Language and Writing System (excerpt)",
+     "publisher": "Cambridge University Press"
+    },
+    {
+     "url": "https://escholarship.org/content/qt3128r3sw/qt3128r3sw.pdf",
+     "title": "Meroitic",
+     "publisher": "UCLA Encyclopedia of Egyptology"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "sudan",
+    "meroe",
+    "kush",
+    "writing",
+    "language"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__058",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://assets.cambridge.org/97811070/08663/excerpt/9781107008663_excerpt.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0300",
+    "to": "-0101",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Meroë, Sudan",
+    "lat": 16.9333,
+    "lon": 33.7264,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Meroë"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than 2,000 years ago, Greek craftspeople built a machine with bronze gears that could show when eclipses might happen. One of its dials also kept track of the four-year cycle of athletic games, including the Olympics.",
+   "topic": "inventions",
+   "note": "The Antikythera mechanism, recovered from a shipwreck in 1901. When it was built is argued: lettering allows any time from about 225 BC up to the wreck, about 60 BC (give or take 10 years). Its eclipse cycle starts in 205 BC, which Jones treats as a chosen starting point and not a building date.",
+   "sources": [
+    {
+     "url": "https://dlib.nyu.edu/awdl/isaw/isaw-papers/17",
+     "title": "The Epoch Dates of the Antikythera Mechanism",
+     "publisher": "Institute for the Study of the Ancient World, New York University"
+    },
+    {
+     "url": "https://www.nature.com/articles/s41598-021-84310-w",
+     "title": "A Model of the Cosmos in the ancient Greek Antikythera Mechanism",
+     "publisher": "Scientific Reports"
+    },
+    {
+     "url": "https://ora.ox.ac.uk/objects/uuid:77f8ec7e-2577-488d-ba87-a9aa07c82094",
+     "title": "Eclipse Prediction on the Ancient Greek Astronomical Calculating Machine Known as the Antikythera Mechanism",
+     "publisher": "University of Oxford"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "greece",
+    "astronomy",
+    "machines",
+    "eclipses",
+    "olympics"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__059",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://dlib.nyu.edu/awdl/isaw/isaw-papers/17",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "-0225",
+    "to": "-0050",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Antikythera, Greece",
+    "lat": 35.8667,
+    "lon": 23.3,
+    "note": "the island; the machine was found in the sea off it",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Antikythera"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 2,000 years ago, Native American people of the Hopewell culture made ceremonial blades in Ohio from black volcanic glass. The glass came from the Yellowstone area, about 1,500 miles away.",
+   "topic": "history",
+   "note": "The National Park Service dates the culture's flowering in this region to AD 1 to 400, and says its people's own names for themselves are lost; Hopewell was a landowner's name. One Park Service page speaks of a wide trade network; the other says archaeologists believe the glass was carried directly to Ohio, by people who journeyed to the source or came from far away for ceremonies. The blades were found at a ceremonial site with burial mounds, where fine objects were buried in ceremonies for the dead.",
+   "sources": [
+    {
+     "url": "https://www.nps.gov/hocu/learn/historyculture/hopewell-mound-group.htm",
+     "title": "Hopewell Mound Group",
+     "publisher": "National Park Service"
+    },
+    {
+     "url": "https://www.nps.gov/articles/000/hopewell-culture-obsidian.htm",
+     "title": "Hopewell Culture Obsidian",
+     "publisher": "National Park Service"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "native-americans",
+    "hopewell",
+    "ohio",
+    "obsidian",
+    "travel"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__060",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nps.gov/hocu/learn/historyculture/hopewell-mound-group.htm",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0001",
+    "to": "0400",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Hopewell Mound Group, near Chillicothe, Ohio",
+    "lat": 39.3606,
+    "lon": -83.0857,
+    "known": "record",
+    "source": "https://www.nps.gov/hocu/planyourvisit/directions.htm"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 1,700 years ago, many people in the city of Teotihuacan, in Mexico, lived in large apartment buildings shared by several households. Some researchers think groups of leaders ran the city together, while others think it had powerful kings.",
+   "topic": "history",
+   "note": "The apartment buildings are settled; how the city was ruled is argued, mostly for its early years. The date is for the building of more than 2,000 apartment compounds: AD 250-350 in Latin American Antiquity, and beginning about AD 200 in PLOS ONE. For shared rule: No royal tomb has been found, even though archaeologists have looked for one. The city also lacks the royal portraits and carved records of ruling families found in other cities of the region. Against it: Many scholars read the great early monuments as signs of powerful single leaders. Many archaeologists also read the Feathered Serpent Pyramid of about AD 200 as a sign of strong political power, and a standard measure used in building has been taken as a sign of a strong central authority. The authors of both studies of shared rule favor it, but report this view.",
+   "sources": [
+    {
+     "url": "https://resolve.cambridge.org/core/journals/latin-american-antiquity/article/labor-mobilization-and-cooperation-for-urban-construction-building-apartment-compounds-at-teotihuacan/14A335DBEA5A48798EB5510C51F5BA0C",
+     "title": "Labor Mobilization and Cooperation for Urban Construction",
+     "publisher": "Latin American Antiquity, Cambridge University Press"
+    },
+    {
+     "url": "https://www.iia.unam.mx/sites/default/files/archivos/MANL510125/2018_FroeseManzanilla-Modelling-collective-rule-Teotihuacan-CSR.pdf",
+     "title": "Modeling collective rule at ancient Teotihuacan",
+     "publisher": "Cognitive Systems Research; National Autonomous University of Mexico"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4193847",
+     "title": "Can Government Be Self-Organized?",
+     "publisher": "PLOS ONE"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mexico",
+    "teotihuacan",
+    "cities",
+    "homes",
+    "government"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__061",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://resolve.cambridge.org/core/journals/latin-american-antiquity/article/labor-mobilization-and-cooperation-for-urban-construction-building-apartment-compounds-at-teotihuacan/14A335DBEA5A48798EB5510C51F5BA0C",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0200",
+    "to": "0350",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Teotihuacan, Mexico",
+    "lat": 19.6925,
+    "lon": -98.8439,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Teotihuacan"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "People were living on Mwoakilloa, a small atoll in Micronesia, by about 1,600 years ago. They brought dogs with them, and rats came too.",
+   "topic": "geography",
+   "note": "First radiocarbon dates from the atoll: occupation began between 1700 and 1560 years before 1950, which is about AD 250 to 390. The study says people moved both animals there; whether the rats were brought on purpose is not stated. Also called Mokil.",
+   "sources": [
+    {
+     "url": "https://www.cambridge.org/core/journals/radiocarbon/article/first-radiocarbon-chronology-for-mwoakilloa-mokil-atoll-eastern-caroline-islands-micronesia/A3EA5BE0F4845C34685456F7F91CC2B9",
+     "title": "First Radiocarbon Chronology for Mwoakilloa (Mokil) Atoll",
+     "publisher": "Radiocarbon, Cambridge University Press"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "pacific",
+    "micronesia",
+    "islands",
+    "settlement",
+    "dogs"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__062",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.cambridge.org/core/journals/radiocarbon/article/first-radiocarbon-chronology-for-mwoakilloa-mokil-atoll-eastern-caroline-islands-micronesia/A3EA5BE0F4845C34685456F7F91CC2B9",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0250",
+    "to": "0390",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Mwoakilloa, Micronesia",
+    "lat": 6.6667,
+    "lon": 159.7667,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mokil_Atoll"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Japan about 1,600 years ago, people built huge burial mounds shaped like keyholes for powerful leaders. They decorated the mounds with clay figures called haniwa, made in shapes such as houses, shields, and sunshades.",
+   "topic": "art",
+   "note": "Mounds were built from the mid-200s to the late 500s; the Mozu group in Sakai is mainly from the late 300s and the 400s. The house, shield, and sunshade figures were found at the Nagayama mound, built in the late 300s. People and animals were made as haniwa too.",
+   "sources": [
+    {
+     "url": "https://www.city.sakai.lg.jp/kanko/hakubutsukan/collection/mozukofungun/exhibitionguide.files/mozu_guide_eng.pdf",
+     "title": "The Exhibition Guide of Mozu Mounded Tombs",
+     "publisher": "Sakai City Museum"
+    },
+    {
+     "url": "https://jpsearch.go.jp/en/item/cobas-108331",
+     "title": "Tomb Sculpture (Haniwa): Dancing People",
+     "publisher": "Japan Search; Tokyo National Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "japan",
+    "kofun",
+    "haniwa",
+    "clay"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__063",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.city.sakai.lg.jp/kanko/hakubutsukan/collection/mozukofungun/exhibitionguide.files/mozu_guide_eng.pdf",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0375",
+    "to": "0500",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Sakai, Japan",
+    "lat": 34.5733,
+    "lon": 135.4831,
+    "note": "one of the places with these mounds",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Sakai"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than 1,000 years ago, probably in Tang China in the 600s, somebody drew maps of the night sky as seen from the northern half of the world, with more than 1,300 stars, on a long roll of thin paper. It was found in the Silk Road town of Dunhuang, and it is the oldest complete star atlas known to survive.",
+   "topic": "science",
+   "note": "The paper finds 649 to 684 most probable. It also reports an earlier estimate around 940 and a scholar who thinks this is a tenth-century copy, so the date is argued. The 600s are the paper's preferred date. 'Oldest' is the paper's own claim (2009), 'from any civilisation'. The maker is not known for certain; the paper discusses a possible author.",
+   "sources": [
+    {
+     "url": "https://arxiv.org/abs/0906.3034",
+     "title": "The Dunhuang Chinese sky: a comprehensive study of the oldest known star atlas",
+     "publisher": "Bonnet-Bidaud, Praderie, and Whitfield, Journal of Astronomical History and Heritage (arXiv copy)"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "stars",
+    "maps",
+    "china",
+    "silk road"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__064",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://arxiv.org/abs/0906.3034",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0600",
+    "to": "0699",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Mogao Caves, near Dunhuang, China",
+    "lat": 40.0372,
+    "lon": 94.8042,
+    "note": "where it was found",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Mogao_Caves"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "More than 1,200 years ago, Maya sky watchers at Xultun, in what is now Guatemala, painted columns of numbers on the wall of a small room. The numbers helped them keep track of the moon, and archaeologists think a scribe used the wall much like a blackboard.",
+   "topic": "science",
+   "note": "A 2026 paper by the team that dug there puts the work in the room in the mid-700s, and says it was probably filled in by the late 700s. Early reports put the murals in the early 800s, around 814. The blackboard comparison is William Saturno's.",
+   "sources": [
+    {
+     "url": "https://www.mesoweb.org/reports/Xultun.pdf",
+     "title": "Unearthing the Heavens: Classic Maya Murals and Astronomical Tables at Xultun, Guatemala",
+     "publisher": "Marc Zender, Mesoweb Reports"
+    },
+    {
+     "url": "https://physicstoday.aip.org/news/ancient-maya-ruins-reveal-1200-year-old-astronomical-tables",
+     "title": "Ancient Maya ruins reveal 1200-year-old astronomical tables",
+     "publisher": "Physics Today, American Institute of Physics"
+    },
+    {
+     "url": "https://www.sciencedaily.com/releases/2012/05/120510141953.htm",
+     "title": "Mural found on walls a first for a Maya dwelling",
+     "publisher": "ScienceDaily"
+    },
+    {
+     "url": "https://www.cambridge.org/core/product/FDE9610F9D80ADBC245CAC2B8F204070/core-reader",
+     "title": "The identification and work of an eighth-century Maya mathematician",
+     "publisher": "Antiquity, Cambridge University Press"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "maya",
+    "moon",
+    "calendar",
+    "astronomy"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__065",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.mesoweb.org/reports/Xultun.pdf",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0700",
+    "to": "0799",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Xultun, Guatemala",
+    "lat": 17.5,
+    "lon": -89.4,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Xultun"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The surgeon al-Zahrawi, who lived in Muslim Spain about 1,000 years ago, drew pictures of his surgical and dental tools so that his students could learn from them. He called those students his children, and his book on surgery was later translated into Latin and read across Europe.",
+   "topic": "history",
+   "note": "Sami Hamarneh of the Smithsonian Institution dates the book to the late 10th century and says he died around 1013. He calls the book 'probably' the oldest known with such teaching pictures. This is history, not medical advice.",
+   "sources": [
+    {
+     "url": "https://www.gutenberg.org/cache/epub/26038/pg26038-images.html",
+     "title": "Drawings and Pharmacy in al-Zahrawi's 10th-Century Surgical Treatise, by Sami Hamarneh",
+     "publisher": "Smithsonian Institution (Project Gutenberg copy)"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "medicine",
+    "surgery",
+    "al-andalus",
+    "books"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__066",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.gutenberg.org/cache/epub/26038/pg26038-images.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "0950",
+    "to": "0999",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Spain",
+    "lat": 40,
+    "lon": -4,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Spain"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "About 1,000 years ago, a lady at the Japanese court wrote The Tale of Genji, a story 54 chapters long that people still read today. We know her as Murasaki Shikibu, but that is a nickname, because nobody today is sure of her real name.",
+   "topic": "words and languages",
+   "note": "Early 11th century in Japan Search. Harvard Magazine says she was called to serve the empress about 1006 and last appears in a record from 1013.",
+   "sources": [
+    {
+     "url": "https://jpsearch.go.jp/en/gallery/ndl-9bQzw1pGQ9a",
+     "title": "Genji Monogatari (The Tale of Genji)",
+     "publisher": "Japan Search"
+    },
+    {
+     "url": "https://www.harvardmagazine.com/2002/05/murasaki-shikibu-html",
+     "title": "Murasaki Shikibu",
+     "publisher": "Harvard Magazine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "books",
+    "japan",
+    "women writers",
+    "stories"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__067",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://jpsearch.go.jp/en/gallery/ndl-9bQzw1pGQ9a",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1000",
+    "to": "1014",
+    "precision": "decade"
+   },
+   "place": {
+    "name": "Kyoto, Japan",
+    "lat": 35.0116,
+    "lon": 135.7681,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kyoto"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1040s in Song China, a man named Bi Sheng made a separate little clay stamp for each written character and baked them hard. He set them side by side in an iron box, held in place with wax, to print from them.",
+   "topic": "inventions",
+   "note": "The Asian Art Museum gives 1041 to 1048 and takes the account from Shen Kuo's book. It describes the sticky layer as a mix of resin, wax, and paper ash.",
+   "sources": [
+    {
+     "url": "https://education.asianart.org/resources/the-invention-of-woodblock-printing-in-the-tang-and-song-dynasties/",
+     "title": "The Invention of Woodblock Printing in the Tang and Song Dynasties",
+     "publisher": "Asian Art Museum, San Francisco"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "printing",
+    "china",
+    "clay",
+    "books"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__068",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://education.asianart.org/resources/the-invention-of-woodblock-printing-in-the-tang-and-song-dynasties/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1041",
+    "to": "1048",
+    "precision": "decade"
+   },
+   "place": {
+    "name": "China",
+    "lat": 35,
+    "lon": 103,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/China"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Around 900 to 1,000 years ago, ancestral Puebloan people at Pueblo Bonito in Chaco Canyon, New Mexico, drank chocolate. Cacao trees do not grow there, so the beans must have come from far to the south, in Mexico or Central America.",
+   "topic": "food",
+   "note": "Found as theobromine in pieces of probable cylinder jars, dated 1000 to 1125 by their decoration. The 2009 paper called this the first known use north of the Mexican border, but a later study found signs of cacao in bowls from Alkali Ridge, Utah, that date back to about AD 780. At Chaco, only three of the five pieces tested showed it. The 2009 paper thinks the drink was part of ceremony.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2650116/",
+     "title": "Evidence of cacao use in the Prehispanic American Southwest",
+     "publisher": "Crown and Hurst, Proceedings of the National Academy of Sciences"
+    },
+    {
+     "url": "https://www.nps.gov/chcu/learn/historyculture/pre-columbian-chocolate-discovered-at-chaco.htm",
+     "title": "Pre-Columbian Chocolate Discovered at Chaco",
+     "publisher": "National Park Service"
+    },
+    {
+     "url": "https://nhmu.utah.edu/utah-chocolate-story",
+     "title": "Utah Chocolate Story",
+     "publisher": "Natural History Museum of Utah"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "chocolate",
+    "chaco canyon",
+    "pueblo bonito",
+    "trade"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__069",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2650116/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1000",
+    "to": "1125",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Chaco Canyon, New Mexico",
+    "lat": 36.0607,
+    "lon": -107.9617,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Pueblo_Bonito"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Lewis chess pieces were probably carved in Norway about 800 years ago, most of them from walrus ivory. They turned up on the Scottish island of Lewis in the 1800s, and one of the queens sits on her throne with her face in her hands.",
+   "topic": "art",
+   "note": "National Museums Scotland gives late 12th or early 13th century, probably Norway; they were first shown in Edinburgh in 1831. The museum's caption describes a queen cradling her face in her hands.",
+   "sources": [
+    {
+     "url": "https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces",
+     "title": "The story of the Lewis chess pieces",
+     "publisher": "National Museums Scotland"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "chess",
+    "games",
+    "carving",
+    "walrus ivory"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__070",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nms.ac.uk/discover-catalogue/the-story-of-the-lewis-chess-pieces",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1150",
+    "to": "1250",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Isle of Lewis, Scotland",
+    "lat": 58.2,
+    "lon": -6.6,
+    "note": "where they turned up",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Isle_of_Lewis"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1206, the engineer al-Jazari, from what is now Türkiye, finished a book that showed how to build his machines. One was a huge water clock shaped like an elephant, and every half hour a bird whistled and the driver struck the elephant's head.",
+   "topic": "inventions",
+   "note": "National Geographic gives his birthplace as Diyarbakir and 1206 for the book. The Metropolitan Museum of Art also says the clock acted every half hour.",
+   "sources": [
+    {
+     "url": "https://www.nationalgeographic.com/history/history-magazine/article/ismail-al-jazari-muslim-inventor-called-father-robotics",
+     "title": "Medieval robots? They were just one of this Muslim inventor's creations",
+     "publisher": "National Geographic"
+    },
+    {
+     "url": "https://metmuseum.org/toah/works-of-art/57.51.23",
+     "title": "The Elephant Clock",
+     "publisher": "The Metropolitan Museum of Art"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "clocks",
+    "machines",
+    "engineering",
+    "islamic world"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__071",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.nationalgeographic.com/history/history-magazine/article/ismail-al-jazari-muslim-inventor-called-father-robotics",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1206",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Diyarbakır, Türkiye",
+    "lat": 37.91,
+    "lon": 40.24,
+    "note": "where National Geographic says he was born",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Diyarbakır"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "On a small island off the coast of Tanzania, the Swahili people of Kilwa built a city out of coral stone and grew rich from sea trade. About 700 to 800 years ago they made their Great Mosque much bigger, and porcelain from China still decorates part of its domed and vaulted roof.",
+   "topic": "history",
+   "note": "UNESCO says the mosque was built in the 11th century and much enlarged in the 13th; CyArk's page on the site gives 1320 for the extension. UNESCO does not date the porcelain, which may be later. Archnet dates the southern hall's vaults and domes to between 1421 and 1442. UNESCO says the building material is coral and lime mortar.",
+   "sources": [
+    {
+     "url": "https://whc.unesco.org/en/list/144",
+     "title": "Ruins of Kilwa Kisiwani and Ruins of Songo Mnara",
+     "publisher": "UNESCO World Heritage Centre"
+    },
+    {
+     "url": "https://tapestry.cyark.org/content/kilwa-kisiwani/about",
+     "title": "Kilwa Kisiwani",
+     "publisher": "CyArk"
+    },
+    {
+     "url": "https://www.archnet.org/sites/3779",
+     "title": "Great Mosque of Kilwa",
+     "publisher": "Archnet"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "swahili coast",
+    "trade",
+    "mosques",
+    "africa"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__072",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://whc.unesco.org/en/list/144",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1200",
+    "to": "1320",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Kilwa Kisiwani, Tanzania",
+    "lat": -8.96,
+    "lon": 39.5128,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kilwa_Kisiwani"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A study of DNA found that Polynesian people and Native Americans met around the year 1200, long before Europeans crossed the Pacific. Some researchers think people also carried the sweet potato from South America to the islands, but others think it got there by itself, before any people did.",
+   "topic": "food",
+   "note": "There are two questions here: the meeting (strong evidence, which the 2020 paper calls conclusive) and the sweet potato (argued). The year comes from the 2020 paper and is for the meeting only. For people carrying the plant: Plant DNA supports carrying from the Peru and Ecuador region, and Polynesian and Quechua names for the plant are alike. Against it: A wider genetic study argues the plant was in Polynesia before humans, and that related plants also crossed long distances by themselves. Critics answer that this rests on old DNA from a single plant collected in 1769.",
+   "sources": [
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8939867/",
+     "title": "Native American gene flow into Polynesia predating Easter Island settlement",
+     "publisher": "Ioannidis and others, Nature, 2020"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3568323/",
+     "title": "Historical collections reveal patterns of diffusion of sweet potato in Oceania obscured by modern plant movements and recombination",
+     "publisher": "Proceedings of the National Academy of Sciences, 2013"
+    },
+    {
+     "url": "https://europepmc.org/article/MED/29657119",
+     "title": "Reconciling Conflicting Phylogenies in the Origin of Sweet Potato and Dispersal to Polynesia",
+     "publisher": "Munoz-Rodriguez and others, Current Biology, 2018"
+    },
+    {
+     "url": "https://www.sciencemediacentre.co.nz/2018/04/13/when-did-sweet-potatoes-arrive-in-the-pacific-expert-reaction/",
+     "title": "When did sweet potatoes arrive in the Pacific: Expert Reaction",
+     "publisher": "Science Media Centre, New Zealand"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "polynesia",
+    "sweet potato",
+    "dna",
+    "voyaging"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__073",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8939867/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1150",
+    "to": "1230",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1414, envoys from Bengal gave the emperor of China a giraffe that had first been brought across the sea from East Africa. People at court linked it with the qilin, a lucky creature from Chinese legend, and the emperor had an artist paint its picture.",
+   "topic": "animals",
+   "note": "The Ming court record says Bengal's envoy gave it on September 20, 1414. Smithsonian and John Jay instead tell of envoys from Malindi, now in Kenya, met in Bengal. John Jay has two giraffes reaching Beijing in 1415; Smithsonian has the second a year after the first, and puts the emperor's animal gardens in Nanjing. The city is not certain. The historian Sally Church says the emperor probably did not believe it was a real qilin.",
+   "sources": [
+    {
+     "url": "https://epress.nus.edu.sg/msl/reign/yong-le/year-12-month-9-day-7",
+     "title": "Yong-le: Year 12, Month 9, Day 7",
+     "publisher": "Southeast Asia in the Ming Shi-lu, National University of Singapore"
+    },
+    {
+     "url": "https://scroll.in/article/998301/scroll_in",
+     "title": "Giraffes to China, turkeys to Delhi",
+     "publisher": "Scroll.in"
+    },
+    {
+     "url": "https://www.smithsonianmag.com/smart-news/peculiar-story-giraffes-medieval-china-180963737/",
+     "title": "The Peculiar Story of Giraffes in 1400s China",
+     "publisher": "Smithsonian Magazine"
+    },
+    {
+     "url": "https://jjcweb.jjay.cuny.edu/history/worldspring09/giraffe.html",
+     "title": "What's Up with the Giraffe?",
+     "publisher": "John Jay College, CUNY"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "giraffe",
+    "china",
+    "bengal",
+    "kenya",
+    "ming",
+    "zheng-he"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__074",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://epress.nus.edu.sg/msl/reign/yong-le/year-12-month-9-day-7",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1414",
+    "precision": "year"
+   },
+   "place": {
+    "name": "China",
+    "lat": 35,
+    "lon": 103,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/China"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "The Inca kept track of taxes and counted their people with knotted strings called khipus. They counted in tens as we do, so three simple knots in the tens place on a string meant 30.",
+   "topic": "inventions",
+   "note": "The dates are the span the George Washington University museum gives its Inca khipu. Other Andean peoples used khipus long before the Inca. Spanish writers said khipus also held stories and letters, but the museum says no old one has been reliably identified as a story.",
+   "sources": [
+    {
+     "url": "https://plus.maths.org/not-just-knots-secrets-khipu",
+     "title": "Not just knots: the secrets of khipu",
+     "publisher": "Plus Magazine, University of Cambridge"
+    },
+    {
+     "url": "https://collectionstories.museum.gwu.edu/?p=544",
+     "title": "Incan Khipu from Peru",
+     "publisher": "The George Washington University Museum and The Textile Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "inca",
+    "khipu",
+    "quipu",
+    "numbers",
+    "peru",
+    "andes"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__075",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://plus.maths.org/not-just-knots-secrets-khipu",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1400",
+    "to": "1532",
+    "precision": "century"
+   },
+   "place": {
+    "name": "Peru",
+    "lat": -10,
+    "lon": -76,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Peru"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1590s, soldiers from Morocco seized about 1,600 books from Ahmad Baba, a scholar in Timbuktu, in what is now Mali. He said that his library was the smallest in his family. He was sent away to Marrakech in 1594, and was allowed to go home years later.",
+   "topic": "history",
+   "note": "Morocco took Timbuktu in 1591. The day his books were seized is not given, so the date is the decade. Encyclopedia.com says 1,600 were taken but that he owned several thousand. He is quoted in two ways: as having the smallest library of his kin (book chapter), or the fewest of all manuscript owners, at nearly 1,600 (SAVAMA-DCI). He went home around 1607.",
+   "sources": [
+    {
+     "url": "https://artsandculture.google.com/story/mQWRqt8Tw-vmWg",
+     "title": "Timbuktu's Written Heritage",
+     "publisher": "SAVAMA-DCI, on Google Arts & Culture"
+    },
+    {
+     "url": "https://www.encyclopedia.com/history/news-wires-white-papers-and-books/religion-and-philosophy-ahmad-baba",
+     "title": "Religion and Philosophy: Ahmad Baba",
+     "publisher": "Encyclopedia.com (Gale)"
+    },
+    {
+     "url": "https://publication.codesria.org/index.php/pub/catalog/download/141/1238/4156?inline=1",
+     "title": "Shaykh Baghayogho al-Wangari and the Wangari Library in Timbuktu (chapter 19, The Meanings of Timbuktu)",
+     "publisher": "HSRC Press and CODESRIA"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "timbuktu",
+    "mali",
+    "books",
+    "libraries",
+    "ahmad-baba",
+    "songhai"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__076",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://artsandculture.google.com/story/mQWRqt8Tw-vmWg",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1590",
+    "to": "1599",
+    "precision": "decade"
+   },
+   "place": {
+    "name": "Timbuktu, Mali",
+    "lat": 16.7758,
+    "lon": -3.0094,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Timbuktu"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "A turkey from the Americas amazed the court of the Mughal emperor Jahangir in India in 1612. He wrote that its head and neck kept changing color like a chameleon, and his artist Mansur painted its portrait, which still survives.",
+   "topic": "art",
+   "note": "The Victoria and Albert Museum dates the painting to about 1612 and the bird's arrival to 1612. The picture is signed by Mansur.",
+   "sources": [
+    {
+     "url": "https://collections.vam.ac.uk/item/O17088/painting-mansur",
+     "title": "Painting, Mansur, ca. 1612",
+     "publisher": "Victoria and Albert Museum"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "mughal",
+    "india",
+    "turkey",
+    "birds",
+    "painting",
+    "mansur",
+    "jahangir"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__077",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://collections.vam.ac.uk/item/O17088/painting-mansur",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1612",
+    "precision": "year"
+   },
+   "place": {
+    "name": "India",
+    "lat": 21,
+    "lon": 78,
+    "note": "the country, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/India"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "After Europeans reached the Americas in 1492, disease and conquest killed most of the Indigenous people there. Some scientists think so many farms grew back into forest that the trees took in enough carbon dioxide to help make the early 1600s colder.",
+   "topic": "science",
+   "note": "The deaths are settled; the effect on the climate is what is argued. A 2019 study led by Alexander Koch estimates about 90 percent of Indigenous people died over the next century. Koch puts most of the Little Ice Age down to volcanoes, the Sun, and related effects. For: The same 2019 study estimated that plants grew back on about 56 million hectares of abandoned land in the Americas, taking in about 3.5 parts per million of carbon dioxide, out of a fall of 7 to 10. With changes elsewhere and knock-on effects added, the study says this explains 47 to 67 percent of the fall. A 2024 ice core study found a slow fall from 1516 to 1670 that fits large changes in land use in the Americas. Against: A 2016 study of another gas in old air concluded that the cold itself, and not regrowing plants, was the main reason the land held more carbon. The 2024 study also says the sudden dip around 1610 in one widely used record may be an error, and is too fast for even the most extreme land-use change.",
+   "sources": [
+    {
+     "url": "https://eprints.whiterose.ac.uk/id/eprint/154711/",
+     "title": "Earth system impacts of the European arrival and Great Dying in the Americas after 1492",
+     "publisher": "Quaternary Science Reviews, via White Rose Research Online"
+    },
+    {
+     "url": "https://eos.org/articles/european-contact-with-the-americas-may-have-triggered-global-cooling",
+     "title": "European Contact with the Americas May Have Triggered Global Cooling",
+     "publisher": "Eos, American Geophysical Union"
+    },
+    {
+     "url": "https://ueaeprints.uea.ac.uk/id/eprint/60311/",
+     "title": "Low atmospheric CO2 levels during the Little Ice Age due to cooling-induced terrestrial uptake",
+     "publisher": "Nature Geoscience, via University of East Anglia"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10915154/",
+     "title": "Reconciling ice core CO2 and land-use change following New World-Old World contact",
+     "publisher": "Nature Communications"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "little-ice-age",
+    "climate",
+    "indigenous-peoples",
+    "americas",
+    "forests",
+    "ice-cores"
+   ],
+   "difficulty": "hard",
+   "id": "facts__timeline__078",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://eprints.whiterose.ac.uk/id/eprint/154711/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1500",
+    "to": "1650",
+    "precision": "century"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In the 1600s, people who had escaped slavery in what is now Colombia built walled towns where they could live free. One of them, San Basilio de Palenque, is still a village today, and its language mixes Spanish words with grammar like that of Bantu languages from Africa.",
+   "topic": "history",
+   "note": "UNESCO says the walled communities were founded in the 1600s and that San Basilio is the only one to survive. Encyclopedia.com says it was formed at the end of the 1600s by people who regrouped after other palenques were destroyed, that the first records of it are from 1713, and that much about its origins is unclear. It is often linked with the earlier leader Benkos Bioho, but that page says the documents do not show this, so the text names no founder. The walls were wooden palisades.",
+   "sources": [
+    {
+     "url": "https://ich.unesco.org/en/RL/cultural-space-of-palenque-de-san-basilio-00102",
+     "title": "Cultural space of Palenque de San Basilio",
+     "publisher": "UNESCO Intangible Cultural Heritage"
+    },
+    {
+     "url": "https://www.encyclopedia.com/history/encyclopedias-almanacs-transcripts-and-maps/palenque-san-basilio",
+     "title": "Palenque San Basilio",
+     "publisher": "Encyclopedia.com (Gale)"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "slavery",
+    "resistance",
+    "colombia",
+    "palenque",
+    "african-diaspora",
+    "languages"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__079",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://ich.unesco.org/en/RL/cultural-space-of-palenque-de-san-basilio-00102",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1601",
+    "to": "1700",
+    "precision": "century"
+   },
+   "place": {
+    "name": "San Basilio de Palenque, Colombia",
+    "lat": 10.1034,
+    "lon": -75.1991,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/San_Basilio_de_Palenque"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1676, Antoni van Leeuwenhoek of Delft, in the Netherlands, wrote to scientists in London about tiny living things he had seen in water with his microscope. Some of them doubted him. In 1677, Robert Hooke tried it himself and, on his third try, saw them too.",
+   "topic": "science",
+   "note": "The Royal Society's catalog says one of the five kinds he described in pepper water was possibly bacteria. He first saw small creatures in rainwater in 1675, by his own account; the letter is dated October 9, 1676. He had already written about little creatures in lake water in 1674. Later scientists without lenses as good as his went on doubting him.",
+   "sources": [
+    {
+     "url": "https://makingscience.royalsociety.org/items/el_l1_22/letter-from-antoni-van-leeuwenhoek-to-henry-oldenburg-dated-at-delft",
+     "title": "Letter, from Antoni van Leeuwenhoek to Henry Oldenburg, dated at Delft",
+     "publisher": "The Royal Society"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4360124/",
+     "title": "The unseen world: reflections on Leeuwenhoek (1677)",
+     "publisher": "Philosophical Transactions of the Royal Society B"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "microscope",
+    "leeuwenhoek",
+    "hooke",
+    "microbes",
+    "netherlands"
+   ],
+   "difficulty": "easy",
+   "id": "facts__timeline__080",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://makingscience.royalsociety.org/items/el_l1_22/letter-from-antoni-van-leeuwenhoek-to-henry-oldenburg-dated-at-delft",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1676",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Delft, Netherlands",
+    "lat": 52.0117,
+    "lon": 4.3592,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Delft"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In Japan, people from all walks of life painted geometry problems on wooden tablets and hung them at shrines and temples. One of these tablets, called sangaku, was given to a shrine in 1683, and about 1,000 still exist.",
+   "topic": "science",
+   "note": "The National Diet Library calls the 1683 tablet, at Hoshinomiya Shrine in Sano, the oldest existing one, but fire made it unreadable in 1975 and a copy is shown. About 400 of the 1,000 are from the Edo period.",
+   "sources": [
+    {
+     "url": "https://ndl.go.jp/math/e/s1/c5.html",
+     "title": "Sangaku (Mathematical Tablet)",
+     "publisher": "National Diet Library, Japan"
+    },
+    {
+     "url": "https://www.nippon.com/en/japan-topics/c12801/",
+     "title": "Japan's \"Wasan\" Mathematical Tradition",
+     "publisher": "Nippon.com"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "japan",
+    "edo",
+    "geometry",
+    "math",
+    "sangaku",
+    "shrines"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__081",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://ndl.go.jp/math/e/s1/c5.html",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1683",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Sano, Japan",
+    "lat": 36.3145,
+    "lon": 139.5783,
+    "note": "where the 1683 tablet was given",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Sano,_Tochigi"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "Onesimus, a West African man enslaved in Boston, explained to a minister how people in Africa protected themselves from smallpox by giving a person a mild case on purpose. The minister wrote it down in a letter in 1716. When smallpox struck the city in 1721, a doctor used the method on about 240 people, and six of them died, while about one in seven died among everybody who caught it.",
+   "topic": "science",
+   "note": "Onesimus told the minister Cotton Mather, who held him in slavery. Mather's letter of 1716 says Onesimus had told him many months before. Sources count 242 or 247 people. Houghton Library says inoculation was practiced in Africa and Eurasia well before Western Europe and North America. The doctor was Zabdiel Boylston. This is history, not advice: it was not the later, safer vaccine.",
+   "sources": [
+    {
+     "url": "https://sites.harvard.edu/houghton-library/2020/06/04/three-bostonians-and-the-smallpox-epidemic-of-1721/",
+     "title": "Three Bostonians and the Smallpox Epidemic of 1721",
+     "publisher": "Houghton Library, Harvard University"
+    },
+    {
+     "url": "https://www.history.com/articles/smallpox-vaccine-onesimus-slave-cotton-mather",
+     "title": "How an Enslaved African Man in Boston Helped Save Generations from Smallpox",
+     "publisher": "History.com"
+    },
+    {
+     "url": "https://www.paulreverehouse.org/onesimus/",
+     "title": "Onesimus Mather and the Origins of Inoculation in Boston",
+     "publisher": "Paul Revere House"
+    },
+    {
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1457746/",
+     "title": "Quantitative evidence for judgments on the efficacy of inoculation for the prevention of smallpox: England and New England in the 1700s",
+     "publisher": "Journal of the Royal Society of Medicine"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "smallpox",
+    "inoculation",
+    "onesimus",
+    "west-africa",
+    "boston",
+    "medicine-history"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__082",
+   "layer": "established",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://sites.harvard.edu/houghton-library/2020/06/04/three-bostonians-and-the-smallpox-epidemic-of-1721/",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1716",
+    "to": "1721",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Boston, Massachusetts",
+    "lat": 42.3603,
+    "lon": -71.0578,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Boston"
+   }
+  },
+  {
+   "kind": "fact",
+   "text": "In 1769, Tupaia, a priest and navigator from the island of Ra'iatea, worked with Captain Cook's crew on a chart of the Pacific that came to show 74 islands. Some researchers think its center stands for the noon sun, so that sailors could work out the direction from one island to another.",
+   "topic": "geography",
+   "note": "Tupaia's own drawings are lost; copies survive, one in Joseph Banks's papers in London. The chart was changed again in New Zealand in early 1770. The noon sun reading is by Anja Schwarz and Lars Eckstein of the University of Potsdam. What is argued is how to read the chart, not that Tupaia made it. For: The Tahitian word for noon is written at the center of the chart. Eckstein and Schwarz found that directions measured from it match real ones closely: 335 degrees on one copy and 338 on another from the Marquesas to O'ahu, where a modern map gives 330. Against: The State Library of New South Wales describes the islands as spreading out from Tahiti as the central point, and quotes the Maori navigator Jack Thatcher, who said in 2021 that the map's code still lies with Tupaia.",
+   "sources": [
+    {
+     "url": "https://www.uni-potsdam.de/en/iaa-alc/tupaias-map",
+     "title": "Tupaia's Map",
+     "publisher": "University of Potsdam"
+    },
+    {
+     "url": "https://www.sl.nsw.gov.au/node/205326",
+     "title": "A chart representing the Isles of the South Sea",
+     "publisher": "State Library of New South Wales"
+    },
+    {
+     "url": "https://www.nhm.ac.uk/discover/on-tour-with-tupaia.html",
+     "title": "On tour with Tupaia",
+     "publisher": "Natural History Museum, London"
+    }
+   ],
+   "status": "verified",
+   "ai_written": true,
+   "tags": [
+    "tupaia",
+    "polynesia",
+    "navigation",
+    "maps",
+    "pacific",
+    "raiatea"
+   ],
+   "difficulty": "medium",
+   "id": "facts__timeline__083",
+   "layer": "debated",
+   "written": {
+    "by": "Claude Code",
+    "on": "2027-01-01"
+   },
+   "check": {
+    "by": "Claude Code, two readers, each beside its pages",
+    "on": "2027-01-02",
+    "source_url": "https://www.uni-potsdam.de/en/iaa-alc/tupaias-map",
+    "problem": "",
+    "fix": ""
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "when": {
+    "from": "1769",
+    "precision": "year"
+   },
+   "place": {
+    "name": "Society Islands",
+    "lat": -16.85,
+    "lon": -151.4,
+    "note": "the islands, not one town",
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Society_Islands"
+   }
+  }
+ ]
+}
