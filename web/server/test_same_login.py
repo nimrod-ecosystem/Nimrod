@@ -53,7 +53,7 @@ def sign_out(c=one):
 get = lambda url, h=None, c=one: c.get(url, headers=h or {})  # noqa: E731
 put = lambda url, data, v=0, h=None, c=one: c.put(url, json={"data": data, "base_version": v}, headers=h or {})  # noqa: E731
 ROW = "/api/user-state/prefs"
-SHARED = (ROW, "/api/me/look", "/api/me/made", "/api/me/notify-groups", "/api/me/speech-checker")
+SHARED = (ROW, "/api/me/look", "/api/me/made", "/api/me/notify-groups", "/api/me/screens-together", "/api/me/speech-checker")
 
 MARK = lambda c=one: c.cookies.get("nimrod_login")  # noqa: E731
 print("\n== the mark a page can read while the site does not answer (identity.py mark_browser) ==")
