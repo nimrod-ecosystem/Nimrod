@@ -45,7 +45,7 @@ export const SUITES = [
   'panel_corners',
   'marker', 'mic_owner', 'modules_catalog', 'output',
   'output_panel',
-  'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'people', 'personal', 'photos', 'pond',
+  'output_remote', 'pair', 'pairing', 'panel_buttons', 'panel_fit', 'panel_gap', 'panel_give', 'people', 'personal', 'photos', 'pond',
   'sound_section',   // the sound of each panel, on the bar (sound_section.js)
   'bar_tabs',        // row 2.894 (2027-01-01): the bar's buttons in five tabs, and the old bar one setting away (bar_tabs.js)
   'stage_gap',       // 2027-01-01: one module at a time and a slow one: the settings menu opened meanwhile, and two quick presses on Next (arrangement.js showPrimary)
