@@ -359,6 +359,8 @@ if (!motionOn) {
     const up = await show({ motion: 'still' }), f = box.getBoundingClientRect();
     const led = up.el.querySelector('.cs-led').getBoundingClientRect(), singer = up.el.querySelector('.cs-mouth').getBoundingClientRect(), mid = (b) => b.left + b.width / 2;
     check('*** upright, the big screen is in the middle, so the singer is in view ***', Math.abs(mid(led) - mid(f)) < 2 && mid(singer) > f.left && mid(singer) < f.right, `${mid(led)} and ${mid(singer)} in ${f.left}..${f.right}`);
+    box.dataset.dndBehind = 'dragon'; const words = up.el.querySelector('.cs-led').getBoundingClientRect(); delete box.dataset.dndBehind;
+    check('*** ...and with Do not disturb on that screen, its left edge shows, where the words begin ***', words.left >= f.left && words.left < f.left + 20, `${words.left} in ${f.left}`);
     await until(() => lit(up.el) > 0);
     check('*** a still sign stands on its own words, whole ***', lit(up.el) > 0 && S.narrowColumns(S.SIGN.words).length - 1 <= S.SIGN.cols, String(S.narrowColumns(S.SIGN.words).length - 1));
     up.el.stageSign.words('MUCH TOO LONG FOR THE SIGN'); await until(() => lit(up.el) === 0);
@@ -494,6 +496,12 @@ if (!motionOn) {
       const dry = street({}), lit = street({ sceneSet: 'concert' }), at = lit.findIndex((e) => e.className === 'ls-concert');
       check('*** the same in Cyberpunk: one band in the street, as much rain as before, some of it in front ***', lit.length === dry.length + 1 && drops(lit).length === drops(dry).length && drops(lit.slice(0, at)).length > 0 && drops(lit.slice(at)).length > 0, `${dry.length} ${lit.length}`);
       check('...which a panel can ask of the scene that shows', shownSceneOwn({ querySelectorAll: () => host.querySelectorAll('.ls') })?.concert === true);
+      const sees = async (row) => { scene.set({ scene: 'medieval', sceneSettings: K.sceneSettingsFrom(row) }); const v = () => host.querySelector('.ls-medieval'); for (let i = 0; i < 80 && !v()?.dataset.villageAt; i++) await new Promise((r) => setTimeout(r, 50)); await new Promise((r) => setTimeout(r, 300)); return v().innerHTML.includes('Zedday'); };
+      P.setScenePeople('twice', { list: [{ id: 'z', look: { tone: '#e8b48a', hair: 'short', hairColor: '#3a2414' }, outfit: 'fallSweater', label: 'Zedday', number: '1°' }] });
+      const alone = await sees({}), besides = await sees({ sceneSet: 'concert' }); P.setScenePeople('twice', null);
+      check('*** people stand in the village, or in the concert there, and not in both ***', alone === true && besides === false, `${alone} ${besides}`);
+      const { stageHtml } = await import('../concert_stage.js');
+      check('over water the stage has legs', SETS.setSpot('concert', 'july4').water === true && SETS.setSpot('concert', 'newYear').water === true && stageHtml({ hall: false, water: true }).length > stageHtml({ hall: false }).length);
       scene.destroy(); host.remove();
     }
     check('...both rows default to Design\'s choice', K.VILLAGE_LOOK_FIELD.default === 'framed' && K.VILLAGE_PEOPLE_FIELD.default === true);

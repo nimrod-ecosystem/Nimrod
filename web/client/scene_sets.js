@@ -20,6 +20,8 @@
 const set = (o) => Object.freeze({ picture: null, places: null, own: [], spots: {}, room: false, ...o });
 // Out of doors in most scenes the ground begins about two thirds of the way down, and the boards stand on it. Seen in each, 2027-01-02.
 const OUT = Object.freeze({ left: 13, width: 74, top: 12, bottom: 4 }), all = (spot, ...scenes) => Object.fromEntries(scenes.map((s) => [s, spot]));
+// Where the ground is water, it is a pier, and higher up, so that its legs show.
+const PIER = Object.freeze({ left: 13, width: 74, top: 4, bottom: 13, water: true });
 const WHOLE = Object.freeze({ left: 0, width: 100, top: 0, bottom: 0 });
 export const NO_SET = 'none';
 export const SETS = Object.freeze([
@@ -30,8 +32,8 @@ export const SETS = Object.freeze([
     // Not indoors (Steampunk, Cozy, Hanukkah, where it would stand in front of the candles), under water, or in Nimrod's own, which has no ground.
     // Diwali's is farther back, so that the rangoli on the ground is not covered.
     spots: Object.freeze({ winter: Object.freeze({ left: 13, width: 72, top: 12, bottom: 5, within: true }), cyberpunk: Object.freeze({ left: 9, width: 82, top: 10, bottom: 3, within: true }),
-      ...all(OUT, 'fall', 'night', 'spring', 'summer', 'halloween', 'harvest', 'christmas', 'newYear', 'valentines', 'stPatricks', 'easter', 'july4', 'lunarNewYear', 'medieval'),
-      diwali: Object.freeze({ left: 19, width: 62, top: 16, bottom: 14 }) }) }),
+      ...all(OUT, 'fall', 'night', 'spring', 'summer', 'halloween', 'harvest', 'christmas', 'valentines', 'stPatricks', 'easter', 'lunarNewYear', 'medieval'),
+      ...all(PIER, 'newYear', 'july4'), diwali: Object.freeze({ left: 19, width: 62, top: 12, bottom: 18 }) }) }),
 ]);
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

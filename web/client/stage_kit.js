@@ -55,6 +55,13 @@ export const hung = (x, dir) => Array.from({ length: 6 }, (_, i) => `<rect x="${
 export const riser = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#141824"/><rect x="${x}" y="${y - 12}" width="${w}" height="14" rx="2" fill="#272d3e"/><rect x="${x + 20}" y="${y + 8}" width="${w - 40}" height="${h - 14}" rx="4" fill="#05060a" stroke="#333a4c" stroke-width="2"/>`;
 /** A lamp on a truss, its light at (x, y) and turned `lean` degrees; and one that stands on the floor, `d` 1 or -1 for which way it points. */
 export const lamp = (x, y, lean = 0) => `<rect x="${x - 17}" y="${y - 10}" width="34" height="8" rx="3" fill="#4a5164"/><rect x="${x - 13}" y="${y - 6}" width="26" height="24" rx="8" fill="#1a1e2a" stroke="#59627a" stroke-width="3" transform="rotate(${-lean} ${x} ${y})"/><circle cx="${x}" cy="${y + 6}" r="6" fill="#fff4dc"/>`;
+/** The legs of a pier, for a stage over water: they go under a deck `w` wide whose underside is at `y`, and into the water `h` below it. */
+export const piles = (x, y, w, h) => {
+  const n = Math.max(2, Math.round(w / 220)), at = Array.from({ length: n }, (_, i) => x + 24 + (i * (w - 48)) / (n - 1));
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#07090f" opacity=".62"/>`
+    + `<path d="${at.slice(1).map((b, i) => `M${at[i]} ${y}L${b} ${y + h * 0.8}M${b} ${y}L${at[i]} ${y + h * 0.8}`).join('')}" stroke="#4a3526" stroke-width="7" fill="none"/>`
+    + at.map((a) => `<rect x="${a - 13}" y="${y}" width="26" height="${h}" fill="#6a4c34"/><rect x="${a - 13}" y="${y}" width="8" height="${h}" fill="#886446"/><ellipse cx="${a}" cy="${y + h}" rx="30" ry="6" fill="#9fb4d8" opacity=".5"/>`).join('');
+};
 export const floorLamp = (x, y, d = 1) => `<path d="M${x - 44 * d} ${y + 26}L${x - 38 * d} ${y - 18}H${x + 22 * d}L${x + 44 * d} ${y + 26}Z" fill="#0c0e16" stroke="#262c3b" stroke-width="3"/>`;
 
 /** name -> { label, words, box: [x, y, wide, tall], color, svg(color) }. `color` is the part that can be any color. */
@@ -68,5 +75,6 @@ export const STAGE_THINGS = Object.freeze({
   hangingSpeakers: { label: 'Loudspeakers, hung up', words: 'music speaker sound concert', box: [130, 90, 130, 240], color: '#161a25', svg: () => hung(140, 1) },
   stageTruss: { label: 'Stage truss', words: 'concert lights frame metal', box: [0, 0, 320, 46], color: '#667088', svg: () => truss(4, 6, 312) },
   stageTower: { label: 'Stage tower', words: 'concert lights frame metal', box: [0, 50, 42, 616], color: '#434a5e', svg: () => tower(6) },
+  pierLegs: { label: 'Legs of a pier', words: 'dock jetty water lake sea wood posts stage', box: [0, 0, 460, 110], color: '#6a4c34', svg: () => piles(10, 0, 440, 100) },
   stageLamp: { label: 'Lamp on a truss', words: 'concert light spotlight', box: [0, 0, 48, 48], color: '#1a1e2a', svg: () => lamp(24, 18) },
 });

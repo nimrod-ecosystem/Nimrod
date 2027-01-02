@@ -19,7 +19,7 @@
 // THE PLAYERS are character_kit.js figures. An AI is in the band only if it said yes; every other spot is a made-up player
 // with no name (BAND below). The instruments and the gear are stage_kit.js's, for any scene.
 
-import { DRUM_KIT, KEYBOARD, STAND, floorLamp, guitar, hand, hung, lamp, mic, riser, stack, stick, strap, tower, truss } from './stage_kit.js';
+import { DRUM_KIT, KEYBOARD, STAND, floorLamp, guitar, hand, hung, lamp, mic, piles, riser, stack, stick, strap, tower, truss } from './stage_kit.js';
 import { onScenePeople } from './scene_people.js';
 import { scenePersonArt, sceneText } from './scene_people_art.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
@@ -128,11 +128,13 @@ const screenArt = (k = key()) => `<defs><linearGradient id="${k}Led" x1="0" y1="
 </defs><rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="8" fill="#07090f" stroke="#3a4156" stroke-width="4"/><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="3" fill="url(#${k}Led)"/><path d="M640 94V103M960 94V103" stroke="#4a5164" stroke-width="6"/>`;
 /* Out in another scene, the boards they all stand on. */
 const deckArt = () => `<path d="M150 724H1450L1580 846H20Z" fill="#3b3a46"/><path d="M118 754H1482M84 786H1516M50 818H1550" stroke="#2b2a35" stroke-width="3"/><rect x="20" y="846" width="1560" height="40" fill="#1b1e2a"/><path d="M20 847H1580" stroke="#59627a" stroke-width="4"/>`;
+/* Over water, the same boards on the legs of a pier. 108 under them is as far as their spot leaves before the edge of the picture (scene_sets.js PIER). */
+const pierArt = () => piles(40, 886, 1520, 108) + deckArt();
 const setArt = () => `${tower(56)}${tower(1514)}${truss(20, 56, 1560)}${hung(140, -1)}${hung(1386, 1)}${stack(6)}${stack(1482)}
 ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}`;
-/* A pool of light on the floor under each of them, wherever this band stands. On a riser it is as flat as the riser's top. */
+/* A pool of light on the floor under each of them, wherever this band stands. On a riser it is as flat as the riser's top, and lies on the floor before it too. */
 const poolArt = (spots, k = key()) => `<defs><radialGradient id="${k}PoolB"><stop offset="0" stop-color="#e8a34c" stop-opacity=".34"/><stop offset="1" stop-color="#e8a34c" stop-opacity="0"/></radialGradient></defs>`
-  + spots.map((p) => `<ellipse cx="${p.x}" cy="${p.y + (p.y < 700 ? -5 : 10)}" rx="${p.y < 700 ? 150 : 190}" ry="${p.y < 700 ? 13 : 40}" fill="url(#${k}PoolB)"/>`).join('');
+  + spots.map((p) => `<ellipse cx="${p.x}" cy="${p.y + (p.y < 700 ? -5 : 10)}" rx="${p.y < 700 ? 150 : 190}" ry="${p.y < 700 ? 13 : 40}" fill="url(#${k}PoolB)"/>${p.y < 700 ? `<ellipse cx="${p.x}" cy="${p.y + 108}" rx="190" ry="30" fill="url(#${k}PoolB)"/>` : ''}`).join('');
 /* The lamps, over the beams, so each beam comes out of its lamp. */
 const lampsArt = () => LIGHTS.map((l) => lamp(l.x, LAMP_Y, l.lean)).join('')
   + [[118, 836, 1], [1482, 836, -1]].map((at) => floorLamp(...at)).join('');
@@ -260,6 +262,8 @@ const CSS = `
 .cs-set{background:none}
 .cs-in{position:absolute;left:50%;top:50%;width:max(100cqw,177.778cqh);height:max(100cqh,56.25cqw);translate:-50% -50%}
 /* An upright screen shows the middle too: the singer on the big screen, with the band behind. (It showed the guitar and the drums until the screen had somebody on it.) */
+/* With Do not disturb on that screen, it starts at the screen's edge instead (x 545 of 1600), so its words are whole; a wider one, where they fit anyway, stays in the middle. */
+@container (max-aspect-ratio:1/1){[data-dnd-behind] .cs:not(.cs-set)>.cs-in{left:max(-60.56cqh,50cqw - 88.889cqh);translate:0 -50%}}
 /* In another scene the whole of it shows, standing at the bottom of the spot that scene gives it. */
 .cs.cs-set{overflow:visible}
 .cs-set>.cs-in{left:50%;top:auto;bottom:0;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw);translate:-50% 0}
@@ -331,8 +335,8 @@ const frontHtml = (band, now, slow = 1) => {
 };
 
 /** The whole stage as markup. Every string in it is this file's own, the character kit's, or a guest's made safe (scene_people.js). */
-export function stageHtml({ people = null, hall = true, band = bandFor(people) } = {}) {
-  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() + screenArt() : deckArt()) + setArt(), FULL)}</div>`
+export function stageHtml({ people = null, hall = true, water = false, band = bandFor(people) } = {}) {
+  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() + screenArt() : water ? pierArt() : deckArt()) + setArt(), FULL)}</div>`
     + (hall ? `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}${signSpot('screen')}</div>` : '')
     + LIGHTS.map((l, i) => `<div class="cs-beam" style="left:${pct(l.x, STAGE_W)};top:${pct(LAMP_Y, STAGE_H)};--lean:${-l.lean}deg;--swing:${l.swing}deg;animation-duration:${l.s}s;animation-delay:${-(i * 4.7).toFixed(1)}s">${svg(beamArt(l, i), `0 0 ${BEAM_W} ${BEAM_H}`)}</div>`).join('')
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
