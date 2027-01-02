@@ -3977,6 +3977,11 @@ class SceneDid(BaseModel):
     lights_of: int = 0
 
 
+class SceneName(BaseModel):
+    id: str = ""
+    name: str = ""
+
+
 class SceneLet(BaseModel):
     link: str = ""
     on: bool = False
@@ -4011,7 +4016,8 @@ def _scene_people(user: str) -> list[dict]:
 
 
 def _scene_screens(login: str) -> list[dict]:
-    return [{"id": s["id"], "name": s["name"], "quiet": s["quiet"] is not None}
+    names = scene_start.clean(_scene_row(login))["names"]
+    return [{"id": s["id"], "name": names.get(s["id"]) or s["name"], "quiet": s["quiet"] is not None, "paired": s["paired"]}
             for s in _reload_listing(login, _reload_row(login).get("data"), time.time())]
 
 
@@ -4040,6 +4046,18 @@ def put_scene_let(body: SceneLet, request: Request, user: str = Depends(current_
     for person in mine:
         store.set_link_switch(p["link"], person, scene_start.CAP, p["other"], body.on)
     return {"ok": True, "on": body.on}
+
+
+@app.put(SCENE_NOW + "/name")
+def put_scene_name(body: SceneName, request: Request, user: str = Depends(current_user)):
+    """What to call a browser that only signed in. One added with a code is named on Devices."""
+    named_or_same_login(request)
+    _signed_in_only(request, user)
+    known = {s["id"] for s in _scene_screens(user) if not s["paired"]}
+    if body.id not in known:
+        raise HTTPException(status_code=404, detail="no such browser")
+    _scene_change(user, lambda row: scene_start.call_it(row, body.id, body.name, known))
+    return {"ok": True}
 
 
 @app.post(SCENE_NOW)

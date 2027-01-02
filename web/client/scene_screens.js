@@ -10,6 +10,7 @@ import { esc } from './esc.js';
 import { partKey, setPart, setLight, startable } from './scenes.js';
 import { haBridgeFrom, createHaClient, thingName } from './home_assistant.js';
 import { browserId } from './screen_idle.js';
+import { promptInPlace } from './ask_in_place.js';
 import { normalizeFavourites } from './music_favourites.js';
 
 const URL_ = '/api/me/scene-start';
@@ -81,7 +82,8 @@ export function createSceneScreens({ root, peopleEl = null, personId = '', user 
     const key = `${link}/${screen.id}`, p = (s.screens || []).find((x) => partKey(x) === key) || {}, at = `${s.id}|${key}`;
     const music = p.stop ? 'stop' : p.play ? `p:${p.play}` : '';
     const gone = p.dash && !boards.some((d) => d.id === p.dash);
-    return `<li data-sp-screen="${esc(key)}"><b>${esc(screen.name)}</b>
+    return `<li data-sp-screen="${esc(key)}"><b>${esc(screen.name)}${screen.id === `b:${here()}` ? ' (the browser you are in now)' : ''}</b>
+      ${!link && screen.paired === false && have.can_change !== false ? `<button type="button" class="h-btn h-quiet" data-sp-name="${esc(screen.id)}" aria-label="Give ${esc(screen.name)} a name">Name it</button>` : ''}
       <label>Shows <select data-sp="dash|${esc(at)}" aria-label="what ${esc(screen.name)} shows">${opt('', 'What it has now', !p.dash)}${gone ? opt(p.dash, 'A dashboard that is gone', true) : ''}${boards.map((d) => opt(d.id, d.name, d.id === p.dash)).join('')}</select></label>
       ${link ? '' : `<label>Music <select data-sp="music|${esc(at)}" aria-label="music on ${esc(screen.name)}">${opt('', 'Leave it alone', !music)}${opt('stop', 'Stop it', music === 'stop')}${
         [...new Set([...lists, ...(p.play ? [p.play] : [])])].map((n) => opt(`p:${n}`, `Play ${n}`, music === `p:${n}`)).join('')}</select></label>
@@ -119,7 +121,8 @@ export function createSceneScreens({ root, peopleEl = null, personId = '', user 
           return `<li><b>${esc(t.name)}</b><label><select data-sp="light|${esc(s.id)}|${esc(t.id)}" aria-label="${esc(t.name)}">${opt('', 'Leave it alone', !on)}${opt('on', just ? 'Start it' : 'On', on === 'on')}${just ? '' : opt('off', 'Off', on === 'off')}</select></label></li>`;
         }).join('')}</ul>` : ''}
         ${things ? '' : '<p class="h-hint">To pick lights, open this page on the computer that is connected to Home Assistant.</p>'}
-        <p class="h-hint">A screen that is in use or playing something is left alone, and this says so. Music plays only where you pick it, and needs a Music panel on that dashboard.</p>`;
+        <p class="h-hint">A screen that is in use or playing something is left alone, and this says so. Music plays only where you pick it, and needs a Music panel on that dashboard.
+          Two browsers with the same name? Open this page on one of them and press Name it.</p>`;
     }
     return `<div class="sp" data-sp-scene="${esc(s.id)}">
       <div class="sp-row"><button type="button" class="h-btn h-primary" data-sp-start="${esc(s.id)}" ${startable(s) && !run?.busy ? '' : 'disabled'}>Start ${esc(s.name)}</button>
@@ -189,6 +192,14 @@ export function createSceneScreens({ root, peopleEl = null, personId = '', user 
       const d = b.dataset;
       if (d.spStart) { await begin(d.spStart); return true; }
       if (d.spAgain) { const i = d.spAgain.indexOf('|'); await begin(d.spAgain.slice(0, i), d.spAgain.slice(i + 1)); return true; }
+      if (d.spName) {
+        const x = (have?.screens || []).find((s) => s.id === d.spName);
+        const name = await promptInPlace(b, { label: 'Call this browser:', value: x?.name || '', maxLength: 60 });
+        if (!x || name == null || !name.trim() || name.trim() === x.name) return true;
+        try { await call('PUT', '/name', { id: x.id, name: name.trim() }); x.name = name.trim(); say(`Saved. It is called ${x.name} here.`); redraw(); }
+        catch (err) { console.error('scene start', err); say('That did not save. Check your connection and try again.', true); }
+        return true;
+      }
       if (d.spDrop) { const i = d.spDrop.indexOf('|'); await save(setPart(value(), d.spDrop.slice(0, i), d.spDrop.slice(i + 1), null), 'Taken out.'); return true; }
       return false;
     },

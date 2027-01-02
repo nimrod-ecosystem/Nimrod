@@ -52,7 +52,7 @@ check("the better of two answers about the lights, and then nobody is asked agai
 client = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "client", "scenes.js"), encoding="utf-8").read()
 check("the page keeps as many as the site asks", f"SCENE_SCREENS_MAX = {ss.SCREENS_MAX};" in client and f"SCENE_LIGHTS_MAX = {ss.LIGHTS_MAX};" in client)
 check("*** even while in use: one's own screens only ***", ss.parts({"screens": [{"screen": "b:aaaa1111", "link": "L1", "dash": "d1", "anyway": True}]})[0][0]["anyway"] is False)
-check("any row at all can be read", ss.clean("x")["screens"] == {} and ss.clean({"screens": [1], "lights": 3, "sent": []}) == {"screens": {}, "lights": None, "sent": None})
+check("any row at all can be read", ss.clean("x")["screens"] == {} and ss.clean({"screens": [1], "lights": 3, "sent": [], "names": 4}) == {"screens": {}, "names": {}, "lights": None, "sent": None})
 
 # ---- over the wire --------------------------------------------------------------------------------------------------
 c = TestClient(appmod.app)
@@ -100,6 +100,9 @@ def let(u, name, on):
 
 p = page(ROBIN)
 check("the page lists this login's screens and dashboards", {s["name"] for s in p["screens"]} == {"Den", "Kitchen"} and board[ROBIN] in {d["id"] for d in p["dashboards"]}, p)
+check("a browser can be given a name, which the next press keeps", req("PUT", ROBIN, S + "/name", {"id": "b:robin002", "name": " Desk by the door "}).status_code == 200 and {s["name"] for s in page(ROBIN)["screens"]} == {"Den", "Desk by the door"})
+check("...only one of one's own", req("PUT", ROBIN, S + "/name", {"id": "b:sam00001", "name": "Mine"}).status_code == 404)
+req("PUT", ROBIN, S + "/name", {"id": "b:robin002", "name": ""})
 check("*** nobody else's are there ***", p["others"] == [] and [(x["name"], x["on"]) for x in page(SAM)["people"]] == [("Robin", False)])
 link = page(SAM)["people"][0]["link"]
 den = {"screen": "b:robin001", "dash": board[ROBIN], "play": "Sleepy"}

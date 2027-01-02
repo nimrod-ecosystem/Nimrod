@@ -201,7 +201,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
     const b = e.target.closest?.('button');
     if (!b || b.disabled || !listEl.contains(b)) return;
     const d = b.dataset;
-    if (d.spStart || d.spAgain || d.spDrop) { await start?.press(b); return; }
+    if (d.spStart || d.spAgain || d.spDrop || d.spName) { await start?.press(b); return; }
     if (d.add) {
       const sel = root.querySelector(`[data-pick="${CSS.escape(d.add)}"]`);
       const said = root.querySelector(`[data-newsaid="${CSS.escape(d.add)}"]`);

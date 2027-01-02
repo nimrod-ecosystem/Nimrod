@@ -9,6 +9,8 @@ its own part, does it or leaves itself alone, and says which. Built as "Reload a
 
     screens  {id: {n, at, scene, dash, play, stop, anyway, own, did, music}}   the last thing each was asked. `own`: pressed on it
     lights   {n, at, items, did}                                              for whichever of the screens is connected to them
+    names    {id: name}   what somebody called a browser that only signed in: two of them are both "Chrome on Windows" otherwise. A screen
+             added with a code has its name already (Devices)
     sent     {n, at, scene, to: {login: {screen id: its name}}}                the last press from this login, so the page can follow it
 
 SOMEBODY ELSE'S SCREENS: a login may let another login's scenes reach its screens (CAP, on the connection, as screen_updates.CAP is, and its
@@ -85,8 +87,9 @@ def clean(row) -> dict:
     for k, s in (row.get("screens") or {}).items() if isinstance(row.get("screens"), dict) else ():
         if isinstance(k, str) and SCREEN_RE.match(k) and isinstance(s, dict) and _num(s.get("at")) is not None and isinstance(s.get("n"), str):
             screens[k] = s
-    lights, sent = row.get("lights"), row.get("sent")
+    lights, sent, names = row.get("lights"), row.get("sent"), row.get("names")
     return {"screens": screens,
+            "names": {k: _words(v) for k, v in names.items() if _is(SCREEN_RE, k) and _words(v)} if isinstance(names, dict) else {},
             "lights": lights if isinstance(lights, dict) and _num(lights.get("at")) is not None and isinstance(lights.get("items"), list) else None,
             "sent": sent if isinstance(sent, dict) and isinstance(sent.get("to"), dict) else None}
 
@@ -100,6 +103,13 @@ def ask(row, n: str, scene: str, screens: list[dict], lights: list[dict], now: f
                                        "anyway": s["anyway"], "own": s["screen"] == own, "did": "", "music": ""}
     if lights:
         row["lights"] = {"n": n, "at": now, "items": lights, "did": None}
+    return row
+
+
+def call_it(row, sid: str, name: str, known) -> dict:
+    """Name one browser, or with '' give it back its own. Names of browsers that are no longer on the list go."""
+    row = clean(row)
+    row["names"] = {k: v for k, v in {**row["names"], sid: _words(name)}.items() if v and k in known}
     return row
 
 
