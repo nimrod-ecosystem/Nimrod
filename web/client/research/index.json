@@ -44,7 +44,8 @@
   "words__level5_1.json",
   "words__level5_2.json",
   "words__level6_1.json",
-  "words__level6_2.json"
+  "words__level6_2.json",
+  "facts__timeline.json"
  ],
- "research_commit": "60c9fd6f0b6e04576e1e2788332dedd105094c98"
+ "research_commit": "fb8ad3d2ea1d461e27c703a575204cbb8158becc"
 }
