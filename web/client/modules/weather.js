@@ -528,12 +528,13 @@ registerModule(
     }
     /* THE SAME DAYS TWICE (seen 2027-01-02: a see-through panel over the whole screen drew its days across the people's faces). While the people
        really stand there, the row they stand for is marked, and weather.css leaves it out of a see-through panel. A solid one keeps it, because it
-       hides whoever is behind it. Lost, said: the day's low and its chance of rain are only in the row. */
+       hides whoever is behind it. The same for the weather now, where somebody is that (`inSceneNow`). insteadHtml has what the people do not say. */
     function markStanding() {
       const wx = rootEl?.querySelector('.wx');
       if (!wx || asking) return;
       const was = wx.dataset.inScene || '', is = look() === 'scene' && shown() && places() && peopleStand(ctx.instanceId || 'weather') ? (showing() === 'hours' ? 'hours' : 'days') : '';
       if (is) wx.dataset.inScene = is; else delete wx.dataset.inScene;
+      wx.toggleAttribute('data-in-scene-now', !!is && !!places()?.now);
       if (is !== was) paintLit();                       // a switch is not left on a day that has just gone
     }
     const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);
@@ -710,9 +711,23 @@ registerModule(
             <span class="wx-dtemps">${deg(d.maxC)} <span class="wx-dlow">/ ${deg(d.minC)}</span></span>
             ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
         }).join('')}</ol>` : ''}
+        ${look() === 'scene' ? insteadHtml(m, u, days, hours, detail) : ''}
         ${buttons}
         ${look() === 'scene' && !places() ? '<p class="wx-nopeople" data-weather-noplaces>This background has no places for people yet, so the weather is shown here. The Concert stage and Medieval themes have them.</p>' : ''}
         <p class="wx-credit">${esc(CREDIT)}</p>`;
+    }
+
+    /* What the people do not say, in small words on a see-through panel, left to right as they stand: each day's low and its chance
+       of rain, and how it feels now where somebody is the weather now. In place of the row (markStanding), so a switch still has each day to land on. */
+    function insteadHtml(m, u, days, hours, detail) {
+      const at = places(), low = (c) => (c == null ? '' : `Low ${temp(c, u)}°`), rain = (r, snow) => (r == null ? '' : chanceWords(r, snow));
+      const item = (label, words) => `<b>${esc(label)}</b>${words.filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}`;
+      if (!at || !(days.length || hours.length)) return '';
+      const all = showing() === 'hours' ? hours.map(([h]) => `<span class="wx-low">${item(hourLabel(h.time), [rain(h.rainPct, describeCode(h.code, h.isDay).snow)])}</span>`)
+        : days.map(([d, i]) => `<button type="button" class="wx-low" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">${item(dayLabel(d.date, i), [low(d.minC), rain(d.rainPct, describeCode(d.code, true).snow)])}</button>`);
+      // In the middle, as the scene has them, so that nobody's words are under somebody else.
+      if (at.now && detail) all.splice(Math.ceil(all.length / 2), 0, `<button type="button" class="wx-low" data-bar-wakes data-act="now" aria-label="Read the weather now aloud">${item('Now', detail.split(' · '))}</button>`);
+      return `<div class="wx-instead" data-weather-instead>${all.join('')}</div>`;
     }
 
     function render() {
