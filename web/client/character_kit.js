@@ -169,13 +169,14 @@ function hairBack(style, col) {
   return '';
 }
 function hairFront(style, col) {
+  /* The head is a circle that reaches y 38: hair that starts there lets a line of skin show over it, so it starts at 36 (the site's, 2027-01-02). */
   switch (style) {
-    case 'long': return `<path d="M56 90C56 54 76 40 100 40C124 40 144 54 144 90C138 70 122 60 100 60C78 60 62 70 56 90Z" fill="${col}"/>`;
+    case 'long': return `<path d="M54 90C53 52 74 36 100 36C126 36 147 52 146 90C138 70 122 60 100 60C78 60 62 70 54 90Z" fill="${col}"/>`;
     case 'curly': return [[60, 72, 15], [72, 54, 15], [90, 44, 15], [110, 44, 15], [128, 54, 15], [140, 72, 15], [100, 50, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`).join('');
-    case 'bun': return `<circle cx="100" cy="36" r="17" fill="${col}"/><path d="M56 84C56 54 76 42 100 42C124 42 144 54 144 84C136 66 122 60 100 60C78 60 64 66 56 84Z" fill="${col}"/>`;
+    case 'bun': return `<circle cx="100" cy="36" r="17" fill="${col}"/><path d="M54 84C53 50 74 36 100 36C126 36 147 50 146 84C136 66 122 60 100 60C78 60 64 66 54 84Z" fill="${col}"/>`;
     case 'bald': return `<path d="M57 92q-2-10 4-16M143 92q2-10-4-16" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
     case 'ponytail':
-    case 'short': default: return `<path d="M56 84C54 52 76 38 100 38C126 38 146 54 144 84C136 66 122 60 108 64C102 56 92 56 86 64C74 60 62 66 56 84Z" fill="${col}"/>`;
+    case 'short': default: return `<path d="M54 84C53 50 74 36 100 36C126 36 147 50 146 84C136 66 122 60 108 64C102 56 92 56 86 64C74 60 62 66 54 84Z" fill="${col}"/>`;
   }
 }
 
