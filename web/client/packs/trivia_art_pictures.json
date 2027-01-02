@@ -358,7 +358,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1958.425/1958.425_web.jpg",
-    "alt": "Hunters on foot and horseback with many dogs chase deer, boar and bears through a forest and across a river, while elegantly dressed spectators watch from a boat and a white castle sits on a hill above.",
+    "alt": "Hunters on foot and horseback with many dogs chase deer, boar, and a bear through a forest and across a river, while elegantly dressed spectators watch from a boat and a white castle sits on a hill above.",
     "credit": "Lucas Cranach (German, 1472–1553), Hunting near Hartenfels Castle, 1540. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -1413,7 +1413,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1953.628/1953.628_web.jpg",
-    "alt": "A small polished stone carving of a crouching figure topped by a head with two tall upright horns, in gray-green and dark tones.",
+    "alt": "A small polished stone carving of a crouching figure topped by a head with tall, rounded, upright horns, in gray-green and dark tones.",
     "credit": "Amulet in the Form of a Seated Figure with Bovine Head, c. 4700–2920 BCE. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -1558,7 +1558,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1914.561/1914.561_web.jpg",
-    "alt": "A mummy-shaped painted coffin with a gilded face and striped headdress stands beside an open case with colorful figures painted inside.",
+    "alt": "A mummy-shaped painted coffin with a golden-yellow face and striped headdress stands beside an open case with colorful figures painted inside.",
     "credit": "Coffin of Bakenmut, c. 1000–900 BCE. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -3189,7 +3189,7 @@
    "correct": "The Sistine Chapel ceiling",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The record titles the sheets as studies for the Sistine Ceiling by Michelangelo, dated 1510–11.",
+   "explain": "The record titles the two sides of this sheet as studies for the Sistine Ceiling by Michelangelo, dated 1510–11.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1940.465",
@@ -3197,7 +3197,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1940.465/1940.465_web.jpg",
-    "alt": "Two sheets of red chalk drawings: a seated muscular nude man with raised arm, and studies of a foot and a head.",
+    "alt": "The two sides of a sheet of red chalk drawings: a seated muscular nude man with raised arm, and studies of a foot and a head.",
     "credit": "Michelangelo Buonarroti (Italian, 1475–1564), Study for the Nude Youth over the Prophet Daniel (recto); Figure Studies for the Sistine Ceiling (verso), 1510–11. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -3616,7 +3616,7 @@
    "needsPicture": true
   },
   {
-   "question": "Which culture made this small gold warrior figure holding a rod and a shield?",
+   "question": "Which culture made this small gold warrior figure holding a dartthrower, darts, and a shield?",
    "answers": [
     "Aztec",
     "Egyptian",
@@ -3634,7 +3634,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1984.37/1984.37_web.jpg",
-    "alt": "A small gold standing figure with a feathered headdress, a nose ornament, a rod with hanging bells in one hand, and a shield at its side.",
+    "alt": "A small gold standing figure with a feathered headdress, a nose ornament, a dartthrower and darts with a hanging bell in one hand, and a shield at its side.",
     "credit": "Figure of a Warrior, after 1325 (thermoluminescence date of casting core, 1345–1575). Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -3838,7 +3838,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/2007.193/2007.193_web.jpg",
-    "alt": "A small reddish-brown carved figure with a fanged grimacing face and a tall headdress, seated with hands clasped and an opening at the top.",
+    "alt": "A small reddish-brown carved figure with a fanged, cat-like face and a tall headdress, holding a smaller human figure in its lap, with an opening at the top.",
     "credit": "Sacrificer Container, 770–890 (radiocarbon date, 95% probability). Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -3984,7 +3984,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/2019.224/2019.224_web.jpg",
-    "alt": "A painting on silk of a bearded, robed ruler seated behind a large table, with attendants and naked figures struggling in red flames below.",
+    "alt": "A painting on silk of a bearded, robed ruler seated behind a large table, with attendants, and naked figures suffering among red flames and a giant boiling cauldron below.",
     "credit": "The Fourth King of Hell, late 1300s. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -4082,7 +4082,7 @@
    "needsPicture": true
   },
   {
-   "question": "What is the main material of this Sienese painting, in which a kneeling nun and a standing nun with halos appear beside a ragged beggar?",
+   "question": "What is the main material of this Sienese painting, which shows Saint Catherine twice, once giving her cloak to a beggar?",
    "answers": [
     "Tempera and gold on wood",
     "Oil on canvas",
@@ -4100,7 +4100,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1966.3/1966.3_web.jpg",
-    "alt": "Two haloed nuns in white and black stand in a pale architectural space, one kneeling and one handing a dark garment to a thin, barefoot man at a doorway, while a figure appears in golden rays at upper left.",
+    "alt": "The same haloed nun in white and black appears twice in a pale architectural space, once kneeling and once handing a dark garment to a thin, barefoot man at a doorway, while a figure in golden rays at upper left holds a dark garment too.",
     "credit": "Giovanni di Paolo (Italian, c. 1403–1482), St. Catherine of Siena and the Beggar, 1460s. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -4188,7 +4188,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1975.1/1975.1_web.jpg",
-    "alt": "A two-handled water jar with black figures on an orange panel: a chariot with horses seen from the front, flanked by armed men, with a small animal frieze below.",
+    "alt": "A water jar with black figures on an orange panel: a chariot with horses seen from the front, flanked by armed men, with a small animal frieze below.",
     "credit": "Antimenes Painter (Greek, Attic, active c. 530–510 BCE), Black-Figure Hydria (Water Vessel): Frontal Quadriga (Body); Theseus and Minotaur (Shoulder), c. 520 BCE. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -4948,7 +4948,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1980.9/1980.9_web.jpg",
-    "alt": "A watercolor of three sailors in blue uniforms with sailor collars embracing dancing partners on a checkered floor.",
+    "alt": "A watercolor of three couples dancing on a checkered floor: two sailors in blue uniforms together in the middle, and a sailor with a woman on each side.",
     "credit": "Charles Demuth (American, 1883–1935), Dancing Sailors, 1917. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -5093,7 +5093,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/2018.257/2018.257_web.jpg",
-    "alt": "A white marble sculpture of a nude baby lying on draped cloth with eyes closed, one arm flung over his head and a faint halo of rays behind.",
+    "alt": "A white marble sculpture of a nude young child lying on his back on cloth and straw, his head tipped back and one arm hanging down, with a halo of rays behind.",
     "credit": "Filippo Parodi (Italian, 1630–1702), Sleeping Christ Child, c. 1675. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -5278,7 +5278,7 @@
    "needsPicture": true
   },
   {
-   "question": "This small figure of a dancing woman holding a candle holder on her head was made by which ancient culture?",
+   "question": "This small figure of a dancing woman holding a support above her head was made by which ancient culture?",
    "answers": [
     "Etruscan",
     "Egyptian",
@@ -5296,7 +5296,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1953.124/1953.124_web.jpg",
-    "alt": "A green-patinated bronze figure of a dancing woman in a pleated skirt and pointed shoes, one arm raised, with a flared stand balanced on her head.",
+    "alt": "A green-patinated bronze figure of a dancing woman in a pleated skirt and pointed shoes, both arms raised, one hand holding a flared stand above her head.",
     "credit": "Candelabrum Stand of a Dancing Maenad, 525–500 BCE. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -5423,7 +5423,7 @@
    "needsPicture": false
   },
   {
-   "question": "These paired six-panel folding screens show peacocks, hawks, a crane, and flowering plants against a gold ground. Which period of Japan are they from?",
+   "question": "These paired six-panel folding screens show peafowl, hawks, an egret, and flowering plants against a gold ground. Which period of Japan are they from?",
    "answers": [
     "Momoyama period",
     "Nara period",
@@ -5441,7 +5441,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1948.128/1948.128_web.jpg",
-    "alt": "Two long folding screens with a golden background showing pine trees, peonies, a peacock on a rock, a flying white crane and hawks among rocks and mountains.",
+    "alt": "Two long folding screens with a golden background showing pine trees, peonies, a peacock on a rock, a flying white egret and hawks among rocks and mountains.",
     "credit": "Kano Mitsunobu (Japanese, 1565–1608); Kano Shōei (Japanese, 1519–1592), Birds and Flowers, late 1500s. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -5616,7 +5616,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/2025.141/2025.141_web.jpg",
-    "alt": "A standing robed figure with a round halo against a dark background, holding a tall staff and a small round jewel, wearing ornate red and gold garments on a lotus base.",
+    "alt": "A standing robed figure with a round halo against a dark background, holding a tall staff and a small round jewel, wearing a dark, gold-patterned monk's robe over red, on a lotus base.",
     "credit": "Standing Ksitigarbha, 1300–1350. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -5685,7 +5685,7 @@
    "needsPicture": false
   },
   {
-   "question": "This ten-panel screen shows a fantastic mountain landscape with strange peaks and towers. In which country was it made?",
+   "question": "This ten-panel screen shows a real mountain famous for its strange peaks and towers. In which country was it made?",
    "answers": [
     "Korea",
     "Italy",
@@ -5703,7 +5703,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/1989.6/1989.6_web.jpg",
-    "alt": "A wide ten-panel screen covered with fanciful craggy mountains, waterfalls, pavilions and pointed rock towers in ink on a golden-tan ground, with a block of text at the upper right.",
+    "alt": "A wide ten-panel screen covered with craggy mountains, waterfalls, pavilions and pointed rock towers in ink on a golden-tan ground, with a block of text at the upper right.",
     "credit": "Seven Jeweled Mountain, late 1800s. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -6125,7 +6125,7 @@
    "needsPicture": false
   },
   {
-   "question": "This small ancient bronze figure shows a woman with her hands raised to her face in a gesture of worship. Which civilization made it?",
+   "question": "This small ancient bronze figure shows a girl with her hands raised to her face in a gesture of worship. Which civilization made it?",
    "answers": [
     "Minoan Crete",
     "Ancient Egypt",
@@ -6143,7 +6143,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/2002.89/2002.89_web.jpg",
-    "alt": "A small green-brown bronze figure of a standing woman in a long flared skirt with folded bands, her hands pressed to her face.",
+    "alt": "A small green-brown bronze figure of a standing girl in a long flared skirt with folded bands, her hands pressed to her face.",
     "credit": "Female Worshiper, c. 1600–1500 BCE. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
@@ -6910,7 +6910,7 @@
    "needsPicture": true
   },
   {
-   "question": "What is the main printmaking technique used in this landscape with hunters and a castle?",
+   "question": "What is the main printmaking technique used in this landscape with a hunter and a castle?",
    "answers": [
     "Etching",
     "Woodcut",
@@ -6928,7 +6928,7 @@
    },
    "picture": {
     "url": "https://openaccess-cdn.clevelandart.org/2009.80/2009.80_web.jpg",
-    "alt": "A black-and-white print of a wide river valley seen from a wooded hill topped by a castle, with two hunters and a dog in the foreground.",
+    "alt": "A black-and-white print of a wide river valley seen from a wooded hill topped by a castle, with a hunter, a man with a spear, and a dog in the foreground.",
     "credit": "Pieter Bruegel (Netherlandish, c. 1525/30–1569), The Rabbit Hunt, 1560. Cleveland Museum of Art",
     "creditBefore": "Cleveland Museum of Art · CC0",
     "licence": "CC0",
