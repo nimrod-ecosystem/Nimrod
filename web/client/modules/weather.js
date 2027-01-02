@@ -680,7 +680,7 @@ registerModule(
     function render() {
       if (dead || !rootEl || asking) return;
       const g = shown();
-      rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}"${cfg.falls === false || calm() ? ' data-still' : ''}>${g ? forecastHtml(g) : setupHtml()}</div>`;
+      rootEl.innerHTML = `<div class="wx" data-weather data-status="${isStale() ? 'stale' : status}" data-show="${showing()}"${cfg.falls === false || calm() ? ' data-still' : ''}${look() === 'people' || look() === 'houses' ? ' data-figures' : ''}>${g ? forecastHtml(g) : setupHtml()}</div>`;
       own.changed();
       paintLit();
       // Row 2.37: the room's window shows the weather it is told (room_scene.js listens for `weather/now`
