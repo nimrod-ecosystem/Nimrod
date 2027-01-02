@@ -448,6 +448,10 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   const starOf = (it) => (showStar ? starFor(it) : null);      // `showStar: false`: whoever shows the card has the button (mountNextFact)
   // A star is not a press that says somebody is reading, and it does not move the card on or hold it.
   function toggleStar() { const it = current(); if (!torn && starFor(it)) stars.toggle(it); }
+  // "Not for me", wherever the star is. The card stays up with it lit, so a slip is seen and the same press takes it off.
+  const lessFor = (it) => (starFor(it) ? stars.lessButton(it) : null);
+  const lessOf = (it) => (showStar ? lessFor(it) : null);
+  function toggleLess() { const it = current(); if (!torn && lessFor(it)) stars.toggleLess(it); }
   const offStars = stars ? stars.subscribe(() => { if (!torn && !more) render(); }) : () => {};
   /** The card before this one, of those that may still show, or -1. */
   const before = () => trail.findLastIndex((id, i) => i < at && list.some((x) => x.id === id));
@@ -483,6 +487,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
         ${whereAsked(it) ? `<button type="button" data-dyk-act="where">${whereLabel(it)}</button>` : ''}
         ${starOf(it) ? `<button type="button" data-dyk-act="star" aria-pressed="${starOf(it).on}" title="${esc(starOf(it).title)}">${esc(starOf(it).label)}</button>` : ''}
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="next"${list.length > 1 ? '' : ' disabled'}>Next</button>`}
+        ${lessOf(it) ? `<button type="button" data-dyk-act="less" aria-pressed="${lessOf(it).on}" title="${esc(lessOf(it).title)}">${esc(lessOf(it).label)}</button>` : ''}
         ${askHtml(c)}
       </div></div>`;
     seat(it);
@@ -500,6 +505,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       ...(whereAsked(it) && !more ? [{ key: 'where', label: whereLabel(it), title: 'where it was, and what else was happening then' }] : []),
       ...(starOf(it) && !more ? [starOf(it)] : []),
       ...(verse ? [] : [{ key: 'next', label: `Next ${what}`, title: 'the one after this', off: one, does: 'next' }]),
+      ...(lessOf(it) && !more ? [lessOf(it)] : []),
     ];
   }
   function sayNow() { const it = current(); if (it) { try { say(cardWords(it)); } catch (err) { console.error('didyouknow: say', err); } } }
@@ -540,7 +546,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     const b = e.target?.closest?.('[data-dyk-act]');
     const act = b?.getAttribute('data-dyk-act');
     if (!b || b.disabled) return;
-    if (act === 'star') { toggleStar(); mount.querySelector?.('.dyk > .dyk-bar:not([hidden]) [data-dyk-act="star"]')?.focus?.({ preventScroll: true }); } else if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere(); else if (act === 'place') goPlace();
+    if (act === 'star' || act === 'less') { if (act === 'star') toggleStar(); else toggleLess(); mount.querySelector?.(`.dyk > .dyk-bar:not([hidden]) [data-dyk-act="${act}"]`)?.focus?.({ preventScroll: true }); } else if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed(); else if (act === 'more') showMore(); else if (act === 'where') toggleWhere(); else if (act === 'place') goPlace();
   };
   mount?.addEventListener?.('click', onClick);
   render();
@@ -558,7 +564,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     next: () => (more ? more.view?.next() : canMore(current()) ? showMore() : move(1)),
     prev: () => (more ? more.view?.prev() : move(-1)),
     say: () => (more ? more.view?.say() : sayPressed()),
-    more: showMore, where: toggleWhere, star: toggleStar, starButton: () => starFor(current()), buttons,
+    more: showMore, where: toggleWhere, star: toggleStar, starButton: () => starFor(current()), less: toggleLess, lessButton: () => lessFor(current()), buttons,
     showButtons() { const el = mount.querySelector?.('.dyk > .dyk-bar'); if (el && !more) el.hidden = !!bar && !bar.here(); },
     moreView: () => more?.view || null,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
@@ -588,8 +594,8 @@ async function keepPool(ctx, settings, { first = false } = {}) {
   } catch (err) { console.error('didyouknow: pool', err); } finally { row.destroy?.(); }
 }
 /**
- * A card for a game: { ready, next, say, current, starButton, star, destroy }, drawn in `mount`. `starButton()` is the star for the card that is up
- * (stars.js `button`: key, label, title, on), or null, and `star()` presses it: the game shows it among its own buttons. It never moves on by itself, and shows no verse of the
+ * A card for a game: { ready, next, say, current, starButton, star, lessButton, less, destroy }, drawn in `mount`. `starButton()` is the star for the card that is up
+ * (stars.js `button`: key, label, title, on), or null, and `star()` presses it: the game shows it among its own buttons. `lessButton()` and `less()` are the same for "Not for me". It never moves on by itself, and shows no verse of the
  * day (there is one a day, not a next one). `next` after `ready` is one they have not been shown.
  * Its words are at the person's own level, from their card (Mike, 2026-12-26: "you pick it on your user"), not at the game's.
  * `near`, `pool`, `head` (the card's heading): as mountDidYouKnow's (between_rounds.js). With a `pool` their own choice of kinds and topics is not asked.
@@ -620,7 +626,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, nea
     if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already
   });
   return { ready, next: () => card?.next(), say: () => card?.say(), current: () => card?.current() || null,
-    starButton: () => card?.starButton() || null, star: () => card?.star(),
+    starButton: () => card?.starButton() || null, star: () => card?.star(), lessButton: () => card?.lessButton() || null, less: () => card?.less(),
     destroy() { dead = true; if (!start) theirs.destroy(); card?.destroy(); stars.destroy(); if (!theirsShown) shown.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
 }
 
@@ -647,6 +653,7 @@ registerModule(
         else if (key === 'more') panel?.more();
         else if (key === 'where') panel?.where();
         else if (key === 'star') panel?.star();
+        else if (key === 'less') panel?.less();
         else if (key === 'prev') panel?.prev();
         else if (key === 'next') panel?.next();
         else if (key === 'say') panel?.say();

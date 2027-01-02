@@ -804,7 +804,7 @@ export function paintShuffle(bar, s) {
 const PICKED_CSS_ID = 'nimrod-picked-bar';
 /**
  * THE PICKED PANEL'S OWN FEW BUTTONS, on either bar (2026-12-27; panel_buttons.js has the hand-over, and who can still reach them).
- * `s`: { id, name, items: [{ key, label, title, off, on }], nav } | null, from the shell. They stand together, after a call's controls,
+ * `s`: { id, name, items: [{ key, label, title, off, on, sign }], nav } | null, from the shell. They stand together, after a call's controls,
  * under the panel's name: a press inside a panel picks it without moving what Back, Pause and Next act on (kiosk.js notePicked), so
  * whose buttons these are is said, not guessed. `nav`: they have a Previous and a Next for the same panel as the bar's own Back and
  * Next, so those two are put away while these are here.
@@ -823,6 +823,9 @@ export function paintPickedBar(actionsEl, s, send) {
       + '[data-picked-narrow] [data-picked-name]{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
       // ...and the group needs no edges there, being whole rows. With both, a panel's own keep to two rows in a wide font as well.
       + '[data-picked-narrow] [data-picked-bar]{gap:6px;padding:0;border:0}[data-picked-narrow] [data-picked-bar] button{padding-inline:10px}'
+      // A button whose sign is enough (the star) shows only that on a phone, or a third row covered more of the screen. Its words are still
+      // there for a screen reader and a translator. Not on a bar with tabs, where each button has a place of its own size.
+      + '[data-picked-narrow]:not([data-tabs] *) [data-picked-words]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
       + '[data-picked-nav]>[data-act="back"],[data-picked-nav]>[data-act="next"]{display:none!important}';
     (doc.head || doc.documentElement).append(st);
   }
@@ -866,7 +869,11 @@ export function paintPickedBar(actionsEl, s, send) {
   el.querySelector('[data-picked-name]').textContent = s.name || '';
   items.forEach((it) => {
     const b = [...el.querySelectorAll('[data-picked]')].find((x) => x.dataset.picked === it.key);
-    if (newWords(b, it.label)) b.textContent = it.label;
+    if (newWords(b, it.label)) {
+      b.textContent = it.label;
+      const cut = it.sign ? it.label.indexOf(' ') : -1;
+      if (cut > 0) { const w = doc.createElement('span'); w.dataset.pickedWords = ''; w.textContent = it.label.slice(cut); b.replaceChildren(it.label.slice(0, cut), w); }
+    }
     b.title = it.title || it.label;
     b.disabled = !!it.off;
     const down = it.chosen ?? it.on;      // one that is on or off says which; `on` alone can be only a switch's light

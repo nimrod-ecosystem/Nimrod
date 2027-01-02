@@ -404,9 +404,10 @@ try {
     check(`[${W}] (setup) one is open`, await until(() => / of /.test(top()) && !!of(notes, '[data-hs-act="say"]'), 20000), top());
     check(`[${W}] *** no row of buttons on any of the three ***`, await until(() => ![past, map, notes].some((c) => seen(of(c, '.dyk-bar'))), 4000));
     touch(of(past, '[data-hs-top]'));
-    check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?An earlier one,A later one,Read it,☆ Interesting,Choose,Auto scroll$/.test(words()), 4000), words());
+    check(`[${W}] *** Through history on the bar ***`, await until(() => /^(Hide words,)?Earlier,Later,Read it,☆ Interesting,Choose,Auto scroll,Not for me$/.test(words()), 4000), words());
     await twoRows(W, 'Through history', bars()[0]);
     // Its Previous and Next have the bar's own places when a switch is on this panel too, and that is what leaves the star one of the rest.
+    { const w = on('star')?.querySelector('[data-picked-words]'); check(`[${W}] the star keeps its words, and on a phone only the star is seen`, !!w && / Interesting/.test(w.textContent) && (W < 480 ? R(w).width <= 1 : R(w).width > 20), w ? String(R(w).width) : 'no words'); }
     check(`[${W}] *** ...and the star has a place of its own there, not behind More ***`, await until(() => seen(on('star')), 4000), `${k.box.querySelector('[data-picked-nav]') ? 'nav' : 'no nav'} ${[...k.box.querySelectorAll('button[data-place]')].filter(seen).map((b) => b.dataset.place + ':' + b.textContent).join()}`);
     const was = top(); on(on('next')?.disabled ? 'prev' : 'next')?.click();
     check(`[${W}] ...another one, and the panel says which`, await until(() => top() !== was, 3000), top());

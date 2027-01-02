@@ -73,6 +73,7 @@ export function createPanelButtons(ctx, { items, press, row = null, redraw = () 
 // same as the page, whenever the page changes:
 //   data-bar                the bar carries it. Its words there are its own, less any <small> (the longer explanation stays in the game)
 //   data-bar="Next"         ...or these, when they need to be shorter
+//   data-bar-sign           its words begin with a sign that is enough by itself: on a phone's bar only the sign is seen (☆ Interesting)
 //   data-bar-key="mill"     what it is, when `data-act` and `data-arg` do not say. A press goes to that choice or to nothing: never to
 //                           what has since taken its place
 //   data-bar-near           only somebody at this screen may press it: it opens a microphone or a camera, or answers a call. The list says
@@ -137,7 +138,7 @@ export function createMarkedButtons(ctx, { lit = (el) => el.classList.contains('
   }
   const item = ({ el, key }) => ({ key, label: barWords(el), on: !!lit(el), off: !!el.disabled,
     ...(el.hasAttribute('aria-pressed') ? { chosen: el.getAttribute('aria-pressed') === 'true' } : {}), ...(el.hasAttribute('data-bar-near') ? { near: true } : {}),
-    ...(el.dataset.barDoes ? { does: el.dataset.barDoes } : {}) });
+    ...(el.dataset.barDoes ? { does: el.dataset.barDoes } : {}), ...(el.hasAttribute('data-bar-sign') ? { sign: true } : {}) });
   function changed() {
     const now = JSON.stringify(list());
     if (now === said) return;

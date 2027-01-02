@@ -79,8 +79,8 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
       if (it && (again || it.id !== was)) { reading = it.id; facts.opened(it); }
       return out;
     };
-    // Auto scroll's own buttons say for themselves whether it goes on, and a star earns nothing and holds nothing (stars.js).
-    const touch = (e) => { if (!e?.target?.closest?.('[data-hs-go],[data-hs-act="star"]')) hub.touch(); }, TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
+    // Auto scroll's own buttons say for themselves whether it goes on, and a star or a "Not for me" earns nothing and holds nothing (stars.js).
+    const touch = (e) => { if (!e?.target?.closest?.('[data-hs-go],[data-hs-act="star"],[data-hs-act="less"]')) hub.touch(); }, TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
     const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) p.press(() => act(p, b.dataset.hsAct, b), b.dataset.hsAct === 'say'); };
     return {
@@ -317,7 +317,7 @@ registerModule(
         <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p>
         <div class="hs-row hs-go" data-hs-go hidden><p class="hs-pace" data-hs-pace role="status"></p>${button('hold', 'Pause', ' data-bar-has')}${button('slower', 'Slower', ' data-bar data-bar-key="slower"')}${button('faster', 'Faster', ' data-bar data-bar-key="faster"')}${button('end', 'Stop', ' data-bar="Stop scrolling" data-bar-key="end"')}</div>
         <div class="dyk-bar" data-bar-has>
-        ${button('prev', 'Earlier', ' data-bar="An earlier one" data-bar-key="prev"')}${button('next', 'Later', ' data-bar="A later one" data-bar-key="next"')}${button('say', 'Read it', ' data-bar data-bar-key="say"')}${button('star', '☆ Interesting', ' data-bar data-bar-key="star" hidden')}${button('choose', 'Choose', ' data-bar data-bar-key="choose" aria-expanded="false"')}${button('scroll', 'Auto scroll', ' data-bar data-bar-key="scroll" title="go along by itself, oldest to newest"')}</div></div>`;
+        ${button('prev', 'Earlier', ' data-bar data-bar-key="prev"')}${button('next', 'Later', ' data-bar data-bar-key="next"')}${button('say', 'Read it', ' data-bar data-bar-key="say"')}${button('star', '☆ Interesting', ' data-bar data-bar-sign data-bar-key="star" hidden')}${button('choose', 'Choose', ' data-bar data-bar-key="choose" aria-expanded="false"')}${button('scroll', 'Auto scroll', ' data-bar data-bar-key="scroll" title="go along by itself, oldest to newest"')}${button('less', 'Not for me', ' data-bar data-bar-key="less" hidden')}</div></div>`;
       p.mount.querySelector('[data-hs-img]').addEventListener('error', () => { p.noPicture = p.hub.current()?.id; drawPicture(p, null); });
       p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) { p.picked = true; p.hub.set({ q: q.value }); } };
       p.mount.addEventListener('input', p.find);
@@ -333,9 +333,12 @@ registerModule(
       mount.querySelector('[data-hs-top]').textContent = [areaLabel(c.area), c.whose, PLACES.find((x) => x.id === c.place)?.label, AGES.find((x) => x.id === c.age)?.label, c.q ? `“${c.q}”` : '', of ? `${at} of ${of}` : ''].filter(Boolean).join(' · ');
       mount.querySelector('[data-hs-act="prev"]').disabled = at <= 1;
       mount.querySelector('[data-hs-act="next"]').disabled = at >= of;
-      const st = mount.querySelector('[data-hs-act="star"]'), on = it && !p.choosing && starMode(p.row()) !== 'off' ? p.stars.button(it) : null;
-      st.hidden = !on;
-      if (on) { st.textContent = on.label; st.title = on.title; st.setAttribute('aria-pressed', String(on.on)); }
+      const rated = it && !p.choosing && starMode(p.row()) !== 'off';
+      for (const [k, on] of [['star', rated && p.stars.button(it)], ['less', rated && p.stars.lessButton(it)]]) {
+        const el = mount.querySelector(`[data-hs-act="${k}"]`);
+        el.hidden = !on;
+        if (on) { el.textContent = on.label; el.title = on.title; el.setAttribute('aria-pressed', String(on.on)); }
+      }
       const b = mount.querySelector('[data-hs-act="choose"]');
       b.disabled = hub.status() !== 'ready';
       // Choosing, Done stays under the list it closes: a press on the list does not bring the bar, which would cover the end of it. And the
@@ -364,6 +367,7 @@ registerModule(
       if (a === 'next') p.hub.step(1); else if (a === 'prev') p.hub.step(-1);
       else if (a === 'say') { const it = p.hub.current(); if (it) p.say(cardWords(it)); }
       else if (a === 'star') { const it = p.hub.current(); if (it) p.stars.toggle(it); }
+      else if (a === 'less') { const it = p.hub.current(); if (it) p.stars.toggleLess(it); }
       else if (a === 'place') p.hub.toPlace();
       else if (a === 'words') { p.state?.set?.({ hideWords: p.row().hideWords !== true }); p.redraw(); }
       else if (a === 'choose') p.openChooser(!p.choosing);

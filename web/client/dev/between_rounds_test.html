@@ -111,7 +111,12 @@ try {
     check('nothing is read aloud unless the game speaks', t.said.length === 0);
     o.press('say'); check('"Read it aloud" does', t.said.length === 1 && t.said[0].length > 10, J(t.said));
     { const star = o.stops().find((x) => x.key === 'star'), paid = t.facts().length; check('the card\u2019s star is one of its buttons', !!star?.label, J(o.stops()));
-      o.press('star'); await sleep(30); check('*** pressing it changes its words, and earns nothing ***', o.stops().find((x) => x.key === 'star').label !== star.label && o.current().id === first.id && t.facts().length === paid, J(o.stops())); }
+      o.press('star'); await sleep(30); check('*** pressing it changes its words, and earns nothing ***', o.stops().find((x) => x.key === 'star').label !== star.label && o.current().id === first.id && t.facts().length === paid, J(o.stops()));
+      const starWas = star.label, lessOf = () => o.stops().find((x) => x.key === 'less'), lessWas = lessOf()?.label;
+      check('"Not for me" is the last of its buttons', o.stops().at(-1).key === 'less', J(o.stops()));
+      o.press('less'); await sleep(30);
+      check('*** "Not for me" says it is on, takes the star off, keeps the card up, and earns nothing ***', lessOf().label !== lessWas && o.stops().find((x) => x.key === 'star').label === starWas && o.current().id === first.id && t.facts().length === paid, J(o.stops()));
+      o.press('less'); await sleep(30); check('the same press takes it off', lessOf().label === lessWas, J(o.stops())); }
     o.press('another'); const second = o.current();
     check('another one: another, on the topic too, and it counts', second.id !== first.id && second.topic === 'sports' && await wait(() => t.facts().length === 2), J(second));
     o.close(); check('closed, the offers are back', o.open() === null && o.stops().length === 2);

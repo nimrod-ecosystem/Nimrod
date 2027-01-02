@@ -134,13 +134,16 @@ export function createFactOffer(ctx, { source, on = () => true, topic = () => ''
     was.card?.destroy();
   }
   const star = () => (up?.seen ? up.card.starButton?.() || null : null);      // stars.js, when the card has one
+  const less = () => (up?.seen ? up.card.lessButton?.() || null : null);      // "Not for me", last, so it is the one a switch reaches after the others
   return {
     open: () => up?.kind || null,
     current: () => (up?.seen ? up.card.current() : null),
     title: () => offerLabel(up?.kind),
     stops() {
       if (dead) return [];
-      if (up) { const s = star(); return [{ key: 'another', label: 'Another one' }, { key: 'say', label: 'Read it aloud' }, ...(s ? [{ key: 'star', label: s.label }] : [])]; }
+      if (up) { const s = star(), l = less(); return [{ key: 'another', label: 'Another one' }, { key: 'say', label: 'Read it aloud' }, ...(s ? [{ key: 'star', label: s.label }] : []),
+        // These buttons have no lit look of their own, so the words say that it is on, as the star's do.
+        ...(l ? [{ key: 'less', label: l.on ? `✓ ${l.label}` : l.label }] : [])]; }
       return on() ? OFFERS.map((o) => ({ ...o })) : [];
     },
     /** The stops as buttons, in the game's own look. `lit`: which a switch is on (-1: none). PURE but for what is up. */
@@ -152,6 +155,7 @@ export function createFactOffer(ctx, { source, on = () => true, topic = () => ''
       if (key === 'another') { if (up.seen) { up.card.next(); seen(); } }
       else if (key === 'say') { if (up.seen) up.card.say(); }
       else if (key === 'star') up.card.star?.();
+      else if (key === 'less') up.card.less?.();
       else open(key);
       changed();
       return true;

@@ -70,6 +70,16 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     many.toggle(x);
     check('the oldest goes when there are too many', many.has(x) && !many.has({ id: 'k0' }) && many.has({ id: 'k1' }));
 
+    section('not for me');
+    const ns = createStars({ personId: 'n1' }, { storage: fakeStorage() }), y = fact('f2', 'space');
+    check('one press, and it is not a star', ns.toggleLess(x) === true && ns.isLess(x) && !ns.has(x) && ns.lessButton(x).on === true && ns.button(x).on === false);
+    check('its topic comes up less, and still comes up', ns.lean(y) < 1 && ns.lean(y) > 0, String(ns.lean(y)));
+    check('another topic is as it was', ns.lean(fact('f3', 'food')) === 1);
+    check('a star on something else of that topic makes it even', ns.toggle(y) === true && ns.lean(x) === 1);
+    check('the star on the same one takes its place', ns.toggle(x) === true && ns.has(x) && !ns.isLess(x));
+    check('and the other way, and the same press takes it off', ns.toggleLess(x) === true && !ns.has(x) && ns.toggleLess(x) === false && !ns.isLess(x));
+    check('the limit is the same both ways', leanOf(-99) === 1 / MOST && leanOf(-1) === 1 / (1 + EACH));
+
     section('the nudge');
     check('no stars: as likely as before', leanOf(0) === 1 && a.lean(x) === 1);
     check('each star adds a little, up to a limit', leanOf(1) === 1 + EACH && leanOf(99) === MOST);
@@ -93,6 +103,11 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     check('a starred topic comes up more', leaning.part > plain.part + 0.1, J({ plain, leaning }));
     check('...and never only that', leaning.part < 0.85, J(leaning));
     check('everything is still shown once before anything comes back', leaning.all === 60, String(leaning.all));
+    const no = createStars({ personId: 'n' }, { storage: fakeStorage() });
+    for (const p of pool.filter((q) => q.topic === 'space').slice(0, 4)) no.toggleLess(p);
+    const fewer = await firstTen(no.lean);
+    check('a topic that is not for them comes up less, and not never', fewer.part < plain.part - 0.1 && fewer.part > 0, J({ plain, fewer }));
+    check('...and all of it is still shown', fewer.all === 60, String(fewer.all));
     const draw = ladderChooser({ rand: mulberry32(3), lean: (q) => n.lean(q.item) });
     const qs = pool.map((p) => ({ id: p.id, rating: 1000, item: p }));
     let sp = 0; for (let i = 0; i < 600; i++) if (draw(qs, { playerRating: 1000 }).item.topic === 'space') sp++;
@@ -112,10 +127,12 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     btn()?.click();
     check('pressed: starred, the same card still up', ds.has(dyk.current()) && dyk.current().id === was && btn()?.getAttribute('aria-pressed') === 'true' && dyk.buttons().find((q) => q.key === 'star').on === true);
     check('it earned nothing', facts.n === paid, `${paid} to ${facts.n}`);
+    box.querySelector('[data-dyk-act="less"]')?.click();
+    check('"Not for me": lit, the star off, and the same card still up', ds.isLess(dyk.current()) && !ds.has(dyk.current()) && dyk.current().id === was && dyk.buttons().find((q) => q.key === 'less')?.on === true && facts.n === paid);
     dyk.next();
     check('the next card is not starred', dyk.current().id !== was && btn()?.getAttribute('aria-pressed') === 'false');
     row = { ...row, star: 'off' }; dyk.refresh();
-    check('"No star here": none', !btn() && !dyk.buttons().some((q) => q.key === 'star'));
+    check('"Neither button here": none', !btn() && !dyk.buttons().some((q) => q.key === 'star' || q.key === 'less'));
     dyk.destroy();
     box.innerHTML = '';
     localStorage.removeItem(`${STARS_KEY}:nf`);
@@ -126,6 +143,8 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     check('...then the star is the game’s to show, and not on the card', nf.starButton()?.on === false && !btn(), J(nf.starButton()));
     nf.star();
     check('...and pressing it stars the card', nf.starButton()?.on === true && createStars({ personId: 'nf' }).has(nf.current()));
+    nf.less();
+    check('...and so is "Not for me"', nf.lessButton()?.on === true && nf.starButton()?.on === false);
     nf.destroy();
     localStorage.removeItem(`${STARS_KEY}:nf`);
 
@@ -151,7 +170,9 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
       let held = 0; const offT = hub.onTouch(() => held++);
       h.barPress('star');
       check('pressed on the bar: starred', createStars({ personId: 'tester' }).has(up) && hb().getAttribute('aria-pressed') === 'true' && hb().textContent.startsWith('★'));
-      check('a slideshow is not held by it', held === 0, String(held));
+      h.barPress('less');
+      check('"Not for me" on the bar: lit, and the star off', createStars({ personId: 'tester' }).isLess(up) && box.querySelector('[data-hs-act="less"]').getAttribute('aria-pressed') === 'true' && hb().getAttribute('aria-pressed') === 'false');
+      check('a slideshow is not held by them', held === 0, String(held));
       check('the same one still open', hub.current().id === up.id);
       offT();
     }
@@ -167,7 +188,9 @@ const fact = (id, topic, extra = {}) => ({ id, kind: 'fact', topic, text: `Fact 
     wctx.bus.publish('word_games/select'); await tick(20);
     const q1 = w.__probe().item;
     check('a question is up, and its star is lent to the bar', !!q1 && w.barButtons()?.[0]?.key === 'star', J(w.barButtons()));
-    check('with no bar, the star is on the panel', !!box.querySelector('[data-rate]'));
+    check('with no bar, both are on the panel', [...box.querySelectorAll('[data-rate]')].map((q) => q.dataset.rate).join() === 'star,less');
+    box.querySelector('[data-rate="less"]').click();
+    check('pressed there: not for me', createStars({ personId: 'tester' }).isLess(q1) && w.__probe().item === q1);
     w.barCarries(true);
     check('with a bar, it is only there', !box.querySelector('[data-rate]'));
     w.barPress('star');
