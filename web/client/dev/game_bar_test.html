@@ -144,9 +144,11 @@ try {
     const er = await open(['escape_room'], { width: 1280, height: 720, is: '.er', full: (b) => b });
     const q = (x) => er.box.querySelector(x), keys = () => er.game().map((b) => b.dataset.game);
     await until(() => q('.ep'), 15000);
-    q('.er [data-start], .er .gs-btn, .er button')?.click();
+    const pressed = q('.er [data-start], .er .gs-btn, .er button'), what = `${pressed?.className} ${pressed?.textContent}`.trim();
+    pressed?.click();
     check('*** escape room: looking around, the notebook, the hint and Settings are on the bar ***',
-      await until(() => ['way:left', 'way:right', 'notes', 'hint'].every((k) => keys().includes(k)), 5000) && er.game().filter((b) => /Settings/.test(b.textContent)).length === 1, er.game().map((b) => b.textContent).join('|'));
+      await until(() => ['way:left', 'way:right', 'notes', 'hint'].every((k) => keys().includes(k)), 5000) && er.game().filter((b) => /Settings/.test(b.textContent)).length === 1,
+      `bar: ${er.game().map((b) => b.textContent).join('|')}; pressed: ${what}; Start still up: ${seen(q('.er [data-start]'))}; tucked ${er.bar().dataset.tucked}; in the room: ${[...er.box.querySelectorAll('.er button')].filter(seen).map((b) => b.textContent.trim()).join('|').slice(0, 300)}; said: ${q('.er-say')?.textContent.slice(0, 120)}`);
     check('...and what is said stands clear of the bar', q('.er-say').getBoundingClientRect().bottom <= er.bar().getBoundingClientRect().top + 1);
     check('...and not in the room too', !seen(q('.ep-tools')) && !q('[data-er-settings]'));
     const pic = q('.ep-stage').getBoundingClientRect(), all = er.box.getBoundingClientRect(), bar = er.bar().getBoundingClientRect();

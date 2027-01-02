@@ -304,9 +304,9 @@ const toTab = (m, id) => {
       /Down/.test(cText) && /Next/.test(cText), cText.slice(0, 200));
     // Derived, not hardcoded: earlier steps moved the stage, and asserting "Photos" here
     // was asserting where the test USED to be rather than where it is.
-    const panelNow = kiosk.menu.items().find((i) => i.id === 'subject').label.split('— ')[1];
+    const heading = kiosk.menu.items().find((i) => i.id === 'subject').label, panelNow = heading.split('— ')[1];
     check('and names the panel it is actually talking about',
-      panelNow && cText.includes(panelNow), `${panelNow} not in page`);
+      panelNow && cText.includes(panelNow), `the menu's heading: "${heading}"; stage: ${kiosk.primaryType()}; page: ${[...new Set(cText.match(/(?:nothing on|\w on) [^\n]+/g) || [])].slice(0, 3).join(' / ') || cText.slice(0, 300)}`);
     kiosk.menu.back();
     check('back returns to the list without closing the menu',
       kiosk.menu.page() === null && kiosk.menu.isOpen());
