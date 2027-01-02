@@ -84,7 +84,7 @@ export const DND_FIELDS = Object.freeze([
   // (Mike, 2027-01-02, dnd_behind.js) "if there's any sort of sign or anything in the background, you can make it say that too", and the joke
   // of what the letters D, N, D also stand for. On by default, as he asked for it; the concert stage is the first background with signs.
   { key: 'dndBehind', label: 'Do not disturb: signs in the background', kind: 'choice', default: 'dungeon', level: 'standard',
-    options: [{ value: 'dungeon', label: 'Say it too, with a dungeon on a big screen' }, { value: 'words', label: 'Say it too, in words' },
+    options: [{ value: 'dungeon', label: 'Say it too, with a dungeon on a big screen' }, { value: 'dragon', label: 'The same, with no words on the dungeon' }, { value: 'words', label: 'Say it too, in words' },
       { value: 'off', label: 'Stay as they are' }],
     note: 'For a background with signs in it: the concert stage so far.' },
   { key: 'dndOwnPicture', label: 'Do not disturb: your own picture', kind: 'picture', sourceKey: 'dndOwnPictureFrom', default: '', level: 'standard',
