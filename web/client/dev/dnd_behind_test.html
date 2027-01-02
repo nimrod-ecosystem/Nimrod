@@ -53,10 +53,10 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const same = (rows, want) => rows.every((r, y) => r.every((c, x) => c === (want[y][x] || '#171a24')));
     const dndAt = (ms) => { const c = wordColumns(DND_RUN.words); return wordFrame(c, signAt(ms, c.length, SIGN.speed, 0).left, DND_RUN.color); };
     await sleep(300);
-    check('*** with Do not disturb off, the stage is as it was: bars on the screen, nothing in the sign’s place ***', !spot.childNodes.length && getComputedStyle(spot).display === 'none' && getComputedStyle(stage.querySelector('.cs-bar')).display !== 'none');
+    check('*** with Do not disturb off, the stage is as it was: its own picture on the screen, nothing in the sign’s place ***', !spot.childNodes.length && getComputedStyle(spot).display === 'none' && getComputedStyle(stage.querySelector('.cs-led > :not(.dnd-spot)')).display !== 'none');
     wearDnd(screen, 'dungeon');
     await until(() => spot.querySelector('.dd'));
-    check('*** on: a dungeon is on the big screen, and the bars have gone ***', !!spot.querySelector('.dd-dragon svg') && getComputedStyle(stage.querySelector('.cs-bar')).display === 'none');
+    check('*** on: a dungeon is on the big screen, and what was there has gone ***', !!spot.querySelector('.dd-dragon svg') && getComputedStyle(stage.querySelector('.cs-led > :not(.dnd-spot)')).display === 'none');
     check('the words in it are the sign’s', [...spot.querySelectorAll('.dnd-line')].map((l) => l.textContent).join(' ') === DND_SAYS, spot.textContent);
     await sleep(250);
     // One picture is 100 ms long, so what is there is this moment's or one of the last three.
@@ -76,7 +76,7 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ---- words, off, and still
     wearDnd(screen, 'words');
-    check('in words: the words are on the big screen, and the bars have gone', !spot.querySelector('.dd') && spot.textContent.replace(/\s+/g, ' ').trim() === DND_SAYS && getComputedStyle(stage.querySelector('.cs-bar')).display === 'none');
+    check('in words: the words are on the big screen, and what was there has gone', !spot.querySelector('.dd') && spot.textContent.replace(/\s+/g, ' ').trim() === DND_SAYS && getComputedStyle(stage.querySelector('.cs-led > :not(.dnd-spot)')).display === 'none');
     wearDnd(screen, 'off');
     check('"Stay as they are" leaves no mark', !('dndBehind' in screen.dataset) && !spot.childNodes.length);
     wearDnd(screen, 'dungeon', { still: true });
@@ -86,7 +86,7 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     check('...and the light signs stand on their short words', await until(() => same(lit(), wordFrame(still, Math.ceil((32 - (still.length - 1)) / 2), DND_RUN.color)), 2500));
     stage.classList.remove('ls-still');
     wearDnd(screen, '');
-    check('*** over: the bars are back, and the signs say their own words ***', await until(() => !spot.childNodes.length && getComputedStyle(stage.querySelector('.cs-bar')).display !== 'none' && !lit().flat().includes(DND_RUN.color), 3000));
+    check('*** over: the screen has its own picture back, and the signs say their own words ***', await until(() => !spot.childNodes.length && getComputedStyle(stage.querySelector('.cs-led > :not(.dnd-spot)')).display !== 'none' && !lit().flat().includes(DND_RUN.color), 3000));
 
     // ---- a person's own words wait, and come back
     screen.dataset.signShows = 'words'; screen.dataset.signWords = 'HI';
