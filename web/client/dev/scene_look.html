@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- LOOKS AT one moving scene by itself, for an artwork check (docs: ARTWORK_CHECKED.md, private). Not a test.
      ?scene=winter   ?time=dawn|day|dusk|night   ?weather=clear|cloudy|rain|snow   ?concert=1 a concert standing in it   ?dnd=dungeon|words
-     ?motion=still|calm|light|gentle   ?at=3 everything that moves, held at that second   ?people=5 that many in the band, and one on the big screen   the size is the browser window's -->
+     ?motion=still|calm|light|gentle   ?at=3 everything that moves, held at that second   ?people=5 that many in the band, and one on the big screen   the size is the browser window's
+     ?clock=1 the time in the scene   ?words=1 sample words in the theme's color, with the site's own edge -->
 <html><head><meta charset="utf-8"><title>scene look</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../live_notices.css">
 <style>html,body{margin:0;height:100%;overflow:hidden}#stage{position:fixed;inset:0;overflow:hidden}</style></head>
@@ -13,10 +14,22 @@ import { setScenePeople } from '../scene_people.js';
 const ask = new URLSearchParams(location.search), scene = ask.get('scene') || 'nimrod', n = Number(ask.get('people')) || 0;
 const stage = document.getElementById('stage'), time = ask.get('time'), weather = ask.get('weather');
 if (n) setScenePeople('look', { list: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, label: `Day ${i + 1}` })), now: { id: 'now', label: 'Now', number: '48°' } });
+if (ask.get('clock')) (await import('../scene_clock.js')).wantSceneClock('look', true);      // ?clock=1: the time in the scene itself
 window.look = mountScene(stage, { scene, overlays: [], motion: ask.get('motion') || 'gentle',
-  sky: time || weather ? { time: time || 'day', weather: weather || 'clear' } : null, sceneSettings: ask.get('concert') ? { [scene]: { set: 'concert', concert: true } } : null });
+  sky: time || weather ? { time: time || 'day', weather: weather || 'clear' } : null, sceneSettings: { [scene]: { ...(ask.get('concert') ? { set: 'concert', concert: true } : {}), ...(weather ? { weather: 'real' } : {}) } } });
 if (ask.get('dnd')) wearDnd(stage, ask.get('dnd'));
 const at = ask.get('at');
 if (at !== null) setTimeout(() => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = Number(at) * 1000; } }, 1500);      // after the picture has been put together
 document.title = 'scene look: up';
 </script></body></html>
+<script type="module">
+const ask = new URLSearchParams(location.search);
+if (ask.get('words')) {
+  const m = await import('../words_over.js');
+  const t = window.look.tokens; const box = document.createElement('div');
+  box.style.cssText = `position:fixed;inset:0;color:${t['--ab-ink']};font:600 24px system-ui;padding:30px;--text:${t['--ab-ink']};--bg:${t['--ab-bg']};--surface:${t['--ab-card']}`;
+  box.innerHTML = '<p style="font-size:64px;margin:0">68° Partly cloudy</p><p>Feels like 64° · Wind 10 mph</p><p style="font-size:16px;margin-top:180px">Small words over the middle: High 71 at 11 PM, low 50 at 12 AM</p><p style="margin-top:160px">Lower words: Saturday, January 2, 2027</p>';
+  document.body.append(box);
+  box.style.textShadow = m.wordVars({ vars: { '--text': t['--ab-ink'], '--bg': t['--ab-bg'] } })['--words-edge-own'];
+}
+</script>
