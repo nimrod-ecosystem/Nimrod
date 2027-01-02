@@ -87,6 +87,7 @@ const goodSize = (s) => (Array.isArray(s) && s.length === 2 && s.every((n) => Nu
  * these sizes; it is left at the answer, before the browser paints, so nobody sees it look.
  */
 export function giveRoom(stage, { layout, panels, show }) {
+  const began = performance.now();
   const plain = { ...layout }; delete plain.sizes;
   const own = gridSizes(plain), edges = edgesOf(layout.preset);
   if (!edges.length || !stage.clientHeight || !stage.clientWidth) { show(null); return null; }
@@ -124,7 +125,24 @@ export function giveRoom(stage, { layout, panels, show }) {
     p.parts.forEach((el, i) => { if (p.at[i] && el.scrollTop !== p.at[i]) el.scrollTop = p.at[i]; });
     try { fitNow(p.mount); } catch (err) { console.error('fit', err); }
   }
+  try { performance.measure(TIMED, { start: began, end: performance.now() }); } catch { /* an old browser: nothing is timed */ }
   return sizes;
+}
+export const TIMED = 'panel-room';       // each run, for a browser's own timings: what it costs on a small computer can be looked up there
+
+/**
+ * What is in the panels now, in one look and with nothing drawn: the same as last time means there is nothing to work out again. How high each panel and
+ * what runs over in it are, how many pieces it has, what room it says it needs, and how long its words are with every number counted as one digit (a clock
+ * that shows seconds changes its words each second, and not its size).
+ */
+export function roomSign(stage, panels) {
+  return [stage.clientWidth, stage.clientHeight, ...panels.filter((p) => p.mount?.isConnected).map(({ mount, room }) => {
+    let says = null;
+    try { says = room?.() || null; } catch { /* said when it is worked out */ }
+    const all = mount.getElementsByTagName('*'), over = [mount.scrollHeight];
+    if (all.length <= MANY) for (const el of all) { const d = el.scrollHeight - el.clientHeight; if (d > 1 && el.clientHeight > 0) over.push(el.scrollHeight, el.clientHeight); }
+    return [mount.clientWidth, mount.clientHeight, all.length, (mount.textContent || '').replace(/\d+/g, '0').length, over.join('/'), JSON.stringify(says)].join();
+  })].join('|');
 }
 
 // How long what is in a dashboard may still be arriving, and move the edges, after it opens: the weather, a list kept on the server, a letter shape. On a
@@ -134,14 +152,23 @@ const QUIET_MS = 300;        // things arrive together, and a window being dragg
 /**
  * When to settle. Returns { opened(), stop() }. `opened`: a dashboard, or another panel in it, is on its way in. `settle()` is called then, again as
  * what is in it arrives, and when the window changes size. A press anywhere (pointer, wheel, key, or one of `verbs` on the bus: a switch) ends the opening, so
- * nothing moves under somebody reading, scanning, or playing.
+ * nothing moves under somebody reading, scanning, or playing. `sign()` (roomSign) says what is in the panels: while that is the same, a change is let go.
  */
-export function watchRoom({ stage, root, bus = null, verbs = [], settle }) {
+export function watchRoom({ stage, root, bus = null, verbs = [], settle, sign = null }) {
   const win = stage.ownerDocument.defaultView;
-  let late = null, end = null, opening = false, once = false, w = win.innerWidth, h = win.innerHeight;
+  let late = null, end = null, opening = false, once = false, last = null, w = win.innerWidth, h = win.innerHeight;
   // A module brings its own styles from a file. Before they are here every size is wrong.
   const styled = () => [...stage.querySelectorAll('link[rel="stylesheet"]')].every((l) => l.sheet || l.dataset.failed);
-  const run = () => { late = null; if (!styled()) return; once = true; try { settle(); } catch (err) { console.error('panel room', err); } };
+  const run = () => {
+    late = null;
+    if (!styled()) return;
+    try {
+      if (once && sign && last !== null && sign() === last) return;
+      once = true;
+      settle();
+      last = sign ? sign() : null;
+    } catch (err) { console.error('panel room', err); }
+  };
   const soon = () => { clearTimeout(late); late = setTimeout(run, QUIET_MS); };
   const mo = new MutationObserver(soon);
   const close = () => { opening = false; clearTimeout(end); mo.disconnect(); };
@@ -167,7 +194,7 @@ export function watchRoom({ stage, root, bus = null, verbs = [], settle }) {
   return {
     opened() {
       close();
-      opening = true; once = false;
+      opening = true; once = false; last = null;
       mo.observe(stage, { childList: true, subtree: true, characterData: true });
       end = setTimeout(close, OPENING_MS);
       run();

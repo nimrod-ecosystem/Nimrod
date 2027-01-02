@@ -28,7 +28,7 @@ import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
 import { mountKiosk } from '../kiosk.js';
-import { shareOut, edgesOf, GIVE } from '../panel_give.js';
+import { shareOut, edgesOf, GIVE, TIMED } from '../panel_give.js';
 import { gridSizes, normalizeLayout, shareOf, withShare, withSizes } from '../layout.js';
 
 // PRETEND WEATHER, and no question to the real service.
@@ -91,9 +91,9 @@ const look = new URLSearchParams(location.hash.slice(1)).get('look');
 if (look) {
   const q = new URLSearchParams(location.hash.slice(1)), [W, H] = look.split('x').map(Number);
   document.body.classList.add('look');
-  const k = await open((q.get('types') || 'didyouknow,clock,weather').split(','), W, H, { layout: q.get('share') ? { share: q.get('share') } : {}, rows: { didyouknow: { sameOrder: true }, weather: { place: '40.7,-74', units: 'f', ...JSON.parse(q.get('wx') || '{}') } } });
-  await k.weatherHere(); await sleep(1500);
-  window.looked = { sizes: k.sizes(), scrolls: [0, 1, 2].map(k.scrolls), fitted: [...k.box.querySelectorAll('[data-fitted]')].map((e) => e.style.getPropertyValue('--fitted')) };
+  const k = await open((q.get('types') || 'didyouknow,clock,weather').split(','), W, H, { layout: q.get('share') ? { share: q.get('share') } : {}, rows: { didyouknow: { sameOrder: true }, weather: { place: '40.7,-74', units: 'f', ...JSON.parse(q.get('wx') || '{}') }, clock: { seconds: !!q.get('seconds') } } });
+  await k.weatherHere(); await sleep(Number(q.get('wait')) || 1500);
+  window.looked = { runs: performance.getEntriesByName(TIMED).map((m) => Math.round(m.duration)), sizes: k.sizes(), scrolls: [0, 1, 2].map(k.scrolls), fitted: [...k.box.querySelectorAll('[data-fitted]')].map((e) => e.style.getPropertyValue('--fitted')) };
   document.getElementById('summary').textContent = '1 passed, 0 failed';
 } else try {
   section('the search, on made-up panels');
@@ -155,6 +155,19 @@ if (look) {
     const now = k.sizes();
     check(`*** equal portions ${had ? 'show' : 'hide'} its days; the clock gives what it has to spare, and they show, with no scrolling *** (${J(was)} to ${J(now)})`,
       daysShow(k) && !k.scrolls(2) && now[2][1] > was[2][1] && now[1][1] >= 320 - 2 && Math.abs(now[0][0] - was[0][0]) <= 1, J(now));
+    k.done();
+  }
+  section('*** it does not work for nothing: a clock that shows its seconds, as it opens ***');
+  {
+    performance.clearMeasures(TIMED);
+    const k = await open(['didyouknow', 'clock', 'weather'], 1280, 720, { rows: { clock: { seconds: true }, weather: { place: '40.7,-74', units: 'f', show: 'both' } } });
+    await k.weatherHere(); await sleep(2500);
+    const clock = k.cell(1).innerText, runs = () => performance.getEntriesByName(TIMED).length, a = runs();
+    await sleep(5000);
+    check(`*** five seconds of a ticking clock, and it was not worked out again *** (${a} before, ${runs() - a} after)`, a > 0 && runs() === a && k.cell(1).innerText !== clock, `${a} ${runs()}`);
+    const was = k.sizes();
+    k.cell(2).querySelector('.wx-now').insertAdjacentHTML('afterend', '<p style="height:60px">More</p>'); await sleep(800);
+    check('something new in a panel: it is worked out again', runs() > a, `${J(was)} ${J(k.sizes())}`);
     k.done();
   }
   section('*** it holds still ***');
