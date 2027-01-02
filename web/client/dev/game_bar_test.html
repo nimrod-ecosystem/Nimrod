@@ -81,7 +81,7 @@ try {
       storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, fullscreenElement: () => full(box),
       host: { barItems: () => [], label: () => null, press: () => {}, subscribe: () => () => {}, barHideMs: () => 150 } });
     await until(() => box.querySelector('.tb-bar') && box.querySelector(is), 10000);
-    return { box, bus, k, bar: () => box.querySelector('.tb-bar'), wh: () => box.querySelector('.wh'),
+    return { box, bus, k, id: p.id, bar: () => box.querySelector('.tb-bar'), wh: () => box.querySelector('.wh'),
       own: () => [...box.querySelectorAll('.wh .wh-btn')], game: () => [...box.querySelectorAll('.tb-game button')].filter(seen),
       press: (key) => box.querySelector(`.tb-game [data-game="${key}"]`)?.click(), close: () => { k.destroy(); box.remove(); } };
   };
@@ -157,7 +157,11 @@ try {
     const tap = () => g.wh().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, clientX: 50, clientY: 200 }));
     check('(setup) hidden until asked for', await hide()); tap(); await sleep(80);
     check('"until I show it": a tap on the game leaves it hidden, and the game has no extra buttons', g.bar().dataset.tucked === '1' && !g.own().length);
-    g.bus.publish(EDGE_TOPIC, { phase: 'down', device: 'keyboard', control: 'key:arrowright' }); g.bus.publish(verbTopic('next'), {});
+    // The light goes over the cards first. Each press moves it one on, and the bar comes at the first of its own.
+    const step = async () => { g.bus.publish(EDGE_TOPIC, { phase: 'down', device: 'keyboard', control: 'key:arrowright' }); g.bus.publish(verbTopic('next'), {}); await sleep(60); };
+    await step(); const cards = g.bar().dataset.tucked === '1';
+    for (let i = 0; i < 40 && g.bar().dataset.tucked === '1'; i++) await step();
+    check('a light on a card, which is on the screen, does not bring it', cards);
     check('*** a switch or an arrow moves the light onto one of its buttons: the bar comes back with them ***', await until(() => g.bar().dataset.tucked !== '1' && g.game().some((b) => b.dataset.lit), 2000), g.game().map((b) => b.textContent).join('|'));
     g.close();
     const q = await open(['word_hands'], { row: { barQuietMs: 1 } });
@@ -198,7 +202,7 @@ try {
     const again = () => er.bus.publish(SHELL_GAME_BAR_CHANGED, {});
     again(); await sleep(60);
     const went = await gap(); again(); await sleep(400);
-    check('*** buttons that go and come back in the middle of play do not bring the bar up again, and the room has them ***', went && er.bar().dataset.tucked === '1' && seen(q('.ep-tools')), `${went} ${er.bar().dataset.tucked}`);
+    check('*** buttons that go and come back in the middle of play do not bring the bar up again, and nothing is added to the room ***', went && er.bar().dataset.tucked === '1' && !seen(q('.ep-tools')), `${went} ${er.bar().dataset.tucked}`);
     er.bus.publish(PLAY_STATE_TOPIC, { id, playing: false }); await gap(); again();
     check('... and after the game has stopped, the next start does', !!id && await until(() => er.bar().dataset.tucked !== '1' && er.game().length > 1), String(id));
     offId();
@@ -208,8 +212,9 @@ try {
     if (away.bar().dataset.tucked === '1') { away.bus.publish('system/bar-toggle', {}); await until(() => away.bar().dataset.tucked !== '1'); }
     away.bus.publish('system/bar-toggle', {});
     a('.er [data-start]').click();
-    check('*** put away by its key, it stays away when the room starts, and the room shows its own buttons ***',
-      await until(() => seen(a('.ep-tools'))) && away.bar().dataset.tucked === '1', `tucked ${away.bar().dataset.tucked}`);
+    // (2027-01-02) It stayed away, and the room drew its own. A hidden bar adds nothing to a game now, so it shows itself once for a game not seen before.
+    check('*** put away by its key before a room is started: the bar comes up once with its buttons, and none are in the room ***',
+      await until(() => away.bar().dataset.tucked !== '1' && away.game().length > 1) && !seen(a('.ep-tools')), `tucked ${away.bar().dataset.tucked}`);
     away.close();
   }
 
