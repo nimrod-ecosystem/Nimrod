@@ -237,7 +237,11 @@ export function createStatusIcons({
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** The strip: the first row of the host's notice column. Returns { el, draw, destroy }. */
+/**
+ * The strip: the first row of the host's notice column. Returns { el, draw, slot, destroy }.
+ * `slot(id)`: one state drawn by somebody else, in its place in the order (the microphone, voice_mark.js, which also says why it cannot
+ * hear, and is a press). Returns { el, show(on) }; the strip no longer draws that one itself, so whoever takes it keeps its promise.
+ */
 export function mountStatusStrip(host, registry, { doc = host?.ownerDocument || (typeof document !== 'undefined' ? document : null) } = {}) {
   if (!host || !doc || !registry) throw new Error('mountStatusStrip: a host, a document and a registry are required');
   ensureNoticeStyles(doc);
@@ -250,9 +254,12 @@ export function mountStatusStrip(host, registry, { doc = host?.ownerDocument || 
   el.dataset.statusIcons = '';
   col.prepend(el);
   let sig = '';
+  const slots = new Map();      // id -> { li, on }
 
   function draw() {
-    const items = registry.active();
+    const items = registry.active().filter((i) => !slots.has(i.id));
+    for (const [id, x] of slots) if (x.on) items.push({ id, slot: x.li, order: DEF.get(id)?.order ?? 1000 });
+    items.sort((a, b) => a.order - b.order);      // stable: the registry's own order is kept
     const s = JSON.stringify(items.map((i) => [i.id, i.text]));
     el.hidden = items.length === 0;
     if (s === sig) return;
@@ -260,6 +267,7 @@ export function mountStatusStrip(host, registry, { doc = host?.ownerDocument || 
     const keep = new Map([...el.children].map((li) => [li.dataset.status, li]));
     const next = [];
     for (const it of items) {
+      if (it.slot) { next.push(it.slot); continue; }
       let li = keep.get(it.id);
       if (!li) {
         li = doc.createElement('li');
@@ -290,6 +298,18 @@ export function mountStatusStrip(host, registry, { doc = host?.ownerDocument || 
   draw();
   return {
     el, draw,
+    slot(id) {
+      let x = slots.get(id);
+      if (!x) {
+        const li = doc.createElement('li');
+        li.className = 'si si-slot';
+        li.dataset.status = id;
+        li.dataset.kind = DEF.get(id)?.kind || 'status';
+        slots.set(id, x = { li, on: false });
+        draw();
+      }
+      return { el: x.li, show(on) { if (x.on === !!on) return; x.on = !!on; draw(); } };
+    },
     destroy() { try { off(); } catch { /* gone */ } el.remove(); },
   };
 }

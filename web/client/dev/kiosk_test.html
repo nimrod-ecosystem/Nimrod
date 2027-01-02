@@ -3620,7 +3620,7 @@ const toTab = (m, id) => {
       check('*** voice: on, with the default recogniser (on this screen, none yet): still no microphone, no browser recogniser ***',
         gum.n === 0 && recog.made === 0, JSON.stringify({ gum: gum.n, ...recog }));
       check('voice: ...and the menu says why it is not listening, in plain words (not a row you can press)',
-        /no speech program is running on this computer/i.test(item(vk, 'voice-status')?.label || '') && item(vk, 'voice-status')?.disabled === true,
+        /no speech program is running on this computer/i.test(item(vk, 'voice-status')?.label || '') && item(vk, 'voice-status')?.page === 'this-microphone',
         JSON.stringify(item(vk, 'voice-status') || null));
       // DECISIONS 2026-10-07 item 3 (nimrod_helper.js): no speech program -> how to get one, and the no-install choice.
       {
@@ -4251,7 +4251,17 @@ const toTab = (m, id) => {
         await settled(() => !!glyph('recording') && wbox.querySelector('.kiosk .live-notices')?.firstElementChild === wk.statusStrip()?.el, 4000),
         wbox.querySelector('.kiosk .live-notices')?.innerHTML?.slice(0, 300));
       check('...and "listening" (the recogniser hears the room on this computer), with no "sound goes away" glyph',
-        !!glyph('listening') && /Listening for spoken commands/.test(glyph('listening').getAttribute('aria-label')) && !glyph('sound-away'));
+        !!glyph('listening') && /^Listening for/.test(glyph('listening').querySelector('button')?.getAttribute('aria-label') || '') && !glyph('sound-away'),
+        glyph('listening')?.outerHTML?.slice(0, 300));
+      check('*** one microphone on the screen: the strip\'s, and none in the other corner (Mike, 2027-01-02) ***',
+        wbox.querySelectorAll('.kiosk [data-voice-mark]:not([hidden])').length === 1 && !!glyph('listening').querySelector('[data-voice-mark]'));
+      glyph('listening').querySelector('button').click();
+      check('*** pressed: its own page, with spoken commands on or off, and not just the top of the menu ***',
+        await settled(() => wk.menu.isOpen() && /^Listening for/.test(wbox.querySelector('[data-mic-line]')?.textContent || document.querySelector('[data-mic-line]')?.textContent || '')
+          && /Turn spoken commands off/.test(document.querySelector('[data-mic-rows]')?.textContent || ''), 3000), document.querySelector('[data-mic-rows]')?.textContent);
+      [...document.querySelectorAll('[data-mic-rows] [data-chp-act="cancel"]')].at(-1)?.click();
+      check('...and its Back is out to the dashboard, not into the whole menu', await settled(() => !wk.menu.isOpen(), 2000));
+      wk.menu.close();
       check('status icons: a status row for each status-only icon on Display, and the line saying which always show',
         item('set:statusIconOffline')?.tab === 'display' && !!item('set:statusIconMusicAway') && !!item('status-icons-always')
         && !item('set:statusIconCamera'));

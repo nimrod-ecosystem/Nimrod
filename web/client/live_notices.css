@@ -124,7 +124,7 @@
 .dnd-live.dnd-ask-big .dnd-btn:focus-visible { outline: .6vmin solid var(--on-dark, #fff); outline-offset: .4vmin; }
 /* While a large question is up, the microphone in the corner is not drawn: a see-through question (the person's own choice) sits over it
    on a small screen, and two sets of words on top of each other cannot be read. It is back with the answer. */
-.kiosk:has(.dnd-ask-big) :is(.voice-mark, .voice-fix) { visibility: hidden; }
+.kiosk:has(.dnd-ask-big) :is(.voice-mark, .voice-fix):not(.vm-strip) { visibility: hidden; }
 /* THE LIGHT AROUND IT (Mike, 2026-12-31; dnd.js argues it): a bright tail goes round Yes and No, inside each one's border, and the
    screen's edge breathes. Only transform and opacity are animated. Still: the same light, not moving. The words' own color and the
    theme's accent, so it reads on every theme; the button's face stays plain behind its word.
