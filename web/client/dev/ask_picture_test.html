@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ask_picture — Ask and see — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #shots{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+</style>
+</head>
+<body>
+<h1>ask_picture — a question answered with a map</h1>
+<p>The question, the sums and the words on their own (<code>geo_answer.js</code>), then the panel, with the town lookup answered here and not by the internet.
+<code>?shot=1</code> shows the panel itself.</p>
+<div id="shots"></div>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { pictureAskFor, askAgain, townFrom, findTown, between, along, greatCircle, farWords, answerFor, whyNot, HERE } from '../geo_answer.js';
+import { TYPE, DEFAULTS, VERBS, EXAMPLE, forget } from '../modules/ask_picture.js';
+import { spot } from '../world_map.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { verbsFor } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v), near = (a, b, by) => Math.abs(a - b) <= by, MILE = 1609.344;
+
+// The lookup's own answers on 2027-01-02, cut to what is read.
+const R = (name, admin1, country, latitude, longitude, population, feature_code = 'PPLA2') => ({ name, admin1, country, latitude, longitude, population, feature_code });
+const WORLD = {
+  'san francisco': [R('San Francisco', 'California', 'United States', 37.77493, -122.41942, 827526), R('San Francisco Coacalco', 'México', 'Mexico', 19.62962, -99.10448, 277959), R('San Francisco', 'Caraga', 'Philippines', 8.53556, 125.95, 79718)],
+  cleveland: [R('Cleveland', 'Ohio', 'United States', 41.4995, -81.69541, 365379), R('Cleveland', 'Tennessee', 'United States', 35.15952, -84.87661, 43898)],
+  portland: [R('Portland', 'Oregon', 'United States', 45.52345, -122.67621, 652503), R('Portland', 'Maine', 'United States', 43.65737, -70.2589, 68408)],
+  paris: [R('Paris', 'Île-de-France Region', 'France', 48.85341, 2.3488, 2138551, 'PPLC')],
+  tokyo: [R('Tokyo', 'Tokyo', 'Japan', 35.6895, 139.69171, 9733276, 'PPLC')],
+  canada: [R('Canada', undefined, 'Canada', 60.10867, -113.64258, 41651653, 'PCLI')],
+  'lake erie': [R('Lake Erie Beach', 'New York', 'United States', 42.62423, -79.06698, 3872)],
+};
+const asked = [];
+let down = false;
+const net = async (url, opts) => {
+  const u = new URL(url, location.href);
+  if (!u.hostname.endsWith('open-meteo.com')) return fetch(url, opts);
+  asked.push(u.searchParams.get('name'));
+  if (down) throw new TypeError('Failed to fetch');
+  return new Response(J({ results: WORLD[u.searchParams.get('name')] }));
+};
+function store(first = {}) {
+  let v = { ...first }; const subs = new Set();
+  return { get: () => v, set: (p) => { v = { ...v, ...p }; subs.forEach((f) => f(v)); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, flush() {} };
+}
+async function panel({ saved = {}, width = 900, height = 620, into = document.getElementById('stage'), here = null } = {}) {
+  const mount = document.createElement('div');
+  mount.style.cssText = `width:${width}px;height:${height}px`;
+  into.append(mount);
+  const bus = createBus(), state = store({ units: 'miles', ...saved }), said = [];
+  const inst = mountModule(TYPE, { mount, bus, state, personId: null, instanceId: 'ap1', fetch: net, myPlace: { get: () => here }, output: { say: (t) => said.push(t) } });
+  await inst.init();
+  return { mount, bus, state, said, inst, ask: (t) => inst.impl.ask(t), btn: (a) => mount.querySelector(`[data-act="${a}"]`), p: () => inst.impl.__probe(), done: async () => { await inst.destroy(); mount.remove(); } };
+}
+
+try {
+  if (new URLSearchParams(location.search).get('shot')) {
+    const s = document.getElementById('shots');
+    const look = async (theme, o, q) => { const x = await panel({ into: s, ...o }); applyTheme(x.mount, theme); await x.ask(q); };
+    await look('default', { width: 1100, height: 640 }, EXAMPLE);
+    await look('dusk', { width: 700, height: 460 }, 'how far apart are they');
+    await look('contrast', { width: 355, height: 600 }, EXAMPLE);
+    await look('default', { width: 700, height: 460 }, 'how far is tokyo from san francisco');
+  }
+
+  section('what was asked');
+  const SF = { kind: 'axis', dir: 'south', of: 'san francisco', from: 'cleveland' };
+  for (const t of ['How far south is San Francisco of Cleveland?', 'how far south of cleveland is san francisco', 'how far is San Francisco south of Cleveland',
+    'how much farther south is San Francisco than Cleveland', 'How many miles south is San Francisco from Cleveland', 'please tell me how far south is san francisco from cleveland',
+    'how far south from cleveland would you go to be in line with san francisco', 'how far south would i have to go from cleveland to get to san francisco']) check(`“${t}”`, J(pictureAskFor(t)) === J(SF), J(pictureAskFor(t)));
+  check('...and as a yes or no', J(pictureAskFor('Is San Francisco farther south than Cleveland?')) === J({ ...SF, yes: true }));
+  check('with one town, it is from here', J(pictureAskFor('how far south is san francisco')) === J({ ...SF, from: HERE }) && pictureAskFor('how far south is san francisco from here').from === HERE);
+  for (const t of ['How far is San Francisco from Cleveland?', 'how far apart are San Francisco and Cleveland', 'what’s the distance between San Francisco and Cleveland', 'how many miles is it from San Francisco to Cleveland'])
+    check(`“${t}” is between them`, J(pictureAskFor(t)) === J({ kind: 'between', of: 'san francisco', from: 'cleveland' }), J(pictureAskFor(t)));
+  for (const t of ['', 'go back', 'play trivia', 'how far is it', 'ask robin to come', 'what time is it', 'open the weather', 'how is the weather', 'volume up', 'is it raining', 'how far is the moon', 'how far is mars', 'how far is the store', 'how far south is cleveland of cleveland'])
+    check(`“${t}” is not one of these`, pictureAskFor(t) === null, J(pictureAskFor(t)));
+  const last = { ask: SF, other: { kind: 'between', of: SF.of, from: SF.from } };
+  check('about the two just asked about: how far apart, how far south, and the other one', J(askAgain(pictureAskFor('how far apart are they'), last)) === J(last.other)
+    && J(askAgain(pictureAskFor('how far south is it'), last)) === J(SF) && J(askAgain(pictureAskFor('the other distance'), last)) === J(last.other));
+  check('...and with none before, nothing is made up', askAgain(pictureAskFor('how far apart are they'), null) === null);
+
+  section('the sums');
+  const sf = { name: 'San Francisco', lat: 37.77493, lon: -122.41942 }, cle = { name: 'Cleveland', lat: 41.4995, lon: -81.69541 };
+  const s = along('south', sf, cle);
+  check('*** San Francisco is about 257 miles south of Cleveland ***', s.dir === 'south' && near(s.meters / MILE, 257, 1), String(s.meters / MILE));
+  check('...straight down from Cleveland, to San Francisco’s latitude', s.corner.lon === cle.lon && s.corner.lat === sf.lat);
+  check('...and a good deal more between them: 2,160 miles or so', near(between(sf, cle) / MILE, 2160, 15), String(between(sf, cle) / MILE));
+  check('a quarter of the way round the Earth is 10,000 km, by either sum', near(between({ lat: 0, lon: 0 }, { lat: 90, lon: 0 }) / 1000, 10007, 10) && near(Array.from({ length: 90 }, (_, i) => along('north', { lat: i + 1, lon: 0 }, { lat: i, lon: 0 }).meters).reduce((a, b) => a + b) / 1000, 10002, 2));
+  const fiji = along('east', { lat: -14, lon: -171 }, { lat: -18, lon: 178 });
+  check('east across the date line is the short way', fiji.dir === 'east' && near(fiji.degrees, 11, 0.01));
+  const gc = greatCircle(sf, { lat: 35.69, lon: 139.69 });
+  check('the line to Tokyo starts and ends at the towns, and goes north on the way', near(gc[0].lat, sf.lat, 1e-6) && near(gc.at(-1).lon, 139.69, 1e-6) && Math.max(...gc.map((p) => p.lat)) > 45);
+  check('in words', farWords(413000) === 'about 257 miles' && farWords(3476000) === 'about 2,160 miles' && farWords(413000, 'km') === 'about 413 kilometers' && farWords(300) === 'less than a mile' && farWords(1700) === 'about 1 mile');
+
+  section('the answer');
+  const a = answerFor(SF, sf, cle);
+  check('the head says it', a.head === 'San Francisco is about 257 miles south of Cleveland.', a.head);
+  check('it says which distance, and offers the other', /straight south only/.test(a.say) && /how far apart they are/.test(a.say) && a.other.ask.kind === 'between', a.say);
+  check('the degrees are there to read', /3\.7 degrees of latitude/.test(a.note), a.note);
+  const b = answerFor({ kind: 'between', of: SF.of, from: SF.from }, sf, cle);
+  check('between them says straight line, and offers how far south', /2,1\d0 miles from Cleveland/.test(b.head) && /By road it is farther/.test(b.say) && J(b.other.ask) === J(SF), b.say);
+  check('asked the wrong way round, it says so', answerFor({ ...SF, dir: 'north' }, sf, cle).head === 'It is south, not north. San Francisco is about 257 miles south of Cleveland.');
+  check('yes, no, and level', /^Yes\. San/.test(answerFor({ ...SF, yes: true }, sf, cle).head) && /^No\. San/.test(answerFor({ ...SF, dir: 'north', yes: true }, sf, cle).head) && /almost exactly level/.test(answerFor(SF, { ...sf, lat: cle.lat }, cle).head));
+
+  section('finding the towns');
+  check('a longer name that only starts the same is not it', townFrom({ results: WORLD['lake erie'] }, 'lake erie').why === 'none');
+  check('the biggest Portland by itself, and Maine’s when it is said', (await findTown('portland', { fetchImpl: net })).place.full === 'Portland, Oregon, United States' && (await findTown('portland maine', { fetchImpl: net })).place.name === 'Portland, Maine');
+  check('*** a state is not measured, and is not looked up as the village called Ohio ***', (await findTown('ohio', { fetchImpl: net })).why === 'area' && !asked.includes('ohio') && (await findTown('canada', { fetchImpl: net })).why === 'area');
+  const n = asked.length; await findTown('portland', { fetchImpl: net });
+  check('a town is asked for once', asked.length === n);
+  check('each way it cannot says why', ['here', 'area', 'none', 'net'].every((why) => whyNot({ why, err: new TypeError('x') }, 'new haven').length > 20) && /New Haven/.test(whyNot({ why: 'none' }, 'new haven')));
+
+  section('the panel');
+  forget();
+  const x = await panel();
+  check('it is in the catalog, as beta, and its buttons have their verbs', CATALOG.find((m) => m.type === TYPE)?.stage === 'beta' && verbsFor(TYPE).includes('next'));
+  check('it opens with what can be asked, and says nothing aloud', /Ask how far/.test(x.p().head) && !x.said.length && x.btn('other').hidden && !x.btn('example').hidden);
+  await x.ask('how far apart are they');
+  check('with no towns asked about yet, it says so', /Ask about two towns first/.test(x.p().head), x.p().head);
+  check('*** Mike’s question, from end to end ***', (await x.ask(EXAMPLE)) === true && x.p().head === 'San Francisco is about 257 miles south of Cleveland.' && x.said.at(-1) === x.p().answer.say, x.p().head);
+  const view = x.p().map, box = x.mount.querySelector('.ap-map');
+  const on = (p) => { const q = spot(p, view.look, box.clientWidth, box.clientHeight); return q.x > 0 && q.x < box.clientWidth && q.y > 0 && q.y < box.clientHeight; };
+  check('both towns and the end of the line are on the map, and it is closer than the whole world', [sf, cle, s.corner].every(on) && view.level > 0.5, J(view));
+  check('the map has the two names for somebody who cannot see it', /San Francisco and Cleveland/.test(box.querySelector('canvas').getAttribute('aria-label')));
+  x.btn('other').click(); await new Promise((r) => setTimeout(r, 50));
+  check('the button gives the other distance', /2,1\d0 miles/.test(x.p().head), x.p().head);
+  x.bus.publish(VERBS.next, {});
+  check('a switch can reach its buttons', !!x.mount.querySelector('.ap-acts .is-scan'));
+  await x.ask('how far south is it');
+  check('...and words bring the first one back', /257 miles south/.test(x.p().head));
+  await x.ask('how far is tokyo from paris');
+  check('a new question takes its place', /^Tokyo is about 6,0\d0 miles from Paris/.test(x.p().head), x.p().head);
+  await x.ask('how far south is portland');
+  check('from here, with no place set: it says what to do, and the old map goes', /do not know where you are/.test(x.p().head) && box.hidden);
+  await x.ask('what is love');
+  check('one it cannot answer says so', /not one I can answer yet/.test(x.p().head));
+  down = true; await x.ask('how far is boston from cleveland'); down = false;
+  check('no internet says so, and is not remembered as no such town', /Could not look up/.test(x.p().head) && (await findTown('boston', { fetchImpl: net })).why === 'none', x.p().head);
+  await x.done();
+  const y = await panel({ here: { name: 'Cleveland, Ohio, United States', lat: 41.5, lon: -81.7 }, saved: { sayIt: false, units: 'km' } });
+  await y.ask('how far south is san francisco');
+  check('from here uses the site’s one place; kilometers; and quiet when set to be', /^San Francisco is about 41\d kilometers south of Cleveland, your place\.$/.test(y.p().head) && !y.said.length, y.p().head);
+  await y.done();
+  check('nothing left behind', !document.getElementById('stage').children.length);
+} catch (err) { console.error(err); check('the suite ran to the end', false, String(err?.stack || err)); }
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
