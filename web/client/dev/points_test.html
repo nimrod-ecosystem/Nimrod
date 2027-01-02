@@ -35,7 +35,7 @@ import { tourStepPaid, TOUR_SOURCE } from '../unlocks.js';
 import { isPaid } from '../transcript_quiz.js';
 import { authHeaders } from '../auth.js';
 import { played, stopped, left, takePlayed } from '../play_clock.js';
-import { GAMES, slowerOf, rateOf, worthOf, isGamePay, wellAfter, WELL_TRIED } from '../point_rates.js';
+import { GAMES, slowerOf, rateOf, worthOf, isGamePay, wellAfter, WELL_TRIED, greatOf, landed, tapered, taperKey, TAPER_FROM, TAPER_ROOM, GREAT_EXTRA } from '../point_rates.js';
 import { creditOf } from '../school_day.js';
 
 const out = document.getElementById('results');
@@ -244,7 +244,7 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
     check('every currency is present even at zero', J(balancesByCurrency([])) === J({ school: 0, play: 0 }));
     check('total = the sum of the currencies ("go together into total points")',
       totalOfBalances(b) === 22, String(totalOfBalances(b)));
-    check('*** sumPoints still means the TOTAL, so existing callers keep their meaning ***',
+    check('*** with nothing that came inside, sumPoints is still their sum, so existing callers keep their meaning ***',
       sumPoints(log) === totalOfBalances(b), `${sumPoints(log)} vs ${totalOfBalances(b)}`);
     check('earned and spent are unchanged in meaning', sumEarned(log) === 77 && sumSpent(log) === 55,
       `${sumEarned(log)}/${sumSpent(log)}`);
@@ -518,18 +518,18 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
       for (const g of ['word_hands', 'trivia', 'wordforge']) {
         const a = P[`${g} good`], c = P[`${g} careless`];
         check(`*** ${g}, the same 20 minutes: a good player gets a little more than the time, and never past a quarter more; a careless one less than the time ***`, a.school > 20 && a.school <= 26 && c.school < 16 && c.school < a.school * 0.75, J([a, c]));
-        check(`...and the points to spend hold to a sensible total`, a.points >= a.school && a.points <= a.school * 1.5 + 0.1 && c.points < a.points * 0.8, J([a, c]));
+        check(`...and the points to spend hold to a sensible total`, a.points >= a.school && a.points <= a.school * 1.6 + 0.1 && c.points < a.points * 0.7, J([a, c]));
       }
       check('math: up to twice, by being right; pressing “I don’t know” over and over is not', P['algebra good'].school > 30 && P['algebra good'].school <= 41 && P['algebra careless'].school < 11, J([P['algebra good'], P['algebra careless']]));
       check('*** five times slower, by eye, and doing as well: nearly the same ***', P['trivia good, by eye'].school > P['trivia good'].school * 0.8, J([P['trivia good, by eye'], P['trivia good']]));
       check('*** time alone earns nothing ***', P['nobody answering'].points === 0 && P['nobody answering'].school === 0);
-      const comet = await pay('b', 10, { amount: 200, source: 'comet_ambient', type: 'Play' });
+      const comet = await pay('b', 10, { amount: 100, source: 'comet_ambient', type: 'Play' });
       const row = await pay('b', 10, { amount: 20, source: 'brickdrop', type: 'Play' });
       check('*** ten minutes of catching balloons and ten of building rows end up the same ***', comet.amount === 10 && row.amount === 10, `${comet.amount} ${row.amount}`);
       const farm = await pay('f', 1, { amount: 120, source: 'somebody_made_this', type: 'Bonus' });
       check('*** a module somebody made that pays every half second earns a point a minute ***', farm.amount === 1 && farm.own === 120, J(farm));
       const math = await pay('m', 1, { amount: 3, minutes: 3, source: 'algebra' });
-      check('math may count for twice the time, and half of what goes over is points to spend', math.amount === 2.5 && math.minutes === 2, J(math));
+      check('math may count for twice the time', math.amount === 2 && math.minutes === 2, J(math));
       const chore = await pay('q', 0, { amount: 60, source: 'quests', type: 'Bonus' }), timer = await pay('q', 0, { amount: 25, minutes: 25, source: 'sprint' });
       check('a chore and the Focus timer are paid as they were', chore.amount === 60 && chore.own === undefined && timer.amount === 25 && timer.minutes === 25);
       const quick = await pay('z', 0, { amount: 1, source: 'trivia' });
@@ -555,6 +555,57 @@ function cappedEvents({ window: list, total, groups, fail = false }) {
         await l.award({ amount: 1, source: 'trivia', type: 'School' });
         l.destroy();
         check('*** the live message still says what the game scored, so a rule on “Points just earned” is not told 0 ***', told[0]?.[0] === 'points/award' && told[0][1].value === 1 && told[0][1].amount < 1, J(told));
+      }
+      // ---- points to spend: good and great, and the taper (Mike, 2027-01-02) ----
+      const right = (n, s = 15) => [...Array(20)].map((_, i) => ((i * 7) % 20 < n ? [s, 1] : [s + 5, 0.75, wellAfter(1), 1]));       // n of 20 right the first time, the rest at the second go, spread out
+      const TABLE = {}, MIN = [20, 60, 120];
+      for (const [who, turns] of [['careless', careless], ['good', right(16)], ['great', right(20)]]) {
+        TABLE[`trivia ${who}`] = [];
+        for (const m of MIN) TABLE[`trivia ${who}`].push((await sit('trivia', turns, 'School', m * 60)).points);
+      }
+      const hands = { careless: [[90, 1], [110, 0], [130, 1, 0.6, 1.67], [150, 1, 0.5, 2], [160, 1, 0.43, 2.33], [170, 1, 0.5, 2], [190, 2, 0.6, 3.33], [200, 1, 0.4, 2.5]],
+        good: [[90, 1], [110, 1], [130, 2], [150, 2], [160, 2, 0.86, 2.33], [170, 3], [190, 3, 0.89, 3.38], [200, 3]], great: [[90, 1], [110, 2], [130, 2], [150, 2], [160, 3], [170, 3], [190, 3], [200, 4]] };
+      for (const who of ['careless', 'good', 'great']) { TABLE[`word_hands ${who}`] = []; for (const m of MIN) TABLE[`word_hands ${who}`].push((await sit('word_hands', hands[who], 'School', m * 60)).points); }
+      for (const [who, secs] of [['slow start', 60], ['usual', 30], ['quick', 20]]) { TABLE[`brickdrop ${who}`] = []; for (const m of MIN) TABLE[`brickdrop ${who}`].push((await sit('brickdrop', [[secs, 1]], 'Play', m * 60)).points); }
+      const tl = document.createElement('pre'); tl.id = 'table'; tl.textContent = JSON.stringify(TABLE); out.append(tl);
+      for (const g of ['trivia', 'word_hands']) {
+        const [c, a, b] = ['careless', 'good', 'great'].map((w) => TABLE[`${g} ${w}`]);
+        check(`*** ${g}: great is paid more than good, and good more than careless, at 20, 60 and 120 minutes ***`, MIN.every((_, i) => b[i] > a[i] * 1.05 && a[i] > c[i] * 1.2), J([c, a, b]));
+        check(`...good play is a bit more than a point a minute, and the best no more than two`, a[0] > 20 && a[0] < 32 && b[0] <= 40, J([a, b]));
+        check(`...and the second hour of one game pays less than the first, and still pays`, [a, b].every((x) => x[2] - x[1] < x[1] && x[2] - x[1] > 10), J([a, b]));
+      }
+      check('*** no game pays more than two points a minute, math neither ***', worthOf({ of: 99, minutes: 10, great: 1 }, rateOf('algebra')).points === 20 && worthOf({ of: 99, minutes: 10, great: 1 }, rateOf('trivia')).points === 20);
+      check('*** great is right the first time, lately: it starts at seven in ten ***', greatOf(Array(10).fill(1)) === 1 && greatOf([...Array(7).fill(1), 0.75, 0.75, 0.75]) === 0 && greatOf([...Array(20).fill(0.25), ...Array(10).fill(1)]) === 1);
+      check('...a few lucky ones are not it, and an answer that was shown counts against it', greatOf([1, 1, 1, 1]) === 0 && greatOf([...Array(8).fill(1), 0, 0]) < greatOf([...Array(9).fill(1), 0]));
+      check('*** the taper: whole up to the start of it, no step, always a little more, and a ceiling far out ***', landed(TAPER_FROM) === TAPER_FROM && tapered(0, 30) === 30
+        && Math.abs(tapered(TAPER_FROM, 1) - 1) < 0.02 && tapered(100, 1) > tapered(200, 1) && tapered(200, 1) > 0 && landed(1e6) <= TAPER_FROM + TAPER_ROOM);
+      check('many small payments come to what one big one does', Math.abs([...Array(200)].reduce((n, _, i) => n + tapered(i, 1), 0) - landed(200)) < 2);
+      check('each kind of reading tapers by itself', taperKey({ source: 'didyouknow', tags: ['read:history'] }) !== taperKey({ source: 'didyouknow', tags: ['read:facts'] }) && taperKey({ source: 'trivia' }) === 'trivia');
+      {
+        const now = new Date().toISOString(), old = new Date(Date.now() - 3 * 86400000).toISOString();
+        const held = [{ id: 1, kind: 'points', data: { amount: 90, mult: 1, type: 'School', source: 'trivia' }, created_at: now }, { id: 2, kind: 'points', data: { amount: 500, mult: 1, type: 'School', source: 'wordforge' }, created_at: old },
+          { id: 3, kind: 'points', data: { amount: 300, mult: 1, type: 'School', source: 'didyouknow', tags: ['read:facts'] }, created_at: now }];
+        const ev = () => ({ append: async (kind, data) => { held.push({ id: held.length + 1, kind, data, created_at: new Date().toISOString() }); }, get: () => ({ events: held }), load: async () => {}, subscribe: () => () => {}, destroy() {}, startPolling() {} });
+        const l = createPointsLedger({ makeEvents: ev, instanceId: 'kinds' });
+        const play = async (a) => { const t = Date.now(); takePlayed('kinds'); left('kinds'); played('kinds', t - 60000); stopped('kinds', t); await l.award({ type: 'School', ...a }); return held.at(-1).data; };
+        const other = await play({ amount: 1, source: 'wordforge' }), more = await play({ amount: 2, source: 'trivia' });
+        check('*** another game, or another day, is whole again ***', other.amount === 1 && other.full === undefined && more.amount < 1 && more.full === 1, J([other, more]));
+        const read = await play({ amount: 1, source: 'didyouknow', tags: ['read:facts'] }), hist = await play({ amount: 1, source: 'didyouknow', tags: ['read:history'] });
+        check('*** reading tapers as well, and the school day still counts all of it ***', read.amount < 1 && read.own === 1 && creditOf({ data: read }) === 1 && hist.amount === 1, J([read, hist]));
+        check('*** learning pays as many inside points as outside ones ***', [other, more, read, hist].every((d) => d.inside === d.amount), J([other, more]));
+        const arcade = await play({ amount: 1, source: 'brickdrop', type: 'Play' }), chore = await play({ amount: 200, source: 'quests', type: 'Bonus' });
+        check('*** an arcade game pays inside points alone, and a chore outside points alone, whole ***', arcade.inside === undefined && arcade.amount === 0.5 && chore.inside === undefined && chore.amount === 200);
+        const b0 = l.balances(), all0 = l.allTime();
+        check('the two are kept apart, and old points are where they were', Math.abs(b0.play - (other.inside + more.inside + read.inside + hist.inside + 0.5)) < 1e-9 && b0.school > 1090, J(b0));
+        await l.spend({ amount: 40, currency: 'play' });
+        check('*** spending one never touches the other ***', l.balances().school === b0.school && Math.abs(b0.play - 40 - l.balances().play) < 1e-9);
+        await l.award({ amount: -40, type: 'Penalty', source: 'quests' });
+        await l.exchange({ from: 'school', to: 'play', amount: 10 });
+        check('*** no purchase, penalty or trade lowers an all-time total ***', J(l.allTime()) === J(all0) && l.balances().school === b0.school - 50, J([all0, l.allTime()]));
+        await l.award({ amount: 30, minutes: 30, type: 'School', source: 'marked', tags: ['marked'] });
+        await l.award({ amount: -30, type: 'School', source: 'marked', tags: ['marked', `undo:${held.length}`] });
+        check('...only a mistake taken back does, by what it added', Math.abs(l.allTime().school - all0.school) < 1e-9);
+        l.destroy();
       }
       check('an answer in no time at all is still written down', quick.amount === 0 && quick.own === 1);
       check('*** points earned before are worth what they were ***', pointsValue({ kind: 'points', data: { amount: 100, mult: 1, type: 'School', source: 'word_hands' } }) === 100);

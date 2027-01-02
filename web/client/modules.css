@@ -801,12 +801,13 @@
 
 /* quests (the quest board / points economy) */
 .quests{display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box;padding:8px 10px}
-.quests .q-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.quests .q-balance{display:flex;align-items:baseline;gap:6px}
-.quests .q-balance b{font-size:2.6rem;font-weight:800;line-height:1;color:var(--text-strong);font-variant-numeric:tabular-nums}
-.quests .q-balance span{font-size:.85rem;color:var(--text-muted)}
-.quests .q-sub{display:flex;gap:12px;font-size:.85rem;color:var(--text-muted)}
-.quests .q-sub b{color:var(--text);font-variant-numeric:tabular-nums}
+.quests .q-head{display:flex;flex-wrap:wrap;gap:8px 22px}
+.quests .q-purse{display:flex;align-items:center;gap:7px;flex:1 1 170px;min-width:0}
+.quests .q-purse>b{font-size:2.2rem;font-weight:800;line-height:1;color:var(--text-strong);font-variant-numeric:tabular-nums}
+.quests .q-purse .q-cur-icon{width:1.7rem;height:1.7rem;flex:none}
+.quests .q-purse-words{display:flex;flex-direction:column;min-width:0;font-size:.8rem;line-height:1.25;color:var(--text-muted)}
+.quests .q-purse-words strong{color:var(--text);font-size:.9rem}
+.quests .q-purse-words b{color:var(--text);font-variant-numeric:tabular-nums}
 .quests .q-hours-row{display:flex;justify-content:space-between;font-size:.82rem;color:var(--text-soft)}
 .quests .q-band{font-weight:700;color:var(--link)}
 .quests .q-track{height:8px;border-radius:99px;background:var(--surface-alt);border:1px solid var(--border);overflow:hidden;margin-top:3px}
@@ -869,9 +870,6 @@
 .quests .q-log .q-neg{color:var(--accent-warm-deep);font-weight:700;text-align:right}
 .quests .q-empty{font-size:.85rem;color:var(--text-muted);text-align:center;padding:14px}
 /* currencies (2026-09-28): each balance beside the total, the why on a reward nobody can pay for, the trade block */
-.quests .q-curs{display:flex;gap:12px;font-size:.85rem;color:var(--text-muted)}
-.quests .q-cur{display:inline-flex;align-items:baseline;gap:4px}
-.quests .q-cur b{color:var(--text-strong);font-weight:800;font-variant-numeric:tabular-nums}
 .quests .q-cur-icon{width:1em;height:1em;align-self:center}
 .quests .q-item-why{font-size:.74rem;color:var(--accent-warm-deep);font-weight:600}
 .quests .q-exchange{margin-top:12px;padding-top:8px;border-top:1px solid var(--border)}
@@ -2263,7 +2261,7 @@ html[data-live-scene] body{background:transparent}
   .kiosk[data-panel-surface="clear"] :is(.k-stage,.k-clock) .k-mod:not([data-panel-surface="solid"],[data-panel-surface="veil"])) :is(
   .clock .when,.clock .date,/* facts, quotes, words, verses, history */ .dyk-head,.dyk-pos,.dyk-who,.dyk-example,.dyk-source,.dyk-asof,.dyk-when,.dyk-empty,.vm-small,
   /* trivia */ .tv-count,.tv-score,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
-  /* quests, charts, timeline */ .q-sub,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-curs,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
+  /* quests, charts, timeline */ .q-purse-words,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
   /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.st-head,:where(.st-item:not(.on)) .st-hint,.chp-note,:where(.chp-tile:not([aria-pressed="true"])) .chp-hint,/* (:where: a longer name here would make the whole list outweigh the big words below) */.spg-note,.ng-where,.ng-status,
   /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.k-clock .cd-status,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,

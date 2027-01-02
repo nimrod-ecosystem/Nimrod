@@ -3299,10 +3299,11 @@ class _Store:
             key = (amount < 0, *(json.dumps(d.get(f), sort_keys=True) for f in self.ROLLUP_FIELDS))
             g = groups.get(key)
             if g is None:
-                g = groups[key] = {"data": {f: d[f] for f in self.ROLLUP_FIELDS if d.get(f) is not None}, "amount": 0.0, "minutes": 0.0, "n": 0,
+                g = groups[key] = {"data": {f: d[f] for f in self.ROLLUP_FIELDS if d.get(f) is not None}, "amount": 0.0, "minutes": 0.0, "inside": 0.0, "n": 0,
                                    "tags": set()}
             g["amount"] += amount
             g["minutes"] += max(0.0, number(d.get("minutes")) or 0.0)
+            g["inside"] += max(0.0, number(d.get("inside")) or 0.0)     # the other kind of points that came with it (points.js)
             g["n"] += 1
             if isinstance(d.get("tags"), list):
                 g["tags"].update(str(t) for t in d["tags"] if isinstance(t, (str, int, float)) and str(t))
@@ -3311,6 +3312,8 @@ class _Store:
             data = {**g["data"], "amount": g["amount"]}
             if g["minutes"] > 0:
                 data["minutes"] = g["minutes"]
+            if g["inside"] > 0:
+                data["inside"] = g["inside"]
             if g["tags"]:
                 data["tags"] = sorted(g["tags"])
             out.append({"kind": "points", "data": data, "n": g["n"]})

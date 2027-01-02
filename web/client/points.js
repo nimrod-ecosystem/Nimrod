@@ -35,6 +35,9 @@
 //     well    optional — how well it went, 0 to 1, when not as well as it could; `of`: the game's own points had it (point_rates.js)
 //     played  optional — the minutes really played for it, to a hundredth; with `own`. Entries from before have neither, and count as they did
 //     slower  optional — how many times slower than usual this person plays this game, when they do (point_rates.js `slowerOf`)
+//     great   optional — how many of the last answers were right the first time, 0 to 1, when it paid more for it (point_rates.js `greatOf`)
+//     full    optional — what `amount` would have been without the day's taper (point_rates.js `tapered`), when that took some off
+//     inside  optional — points of the INSIDE kind that came with it (2027-01-02, below). `amount` is not that kind and does not include it
 //     minutes optional — focused MINUTES this event represents. Only school-time events
 //             carry it, and it is what the weekly hours engine counts (see below).
 //     latencyMs optional — MIKE_CHANGE_LIST.md §0a item 6, quests fifth and last. Most
@@ -73,6 +76,15 @@
 //   - "Earned" and "spent" keep their old meaning and leave exchanges out, so
 //     total = earned - spent + (the net of any exchanges).
 //
+// *** 2027-01-02: THE TWO ARE OUTSIDE AND INSIDE POINTS, AND THEY DO NOT ADD UP TO ONE NUMBER ANY MORE. *** Mike: "real world points, you know, that he
+// can spend on maybe exterior points because they work outside of the Nimrod system, and then interior points being points that you can use for unlocks
+// and things". So `school` is now called Outside (chores, learning, reading: it buys rewards) and `play` is called Inside (it buys unlocks). THE IDS ARE
+// THE SAME, so everything earned before is where it was and worth what it was.
+//   - One entry from a learning game pays both: `amount` outside and `inside` inside. AGAINST two entries: every count of answers, quests and pace would
+//     see two. So `sumPoints`, and everything else that reads `pointsValue`, counts what was EARNED once, and leaves `inside` out.
+//   - THE ALL-TIME TOTAL (`allTimeByCurrency`): "when they subtract points for whatever, there should also be an all-time". Nothing bought, traded or taken
+//     off for a penalty lowers it. Only an entry that was a mistake, and was taken back, does.
+//
 // A POINT IS A MINUTE OF SUBJECT CREDIT. This is the rule the whole economy turns on, and
 // it is about understanding rather than seat time: **games do not pay for time spent.**
 // They pay for correct answers, and each point earned also discharges one minute of that
@@ -95,7 +107,7 @@
 // group keeps every tag its events carried, so a tour step, a video's quiz or a review paid long ago is not paid again.
 
 import { takePlayed, whenPlayed } from './play_clock.js';
-import { isGamePay, rateOf, slowerOf, worthOf } from './point_rates.js';
+import { greatOf, isGamePay, isReading, rateOf, slowerOf, taperKey, tapered, worthOf } from './point_rates.js';
 
 // The ledger's categories. The first four mirror the points-tracker spreadsheet's "Type"
 // column; `School` is focused school time (carries `minutes`); `Reward` is a purchase.
@@ -128,12 +140,12 @@ export const EXCHANGE_TYPE = 'Exchange';
 // star for Play), in `web/client/design-assets/points/`, credited in ATTRIBUTIONS.md. An ABSOLUTE
 // path, like `/packs/…`, so a module on any page reaches it. A custom currency may still carry a
 // glyph or null; quests.js draws whichever it gets.
-// `name` is a placeholder too (*"We'll probably need different names than play and school"*);
+// `name` was a placeholder too (*"We'll probably need different names than play and school"*), and since 2027-01-02 is Mike's outside and inside;
 // `id` is what the record is keyed by and should not change when the name does.
 export const DEFAULT_CURRENCIES = [
-  { id: 'school', name: 'School', icon: '/design-assets/points/school.svg',
+  { id: 'school', name: 'Outside', icon: '/design-assets/points/school.svg', say: 'for real things',
     feeds: ['Obligatory', 'Bonus', 'Idea', 'Penalty', 'School'] },
-  { id: 'play', name: 'Play', icon: '/design-assets/points/play.svg', feeds: ['Play'] },
+  { id: 'play', name: 'Inside', icon: '/design-assets/points/play.svg', say: 'for things on the site', feeds: ['Play'] },
 ];
 
 // Which trades are allowed, and at what rate: `to` receives `amount x rate`. A direction with
@@ -151,6 +163,8 @@ export const DEFAULT_EXCHANGES = [{ from: 'school', to: 'play', rate: 1 }];
 // know would be spendable as School. Revisable; it is a default, not a rule. A custom currency
 // list without a `school` row uses its FIRST row instead.
 export const HOME_CURRENCY = 'school';
+/** The currency `inside` goes to. */
+export const INSIDE_CURRENCY = 'play';
 
 const currencyList = (currencies) =>
   (Array.isArray(currencies) && currencies.length ? currencies : DEFAULT_CURRENCIES);
@@ -197,7 +211,7 @@ export function currencyOf(ev, currencies = DEFAULT_CURRENCIES) {
 }
 
 // { currencyId -> balance } over the whole log. Every currency in the data is present, at 0 if
-// nothing touched it. The values sum to `sumPoints(events)` — always; the tests hold it to that.
+// nothing touched it. The values sum to `sumPoints(events)` and every `inside`; the tests hold it to that.
 export function balancesByCurrency(events, currencies = DEFAULT_CURRENCIES) {
   const list = currencyList(currencies);
   const out = {};
@@ -212,6 +226,25 @@ export function balancesByCurrency(events, currencies = DEFAULT_CURRENCIES) {
       continue;
     }
     out[currencyOf(e, list)] += pointsValue(e);
+    if (INSIDE_CURRENCY in out) out[INSIDE_CURRENCY] += insideValue(e);
+  }
+  return out;
+}
+
+/** What came with an entry as inside points, beside its `amount`. PURE. */
+export function insideValue(ev) {
+  const d = ev?.data || {}, n = Number(d.inside), m = Number(d.mult);
+  return n > 0 && Number.isFinite(n) ? n * (m > 0 && Number.isFinite(m) ? m : 1) : 0;
+}
+
+/** { currencyId -> everything ever earned }: spending, trading and penalties do not lower it. An entry taken back does. PURE. */
+export function allTimeByCurrency(events, currencies = DEFAULT_CURRENCIES) {
+  const list = currencyList(currencies), out = Object.fromEntries(list.map((c) => [c.id, 0]));
+  for (const e of pointsEvents(events)) {
+    const d = e.data || {}, v = pointsValue(e);
+    if (d.type === EXCHANGE_TYPE || d.type === REWARD_TYPE) continue;
+    if (v > 0 || (Array.isArray(d.tags) && d.tags.some((t) => UNDO.test(t)))) out[currencyOf(e, list)] += v;
+    if (INSIDE_CURRENCY in out) out[INSIDE_CURRENCY] += insideValue(e);
   }
   return out;
 }
@@ -463,8 +496,7 @@ export function pointsEvents(events) {
 }
 
 // The TOTAL: the whole log summed. Purchases are negative, so this is earned - spent (plus the
-// net of any exchanges, which is 0 at 1:1). Since 2026-09-28 it equals the sum of
-// `balancesByCurrency` — this is the "total points" the currencies go together into.
+// net of any exchanges, which is 0 at 1:1). Until 2027-01-02 it was the sum of `balancesByCurrency`; what came `inside` is not in it.
 export function sumPoints(events) {
   return pointsEvents(events).reduce((n, e) => n + pointsValue(e), 0);
 }
@@ -487,9 +519,10 @@ export function sumSpent(events) {
 // AN ENTRY TAKEN BACK (time marked by mistake) stays in the log beside an entry of the opposite amount tagged `undo:<its id>`. The
 // points come right by themselves; the minutes helpers below leave the first one out.
 export const undoTag = (id) => `undo:${id}`;
+const UNDO = /^undo:\d+$/;
 export function undoneIds(events) {
   const out = new Set();
-  for (const e of pointsEvents(events)) for (const t of Array.isArray(e.data?.tags) ? e.data.tags : []) if (/^undo:\d+$/.test(t)) out.add(Number(t.slice(5)));
+  for (const e of pointsEvents(events)) for (const t of Array.isArray(e.data?.tags) ? e.data.tags : []) if (UNDO.test(t)) out.add(Number(t.slice(5)));
   return out;
 }
 
@@ -591,7 +624,9 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
   // more than five minutes of it, which is as long as a game waits before it takes somebody for having left (game_start.js GAME_IDLE_MS).
   const UNTOLD_MS = 5 * 60 * 1000;
   let paidAt = Date.now();
-  const paidHere = [];            // this sitting's, for the pace, until the stream has them
+  const paidHere = [];            // this sitting's, until the stream has them
+  const lately = [];              // how well each answer of this sitting went, one that paid nothing included
+  let before = null;              // ...and the last few from before it: { source, wells }
   function minutesPlayed() {
     const t = Date.now(), told = takePlayed(instanceId, t), ms = told ?? Math.min(UNTOLD_MS, Math.max(0, t - paidAt));
     paidAt = t;
@@ -661,14 +696,37 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
       data.played = minutesPlayed();
       if (well < 1) data.well = Math.max(0, Number(well) || 0);
       if (Number(of) > 0 && Number(of) !== n) data.of = Number(of);
-      const known = pointsEvents(all()).map((e) => e.data), slower = slowerOf(known.length ? known : paidHere, data.source);
+      const known = pointsEvents(all()).map((e) => e.data), slower = slowerOf(known.length ? known : paidHere.map((p) => p.data), data.source);
       const rate = { ...rateOf(data.source) };
       rate.worth *= slower;
       if (slower > 1) data.slower = slower;
-      const got = worthOf({ of: data.of ?? n, well: data.well ?? 1, minutes: data.played }, rate);
+      let great = 0;
+      if (rate.learning) {
+        if (before?.source !== data.source) {
+          if (before) lately.length = 0;
+          before = { source: data.source, wells: known.filter((d) => d?.source === data.source && d.own > 0).slice(-10).map((d) => d.well ?? 1) };
+        }
+        lately.push(data.well ?? 1);
+        great = greatOf([...before.wells, ...lately]);
+        if (great > 0) data.great = great;
+      }
+      const got = worthOf({ of: data.of ?? n, well: data.well ?? 1, minutes: data.played, great }, rate);
       data.amount = got.points;
       if (data.minutes) data.minutes = got.minutes;
-      paidHere.push(data);
+    }
+    const reading = isReading(data);
+    if (reading || data.own != null) {
+      const day = todayKey(), key = taperKey(data), held = pointsEvents(all());
+      const today = held.length ? held.filter((e) => dayKey(e.created_at) === day).map((e) => e.data) : paidHere.filter((p) => p.day === day).map((p) => p.data);
+      const sum = today.filter((d) => d?.amount > 0 && taperKey(d) === key).reduce((t, d) => t + (Number(d.full) || Number(d.amount) || 0), 0);
+      const lands = tapered(sum, data.amount);
+      if (lands < data.amount) {
+        data.full = data.amount;
+        data.amount = lands;
+        if (reading) data.own = n;      // the school day counts what was read, before the taper (school_day.js reads `own`)
+      }
+      if (currencyOf({ data }, currencies) !== INSIDE_CURRENCY && data.amount > 0) data.inside = data.amount;
+      paidHere.push({ day, data });
     }
     if (subject) data.subject = String(subject);
     if (Number.isFinite(latencyMs) && latencyMs >= 0) data.latencyMs = latencyMs;
@@ -733,12 +791,13 @@ export function createPointsLedger({ makeEvents, bus = null, instanceId = null, 
   return {
     award,
     // A question that ended with nothing to pay (its answer was shown, or it was skipped): its time is not the next one's.
-    missed: () => { minutesPlayed(); },
+    missed: () => { minutesPlayed(); lately.push(0); },
     spend,
     spendFrom,
     exchange,
     currencies: () => currencyList(currencies),
     balances: () => balancesByCurrency(all(), currencies),
+    allTime: () => allTimeByCurrency(all(), currencies),
     load: () => stream.load(),
     startPolling: () => stream.startPolling(),
     subscribe: (fn) => {

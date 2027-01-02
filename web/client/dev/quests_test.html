@@ -33,7 +33,7 @@ import { createState } from '../state.js';
 import { createEvents } from '../events.js';
 import { createProfilesClient } from '../profile.js';
 import { mountModule } from '../module.js';
-import { createPointsLedger, POINTS_TOPIC, sumEarned, sumSpent, sumMinutes, weekStart,
+import { createPointsLedger, POINTS_TOPIC, balancesByCurrency, sumMinutes, weekStart,
          pointsValue, fmtPoints } from '../points.js';
 import { weeklyTarget, hoursBand, fmtHours, DEFAULT_TASKS, DEFAULT_REWARDS,
          SPEND_ORDER, EXCHANGE_STEPS, acceptsOf, chooseCurrency, acceptChoices, choiceIndexOf } from '../modules/quests.js';
@@ -185,12 +185,12 @@ const MIN = 60000;
     await sleep(200);
 
     const txt = (sel) => host.querySelector(sel)?.textContent?.trim();
-    const balance = () => Number(txt('[data-balance]'));
+    const balance = () => Number(txt('[data-currency="school"] [data-amount]'));
     const tabBtn = (name) => [...host.querySelectorAll('[data-tab]')].find((b) => b.dataset.tab === name);
     const items = () => [...host.querySelectorAll('[data-task]')];
     const buys = () => [...host.querySelectorAll('[data-buy]')];
 
-    check('starts at zero', balance() === 0, txt('[data-balance]'));
+    check('starts at zero', balance() === 0, txt('[data-currency="school"] [data-amount]'));
     check('*** it opens on today’s quests ***', host.querySelectorAll('[data-goal]').length === GOALS.length && tabBtn('today').classList.contains('on'));
     check('nothing to collect before a quest is finished', !host.querySelector('[data-collect]'));
     // A second profile of its own, so the sums below keep their numbers.
@@ -212,9 +212,9 @@ const MIN = 60000;
       check('*** three rounds paid by the game: the quest is finished and can be collected ***', !!h2.querySelector('[data-collect="word_hands"]') && h2.querySelector('[data-goal="trivia"]').dataset.done === '0', h2.querySelector('[data-panel]').textContent.replace(/\s+/g, ' '));
       const btn = h2.querySelector('[data-collect="word_hands"]');
       btn.click(); btn.click();
-      await settled(() => Number(h2.querySelector('[data-balance]').textContent) === 11);
+      await settled(() => Number(h2.querySelector('[data-currency="school"] [data-amount]').textContent) === 11);
       await sleep(400);
-      check('*** collecting pays the extra once, whatever is pressed twice ***', Number(h2.querySelector('[data-balance]').textContent) === 11 && !h2.querySelector('[data-collect]'), h2.querySelector('[data-balance]').textContent);
+      check('*** collecting pays the extra once, whatever is pressed twice ***', Number(h2.querySelector('[data-currency="school"] [data-amount]').textContent) === 11 && !h2.querySelector('[data-collect]'), h2.querySelector('[data-currency="school"] [data-amount]').textContent);
       // The school day, on the same screen: the three rounds were 6 Word Hands points, 1.5 minutes at this panel's rate.
       const dayText = () => h2.querySelector('[data-day]').textContent.replace(/\s+/g, ' ');
       check('the day shows what the games were worth', /School day: 1 minute of 4 hours/.test(dayText()), dayText());
@@ -225,16 +225,16 @@ const MIN = 60000;
       const half = h2.querySelector('[data-mark-min="30"]'); half.click(); half.click();
       await settled(() => /31 minutes of 4 hours/.test(h2.querySelector('[data-day]').textContent));
       await sleep(400);
-      check('*** 30 minutes of reading: on the day, on the week and in the points, once ***', /31 minutes of 4 hours/.test(dayText()) && /Reading: 30 minutes/.test(dayText()) && Number(h2.querySelector('[data-balance]').textContent) === 41 && /^0h 32m/.test(h2.querySelector('[data-hours]').textContent), `${dayText()} ${h2.querySelector('[data-hours]').textContent}`);
+      check('*** 30 minutes of reading: on the day, on the week and in the points, once ***', /31 minutes of 4 hours/.test(dayText()) && /Reading: 30 minutes/.test(dayText()) && Number(h2.querySelector('[data-currency="school"] [data-amount]').textContent) === 41 && /^0h 32m/.test(h2.querySelector('[data-hours]').textContent), `${dayText()} ${h2.querySelector('[data-hours]').textContent}`);
       h2.querySelector('[data-mark-again]').click();
       await settled(() => /School day: 1 hour 1 minute/.test(dayText()));
       check('the same again is one press, and two alike have one Take back button', /School day: 1 hour 1 minute/.test(dayText()) && h2.querySelectorAll('[data-unmark]').length === 1, dayText());
       h2.querySelector('[data-unmark]').click();
       await settled(() => /School day: 31 minutes/.test(dayText()));
       const undo = h2.querySelector('[data-unmark]'); undo.click(); undo.click();
-      await settled(() => Number(h2.querySelector('[data-balance]').textContent) === 11);
+      await settled(() => Number(h2.querySelector('[data-currency="school"] [data-amount]').textContent) === 11);
       await sleep(400);
-      check('*** and it can be taken back, once ***', /School day: 1 minute of/.test(dayText()) && Number(h2.querySelector('[data-balance]').textContent) === 11 && !h2.querySelector('[data-unmark]'), dayText());
+      check('*** and it can be taken back, once ***', /School day: 1 minute of/.test(dayText()) && Number(h2.querySelector('[data-currency="school"] [data-amount]').textContent) === 11 && !h2.querySelector('[data-unmark]'), dayText());
       st.set({ hoursPerDay: 1 }); await sleep(50);
       check('the hours in a day are a setting', /of 1 hour/.test(dayText()));
       st.set({ schoolDay: false }); await sleep(50);
@@ -258,7 +258,7 @@ const MIN = 60000;
     // Waits for the result, not a fixed 250 ms: 1 run in 4 the ledger write had not landed yet
     // (found 2026-09-29, the x2 checks below).
     await settled(() => balance() === 15);
-    check('logging a task moves the balance', balance() === 15, txt('[data-balance]'));
+    check('logging a task moves the balance', balance() === 15, txt('[data-currency="school"] [data-amount]'));
     check('the log confirms what was earned', /\+15/.test(txt('[data-flash]') || ''), txt('[data-flash]'));
 
     // the x2 multiplier, only on double-eligible tasks
@@ -267,7 +267,7 @@ const MIN = 60000;
     host.querySelector('[data-double]').dispatchEvent(new Event('change'));
     items()[photo].click();
     await settled(() => balance() === 17);
-    check('x2 doubles a double-eligible task', balance() === 17, txt('[data-balance]'));
+    check('x2 doubles a double-eligible task', balance() === 17, txt('[data-currency="school"] [data-amount]'));
     check('the x2 toggle resets after use', !host.querySelector('[data-double]').checked);
 
     // x2 must NOT apply to an ineligible task
@@ -275,19 +275,18 @@ const MIN = 60000;
     host.querySelector('[data-double]').dispatchEvent(new Event('change'));
     items()[dishes].click();
     await sleep(250);
-    check('x2 is ignored on a non-eligible task', balance() === 32, txt('[data-balance]'));
+    check('x2 is ignored on a non-eligible task', balance() === 32, txt('[data-currency="school"] [data-amount]'));
 
     // a penalty subtracts
     const penalty = DEFAULT_TASKS.findIndex((t) => t.type === 'Penalty');
     items()[penalty].click();
     await sleep(250);
-    check('a penalty subtracts', balance() === -8, txt('[data-balance]'));
+    check('a penalty subtracts', balance() === -8, txt('[data-currency="school"] [data-amount]'));
 
     // earn it back so we can shop
     for (let i = 0; i < 4; i++) { items()[DEFAULT_TASKS.findIndex((t) => t.task === 'Mow the lawn')].click(); await sleep(200); }
-    check('earning recovers the balance', balance() === 232, txt('[data-balance]'));
-    check('earned and spent are reported apart', txt('[data-earned]') === '232' && txt('[data-spent]') === '0',
-      `${txt('[data-earned]')}/${txt('[data-spent]')}`);
+    check('earning recovers the balance', balance() === 232, txt('[data-currency="school"] [data-amount]'));
+    check('*** the all-time total is beside it, and the penalty did not lower it ***', txt('[data-currency="school"] [data-ever]') === '272', txt('[data-currency="school"] [data-ever]'));
 
     // ---- rewards: confirm-to-buy ----
     section('rewards');
@@ -301,14 +300,13 @@ const MIN = 60000;
     const beforeBuy = balance();
     buys()[treat].click();                      // first tap = arm only
     await sleep(150);
-    check('one tap does NOT spend', balance() === beforeBuy, txt('[data-balance]'));
+    check('one tap does NOT spend', balance() === beforeBuy, txt('[data-currency="school"] [data-amount]'));
     // Since 2026-09-28 the confirm names the currency ("Tap again to buy with School points").
     check('it asks for confirmation', /tap again/i.test(txt('[data-flash]') || ''), txt('[data-flash]'));
     buys()[treat].click();                      // second tap = buy
     await sleep(300);
-    check('confirming spends the points', balance() === beforeBuy - 50, txt('[data-balance]'));
-    check('spending is reported separately from earning',
-      txt('[data-spent]') === '50' && txt('[data-earned]') === '232', `${txt('[data-earned]')}/${txt('[data-spent]')}`);
+    check('confirming spends the points', balance() === beforeBuy - 50, txt('[data-currency="school"] [data-amount]'));
+    check('*** ...and spending does not lower the all-time total ***', txt('[data-currency="school"] [data-ever]') === '272', txt('[data-currency="school"] [data-ever]'));
 
     // ---- the log ----
     section('log');
@@ -400,10 +398,9 @@ const MIN = 60000;
     await audit.load();
     check('a bus nudge alone never creates a record (no double-count)',
       audit.events().length === countBefore, `${countBefore} -> ${audit.events().length}`);
-    check('the balance is unchanged by the bare nudge', balance() === beforeSprint + 25, txt('[data-balance]'));
+    check('the balance is unchanged by the bare nudge', balance() === beforeSprint + 25, txt('[data-currency="school"] [data-amount]'));
     check('totals agree with the raw stream',
-      balance() === sumEarned(audit.events()) - sumSpent(audit.events()),
-      `${balance()} vs ${sumEarned(audit.events())}-${sumSpent(audit.events())}`);
+      balance() === Math.floor(balancesByCurrency(audit.events()).school), `${balance()} vs ${J(balancesByCurrency(audit.events()))}`);
     audit.destroy();
 
     // ---- bus-driven logging ----
@@ -459,26 +456,17 @@ const MIN = 60000;
     check('both screen-time rewards accept School ONLY',
       J(DEFAULT_REWARDS[SOLO].accepts) === J(['school']) && J(DEFAULT_REWARDS[FRIEND].accepts) === J(['school']),
       J([DEFAULT_REWARDS[SOLO], DEFAULT_REWARDS[FRIEND]]));
-    check('every other default reward accepts both',
+    check('*** so does every other one: a reward is a real thing (Mike, 2027-01-02) ***',
       DEFAULT_REWARDS.filter((_, i) => i !== SOLO && i !== FRIEND)
-        .every((r) => J(r.accepts) === J(['school', 'play'])), J(DEFAULT_REWARDS.map((r) => r.accepts)));
-    // Saved before `accepts` existed (Mike, 2026-09-28: "No one is using it yet. Go ahead and make
-    // the changes."): a shipped default takes its default's list, a "screen time" name is School
-    // only, anything else still accepts every currency, and an explicit `accepts` always wins.
-    check('*** a saved default reward with no `accepts` takes the default\'s own list (screen time: School only) ***',
-      J(acceptsOf({ reward: 'Screen time — 1 hr, solo', cost: 60 })) === J(['school']));
-    check('...a default that accepts both still does', J(acceptsOf({ reward: 'Movie night — you pick', cost: 40 }))
-      === J(DEFAULT_CURRENCIES.map((c) => c.id)));
-    check('*** a reward somebody added, named "screen time", is School only ***',
-      J(acceptsOf({ reward: 'Extra Screen-Time (30 min)', cost: 20 })) === J(['school']));
-    check('any other saved reward with no `accepts` still accepts every currency',
-      J(acceptsOf({ reward: 'Ice cream', cost: 10 })) === J(DEFAULT_CURRENCIES.map((c) => c.id)));
+        .every((r) => J(r.accepts) === J(['school'])), J(DEFAULT_REWARDS.map((r) => r.accepts)));
+    check('*** a saved reward with no `accepts` is paid with outside points, whatever its name ***',
+      ['Screen time — 1 hr, solo', 'Movie night — you pick', 'Ice cream'].every((reward) => J(acceptsOf({ reward, cost: 10 })) === J(['school'])));
     check('an explicit `accepts` always wins, even on a screen-time name',
       J(acceptsOf({ reward: 'Screen time — 1 hr, solo', accepts: ['play'] })) === J(['play']));
     check('ids a reward lists that are not currencies are ignored',
       J(acceptsOf({ accepts: ['play', 'gold'] })) === J(['play']));
     check('the spend order: Play first, then School', J(SPEND_ORDER) === J(['play', 'school']));
-    const treatR = DEFAULT_REWARDS[TREAT];
+    const treatR = { ...DEFAULT_REWARDS[TREAT], accepts: ['school', 'play'] };      // somebody let either kind buy it
     check('Play pays first when it is accepted and covers the cost',
       chooseCurrency(treatR, { school: 100, play: 50 }).currency === 'play');
     check('School pays when Play is short (no split purchases)',
@@ -486,11 +474,11 @@ const MIN = 60000;
     const noScreen = chooseCurrency(DEFAULT_REWARDS[SOLO], { school: 10, play: 500 });
     check('*** a Play-only balance cannot buy screen time ***', noScreen.currency === null, J(noScreen));
     check('...and the reason names the short currency and what there is of it',
-      /School/.test(noScreen.why || '') && /10/.test(noScreen.why || '') && !/Play/.test(noScreen.why || ''),
+      /Outside/.test(noScreen.why || '') && /10/.test(noScreen.why || '') && !/Inside/.test(noScreen.why || ''),
       noScreen.why);
     const neither = chooseCurrency(treatR, { school: 3, play: 4 });
     check('when every accepted currency is short, the reason names each',
-      neither.currency === null && /Play/.test(neither.why || '') && /School/.test(neither.why || ''), neither.why);
+      neither.currency === null && /Inside/.test(neither.why || '') && /Outside/.test(neither.why || ''), neither.why);
     check('affordability is the TRUE balance, which the floored display agrees with (59.75 shows 59, cannot buy 60)',
       chooseCurrency({ cost: 60, accepts: ['school'] }, { school: 59.75, play: 0 }).currency === null
       && fmtPoints(59.75) === '59');
@@ -543,6 +531,7 @@ const MIN = 60000;
     const cmod = await profiles.addModule(cProfile.id, 'quests');
     const cstate = createState({ url: profiles.stateURL(cProfile.id, cmod.id), user: USER });
     await cstate.load();
+    cstate.set({ rewards: DEFAULT_REWARDS.map((r) => (/Screen time/.test(r.reward) ? r : { ...r, accepts: ['school', 'play'] })) });   // either kind may buy the rest
     const chost = newHost('curHost');
     const cinst = mountModule('quests', {
       mount: chost, bus: cbus, state: cstate,
@@ -559,10 +548,10 @@ const MIN = 60000;
     const label = (b) => (b && (b.getAttribute('aria-label') || b.textContent)) || '';
     const lastEvent = async () => { await seed.load(); return seed.events().at(-1); };
 
-    check('the header still shows the TOTAL', ct('[data-balance]') === '100', ct('[data-balance]'));
-    check('...and each currency, named from the data',
+    check('the header has no sum of the two', !chost.querySelector('[data-balance]'));
+    check('each kind is there by itself, named from the data, with its all-time total',
       cur('play') === 100 && cur('school') === 0
-      && /Play/.test(ct('[data-currency="play"]') || '') && /School/.test(ct('[data-currency="school"]') || ''),
+      && /Inside points/.test(ct('[data-currency="play"]') || '') && /Outside points/.test(ct('[data-currency="school"]') || '') && ct('[data-currency="play"] [data-ever]') === '100',
       `${ct('[data-currency="school"]')} | ${ct('[data-currency="play"]')}`);
     {
       // Design's icons landed as data (points.js DEFAULT_CURRENCIES, 2026-09-29).
@@ -583,21 +572,21 @@ const MIN = 60000;
     await sleep(120);
     check('*** screen time is disabled on a Play-only balance ***', cBuys()[SOLO].disabled && cBuys()[FRIEND].disabled);
     check('...and the row says why, naming School',
-      /School/.test(cBuys()[SOLO].querySelector('[data-why]')?.textContent || ''),
+      /Outside/.test(cBuys()[SOLO].querySelector('[data-why]')?.textContent || ''),
       cBuys()[SOLO].querySelector('[data-why]')?.textContent);
     check('a reward that accepts Play is buyable, and says it will be paid in Play',
       !cBuys()[TREAT].disabled && cBuys()[TREAT].dataset.pay === 'play', cBuys()[TREAT].outerHTML);
 
     cBuys()[TREAT].click();
     await sleep(150);
-    check('*** the confirm names the currency ***', /Tap again to buy with Play points/.test(ct('[data-flash]') || ''),
+    check('*** the confirm names the currency ***', /Tap again to buy with Inside points/.test(ct('[data-flash]') || ''),
       ct('[data-flash]'));
     check('one tap spends nothing', cur('play') === 100);
     cBuys()[TREAT].click();
     await sleep(500);
-    check('bought with Play: Play 50, School untouched, total 50',
-      cur('play') === 50 && cur('school') === 0 && ct('[data-balance]') === '50',
-      `${cur('school')}/${cur('play')}/${ct('[data-balance]')}`);
+    check('bought with inside points: 50 left, the others untouched, and the all-time total stays at 100',
+      cur('play') === 50 && cur('school') === 0 && ct('[data-currency="play"] [data-ever]') === '100',
+      `${cur('school')}/${cur('play')}`);
     const boughtEv = await lastEvent();
     check('...and the spend records the currency it came from',
       boughtEv.data.type === 'Reward' && boughtEv.data.currency === 'play', J(boughtEv.data));
@@ -606,10 +595,10 @@ const MIN = 60000;
     check('the exchange control is there, one button per fixed step', exBtns().length === EXCHANGE_STEPS.length,
       String(exBtns().length));
     check('each is a real button whose label says what it does',
-      exBtns().every((b) => b.tagName === 'BUTTON' && /^Trade \d+ School points? for \d+ Play points?/.test(label(b))),
+      exBtns().every((b) => b.tagName === 'BUTTON' && /^Trade \d+ Outside points? for \d+ Inside points?/.test(label(b))),
       exBtns().map(label).join(' | '));
     check('with no School, trading is refused politely: disabled, and it says why',
-      exBtns().every((b) => b.disabled) && /School/.test(ct('[data-exchange-why]') || ''), ct('[data-exchange-why]'));
+      exBtns().every((b) => b.disabled) && /Outside/.test(ct('[data-exchange-why]') || ''), ct('[data-exchange-why]'));
     check('there is no Play -> School control at all', !chost.querySelector('[data-exchange-from="play"]'));
 
     cbus.publish('quests/log', 'Mow the lawn');                  // +60 School
@@ -620,14 +609,14 @@ const MIN = 60000;
     exBtns()[0].click();
     await sleep(120);
     check('the first tap asks, naming both currencies',
-      new RegExp(`Tap again to trade ${step} School points for ${step} Play points`).test(ct('[data-flash]') || ''),
+      new RegExp(`Tap again to trade ${step} Outside points for ${step} Inside points`).test(ct('[data-flash]') || ''),
       ct('[data-flash]'));
     check('...and moves nothing', cur('school') === 60 && cur('play') === 50);
     exBtns()[0].click();
     await sleep(500);
     check('*** traded: School down by the step, Play up by it ***',
       cur('school') === 60 - step && cur('play') === 50 + step, `${cur('school')}/${cur('play')}`);
-    check('at 1:1 the total did not move', ct('[data-balance]') === '110', ct('[data-balance]'));
+    check('a trade changes neither all-time total', ct('[data-currency="play"] [data-ever]') === '100' && ct('[data-currency="school"] [data-ever]') === '60');
     const exEvRec = await lastEvent();
     check('one Exchange event on the record', exEvRec.data.type === 'Exchange' && exEvRec.data.from === 'school'
       && exEvRec.data.to === 'play' && exEvRec.data.amount === step && exEvRec.data.rate === 1, J(exEvRec.data));
@@ -639,12 +628,11 @@ const MIN = 60000;
     cstate.set({ exchangeRate: 2 });
     await sleep(150);
     check('the labels follow the rate setting',
-      new RegExp(`Trade ${step} School points for ${step * 2} Play points`).test(label(exBtns()[0])), label(exBtns()[0]));
+      new RegExp(`Trade ${step} Outside points for ${step * 2} Inside points`).test(label(exBtns()[0])), label(exBtns()[0]));
     exBtns()[0].click(); await sleep(80);
     exBtns()[0].click(); await sleep(500);
     check('at 1 School : 2 Play, the step became twice as much Play',
       cur('school') === 60 - 2 * step && cur('play') === 50 + step + 2 * step, `${cur('school')}/${cur('play')}`);
-    check('...and the total moved by exactly the step', ct('[data-balance]') === String(110 + step), ct('[data-balance]'));
     cstate.set({ exchangeRate: 1 });
     await sleep(150);
 
@@ -657,17 +645,17 @@ const MIN = 60000;
       `${schoolNow}/${playNow}`);
     check('the movie row says it will be paid in School', cBuys()[MOVIE].dataset.pay === 'school', cBuys()[MOVIE].outerHTML);
     cBuys()[MOVIE].click(); await sleep(120);
-    check('the confirm says School', /Tap again to buy with School points/.test(ct('[data-flash]') || ''), ct('[data-flash]'));
+    check('the confirm says School', /Tap again to buy with Outside points/.test(ct('[data-flash]') || ''), ct('[data-flash]'));
     cBuys()[MOVIE].click(); await sleep(500);
     check('paid in School, Play untouched', cur('school') === schoolNow - 40 && cur('play') === playNow,
       `${cur('school')}/${cur('play')}`);
     [...chost.querySelectorAll('[data-tab]')].find((b) => b.dataset.tab === 'log').click();
     await sleep(150);
     check('the log names the currency a purchase came from',
-      /School/.test(chost.querySelector('.q-log tbody tr')?.textContent || ''),
+      /Outside/.test(chost.querySelector('.q-log tbody tr')?.textContent || ''),
       chost.querySelector('.q-log tbody tr')?.textContent);
     check('...and shows a trade as a trade',
-      [...chost.querySelectorAll('.q-log tbody tr')].some((r) => /Traded \d+ School for \d+ Play/.test(r.textContent)),
+      [...chost.querySelectorAll('.q-log tbody tr')].some((r) => /Traded \d+ Outside for \d+ Inside/.test(r.textContent)),
       [...chost.querySelectorAll('.q-log tbody tr')].map((r) => r.textContent.replace(/\s+/g, ' ')).join(' | '));
     cinst.destroy();
 
@@ -691,29 +679,21 @@ const MIN = 60000;
     [...lhost.querySelectorAll('[data-tab]')].find((b) => b.dataset.tab === 'rewards').click();
     await sleep(120);
     const lBuys = () => [...lhost.querySelectorAll('[data-buy]')];
-    const lPlay = () => Number(lhost.querySelector('[data-currency="play"] [data-amount]')?.textContent);
-    const lPlay0 = lPlay();
     check('the legacy list loads', lBuys().length === 2, String(lBuys().length));
     // School is whatever is left at this point in the suite, so it may or may not cover 5 -- the
     // point is that Play can never be the payment, and a disabled row says why.
     check('*** the saved Screen time reward never pays with Play: School, or disabled saying School only ***',
       lBuys()[0].dataset.pay === 'school'
-        || (lBuys()[0].disabled && lBuys()[0].dataset.pay !== 'play' && /School points only/.test(lBuys()[0].textContent)),
+        || (lBuys()[0].disabled && lBuys()[0].dataset.pay !== 'play' && /Outside points only/.test(lBuys()[0].textContent)),
       lBuys()[0].textContent.replace(/\s+/g, ' '));
-    check('...the hand-added reward with no `accepts` still takes Play first, as before',
-      !lBuys()[1].disabled && lBuys()[1].dataset.pay === 'play', lBuys()[1].outerHTML);
-    lBuys()[1].click(); await sleep(80); lBuys()[1].click(); await sleep(500);
-    check('...and it buys with Play', lPlay() === lPlay0 - 5, `${lPlay0} -> ${lPlay()}`);
-    const lEv = await lastEvent();
-    check('...recording Play as the currency', lEv.data.currency === 'play' && lEv.data.note === 'Ice cream',
-      J(lEv.data));
+    check('...and so does one added by hand', lBuys()[1].dataset.pay !== 'play', lBuys()[1].outerHTML);
     linst.destroy();
 
     section('*** the store asks ONCE that School-only is a choice, and every reward can be changed ***');
     // Mike, 2026-09-28: "Start out as school only as default, but let the user decide. Have it ask
     // the first time in the store, so you know it's an option."
     check('the choices come from the currency data: every currency, then each alone',
-      J(acceptChoices().map((c) => c.label)) === J(['School or Play', 'School only', 'Play only']),
+      J(acceptChoices().map((c) => c.label)) === J(['Outside or Inside', 'Outside only', 'Inside only']),
       J(acceptChoices().map((c) => c.label)));
     check('a School-only reward sits on the "School only" stop',
       choiceIndexOf({ reward: 'x', accepts: ['school'] }) === 1);
@@ -737,7 +717,7 @@ const MIN = 60000;
       const a = await mountQ('askKeepHost');
       const ask = a.host.querySelector('[data-ask]');
       check('*** the first time the store opens, it says School-only is a choice ***',
-        !!ask && /Screen time/.test(ask.textContent) && /School only/.test(ask.textContent), ask && ask.textContent);
+        !!ask && /Everything here/.test(ask.textContent) && /Outside only/.test(ask.textContent), ask && ask.textContent);
       check('it is a notice, not a gate: the rewards are all still there to press',
         a.host.querySelectorAll('[data-buy]').length === DEFAULT_REWARDS.length);
       check('every reward has its own "Paid with" button',
@@ -765,14 +745,14 @@ const MIN = 60000;
       // the per-reward button: School only -> Play only -> School or Play, saved each time
       const soloIdx = DEFAULT_REWARDS.findIndex((r) => /solo/.test(r.reward));
       const pb = () => a.host.querySelector(`[data-accepts="${soloIdx}"]`);
-      check('the solo screen-time button starts on "School only"', /School only/.test(pb().textContent), pb().textContent);
+      check('the solo screen-time button starts on "School only"', /Outside only/.test(pb().textContent), pb().textContent);
       pb().click(); await sleep(250);
       check('*** pressing it moves to the next choice, and saves it ***',
-        /Play only/.test(pb().textContent) && J(a.st.get().rewards[soloIdx].accepts) === J(['play']),
+        /Inside only/.test(pb().textContent) && J(a.st.get().rewards[soloIdx].accepts) === J(['play']),
         pb().textContent + ' ' + J(a.st.get().rewards[soloIdx]));
       pb().click(); await sleep(250);
       check('...and wraps round to every currency',
-        /School or Play/.test(pb().textContent) && J(a.st.get().rewards[soloIdx].accepts) === J(['school', 'play']),
+        /Outside or Inside/.test(pb().textContent) && J(a.st.get().rewards[soloIdx].accepts) === J(['school', 'play']),
         pb().textContent);
       check('the other rewards were saved untouched, each with an explicit accepts',
         a.st.get().rewards.every((r, i) => i === soloIdx || J(r.accepts) === J(DEFAULT_REWARDS[i].accepts)));

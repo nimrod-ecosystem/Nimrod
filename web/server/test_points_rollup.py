@@ -43,8 +43,8 @@ def add(data, kind="points", who="pat", to=url):
     return r.json()["id"]
 
 
-first = add({"amount": 2, "mult": 1, "type": "School", "source": "trivia", "note": "one", "minutes": 2, "subject": "Math", "tags": ["a", "step:x"]})
-add({"amount": 3, "mult": 1, "type": "School", "source": "trivia", "note": "a different note", "minutes": 3, "subject": "Math", "tags": ["a", "b", None, {"no": 1}]})
+first = add({"amount": 2, "mult": 1, "type": "School", "source": "trivia", "note": "one", "minutes": 2, "inside": 2, "subject": "Math", "tags": ["a", "step:x"]})
+add({"amount": 3, "mult": 1, "type": "School", "source": "trivia", "note": "a different note", "minutes": 3, "inside": 1.5, "subject": "Math", "tags": ["a", "b", None, {"no": 1}]})
 add({"amount": 2, "mult": 1.5, "type": "School", "source": "trivia", "subject": "Math"})
 add({"amount": 5, "mult": 1, "type": "Play", "source": "rhythm"})
 add({"amount": -4, "mult": 1, "type": "Reward", "source": "quests", "currency": "play"})
@@ -70,6 +70,7 @@ def find(**want):
 school = find(type="School", mult=1)
 check("*** rows with the same fields are added up, whatever else they carry ***", len(school) == 1 and school[0]["data"]["amount"] == 5 and school[0]["n"] == 2, json.dumps(school))
 check("...their minutes too", school[0]["data"]["minutes"] == 5 and school[0]["data"]["subject"] == "Math")
+check("*** the inside points that came with them too, and none where none came ***", school[0]["data"]["inside"] == 3.5 and "inside" not in find(type="Play")[0]["data"], json.dumps(school))
 check("a note and the like stay behind", "note" not in school[0]["data"])
 check("*** every tag its events carried stays, once each (\"was this already paid\" reads them) ***",
       school[0]["data"].get("tags") == ["a", "b", "step:x"], json.dumps(school[0]["data"]))

@@ -26,8 +26,9 @@
 // School points, as the word games' are: it is reading something that was checked, not an arcade game.
 
 import { createPointsLedger, SCHOOL_TYPE } from './points.js';
+import { FACT_SOURCE, READ_TAG } from './point_rates.js';
 
-export const FACT_SOURCE = 'didyouknow';
+export { FACT_SOURCE, READ_TAG };
 // Five seconds: about the time a one-sentence fact takes to read (some 20 words, at 240 words a minute). Longer would cost a quick
 // reader a point they earned; shorter pays for flipping.
 export const OPEN_MS = 5000;
@@ -43,7 +44,6 @@ export const AWAY_MS = 2 * ASK_MS;
 const CARD_MS = 60000;            // a card is a minute at most, as one opened by a press is
 export const ASK_WORDS = 'Still reading? Press any button here to count these.';
 
-export const READ_TAG = 'read:';
 /** What reading this is for the day's hours. `areas`: history_hub.js `areasOf(item)`; `chosen`: somebody picked the topic; `history`: a history panel. PURE. */
 export function readingKind(areas = [], { chosen = false, history = false } = {}) {
   return chosen && areas.some((a) => a === 'science' || a === 'math') ? 'topic' : history ? 'history' : 'facts';

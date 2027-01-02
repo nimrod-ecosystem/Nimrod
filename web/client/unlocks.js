@@ -105,6 +105,13 @@
 //    "THE CREDIT SYSTEM WE WERE GOING TO HAVE FOR POINTS" IS points.js's CURRENCIES; buying is
 //    `ledger.spendFrom()`, the reward store's own record. It is a point SINK ("We need some kind of point sink").
 //
+// 6-8 SINCE 2027-01-02 (Mike: points that "work outside of the Nimrod system, and then interior points being points that you can use for unlocks"):
+//    the two are OUTSIDE (School above) and INSIDE (Play), apart whether learning is on or off, and spending one leaves the other alone.
+//      * Game points are the inside points. Every game pays them, a learning game beside its outside ones, so what decision 8(a) feared (learning on,
+//        and nothing to unlock with) does not happen, and `schoolUnlocks` starts OFF. Turned on, it does what 8 says.
+//      * The tour pays inside points, whichever switch is on: it is about the site.
+//      * With learning off the outside points are kept and not shown on the card. Nobody's earlier points moved.
+//
 // 9. THINGS EARNED BY PLAYING (2026-12-24, row 2.754): unlockables.js lists them (a baton to hold, a piece of track for a
 //    room). The same question (`check`), the same switch (game off is sandbox, all open) and the same free unlock; they
 //    are earned by a game's counts (`played`), not bought. Kept on the PERSON when the host gives `personId` and
@@ -113,8 +120,8 @@
 
 import { POINTS_DISCLAIMER } from './nimrod_guide_data.js';
 import { forWhoever, personOf, whenPersonKnown } from './person_known.js';
-import { createPointsLedger, pointsEvents, pointsValue, currencyOf, fmtPoints, planSpend,
-         DEFAULT_CURRENCIES, REWARD_TYPE, EXCHANGE_TYPE } from './points.js';
+import { createPointsLedger, allTimeByCurrency, fmtPoints, planSpend,
+         DEFAULT_CURRENCIES } from './points.js';
 import { PROFILE_SETTINGS_KEY } from './lessons.js';
 import { CATALOG, isOffered } from './modules_catalog.js';
 import { createScoreSource } from './score_source.js';
@@ -183,7 +190,7 @@ export const GAME_DEFAULTS = Object.freeze({
   tourStepPoints: 1,        // decision 5
   unlockCost: 5,            // decision 5
   freeUnlocks: true,        // Mike: "Individual items should also be available for unlocks, if you don't want to use the points"
-  schoolUnlocks: true,      // decision 8
+  schoolUnlocks: false,     // decision 8, as it is since 2027-01-02
   // Points for reviewing questions (Mike, 2026-10-06): review_points.js argues each number. Kept here, beside the
   // tour's, because they are the same kind of thing — what the screen's points pay for — and this page is where
   // those are changed.
@@ -204,15 +211,12 @@ export function gameSettingsFrom(values) {
 }
 
 // ---------- which points are which (decisions 6-8) ----------
-// "Game points" is Mike's phrase ("all the points would just be the game points"), and a name of its own on
-// purpose: with learning off it is Play AND School together, so calling it "Play points" would put one number
-// here and a smaller one in the reward store under the same name.
-export const GAME_POINTS_LABEL = 'Game points';
+// The same name as the Quests panel's, because it is the same number.
+export const GAME_POINTS_LABEL = 'Inside points';
 const currencyName = (id, currencies = DEFAULT_CURRENCIES) => {
   const c = (currencies || []).find((x) => x.id === id);
   return `${c ? c.name : id} points`;
 };
-const allCurrencies = (currencies = DEFAULT_CURRENCIES) => (currencies || []).map((c) => c.id);
 // The game's own currency and School's, by id (points.js DEFAULT_CURRENCIES).
 const PLAY = 'play';
 const SCHOOL = 'school';
@@ -220,18 +224,15 @@ const SCHOOL = 'school';
 /** What the tour pays, by the switches (decision 7): `{ type, currency }` or null. */
 export function tourPayFor(flags) {
   const f = asFlags(flags);
-  if (f.learning) return { type: 'Bonus', currency: SCHOOL };
-  if (f.game) return { type: 'Play', currency: PLAY };
+  if (f.game || f.learning) return { type: 'Play', currency: PLAY };
   return null;
 }
 /** What an unlock is paid with (decision 8): `{ currencies, label }` in spending order, or null (game off). */
 export function unlockPool(flags, prefs = GAME_DEFAULTS) {
   const f = asFlags(flags);
   if (!f.game) return null;
-  if (!f.learning) return { currencies: [PLAY, SCHOOL], label: GAME_POINTS_LABEL };
   const p = { ...GAME_DEFAULTS, ...(prefs || {}) };
-  return p.schoolUnlocks === false ? { currencies: [PLAY], label: GAME_POINTS_LABEL }
-    : { currencies: [PLAY, SCHOOL], label: 'points' };
+  return p.schoolUnlocks ? { currencies: [PLAY, SCHOOL], label: 'points' } : { currencies: [PLAY], label: GAME_POINTS_LABEL };
 }
 /** "Game points" / "points": what an unlock's price is in. Takes the switches, or an old mode name. */
 export function poolLabel(flagsOrMode, prefs = GAME_DEFAULTS) {
@@ -239,24 +240,18 @@ export function poolLabel(flagsOrMode, prefs = GAME_DEFAULTS) {
   return pool ? pool.label : 'points';
 }
 
-/** Points EARNED into one currency, or several (spends and exchanges left out): the scoreboard's rule —
- *  "spending a reward is not something to see a number drop for" (modules/scoreboard.js). */
-export function earnedIn(events, currency, currencies = DEFAULT_CURRENCIES) {
-  const want = new Set(Array.isArray(currency) ? currency : [currency]);
-  return pointsEvents(events).filter((e) => {
-    const t = e.data && e.data.type;
-    return t !== REWARD_TYPE && t !== EXCHANGE_TYPE && want.has(currencyOf(e, currencies));
-  }).reduce((n, e) => n + pointsValue(e), 0);
-}
+/** Everything ever earned into one currency (points.js `allTimeByCurrency`): "spending a reward is not something to see a number drop for"
+ *  (modules/scoreboard.js). */
+export const earnedIn = (events, currency, currencies = DEFAULT_CURRENCIES) => allTimeByCurrency(events, currencies)[currency] || 0;
 const spendable = (balances, list) => (list || []).reduce((s, c) => s + Math.max(0, Number(balances && balances[c]) || 0), 0);
 
 /**
  * THE CARD'S NUMBERS (pure). `{ label, value, detail, parts: [{ label, value }], balance }`, or null when both
  * switches are off. `value` is the headline the scoreboard shows big; `detail` is its one line under it, and
  * with learning on it names BOTH totals.
- *   game on,  learning off: Game points = everything earned
- *   game on,  learning on:  Game points = Play earned (headline), School points beside it
- *   game off, learning on:  School points alone
+ *   game on,  learning off: inside points
+ *   game on,  learning on:  inside points (headline), outside points beside them
+ *   game off, learning on:  outside points alone
  */
 export function scoreFor(flags, events = [], { prefs = GAME_DEFAULTS, balances = null, currencies = DEFAULT_CURRENCIES } = {}) {
   const f = asFlags(flags);
@@ -265,11 +260,8 @@ export function scoreFor(flags, events = [], { prefs = GAME_DEFAULTS, balances =
   if (!f.game) return { label: school.label, value: school.value, detail: school.label, parts: [school], balance: 0 };
   const pool = unlockPool(f, prefs);
   const bal = spendable(balances || {}, pool.currencies);
-  if (!f.learning) {
-    const game = { label: GAME_POINTS_LABEL, value: earnedIn(events, allCurrencies(currencies), currencies) };
-    return { label: game.label, value: game.value, detail: `${GAME_POINTS_LABEL}. ${fmtPoints(bal)} to spend`, parts: [game], balance: bal };
-  }
   const game = { label: GAME_POINTS_LABEL, value: earnedIn(events, PLAY, currencies) };
+  if (!f.learning) return { label: game.label, value: game.value, detail: `${GAME_POINTS_LABEL}. ${fmtPoints(bal)} to spend`, parts: [game], balance: bal };
   return { label: game.label, value: game.value,
     detail: `${game.label}: ${fmtPoints(game.value)}. ${school.label}: ${fmtPoints(school.value)}. ${fmtPoints(bal)} to spend`,
     parts: [game, school], balance: bal };
@@ -644,13 +636,13 @@ export const PANEL_CLOSED_NOTE = 'The settings panel is not on this dashboard, s
   + 'tutorial dashboard, where the settings always are. Both are buttons below.';
 // What Nimrod says after a switch changes: one sentence per switch, joined (flagsNote).
 export const FLAG_NOTES = Object.freeze({
-  gameOn: 'The game is on. This tour and the things you do earn game points. Some things to build with are '
+  gameOn: 'The game is on. This tour and the things you do earn inside points. Some things to build with are '
     + 'locked until you unlock them. A “Nimrod Game” card on the scoreboard keeps the score.',
   gameOff: 'The game is off (sandbox): everything you can build with is unlocked. Nothing you unlocked is lost if '
     + 'you turn it back on.',
-  learningOn: 'Learning is on. This tour and your lessons earn School points. They are a second kind, kept apart from '
-    + 'the game points. The scoreboard shows both.',
-  learningOff: 'Learning is off: every point you earn counts as a game point.',
+  learningOn: 'Learning is on. What you learn earns outside points too. They are a second kind, kept apart from '
+    + 'the inside points. The scoreboard shows both.',
+  learningOff: 'Learning is off: the scoreboard shows inside points only. Outside points are still kept.',
 });
 export const flagsNote = (f) => {
   const x = asFlags(f);
@@ -658,10 +650,10 @@ export const flagsNote = (f) => {
 };
 // The help line for each `game-mode` act (modules/nimrod.js shows MODE_HELP[a.mode]); a key per GAME_ACTS.
 export const MODE_HELP = Object.freeze({
-  game: 'Turns the game on: game points for what you do, and things to build with unlock as you go.',
+  game: 'Turns the game on: inside points for what you do, and things to build with unlock as you go.',
   sandbox: 'Turns the game off (sandbox): everything unlocked. Learning stays as it is.',
-  learning: 'Turns learning on: School points for the tour and lessons, shown beside the game points.',
-  'learning-off': 'Turns learning off: every point counts as a game point.',
+  learning: 'Turns learning on: outside points for what you learn, shown beside the inside points.',
+  'learning-off': 'Turns learning off: outside points are kept, and not shown on the scoreboard.',
 });
 
 export function createGuideGameHook(ctx, { onNote = () => {}, waitMs = PANEL_ANSWER_MS } = {}) {
@@ -747,7 +739,7 @@ export const GAME_MODE_FIELDS = Object.freeze([
     onLabel: 'On: points, and things unlock as you go', offLabel: 'Off (sandbox): everything unlocked',
     note: 'Locking is only for the game’s sake. Nothing already on a screen is ever taken off it.' }),
   Object.freeze({ key: LEARNING_ON_KEY, label: 'Learning', kind: 'toggle', default: false, level: 'essential',
-    onLabel: 'On: School points too, kept apart from the game points', offLabel: 'Off: every point is a game point',
+    onLabel: 'On: outside points too, kept apart from the inside points', offLabel: 'Off: inside points only',
     note: 'Works with the game on or off.' }),
 ]);
 const FLAG_OF_KEY = Object.freeze({ [GAME_ON_KEY]: 'game', [LEARNING_ON_KEY]: 'learning' });
@@ -762,8 +754,8 @@ const SELECT_STYLE = 'width:100%;padding:10px;border-radius:10px;border:1px soli
 // The old three-way choice, for a host that still draws one (library.js's filter row). New hosts use the switches.
 export const MODE_OPTIONS = Object.freeze([
   ['sandbox', 'Sandbox — the game off, everything unlocked'],
-  ['game', 'Game — game points, things unlock as you go'],
-  ['learning', 'Game and learning — School points too'],
+  ['game', 'Game — inside points, things unlock as you go'],
+  ['learning', 'Game and learning — outside points too'],
 ]);
 const titleOfType = (type, catalog = CATALOG) => {
   const c = catalog.find((x) => x.type === type);
@@ -830,10 +822,10 @@ export function gameSettingsHTML(snap, { armed = null, catalog = CATALOG } = {})
         </div>`;
       }).join('');
   const school = flags.learning
-    ? `<p class="st-label" data-game-school>School points: ${esc(fmtPoints(Math.max(0, Number(balances[SCHOOL]) || 0)))}</p>` : '';
-  const schoolPref = flags.learning && flags.game ? `
-    <label class="st-label" for="ng-school">School points can unlock things too</label>
-    <select id="ng-school" data-game-pref="schoolUnlocks" style="${SELECT_STYLE}">${opt([['true', 'Yes — game points are used first'], ['false', 'No — game points only']], String(prefs.schoolUnlocks))}</select>` : '';
+    ? `<p class="st-label" data-game-school>${esc(currencyName(SCHOOL))}: ${esc(fmtPoints(Math.max(0, Number(balances[SCHOOL]) || 0)))}</p>` : '';
+  const schoolPref = flags.game ? `
+    <label class="st-label" for="ng-school">Outside points can unlock things too</label>
+    <select id="ng-school" data-game-pref="schoolUnlocks" style="${SELECT_STYLE}">${opt([['true', 'Yes, after the inside points'], ['false', 'No, inside points only']], String(prefs.schoolUnlocks))}</select>` : '';
   return `<p class="st-hint" style="display:block;margin:0 0 8px" data-game-disclaimer>${esc(POINTS_DISCLAIMER)}</p>
     ${gameFlagRowsHTML(flags)}
     ${pool ? `<p class="st-label" data-game-balance>${esc(pts === 'points' ? 'Points' : pts)}: ${esc(fmtPoints(spendable(balances, pool.currencies)))} to spend</p>` : ''}
