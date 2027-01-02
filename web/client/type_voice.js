@@ -4,9 +4,10 @@
 //
 /* ---------- type voice per theme ----------
    System stacks, so the voice comes from family, weight, case, tracking and the key-word treatment.
-   Two free typefaces are kept on the site (modules.css @font-face, row 2.954) for a computer that has neither of a stack's first ones, a
+   Three free typefaces are kept on the site (modules.css @font-face, row 2.954) for a computer that has neither of a stack's first ones, a
    Raspberry Pi for one: Gelasio, drawn to Georgia's widths, and JetBrains Mono. They stand after the computer's own, so Windows, a Mac, and
-   an iPhone fetch nothing and look as they did. */
+   an iPhone fetch nothing for those two and look as they did. The third, Nunito, is the rounded one, and Windows has none of its own: there,
+   Spring, Summer, St. Patrick's Day, Easter, and Halloween fetch it, and no other theme does. */
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 export const SERIF = "Georgia,Gelasio,'Iowan Old Style','Palatino Linotype','Times New Roman',serif";
 const ROUND = "ui-rounded,'SF Pro Rounded','Nunito','Segoe UI',system-ui,sans-serif";

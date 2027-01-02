@@ -345,6 +345,18 @@ the same shape as the one above, **before** it is committed.
 | **License** | SIL Open Font License 1.1, `gelasio_OFL.txt` beside it | SIL Open Font License 1.1, `jetbrains_mono_OFL.txt` beside it |
 | **Changed** | No, only the file's name | No, only the file's name |
 
+### Nunito
+
+`web/client/fonts/nunito.woff`
+
+| | |
+|---|---|
+| **Used for** | Headings and the clock in Spring, Summer, St. Patrick's Day, Easter, and Halloween, on a computer without a rounded typeface of its own |
+| **Author** | The Nunito Project Authors, 2014 |
+| **Source** | [googlefonts/nunito](https://github.com/googlefonts/nunito), `fonts/variable/Nunito[wght].ttf`, 2027-01-02 |
+| **License** | SIL Open Font License 1.1, `nunito_OFL.txt` beside it |
+| **Changed** | Packed as WOFF, to be a smaller download. The letters are as they were |
+
 ---
 
 ## The dot letters on the concert stage's light sign

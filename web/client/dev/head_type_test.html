@@ -61,7 +61,7 @@ try {
   chooseUserFont(''); refreshUserFont();
   check('...and taken away again, the theme\'s is back', big.every((e) => first(face(e)) === 'Georgia'));
   check('a theme somebody made with a font of its own keeps it', headVars('steampunk', 'Papyrus', 'usual')['--head-face'] === 'initial');
-  for (const [name, stack] of [['Gelasio', TYPE_VOICE.steampunk.family], ['JetBrains Mono', TYPE_VOICE.cyberpunk.family]]) {
+  for (const [name, stack] of [['Gelasio', TYPE_VOICE.steampunk.family], ['JetBrains Mono', TYPE_VOICE.cyberpunk.family], ['Nunito', TYPE_VOICE.spring.family]]) {
     const got = await document.fonts.load(`700 20px "${name}"`).catch((err) => [err]);
     check(`*** the site has ${name}, for a computer without the theme's own face, and the theme asks for it ***`, got[0]?.status === 'loaded' && stack.includes(name), String(got[0]));
   }
