@@ -24,6 +24,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, normalize, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { loadSharedWords } from '../shared_words.js';
 import { createWordLevel, heldBack } from '../word_filter.js';
@@ -80,11 +81,12 @@ const REMEMBER = 40;
 //   showMe on      "Show me a letter" costs nothing, and means nobody is stuck.
 export const DEFAULTS = Object.freeze({
   size: 'auto', level: 'auto', clues: 'both', topic: 'mix', letters: 'auto', showMe: true, boardScan: 'rows', checkWhenFull: true,
-  autostart: false, autostartAlone: 'same', ...LINES,
+  dyk: true, autostart: false, autostartAlone: 'same', ...LINES,
 });
 
 const SETTINGS = [
   ...autostartFields({ on: false }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many words are found. A Scoreboard on the same screen can show it instead.' }),
   { key: 'level', label: 'How hard the words are', kind: 'choice', default: 'auto', level: 'essential',
     options: [{ value: 'auto', label: 'Their starting level for games' }, ...Object.entries(LEVEL_NAMES).map(([value, label]) => ({ value, label }))],
@@ -434,6 +436,7 @@ registerModule(
     }
 
     const view = {
+      topic: () => 'words', factsNow: () => !!puzzle && isDone(puzzle),      // once the puzzle is finished, not after each word
       askHtml: (s) => `<span class="cw-name">${esc(nameOf(s.item))}, ${s.item.word.length} letters</span>${esc(s.item.clue)}${s.item.credit ? `<small class="cw-credit" data-credit>${esc(s.item.credit)}</small>` : ''}`,
       left: (s) => (puzzle ? gridHtml(s) : ''),
       // The word by itself in big letters, where the grid is above the keys and small (a phone held upright).
@@ -542,7 +545,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: 'Crossword', scoreLabel: 'Crossword: words found', games: { [GAME]: adapter },
-      defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     inner.__puzzle = () => puzzle;
     inner.__cur = () => cur;
     inner.barButtons = () => buttonsNow();

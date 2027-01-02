@@ -24,12 +24,28 @@
 import '../modules/trivia.js';
 import '../modules/wordforge.js';
 import '../modules/algebra.js';
+import '../modules/brain_games.js';
+import '../modules/card_sort.js';
+import '../modules/name_that.js';
+import '../modules/quick_change.js';
+import '../modules/quiz_mix.js';
+import '../modules/simple_math.js';
+import '../modules/spelling.js';
+import '../modules/think_games.js';
+import '../modules/whodunit.js';
+import '../modules/whoswho.js';
+import '../modules/word_builder.js';
+import '../modules/word_games.js';
+import '../modules/crossword.js';
+import '../modules/word_trellis.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { sharedResearch } from '../research_load.js';
 import { find } from '../research_index.js';
 import { createFactOffer, offerSaid, OFFERS, OFFER_FIELD, topicsNear, historyPool } from '../between_rounds.js';
 import { mountNextFact } from '../modules/didyouknow.js';
+import { mulberry32 } from '../rng.js';
+import { toFind } from '../modules/word_builder.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -53,7 +69,7 @@ function rig(type, saved = {}, extra = {}) {
   const store = {}, bus = createBus(), said = [], rows = {}, state = row(saved);
   const makeEvents = (name) => ({ load: async () => {}, get: () => ({ events: store[name] || [] }), subscribe: () => () => {}, flush: async () => {}, startPolling() {}, destroy() {},
     append: async (kind, data) => { const e = { id: ++n, kind, data, created_at: new Date().toISOString() }; (store[name] ||= []).push(e); return e; } });
-  const ctx = { mount: host, bus, state, makeEvents, makeState: (k) => (rows[k] ||= row()), instanceId: `t${++n}`, profileId: `between${n}`, output: { say: (t) => { said.push(t); return said.length; }, cancel() {} }, ...extra };
+  const ctx = { mount: host, bus, state, personId: null, makeEvents, makeState: (k) => (rows[k] ||= row()), instanceId: `t${++n}`, profileId: `between${n}`, output: { say: (t) => { said.push(t); return said.length; }, cancel() {} }, ...extra };
   const inst = type ? mountModule(type, ctx) : null;
   inst?.init();
   const $ = (q) => host.querySelector(q);
@@ -129,6 +145,7 @@ try {
     check('*** nothing is offered while the question is open ***', labels(t).length === 0);
     const at = p().at; t.host.querySelectorAll('[data-opt]')[p().question.correctIndex].click();
     check('*** after a right answer: both, and Next is still the one that is lit ***', J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]').dataset.on === '1');
+    { const n = getComputedStyle(t.$('[data-next]')), o = getComputedStyle(t.$('[data-between-act]')); check('*** Next has the site\u2019s look, not a browser\u2019s gray button ***', n.borderTopLeftRadius === o.borderTopLeftRadius && n.fontFamily === getComputedStyle(t.host).fontFamily && o.fontFamily === n.fontFamily && !/239, 239, 239/.test(n.backgroundColor), J([n.backgroundColor, n.borderTopLeftRadius, n.fontFamily])); }
     t.bus.publish('trivia/prev'); t.bus.publish('trivia/select');
     check('*** one switch opens it: Back, then Select ***', t.$('[data-fact-up="fact"]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.replace(/\s+/g, ' ').slice(0, 400));
     check('the question waits under it, and Next is lit again', p().at === at && t.$('[data-next]').dataset.on === '1' && !t.$('[data-opt]'));
@@ -204,8 +221,66 @@ try {
     t.done();
   }
 
+  // ONE QUESTION SHOWN IN EACH OF THE OTHERS. A puzzle offers them when it is finished, not after each word.
+  const QUIZ = ['brain_games', 'card_sort', 'name_that', 'quick_change', 'quiz_mix', 'simple_math', 'spelling', 'think_games', 'whodunit', 'whoswho', 'word_games'];
+  const PUZZLES = ['crossword', 'word_trellis', 'word_builder'];
+  const started = async (type, saved = {}, extra = {}) => {
+    const t = rig(type, { speak: false, sound: false, autostart: true, afterAnswer: 'wait', ...saved }, { rand: mulberry32(7), ...extra });
+    const s = () => t.inst.impl.__probe(), e = () => t.inst.impl.__engine;
+    await wait(() => s().phase === 'asking');
+    /** Answered, rightly or after being shown: `word` when the test knows it, else each choice, and "Hear the answer" after two misses. */
+    const finish = (word) => {
+      const it = s().item, tries = [word, it?.who, ...(s().candidates || []).map((c) => c?.value ?? c), it?.answer, it?.word, 'zzzzz', 'qqqqq', 'xxxxx'].filter((x) => x != null && x !== '');
+      for (const x of tries) { if (s().phase === 'asking') e().answer(typeof x === 'object' ? x : String(x), 'touch'); if (s().phase === 'twoMiss') e().press('reveal'); if (['celebrate', 'answer'].includes(s().phase)) break; }
+    };
+    const shown = () => ['celebrate', 'answer'].includes(s().phase);
+    return { t, s, e, finish, shown };
+  };
+  for (const type of QUIZ) {
+    section(type);
+    const { t, s, finish, shown } = await started(type, type === 'brain_games' ? { game: 'odd' } : {});
+    check('nothing is offered while it asks', labels(t).length === 0 && s().phase === 'asking', s().phase);
+    finish();
+    check('*** after the answer: both, and Next is lit ***', shown() && J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]')?.dataset.on === '1', J([s().phase, labels(t), t.host.textContent.replace(/\s+/g, ' ').slice(0, 160)]));
+    const serial = s().serial;
+    t.bus.publish(`${type}/prev`); t.bus.publish(`${type}/prev`); t.bus.publish(`${type}/select`);
+    check('*** one switch: Back twice and Select is History ***', await wait(() => t.$('.br-card .dyk-head')?.textContent === 'History') && s().serial === serial && t.$('[data-next]').dataset.on === '1', t.host.textContent.replace(/\s+/g, ' ').slice(0, 200));
+    check('...and it counts', await wait(() => t.facts().length === 1));
+    t.bus.publish(`${type}/next`);
+    check('*** Next goes on with the game ***', await wait(() => s().serial > serial || s().phase === 'asking' || s().phase === 'done') && !t.$('.br-card'), J([s().serial, serial, s().phase]));
+    t.done();
+    const off = await started(type, { dyk: false, ...(type === 'brain_games' ? { game: 'odd' } : {}) }); off.finish();
+    check('the row off: neither', off.shown() && labels(off.t).length === 0);
+    off.t.done();
+  }
+  for (const type of PUZZLES) {
+    section(type);
+    const { t, s, e, finish, shown } = await started(type, { wordsPerSet: 3 });
+    const im = () => t.inst.impl, next = () => (type === 'crossword' ? s().item?.word : type === 'word_builder' ? toFind(im().__current())[0] : im().__puzzle().entries.find((_, i) => !im().__puzzle().got.includes(i))?.word);
+    let early = 0, done = false;
+    for (let i = 0; i < 40 && !done; i++) {
+      finish(next());
+      if (!shown()) { early += 1; continue; }      // Word Trellis: a word goes in, and it asks for the next
+      done = labels(t).length === OFFERS.length;
+      if (!done) { early += 1; e().press('continue'); await wait(() => s().phase === 'asking', 2000); }
+    }
+    check('*** not after each word, and once it is finished ***', done && early > 0 && shown(), J([early, s().phase, t.host.textContent.replace(/\s+/g, ' ').slice(0, 160)]));
+    if (done) {
+      t.click('[data-between-act="fact"]');
+      check('*** a fact about words first ***', await wait(() => t.facts().length === 1) && facts.find((f) => t.facts()[0].data.tags.includes(`fact:${f.id}`))?.topic === 'words and languages', J(t.facts()));
+      t.click('[data-next]'); check('Next: a new one', await wait(() => s().phase === 'asking') && !t.$('.br-card'));
+    }
+    t.done();
+  }
+  {
+    section('played for a round of another game');
+    const { t, s, finish, shown } = await started('quick_change', {}, { round: { done() {} } });
+    finish(); check('*** it is not offered: somebody is waiting for the round ***', shown() && labels(t).length === 0, s().phase);
+    t.done();
+  }
+
   section('the row');
-  for (const type of ['trivia', 'wordforge', 'algebra']) {
+  for (const type of ['trivia', 'wordforge', 'algebra', ...QUIZ, ...PUZZLES]) {
     const f = (getManifest(type).settings || []).filter((x) => x.key === OFFER_FIELD.key);
     check(`${type} has it, once, on by default`, f.length === 1 && f[0].default === true, J(f));
   }

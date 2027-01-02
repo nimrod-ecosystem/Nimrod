@@ -68,6 +68,7 @@ import { ownScoreField } from '../score_source.js';
 import { roundOf } from '../mini_games.js';
 import { flowSettings, answerByField, fill, esc } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { pick, record as rngRecord } from '../rng.js';
 import { createAskedMemory } from '../asked_memory.js';
@@ -144,7 +145,7 @@ export const DEFAULTS = Object.freeze({
   pointsFor: 'first',
   players: '',
   answerBy: 'choices',
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   guestStart: 'very easy',
   ...LINES,
@@ -179,6 +180,7 @@ const SETTINGS = [
   { key: 'rounds', label: 'Rounds in a game', kind: 'choice', default: 10, level: 'essential',
     options: [5, 10, 15, 20].map((v) => ({ value: v, label: String(v) })).concat([{ value: 0, label: 'No end: keep going' }]),
     note: 'A round is one question for every player.' },
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'Each player\'s points. A Scoreboard on the same screen can show it instead.' }),
   answerByField({ on: 'choices', example: 'Is it Paris?' }),
   onOff('useTrivia', 'Trivia questions'),
@@ -805,6 +807,7 @@ registerModule(
     let leftBy = null;
     let leftHtml = null;
     const view = {
+      topic: () => current?.cat?.label || '', factsNow: () => !inRoom(),      // others are waiting in a game together
       askHtml: (s) => (kview().askHtml ? kview().askHtml(s, kcfg(current?.source))
         : esc(String(call(s.item, 'ask', s.item, kcfg(srcOf(s.item))) || ''))),
       leftEl(el, s, c, a) {
@@ -915,7 +918,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: 'Quiz mix', scoreLabel: 'Quiz mix: right answers',
-      games: { mix: mixAdapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      games: { mix: mixAdapter }, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     // For the suite: the game's own state, the sources and their ladders.
     inner.__mix = () => ({ round, turn: go.turn, roundCat, totals: { ...totals }, ended, current, players: players(),
       sources, history: { ...roundHist }, errors: errors.slice(-5), available: available(),
