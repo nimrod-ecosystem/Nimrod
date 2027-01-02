@@ -25,6 +25,7 @@ import { effectRule, ensurePageMotion } from '../page_motion.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, normalize, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { autostartFields, panelAlone, START_VOICE } from '../game_start.js';
 import { listenForTyping } from '../game_typing.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
@@ -65,11 +66,12 @@ const REMEMBER = 40;
 //                  medium, not the crossword's easy, since six letters is the game Mike asked for. The others are on the Start screen.
 //   showMe on      as in the crossword: it costs nothing, and nobody is stuck.
 export const DEFAULTS = Object.freeze({
-  level: 'auto', showMe: true, boardScan: 'rows', checkWhenFull: false, autostart: false, autostartAlone: 'same', ...LINES,
+  level: 'auto', showMe: true, boardScan: 'rows', checkWhenFull: false, dyk: true, autostart: false, autostartAlone: 'same', ...LINES,
 });
 
 const SETTINGS = [
   ...autostartFields({ on: false }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many words are found. A Scoreboard on the same screen can show it instead.' }),
   { key: 'level', label: 'How hard the words are', kind: 'choice', default: 'auto', level: 'essential',
     options: [{ value: 'auto', label: 'Their starting level for games' }, { value: 'easy', label: 'Easy: 5 letters' }, { value: 'medium', label: 'Medium: 6 letters' }, { value: 'hard', label: 'Hard: 7 letters, some less common words' },
@@ -447,6 +449,7 @@ registerModule(
     }
 
     const view = {
+      topic: () => 'words', factsNow: () => !!puzzle && isDone(puzzle),      // once the puzzle is finished, not after each word
       askHtml: () => (isDone(puzzle) ? `All ${words(puzzle.entries.length)} found` : `${words(leftIn(puzzle))} to find`),
       left: () => (puzzle ? gridHtml() : ''),
       entryHtml: (s) => `<p class="wt-word" data-word>${esc(up(s.entry))}</p>`,
@@ -563,7 +566,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: 'Word Trellis', scoreLabel: 'Word Trellis: words found', games: { [GAME]: adapter },
-      defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     inner.__puzzle = () => puzzle;
     inner.barButtons = () => buttonsNow();
     inner.barPress = barPress;

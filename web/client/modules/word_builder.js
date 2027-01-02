@@ -53,6 +53,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, normalize, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, startWordLevel, MAX_PLAYERS } from '../adaptive_play.js';
 import { createTogether, scoreWords, REMOTE_TURN_MS } from '../game_together.js';
 import { isLastTurn, passTurn, playerAt } from '../turns.js';
@@ -139,7 +140,7 @@ export const DEFAULTS = Object.freeze({
   sharedWords: true,
   showMeaning: true,
   sayMeaning: false,
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   ...ADAPTIVE_DEFAULTS,
   ...LINES,
@@ -181,6 +182,7 @@ export const DEFAULTS = Object.freeze({
 //                  makes a long sitting slow. One press for somebody learning the words.
 const SETTINGS = [
   ...autostartFields({ on: false }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many words are found (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   // (2026-11-22, row 2.279; Mike: "there should be an any option", then "8 letters") 3 to 8, and Any = no limit (0,
   // like togetherRounds' "No end"): every set on the list, however long (eight letters at most today).
@@ -797,6 +799,7 @@ registerModule(
     };
 
     const view = {
+      topic: () => 'words', factsNow: () => !inRoom() && !!current && !toFind(current).length,      // once the letters are finished, not after each word
       askHtml(s) {
         const st = s.item;
         if (st.kind === JUMBLE) return st.final ? 'The final answer: unscramble the circled letters' : 'Unscramble the word';
@@ -931,7 +934,7 @@ registerModule(
     const inner = quizModule({ type: GAME, title: 'Word builder', scoreLabel: 'Word builder: words found',
       // `gameKey`: so "play word builder" said aloud (input_speech.js ROUTES, `word_builder/play`) reaches it -
       // one game, but asking for it by name is pressing Start (2026-10-02; before, nothing answered that topic).
-      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     inner.__session = session;
     inner.__sets = sets;
     inner.__current = () => current;

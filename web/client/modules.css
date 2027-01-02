@@ -1577,11 +1577,13 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
 /* "Show where the answer comes from" (answer_source.js): one small, quiet line under the answer. Theme colours only. */
 .tv-answer-src { margin: 0 0 10px; font-size: .82rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .tv-answer-src a { color: var(--link); }
-.tv-next { min-height: 48px; padding: 10px 20px; font-size: 1rem; }
+/* Next is the main button, as in Word Forge and Math. It had no colors of its own, so it was the browser's gray one. */
+.tv-next { min-height: 48px; padding: 10px 20px; font-family: inherit; font-size: 1rem; font-weight: 600; border-radius: 10px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); text-shadow: none; cursor: pointer; }
 /* "I think this question is wrong" (contests.js): a quieter second stop after Next. The post-answer
    highlight is the same border + arrow as the options', never color alone. */
 .tv-after { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.tv-contest { min-height: 48px; padding: 10px 16px; font-size: .95rem; border-radius: 10px;
+.tv-contest { min-height: 48px; padding: 10px 16px; font-family: inherit; font-size: .95rem; border-radius: 10px;
   border: 1px solid var(--border, #e4e0c2); background: transparent; color: var(--text-soft, #3d5347); cursor: pointer; }
 .tv-next[data-on="1"], .tv-contest[data-on="1"] { outline: 3px solid var(--scan-ring, var(--focus, var(--link, #105666))); outline-offset: 2px; }
 .tv-next[data-on="1"]::before, .tv-contest[data-on="1"]::before { content: "\25B8\00a0"; }

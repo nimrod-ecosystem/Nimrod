@@ -57,6 +57,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, answerByField, fill, esc, normalize, shuffle } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '../game_start.js';
 import { watchTheme, deckFor } from '../card_deck.js';
@@ -234,7 +235,7 @@ export const DEFAULTS = Object.freeze({
   // 6 SECONDS A CHARACTER, argued as Adventure's 6 s is: the light says each place aloud (about a second and a half), and
   // a press can take seconds more. Sort the bricks' 4 s says one word. 10 and 15 s are in the list.
   scanMs: 6000,
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   ...ATTRACT_DEFAULTS,
   ...ADAPTIVE_DEFAULTS,
@@ -245,6 +246,7 @@ const SETTINGS = [
   ...autostartFields({ on: false }),
   ...attractFields({ on: true }),
   answerByField({ on: 'choices', example: 'Is it the one on the left?' }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   { key: 'whoChoices', label: 'Characters to choose from', kind: 'choice', default: 3, level: 'standard',
     options: [{ value: 2, label: '2' }, { value: 3, label: '3' }], note: 'Starts with the next question.' },
@@ -492,7 +494,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: TITLE, scoreLabel: "Who's who: right answers",
-      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true,
+      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true,
       autostart: DEFAULTS.autostart })(ctx);
     inner.__session = session;
     inner.__state = () => ({ deck: deckNow(), light: { running: lightTimer != null, steps, stepMs: stepMs() } });

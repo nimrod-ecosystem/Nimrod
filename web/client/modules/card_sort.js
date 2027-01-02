@@ -42,6 +42,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, answerByField, fill, esc, normalize, parseNumber } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
+import { OFFER_FIELD } from '../between_rounds.js';   // "Did you know?" and "History" after an answer
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { SUITS, RANK_LABEL, RANK_NAME, cardName, shuffled } from '../klondike.js';
 import { autostartFields, START_VOICE } from '../game_start.js';
@@ -108,7 +109,7 @@ export const DEFAULTS = Object.freeze({
   suitColours: CARD_DEFAULTS.suitColours,
   cardScenery: CARD_DEFAULTS.cardScenery,
   answerBy: 'choices',
-  autostart: false,
+  dyk: true, autostart: false,
   autostartAlone: 'same',
   ...ADAPTIVE_DEFAULTS,
   ...LINES,
@@ -117,6 +118,7 @@ export const DEFAULTS = Object.freeze({
 const SETTINGS = [
   ...autostartFields({ on: false }),
   answerByField({ on: 'choices' }),
+  { ...OFFER_FIELD },
   ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   { key: 'askSuit', label: 'Name the suit', kind: 'choice', default: 'always', level: 'standard',
     options: [{ value: 'always', label: 'For every card, then where it goes' },
@@ -511,7 +513,7 @@ registerModule(
     };
 
     const inner = quizModule({ type: GAME, title: 'Card sort', scoreLabel: 'Card sort: right answers',
-      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true,
+      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, facts: true, startGate: true,
       autostart: DEFAULTS.autostart })(ctx);
     inner.__session = session;
     inner.__state = () => ({ done: done.slice(), dealt, pending, deckLeft: deck.length, theme: themeNow() });
