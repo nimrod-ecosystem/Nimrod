@@ -77,7 +77,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_SELF_ASKED, barSelfFrom, BAR_GONE_FIELD, barGoneClear, isOutsideBar, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_SELF_ASKED, barSelfFrom, BAR_GONE_FIELD, barGoneClear, isOutsideBar, onPanelCorner, BAR_PIN_KEY, BAR_PIN_FIELD, barPinnedFrom, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway, isBarSwipeBack,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -12488,7 +12488,7 @@ export async function mountKiosk(root, {
     const wasHidden = controlsEl.classList.contains('hidden');
     // bar while playing (row 2.65, measured: a touch on a Quiz mix answer tile brought the bar): a press on a module's
     // own control is aimed at it -- no bar, and its 3 s is not stretched. Held still, it brings the bar (`startBarHold`).
-    if (onModuleControl(e.target)) { startBarHold(e, true); return; }
+    if (onModuleControl(e.target) || (wasHidden && onPanelCorner(e.target))) { startBarHold(e, true); return; }
     // bar toggle: held back while the key's quiet period runs (or "only when I ask"); then a hold brings it.
     if (!autoPoke()) { startBarHold(e); return; }
     if (wasHidden && !controlsEl.classList.contains('hidden')) endWakePress = sitOutWakePress(controlsEl, e);
