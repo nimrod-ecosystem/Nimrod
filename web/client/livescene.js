@@ -29,7 +29,8 @@ import { normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
 // THE SKY OUTSIDE (2026-10-05): which weather overlays and washes a scene gets for the time of day and the
 // weather. Data and pure functions; see `sky` in mountScene and setSceneSky below.
-import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
+import { hourOf, dressHour } from './scene_hours.js';
+import { skyLook, snowLook, weatherShown, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
 
@@ -259,8 +260,8 @@ const haze = (key, color, top, height, blur = 9) => __lsh("span", {
 
 /* A soft light, and a sun in one: Design's, from the seasons below, and every scene's since Winter got a day (row 2.959). */
 const glow = (key, l, t, w, h, c, dur = 22) => __lsh("span", { key: key, className: "ng-glow", style: { left: l + '%', top: t + '%', width: w + '%', height: h + '%', background: c, animationDuration: dur + 's' } });
-const sun = (key, l, t, d, c, halo) => [glow(key + 'h', l - d * 1.2, t - d * 1.6, d * 3.4, d * 5, halo, 24),
-  __lsh("span", { key: key, style: { left: l + '%', top: t + '%', width: d + '%', aspectRatio: '1', borderRadius: '50%', background: c } })];
+const sun = (key, l, t, d, c, halo) => { const h = glow(key + 'h', l - d * 1.2, t - d * 1.6, d * 3.4, d * 5, halo, 24); h.dataset.sun = 'halo';      // scene_hours.js finds both
+  return [h, __lsh("span", { key: key, 'data-sun': 'disc', style: { left: l + '%', top: t + '%', width: d + '%', aspectRatio: '1', borderRadius: '50%', background: c } })]; };
 
 /* A GEAR THAT READS AS A GEAR. Stacked backgrounds, painted front to back: hub, rim highlight,
    opaque body, and one repeating-conic wedge underneath them all. The body covers the conic out to
@@ -2202,6 +2203,12 @@ const SEASON_CSS = `
 @keyframes ngsSail{0%{translate:0 0}100%{translate:126cqw 0}}
 `;
 
+const stars = (n, maxTop, seed = 3) => Array.from({ length: n }, (_, i) => (
+  __lsh("span", { key: 'st' + i, className: "ngs-twinkle", style: {
+    left: ((i * 73 + seed * 29) % 97) * 1.03 + '%', top: (((i * 41 + seed * 17) % 89) * maxTop) / 89 + '%', width: i % 5 ? 2 : 3, height: i % 5 ? 2 : 3,
+    borderRadius: '50%', background: '#f4f1dc', animationDuration: 3 + (i % 5) * 1.3 + 's', animationDelay: -(i * 0.7) + 's',
+  } })
+));
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const svgUrl = (body, vb = '0 0 20 20') => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${vb}'>${body}</svg>`)}")`;
 const HEART = (c) => svgUrl(`<path d='M10 18C4 13 1 10 1 6a4.5 4.5 0 0 1 9-1.6A4.5 4.5 0 0 1 19 6c0 4-3 7-9 12z' fill='${c}'/>`);
@@ -2240,12 +2247,6 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
       animationDuration: dur + 's', animationDelay: -delay + 's',
     } })
   );
-  const stars = (n, maxTop, seed = 3) => Array.from({ length: n }, (_, i) => (
-    __lsh("span", { key: 'st' + i, className: "ngs-twinkle", style: {
-      left: ((i * 73 + seed * 29) % 97) * 1.03 + '%', top: (((i * 41 + seed * 17) % 89) * maxTop) / 89 + '%', width: i % 5 ? 2 : 3, height: i % 5 ? 2 : 3,
-      borderRadius: '50%', background: '#f4f1dc', animationDuration: 3 + (i % 5) * 1.3 + 's', animationDelay: -(i * 0.7) + 's',
-    } })
-  ));
   const fall = (key, n, colors, sizes = [4, 6, 9], shape = '50% 0 50% 0') => Array.from({ length: n }, (_, i) => {
     const band = i % 3;
     return (
@@ -2348,7 +2349,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     spring: {
       label: 'Spring', group: 'season',
       ground: 'linear-gradient(180deg,#cfe6ef 0%,#e2eff0 46%,#eef3e4 70%)',
-      tokens: LIGHT('#4d7a3a'), halo: 'light', base: 'cozy',
+      tokens: LIGHT('#4d7a3a'), halo: 'light', base: 'cozy', hours: { low: 32 },
       site: SITE(false, '#f4f7ee', '#ffffff', '#eaf2e2', '#24392b', '#3e5444', '#d4e2cc', '#4d7a3a', '#ffffff', '#2f6d6a', '#ffffff'),
       render: () => springMeadow(58, [
         ...Array.from({ length: 30 }, (_, i) => {
@@ -2363,7 +2364,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     summer: {
       label: 'Summer', group: 'season',
       ground: 'linear-gradient(180deg,#5fb0e0 0%,#8cc8ea 30%,#c4e4f0 50%)',
-      tokens: LIGHT('#14636A'), halo: 'light', base: 'cozy',
+      tokens: LIGHT('#14636A'), halo: 'light', base: 'cozy', hours: { low: 30 },
       site: SITE(false, '#f1f8fb', '#ffffff', '#e2f0f5', '#17323d', '#38535d', '#cfe2ea', '#14636A', '#ffffff', '#0f5a7a', '#ffffff'),
       render: () => [
         ...sun('sun', 18, 7, 8, '#fffbe6', 'rgba(255,250,220,.9)'),
@@ -2409,7 +2410,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     harvest: {
       label: 'Harvest', group: 'holiday',
       ground: 'linear-gradient(180deg,#f0b46a 0%,#f2c98a 30%,#e8a868 50%)',
-      tokens: DARK('#2a1c10', '#3a2818', '#c9a070', '#f2c46a', 0.82), halo: 'dark', base: 'fall',
+      tokens: DARK('#2a1c10', '#3a2818', '#c9a070', '#f2c46a', 0.82), halo: 'dark', base: 'fall', hours: { low: 34 },
       site: SITE(false, '#fbf3e6', '#ffffff', '#f4e6cf', '#3a2414', '#5c3f28', '#e6d2b4', '#a8561e', '#ffffff', '#7a4a1a', '#ffffff'),
       render: () => [
         ...sun('sun', 64, 30, 10, '#fff0c8', 'rgba(255,214,140,.9)'),
@@ -2501,7 +2502,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     valentines: {
       label: "Valentine's Day", group: 'holiday',
       ground: 'linear-gradient(180deg,#f8dde2 0%,#f2c4cf 40%,#e8a8b8 64%)',
-      tokens: LIGHT('#9c3357', '#9c6a7a'), halo: 'light', base: 'cozy',
+      tokens: LIGHT('#9c3357', '#9c6a7a'), halo: 'light', base: 'cozy', hours: { low: 34 },
       site: SITE(false, '#fdf3f5', '#ffffff', '#f8e4ea', '#3a1e28', '#5c3a46', '#efd2da', '#9c3357', '#ffffff', '#8a2a4a', '#ffffff'),
       render: () => [
         ...sun('sun', 44, 26, 12, '#fff2ea', 'rgba(255,232,224,.9)'),
@@ -2517,11 +2518,11 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     stPatricks: {
       label: "St Patrick's Day", group: 'holiday',
       ground: 'linear-gradient(180deg,#a8d4ec 0%,#d2e8f0 46%)',
-      tokens: LIGHT('#2c6e49'), halo: 'light', base: 'cozy',
+      tokens: LIGHT('#2c6e49'), halo: 'light', base: 'cozy', hours: { low: 32 },
       site: SITE(false, '#f2f8f2', '#ffffff', '#e2f0e4', '#173a24', '#365a42', '#cfe2d2', '#2c6e49', '#ffffff', '#1f6a52', '#ffffff'),
       render: () => [
         ...sun('sun', 80, 8, 7, '#fffbe6', 'rgba(255,250,220,.85)'),
-        __lsh("span", { key: "rainbow", style: { left: '6%', width: '66%', top: '10%', aspectRatio: '2', overflow: 'hidden', opacity: 0.6 } }, __lsh("span", { style: { position: 'absolute', left: 0, right: 0, top: 0, height: '200%', background: 'radial-gradient(circle closest-side,transparent 70%,#9a7ad0 70% 74%,#5a8ad8 74% 78%,#5ab07a 78% 82%,#f2d24a 82% 86%,#f2a03c 86% 90%,#e85a4a 90% 94%,transparent 94%)' } })),
+        __lsh("span", { key: "rainbow", 'data-by-day': '', style: { left: '6%', width: '66%', top: '10%', aspectRatio: '2', overflow: 'hidden', opacity: 0.6 } }, __lsh("span", { style: { position: 'absolute', left: 0, right: 0, top: 0, height: '200%', background: 'radial-gradient(circle closest-side,transparent 70%,#9a7ad0 70% 74%,#5a8ad8 74% 78%,#5ab07a 78% 82%,#f2d24a 82% 86%,#f2a03c 86% 90%,#e85a4a 90% 94%,transparent 94%)' } })),
         cloud('c1', 8, 22, 20, 200), cloud('c2', 20, 16, 120, 230, 0.8),
         ...hill('h1', 44, 'polygon(0 44%,16% 24%,34% 38%,54% 12%,74% 32%,90% 18%,100% 28%,100% 100%,0 100%)', '#6aa85a', '#9ccf86', 1),
         ...hill('h2', 56, 'polygon(0 26%,22% 8%,48% 24%,72% 6%,100% 20%,100% 100%,0 100%)', '#4f9046', '#7fbc6a'),
@@ -2536,7 +2537,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     easter: {
       label: 'Easter', group: 'holiday',
       ground: 'linear-gradient(180deg,#d8eaf4 0%,#eef2e8 46%,#f2eedc 70%)',
-      tokens: LIGHT('#4d7a3a'), halo: 'light', base: 'cozy',
+      tokens: LIGHT('#4d7a3a'), halo: 'light', base: 'cozy', hours: { low: 34 },
       site: SITE(false, '#f8f6ee', '#ffffff', '#eef0e2', '#2a3424', '#485440', '#dfe2cf', '#6a5aa8', '#ffffff', '#3e6a8a', '#ffffff'),
       render: () => springMeadow(60, [
         ...Array.from({ length: 12 }, (_, i) => flower('df' + i, 6 + i * 8, 72 + (i % 2) * 4, 22, i % 2 ? '#f2d24a' : '#fff4c8', '#4d7a3a', '50% 50% 30% 30%', i)),
@@ -3624,7 +3625,8 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     const s = sceneOf(cfg.scene);
     let m = motionOf(cfg.motion, systemReduced);
     if (m === 'light' && s.lightStill) m = 'still';
-    root.style.background = s.groundAt?.(cfg.sky?.time || null) || s.ground;   // (row 2.959) a scene may have a sky for each hour
+    const shown = s.hours ? hourOf(cfg.sky?.time, weatherShown(cfg.scene, cfg.sky, cfg.sceneSettings?.[cfg.scene] || null)) : null;   // (row 2.967)
+    root.style.background = shown?.look.sky || s.groundAt?.(cfg.sky?.time || null) || s.ground;   // (row 2.959) a scene may have a sky for each hour
     root.classList.toggle('ls-still', m === 'still');
     root.classList.toggle('ls-light', m === 'light');
     root.dataset.scene = cfg.scene;
@@ -3641,6 +3643,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     if (cfg.parts?.snow !== undefined && cfg.parts.snow <= 0) snow.falling = false;
     const ng = __lsh('div', { className: 'ng' }, s.render({ date: dateNow(), time: cfg.sky?.time || null, weather: cfg.sky?.weather || null,
       settings: own, snow, motion: m }));
+    if (shown) dressHour(ng, shown, { low: s.hours.low, stars: (n) => stars(n, 34) });      // before the overlays: rain keeps its own colors
     // The shared layer's weather overlays join the scene's own, once each (a theme already wearing
     // rain does not get a second rain).
     const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky, undefined, own);
