@@ -2267,7 +2267,7 @@ html[data-live-scene] body{background:transparent}
   /* trivia */ .tv-count,.tv-score,.tv-credit,.tv-src,.tv-explain,.tv-answer-src,.tv-contested,.tv-review,.tv-empty,.tv-fmt,
   /* quests, charts, timeline */ .q-purse-words,.q-hours-row,.q-subjects,.q-src,.q-empty,.q-ex-head,.q-ex-why,.q-inflation,.pc-note,.pc-empty,.pc-said,.tl-data-note,.tl-empty,
   /* people, profile, devices, your data, settings, Nimrod */ .pp-sub,.pp-note,.pf-kind,.pf-note,.pf-status,.dv-lead,.dv-lede,.dv-state,.dv-note,.dv-empty,.di-hint,.dm-hint,.st-head,:where(.st-item:not(.on)) .st-hint,.chp-note,:where(.chp-tile:not([aria-pressed="true"])) .chp-hint,/* (:where: a longer name here would make the whole list outweigh the big words below) */.spg-note,.ng-where,.ng-status,
-  /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.k-clock .cd-status,.w-more,.w-none,.clock-note,
+  /* weather, clock */ .wx-place,.wx-temp,.wx-unit,.wx-words,.wx-detail,.wx-dlow,.wx-hrain,.wx-drain,.wx-msg-body,.wx-credit,.cd-label,.k-clock .cd-status,.w-more,.w-none,.clock-note,
   /* progress, to-do, music, solitaire */ .g-flabel,.g-k,.g-h,.g-note,.g-flat,.g-src,.g-empty,.td-say,.td-meta,.td-slots,.mu-hint,.mu-empty,.sol-stats,
   /* words and puzzles */ .wf-top,.wf-credit,.wf-muted,.wf-kind,.s-foot,.al-top,.wg-soft,.wg-foot,.wg-count,.wb-meaning,.wb-bonus,.wh-span,.cw-name,.cw-credit,
   /* the rest */ .kk-note,.kk-empty,.lc-sub,.lc-hint,.ia-sub,.ia-hint,.ia-empty,.wn-day,.wn-where,.slp-date,.slp-count,.slp-note,.wl-hint,.bc-muted,.rl-meta,.rl-note,.rl-empty,.hc-state,.hc-note,.nf-empty,.rb-soft,.gm-soft,.wtw-note,.wtw-why,

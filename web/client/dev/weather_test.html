@@ -52,7 +52,7 @@ import { mountScene } from '../livescene.js';
 import { onScenePeople } from '../scene_people.js';
 import { medievalBackdropSvg, peoplePieces } from '../medieval_theme.js';
 import { castSvg } from '../cast.js';
-import { contrast } from '../theme.js';
+import { contrast, THEMES, applyTheme } from '../theme.js';
 import { MAX_DAYS, MAX_HOURS,
   OPEN_METEO_FORECAST, OPEN_METEO_GEOCODE, CREDIT, DEFAULTS, REFRESH_OPTIONS, MAX_REFRESH_MIN, MATCHES, FETCH_TIMEOUT_MS,
   describeCode, resolvePlace, resolveUnits, temp, windWords, forecastUrl, geocodeUrl, placesFrom, normalizeForecast,
@@ -647,6 +647,20 @@ try {
     check('rain falls on the rainy day, snow on the snowy one, both on the storm, nothing on the clear one', p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join() === '-,rain,snow,-,-,-,storm',
       p.map((b) => b.querySelector('[data-falls]')?.dataset.falls || '-').join());
     check('the words are there too, with the high and the low', p.every((b) => b.querySelector('.wx-dwords').textContent.trim() && b.querySelector('.wx-dtemps').textContent.startsWith(b.querySelector('[data-print]').dataset.print) && /^\/ -?\d+°$/.test(b.querySelector('.wx-dlow').textContent)));
+    {
+      // With the panel see-through these words are on the scene itself: in every theme, its own words on its own edge.
+      const bad = [], keep = t.host.getAttribute('style');
+      for (const id of Object.keys(THEMES)) {
+        applyTheme(t.host, id, { motion: 'still' }); t.host.style.setProperty('--see-words', 'var(--words-edge-own)');
+        const hex = (c) => `#${c.match(/[\d.]+/g).slice(0, 3).map((v) => Math.round(Number(v)).toString(16).padStart(2, '0')).join('')}`;
+        for (const sel of ['.wx-dlow', '.wx-drain']) {
+          const s = getComputedStyle(t.q(sel)), edge = /rgba?\([^)]*\)/.exec(s.textShadow)?.[0], k = edge ? contrast(hex(s.color), hex(edge)) : 0;
+          if (k < 4.5) bad.push(`${id} ${sel} ${k.toFixed(1)}`);
+        }
+      }
+      t.host.setAttribute('style', keep);
+      check(`*** the low and the chance of rain can be read over the scene, in all ${Object.keys(THEMES).length} themes ***`, Object.keys(THEMES).length > 20 && !bad.length, bad.join(', '));
+    }
     t.press('.wx-person[data-i="2"]');
     check('*** pressing one reads that day aloud ***', /snow, high 34, low 27/.test(t.said.at(-1) || ''), t.said.at(-1));
     t.pub('back'); t.pub('next');
