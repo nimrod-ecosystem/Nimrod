@@ -53,7 +53,34 @@
 .wx-hwords,.wx-dwords,.wx-hrain,.wx-drain{font-size:clamp(12px, 3cqmin, 24px)}
 .wx-hrain,.wx-drain{color:var(--text-muted)}
 
-.wx-dperson{display:block;width:100%;height:clamp(110px, 44cqh, 640px)}
+/* THE PEOPLE AND THE HOUSES TAKE WHAT ROOM IS LEFT, so the words under them are seen without scrolling (Mike, 2027-01-02: "It would be nice
+   to, if things were somehow compacted a little bit height-wise"). As tall as their width allows (the picture is 200 by 438), then
+   smaller, down to where nobody could tell them apart; after that the panel scrolls. */
+.wx-dperson{display:block;width:100%;flex:0 1 calc(93cqw / var(--wx-n, 3) * 2.19);min-height:0;max-height:640px}
+.wx[data-figures] > :is(.wx-hours,.wx-days){flex:0 1 auto;min-height:min(190px, 62cqh);grid-template-rows:minmax(0,1fr)}
+.wx[data-figures] :is(.wx-days > li,.wx-hour,.wx-day){min-height:0}
+.wx[data-figures] :is(.wx-hour,.wx-day) > span{flex:none}
+/* The high and the low on one line: about five letters' width each, so a fifth of a person's share of the width. */
+.wx[data-figures] .wx-dtemps{white-space:nowrap;font-size:clamp(12px, min(4.4cqmin, 18cqw / var(--wx-n, 3)), 34px)}
+.wx[data-figures] .wx-person{gap:0;padding:2px 0;line-height:1.25}
+/* Seven in a small panel: "Some cloud" and "Snow 90%" are five and a half letters' width, kept to one line, so everybody stands on the same ground. */
+.wx[data-figures] :is(.wx-hwords,.wx-dwords,.wx-hrain,.wx-drain){font-size:clamp(11px, min(3cqmin, 16cqw / var(--wx-n, 3)), 24px)}
+/* A PANEL THAT IS NOT TALL, whatever its look: the empty space goes first, then things are a little smaller, and the letters keep their
+   sizes (Mike, 2027-01-02, of the lower of two panels beside a large one: "Sort of cut out the spaces between things ... I don't know if we
+   need to lower the fonts"). The weather now lies on its side: its words beside the number, not under it. 480 and 340 are the widths those
+   two need side by side, at the two heights' letter sizes. */
+@container ((min-width: 480px) and (max-height: 640px)) or ((min-width: 340px) and (max-height: 520px)){
+  .wx{gap:clamp(2px, 1cqmin, 6px);padding-block:clamp(4px, 1.2cqmin, 8px)}
+  .wx-now{padding-block:0}
+  .wx-icon-now{width:clamp(44px, 15cqmin, 96px)}
+  .wx-now-text{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(10px, 4cqmin, 28px);align-items:center;line-height:1.2}
+  .wx-temp{grid-row:1 / 4}
+  .wx-now-text > :not(.wx-temp){grid-column:2}
+  .wx-words{font-size:clamp(18px, 5cqmin, 32px)}
+  .wx-hour,.wx-day{gap:0;padding-block:3px;line-height:1.2}
+  .wx-hour > .wx-icon,.wx-day > .wx-icon{width:clamp(28px, 8cqmin, 52px)}
+  .wx-graph{gap:0;padding-block:0}
+}
 /* (row 2.921) People stand on the page itself, with no box round each: a row of people, not seven pictures of one. */
 .wx-person{border-color:transparent;background:transparent}
 .wx-person .wx-dlow{font-size:clamp(13px, 3.4cqmin, 28px)}

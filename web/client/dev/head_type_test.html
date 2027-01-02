@@ -46,7 +46,7 @@ try {
     if (HEAD_THEMES.includes(id)) {
       const v = TYPE_VOICE[id], off = big.filter((e) => first(face(e)) !== first(v.family));
       check(`*** ${id}: every heading and big word has the theme's typeface ***`, !off.length, off.map((e) => `${e.tagName}.${e.className} ${face(e)}`).join(' / '));
-      check(`${id}: ...its small capitals or none, and no capitals put on`, big.every((e) => getComputedStyle(e).fontVariantCaps === (v.smallCaps ? 'small-caps' : 'normal') && getComputedStyle(e).textTransform === 'none'));
+      check(`${id}: ...its small capitals or none, no capitals put on, and a taught word as it is spelled`, big.every((e) => getComputedStyle(e).fontVariantCaps === (v.smallCaps && !e.matches('.dyk-word,.wf-word') ? 'small-caps' : 'normal') && getComputedStyle(e).textTransform === 'none'));
       check(`${id}: ...at the size and weight it had (a taught word in a wide one is a little smaller, to fit)`, big.every((e, i) => (headWide(v) && e.matches('.dyk-word')) || like(e).split('|').slice(3).join() === plain[i].split('|').slice(3).join()));
     } else check(`${id}: every heading is as it was`, big.every((e) => first(face(e)) === first(face(a)) && getComputedStyle(e).fontVariantCaps === 'normal'));
     check(`${id}: small text and buttons are left alone`, small.every((e, i) => { const c = like(e).split('|'), p = plainSmall[i].split('|'); return c[1] === p[1] && c[2] === p[2] && (c[0] === p[0] || first(c[0]) === first(face(a))); }));
