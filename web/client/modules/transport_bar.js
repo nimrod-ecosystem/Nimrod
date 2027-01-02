@@ -59,7 +59,7 @@ import { createBarTabs } from '../bar_tabs.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
-import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl } from '../bar_toggle.js';
+import { BAR_KEY_HIDDEN, BAR_TOGGLE_TOPIC, onModuleControl, isOutsideBar, onPanelCorner } from '../bar_toggle.js';
 
 // How near the pointer has to come to bring a tucked bar back: the kiosk's own rule for its bar
 // (kiosk.js BAR_REVEAL_MARGIN_PX, Mike 2026-09-20: "pop up when you put your cursor near"), not a new
@@ -255,8 +255,8 @@ registerModule(
         const view = dock.parentElement, tell = () => view?.style.setProperty('--game-bar-room', `${dock.offsetHeight}px`);
         if (over) { tell(); if (typeof ResizeObserver === 'function') { roomWatch = new ResizeObserver(tell); roomWatch.observe(dock); } } else view?.style.removeProperty('--game-bar-room');
       }
-      const id = root && gameOn() && !tucked ? gameBar.id : null;
-      if (id) carriedFor = id;
+      const id = root && gameOn() && (!tucked || clear()) ? gameBar.id : null;      // hidden, the game's stay with it (bar_toggle.js BAR_GONE_FIELD)
+      if (id && !tucked) carriedFor = id;
       if (id === shownFor) return;
       shownFor = id;
       say?.publish?.(SHELL_GAME_BAR_SHOWN, { id });
@@ -328,11 +328,13 @@ registerModule(
     // -- nothing brings it back BY ITSELF: the reveals below that are not somebody asking ask `mayPop` first. No
     // shell (a suite, a preview without one): it comes up as it always did.
     const mayPop = () => { try { return typeof ctx.shell?.barMayPopUp === 'function' ? !!ctx.shell.barMayPopUp() : true; } catch { return true; } };
+    const clear = () => { try { return !!ctx.shell?.barClear?.(); } catch { return false; } };
+    let beside = false;      // put down by a press beside it, and the pointer has not gone away since
     const keyHidden = () => { try { return !!ctx.shell?.barKeyHidden?.(); } catch { return false; } };
     // A GAME'S BUTTONS ARRIVING BRING BACK A BAR THAT TUCKED BY ITSELF (2027-01-02). A game with nothing to lend until Start lets the bar tuck in
     // full screen, and a press on Start is a press on the game, so it does not wake the bar: start at once and the buttons were on the bar, wait
     // past the delay and they were in the game. Not `mayPop`: that is already "a game is being played" by then. Somebody who put the bar away,
-    // or asked for it to come only when asked, keeps it away, and the game draws its own buttons.
+    // or asked for it to come only when asked, keeps it away (bar_toggle.js BAR_GONE_FIELD has what a game does then).
     // ONCE FOR EACH START: a game with nothing to lend for a while in the middle of play would have the bar coming and going over it. `carriedFor` is the
     // game it has carried since that game last stopped (paused, over, or nobody pressing: PLAY_STATE_TOPIC).
     let carriedFor = null;
@@ -586,6 +588,7 @@ registerModule(
           if ('playlists' in s) music?.paint();
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('barTabs' in s) tabs?.sync();
+          if ('barClear' in s) syncGame();
           if (BAR_ORDER_KEY in s) draw();
           if (s.barTab) {
             if (gameOn() && !moreOpen) { moreOpen = true; draw(); }      // asked for over a game: its bar is folded, and the tab would open out of sight
@@ -634,9 +637,13 @@ registerModule(
           const onAny = (e) => {
             if (!tucked && !hideT) return;
             if (e?.type === 'keydown' && toggleKey(e)) return;   // bar toggle: that key toggles; it does not wake first
+            // A press outside puts down a bar that lies over the panels (bar_toggle.js `isOutsideBar`).
+            if (e?.type === 'pointerdown' && !tucked && inFull() && !held && isOutsideBar(e.target) && ctx.shell?.barStays?.() === false) {
+              clearTimeout(hideT); hideT = null; beside = true; setTucked(true); return;
+            }
             // bar while playing (row 2.65, measured: a touch on a Quiz mix answer brought this bar back): a press on a
             // module's own control is aimed at it. The kiosk's hold still brings the bar from there (bar_toggle.js).
-            if (e?.type === 'pointerdown' && onModuleControl(e.target)) return;
+            if (e?.type === 'pointerdown' && (onModuleControl(e.target) || (tucked && onPanelCorner(e.target)))) return;
             const was = tucked;
             if (!autoReveal()) return;                           // bar toggle: put away by its key, and staying away
             if (was && !tucked && e?.type === 'pointerdown' && root) endWakePress = sitOutWakePress(root, e);
@@ -647,7 +654,7 @@ registerModule(
             const r = root?.getBoundingClientRect?.();
             if (!r) return;
             if (e.clientX >= r.left - REVEAL_MARGIN_PX && e.clientX <= r.right + REVEAL_MARGIN_PX
-                && e.clientY >= r.top - REVEAL_MARGIN_PX) autoReveal();   // bar toggle: was reveal()
+                && e.clientY >= r.top - REVEAL_MARGIN_PX) { if (!beside) autoReveal(); } else beside = false;   // bar toggle: was reveal()
           };
           d.addEventListener('fullscreenchange', onFs);
           for (const ev of ['pointerdown', 'keydown']) d.addEventListener(ev, onAny, { capture: true, passive: true });

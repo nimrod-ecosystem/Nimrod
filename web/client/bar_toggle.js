@@ -181,6 +181,41 @@ export const BAR_SELF_FIELD = Object.freeze({
   ]),
 });
 
+// *** WHERE THE PANELS' OWN BUTTONS ARE WHILE THE BAR IS HIDDEN (Mike, 2027-01-02). *** "So if I hide the transport bar, the buttons go onto the
+// modules. I don't like that at all. You could maybe have that as an option ... if the transport bar isn't there, I'm just leaving this on as a
+// thing in the background, and then the buttons just become kind of an eyesore. And they shift everything around. ... if I want to bring the
+// transport bar up, I can just hit T." So they stay off, and nothing on a panel moves. 'panel' is how it was until then.
+// FOR how it was: a button in sight needs no finding. AGAINST, and it wins: whoever hid the bar asked for less on the screen, and got more.
+// WHO CAN STILL GET TO THEM:
+//   A KEYBOARD: T. A FINGER OR A MOUSE: hold still on the screen, swipe up from the bottom, two fingers up (all above), and once the quiet
+//     period is over a tap that is not on a button, as before. A SWITCH: holding it, or one bound to the bar, as before.
+//   A GAME THAT FILLS THE SCREEN AND NEEDS ITS BUTTONS (Deal, Roll). Three more, since the bar is otherwise to stay away while one is played:
+//     its buttons come up when the game is opened, even if the bar was hidden before that, once for each game;
+//     after the quiet period a tap on it that is not on a button brings them, though it is being played (`needed`);
+//     and when a key or a switch moves the light onto one of them, the bar comes, or the light would be nowhere to be seen (kiosk.js).
+//   A PANEL A SWITCH WALKS draws its own again while it does (panel_buttons.js `moves`), as before.
+// NOT FOR "ONLY WHEN I ASK": that bar is away from the start and nothing was hidden, so the panels keep theirs, or a visitor would find none.
+export const BAR_GONE_KEY = 'barGone';
+export const BAR_GONE_FIELD = Object.freeze({ key: BAR_GONE_KEY, label: 'While the bar is hidden, the modules', kind: 'choice', level: 'standard', default: 'clear',
+  options: Object.freeze([Object.freeze({ value: 'clear', label: 'Stay as they are, with no extra buttons' }), Object.freeze({ value: 'panel', label: 'Have the bar’s buttons for them on them' })]) });
+/** Does a hidden bar leave the panels without their buttons, from a settings row? */
+export const barGoneClear = (row) => row?.[BAR_GONE_KEY] !== 'panel' && barSelfFrom(row) !== BAR_SELF_ASKED;
+
+// *** A PRESS OUTSIDE THE BAR PUTS IT DOWN (Mike, 2027-01-02: "I'd almost prefer if just clicking outside of the transport bar would lower
+// it"). *** Only a bar that lies over the panels and goes away by itself: not a pinned one, nor one in a row of its own, where the panels would
+// change size under the press. The press is only watched, so it still does what it was aimed at. It is not Hide: no quiet period, and the next
+// touch brings the bar as ever. A pointer still beside it does not, until it has gone away and come near again.
+// AGAINST: touching another panel while the bar is up used to change the buttons on it at once, and takes a second touch now.
+// A PANEL'S OWN CORNER BUTTONS (Bigger, edit, swap) neither put the bar down nor bring it. Each makes room for the bar (kiosk.js liftCorners), so a
+// bar that came or went under the finger would move the button away before the press was done, and the press would do nothing.
+/** Is this press on one of a panel's corner buttons? */
+export const onPanelCorner = (target) => !!(target?.closest ? target : target?.parentElement)?.closest?.('.k-promote,.k-editc,.k-barc,.k-swapc');
+/** Was this press on the screen itself, and not on the bar, a menu, or a window over it? */
+export function isOutsideBar(target) {
+  const el = target?.closest ? target : target?.parentElement;
+  return !!el?.closest && !onPanelCorner(el) && !el.closest(SHELL_CHROME_SELECTOR) && !el.closest('dialog,[role="dialog"]') && !!el.closest('.k-stage,.k-mod,.k-cell,.k-pcell,.k-room');
+}
+
 // *** PINNED (2027-01-01; Mike: "a pin button that keeps the bar open, so it doesn't go up and down"). *** The bar stays up until the pin is
 // pressed again, or the bar is hidden (its button, its key, two fingers down): somebody who hides it wants it gone, and it would otherwise
 // come back at the next touch and stay. THE PANELS MAKE ROOM FOR IT. FOR lying over them, as it does when it comes and goes: nothing is
@@ -297,7 +332,7 @@ export function barSelfFrom(row) {
  *   hiddenByKey() the key hid it and nothing has shown it since
  */
 export function createBarQuiet({ settings = () => ({}), now = () => Date.now(), playing = () => false,
-  fills = () => false } = {}) {
+  fills = () => false, needed = () => false } = {}) {
   let hidden = false;
   let until = 0;
   const row = () => { try { return settings() || {}; } catch { return {}; } };
@@ -308,6 +343,7 @@ export function createBarQuiet({ settings = () => ({}), now = () => Date.now(), 
   const playKeepsAway = () => {
     const mode = barPlayFrom(row());
     if (mode === BAR_PLAY_USUAL || !gameOn()) return false;
+    try { if (needed()) return false; } catch { /* as if not */ }      // the game's own buttons went with the bar
     return mode === BAR_PLAY_AWAY || gameFills();
   };
   return {

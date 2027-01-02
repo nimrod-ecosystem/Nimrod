@@ -831,7 +831,8 @@ const host = document.getElementById('host');
         check('...and pressed again closes it, with the game still there', !t.kiosk.menu.isOpen() && !!st.querySelector('.k-voiceview'));
         t.kiosk.bus().publish('system/bar-toggle', {}); await sleep(200);
         check('the strip has Settings too', !!game.querySelector('[data-voice-settings]'));
-        check('*** the bar put away: the strip is there instead ***', game.querySelector('.k-voiceback')?.hidden === false);
+        // (2027-01-02, Mike, on a hidden bar whose buttons came back onto the panels: "I don't like that at all". It was there instead.)
+        check('*** the bar hidden: no strip comes onto the game, and the bar still has the way back when it is brought up ***', game.querySelector('.k-voiceback')?.hidden === true);
         t.kiosk.bus().publish('system/bar-toggle', {}); await sleep(200);
         back()?.click(); await sleep(300);
         check('*** pressed: the jam is there again ***', !st.querySelector('.k-voiceview') && st.querySelector('.gj-root')?.offsetHeight > 0 && !back());
