@@ -230,6 +230,7 @@ import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, dndSignOf, dndMovingOf, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, whomToAsk, isAskWord, askablePeople, askLookOf, askGlowOf, askChimes, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { dndBehindOf, wearDnd } from './dnd_behind.js';
 import { MINE_KEY, setMine, movingBook } from './moving_stuff.js';   // materials that move, as boxes and wires (Mike, 2027-01-01)
 import { createPaints } from './fill_paint.js';
 import { createStatusLight } from './status_light.js';
@@ -353,7 +354,8 @@ import { devicePage, deviceKinds, kindsToShow, DEVICE_PAGES, DEVICE_PAGE_PREFIX 
 import { DEVICE_TARGETS_KEY } from './device_targets.js';
 import { createDialPopup, dialPopupMs, DIAL_POPUP_FIELD, DIAL_POPUP_KEY } from './dial_popup.js';   // (2026-12-27) the Dial's menu, for a moment, where no panel shows it
 import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
-import { SCENES_KEY } from './scenes.js';
+import { SCENES_KEY, SCENE_START_TOPIC } from './scenes.js';
+import { createSceneRun, runLights, SCENE_NOW_URL } from './scene_run.js';   // a scene that sets several screens: this one's part
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
 import { mountCursor, SETTINGS as CURSOR_SETTINGS, SYSTEM_DRAWN, WHERE_FIELD, CURSOR_DEFAULTS, SIZE_MIN as CURSOR_MIN, SIZE_MAX as CURSOR_MAX, cursorInForce, cursorIsHere, cursorPick, cursorWhere } from './cursor.js';
@@ -1171,7 +1173,7 @@ export async function mountKiosk(root, {
       motion: motion === 'light' && !embedded ? 'still' : motion, sceneSettings });
     // (2026-12-02) The theme the Do not disturb picture is drawn for (dnd_art.js): what is painted, not the choice.
     artThemeId = resolved;
-    try { dndHost?.paint(); } catch { /* declared later; not built yet */ }
+    try { dndHost?.paint(); wearBehind(); } catch { /* declared later; not built yet */ }
     try { notifyHost?.paint(); } catch { /* declared later; not built yet */ }
     // Subtitles follow the theme's subtitle style (theme.js `--subtitles-style`). In a try: `subtitles`
     // is a later `let`, and the first theme is applied before it exists.
@@ -11140,6 +11142,11 @@ export async function mountKiosk(root, {
     })().catch((err) => console.error('kiosk: the picture for do not disturb', err));
     return '';
   }
+  // While anybody's is on, the signs in the background say it too (dnd_behind.js).
+  function wearBehind() {
+    const on = (dndHost?.status() || []).some((x) => x.phase === 'on');
+    try { wearDnd(kioskEl, on ? dndBehindOf(settings.get() || {}) : '', { still: on && (askCalm() || STILL_ART.includes(sceneMotion())) }); } catch (err) { console.error('kiosk: signs in the background', err); }
+  }
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
@@ -11191,7 +11198,7 @@ export async function mountKiosk(root, {
         label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
         // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
         // A notification held while this person's is on shows the moment it ends (notify_host.js).
-        onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
+        onChange: (st) => { wearBehind(); try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
           // (status_light.js) amber only while THIS screen's person's own is on (not its warning, not paused).
           try { statusLight?.set('dnd', (st?.people || []).some((p) => p.id === viewer && p.phase === 'on')); } catch { /* not load-bearing */ } },
         // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
@@ -11210,6 +11217,7 @@ export async function mountKiosk(root, {
           return askList(row?.askTo, { owner: pid, people: list, groups });
         },
       });
+      offsScreen.push(settings.subscribe(() => { if (kioskEl.dataset.dndBehind != null || dndHost?.status().some((x) => x.phase === 'on')) { dndHost?.paint(); wearBehind(); } }));
     } catch (err) { console.error('kiosk: do not disturb', err); }
   }
   let personOff = null;
@@ -13371,7 +13379,7 @@ export async function mountKiosk(root, {
     };
     // RELOAD ALL WHEN IDLE (screen_idle.js argues it). Music is asked of the panel that plays it: a song on another device is not on `audio`.
     let musicNow = null, soundFree = false;
-    soundNeedsNoPress().then((ok) => { soundFree = ok; });
+    const soundKnown = soundNeedsNoPress().then((ok) => { soundFree = ok; return ok; });
     const musicOn = () => !!(musicNow?.playing && !musicNow.paused) || (audio.sounding().size > 0 && quietKindNow() !== 'video');
     const screenIdle = createScreenIdle({ hold: versionHold, music: musicOn });
     // What the account chose about screens updating by themselves, as last heard ({} until then: nothing by itself).
@@ -13429,6 +13437,34 @@ export async function mountKiosk(root, {
     if (push) offsScreen.push(push.subscribe(RELOAD_ALL_URL, () => { reloadAll.look(); }));
     offsScreen.push(() => reloadAll.destroy());
     reloadAll.start();
+    // A SCENE STARTED SOMEWHERE THAT HAS A PART FOR THIS SCREEN (scene_run.js argues what is left alone). A change made from elsewhere goes
+    // through the guard a phone's press does: the dashboard that opens cannot start a camera or a microphone by it.
+    if (push || vo.scene) {
+      const askScene = vo.scene?.ask || (async (method, path = '', body = null) => {
+        const r = await fetch(`${SCENE_NOW_URL}${path}`, { method, cache: 'no-store', headers: { ...authHeaders(user), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}) });
+        if (!r.ok) throw Object.assign(new Error(`scene: ${r.status}`), { status: r.status });
+        return r.json();
+      });
+      const hasBoard = () => { try { return menuPanelRecs().some((r) => r.type === 'board') || voiceOpen.current()?.type === 'board' || !!kioskEl.querySelector('.ab-surface'); } catch { return true; } };
+      const sceneRun = createSceneRun({ bus, session: session || (typeof sessionStorage !== 'undefined' ? sessionStorage : null), local: typeof localStorage !== 'undefined' ? localStorage : null, hidden: () => document.visibilityState === 'hidden',
+        ask: () => askScene('GET', `?id=${encodeURIComponent(myId || 'none')}`), tell: (body) => askScene('POST', '/did', { id: myId, ...body }),
+        state: () => ({ hold: versionHold(), recording: vRecording, question: asking(), playing: musicOn() || quietKindNow() === 'video', board: hasBoard() }),
+        board: () => profileId,
+        mayGo: (id) => (screenLocked() ? 'locked' : keptNow(storage) && !lastDashList.some((d) => d.id === id) ? 'kept' : ''),
+        go: async (id) => { let went = null; remoteGuard?.run(() => { toggleScreens(false); went = switchScreen(id); }, { board: true }); return went; },
+        canSound: async () => (await soundKnown) || !!navigator.userActivation?.hasBeenActive,
+        lights: (items) => { const base = haBridgeFrom(); return base ? runLights(createHaClient({ base }), items) : null; } });
+      offsScreen.push(() => sceneRun.destroy());
+      if (push) offsScreen.push(push.subscribe(SCENE_NOW_URL, () => { sceneRun.look(); }));
+      offsScreen.push(bus.subscribe(SCENE_START_TOPIC, (p) => {
+        if (!p?.id) return;
+        try { p.claim?.(); } catch { /* its own */ }
+        askScene('POST', '', { person_id: p.person || screenPersonNow() || '', scene_id: p.id, from_id: myId })
+          .then(() => { sayNote(`Starting ${p.name || 'the scene'}`); sceneRun.look(); }, (err) => sayNote(err?.status === 409 ? 'That scene has no screens or lights yet.' : 'That did not reach the site. Try again.'));
+      }));
+      Promise.resolve(vo.scene?.ready).then(() => sceneRun.look());
+    }
     const reloadChip = mountReloadChip({ host: kioskEl, big: true, reload: () => reloadNow(), all: everyScreen, above: () => barOver(kioskEl, kioskEl.getBoundingClientRect()) });
     let newer = null, saidHere = false;
     const paintChip = () => { if (newer && (settings.get() || {})[RELOAD_CHIP_FIELD.key] !== false) reloadChip.show(newer); else reloadChip.hide(); };
