@@ -34,7 +34,7 @@ import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, time
 import { hanukkahNight } from './theme_schedule.js';
 import { createSceneClock } from './scene_clock.js';   // the small clock in the scene (row 2.954)
 import { hour12 as clockHour12 } from './clock_hours.js';
-import { setSpot } from './scene_sets.js';
+import { setById, setSpot } from './scene_sets.js';
 import { dressSigns, signSpot } from './dnd_behind.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -513,7 +513,7 @@ function concertBox(motion, at = null) {
   box.style.cssText = at ? `position:absolute;left:${at.left}%;width:${at.width}%;top:${at.top}%;bottom:${at.bottom}%` : 'position:absolute;inset:0;overflow:hidden';
   import('./concert_stage.js').then((m) => {
     if (!box.isConnected) return;                 // taken down, or drawn again, while it loaded
-    const stage = m.concertStage(box.ownerDocument, at ? { hall: false } : {});
+    const stage = m.concertStage(box.ownerDocument, at ? { hall: false, water: !!at.water } : {});
     if (motion === 'calm') {
       for (const el of stage.querySelectorAll('[style]')) {
         const d = parseFloat(el.style.animationDuration);
@@ -3363,8 +3363,10 @@ if (!GROUND_THEMES.medieval) {
           box.dataset.villageAt = key;
           box.dataset.detail = detail;
         };
+        // A set with places of its own (a concert) has them instead, so that nobody is there twice.
+        const theirs = !!(setSpot(settings?.set, 'medieval') && setById(settings.set).places);
         // (2027-01-02) People a panel sends stand along the front, in place of the village's own. Called at once with who is there now.
-        const off = sp.onScenePeople((p) => { if (!box.isConnected && box.dataset.villageAt) { off?.(); return; } people = p; drawnAt = ''; draw(); });
+        const off = sp.onScenePeople((p) => { if (!box.isConnected && box.dataset.villageAt) { off?.(); return; } people = theirs ? null : p; drawnAt = ''; draw(); });
         if (pinned || !view) return;
         const t = view.setInterval(() => { if (!box.isConnected && box.dataset.villageAt) { view.clearInterval(t); off(); return; } draw(); }, 15000);
       }).catch((err) => console.error('livescene: medieval', err));
