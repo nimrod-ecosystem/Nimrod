@@ -22,6 +22,7 @@ and is the only thing that needs one. No microphone: the recogniser is a fake th
 <div id="summary">running…</div>
 
 <script type="module">
+import { PICTURE_ASK_TOPIC } from '../geo_answer.js';
 import {
   attachSpeech, SPEECH_DEFAULTS, SPEECH_DEVICE, phraseControl, ROUTES, SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC,
   SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, HEARD_TOPIC,
@@ -58,7 +59,7 @@ function rig() {
   const bus = createBus();
   const seen = {};
   const watch = (topic) => { seen[topic] = []; bus.subscribe(topic, (p) => seen[topic].push(p)); };
-  [DND_COMMAND_TOPIC, HEARD_TOPIC, bus.instanceTopic('quiz-1', SPEECH_ANSWER_TOPIC), bus.instanceTopic('chat-1', SPEECH_ANSWER_TOPIC),
+  [PICTURE_ASK_TOPIC, DND_COMMAND_TOPIC, HEARD_TOPIC, bus.instanceTopic('quiz-1', SPEECH_ANSWER_TOPIC), bus.instanceTopic('chat-1', SPEECH_ANSWER_TOPIC),
     bus.instanceTopic('come-1', SPEECH_ASK_TOPIC)].forEach(watch);
   const missed = [];
   const said = [];
@@ -261,7 +262,13 @@ function rig() {
     check('...a command still wins', J(r.pressed()) === J([phraseControl('pause')]) && ans().length === 0);
     r.reset(); r.say(`${W} what is the weather`);
     check('*** a question is the chat’s too when it is a command of its own when no chat is listening ***', ans().length === 1 && r.pressed().length === 0, J([ans(), r.pressed()]));
-    r.gameGone('chat-1'); r.reset(); r.say(`${W} what is the weather`);
+    r.reset(); r.say(`${W} how far south is San Francisco of Cleveland`);
+    check('*** a question about how far is the chat’s as well ***', ans().length === 1 && /San Francisco of Cleveland$/.test(ans()[0].text) && r.seen[PICTURE_ASK_TOPIC].length === 0, J(ans()));
+    r.gameGone('chat-1'); r.reset(); r.say(`${W} how far south is San Francisco of Cleveland?`);
+    check('...and with no chat, it goes to the map, once, in the words said', J(r.seen[PICTURE_ASK_TOPIC]) === J([{ text: 'how far south is San Francisco of Cleveland?' }]) && r.pressed().length === 0, J(r.seen[PICTURE_ASK_TOPIC]));
+    r.reset(); r.say('how far south is San Francisco of Cleveland');
+    check('...and only when it is said to the screen', r.seen[PICTURE_ASK_TOPIC].length === 0);
+    r.reset(); r.say(`${W} what is the weather`);
     check('...which it is, once the chat is gone', J(r.pressed()) === J([phraseControl('weather-tell')]), J(r.pressed()));
   }
 
