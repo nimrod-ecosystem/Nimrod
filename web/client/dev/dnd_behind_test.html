@@ -111,7 +111,7 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const [w, h] of [[640, 360], [300, 600], [900, 300]]) {
       world.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px`;
       const a = world.getBoundingClientRect(), b = whole().querySelector('.dd').getBoundingClientRect(), d = whole().querySelector('.dd-dragon').getBoundingClientRect(), mid = (d.left + d.right) / 2;
-      check(`it covers a scene ${w} by ${h}, at its own shape, with the dragon in view`, b.left <= a.left + 1 && b.right >= a.right - 1 && b.top <= a.top + 1 && b.bottom >= a.bottom - 1 && Math.abs(b.width / b.height - 31 / 18) < 0.02 && mid > a.left && mid < a.right, [a.width, a.height, b.left - a.left, b.width, b.height, mid - a.left].map(Math.round).join());
+      check(`it covers a scene ${w} by ${h}, at its own shape, with the dragon in view, its nose too`, b.left <= a.left + 1 && b.right >= a.right - 1 && b.top <= a.top + 1 && b.bottom >= a.bottom - 1 && Math.abs(b.width / b.height - 31 / 18) < 0.02 && mid > a.left && mid < a.right && d.left + d.width * 0.02 > a.left, [a.width, a.height, b.left - a.left, b.width, b.height, mid - a.left].map(Math.round).join());
     }
     town.set({ overlays: [] });
     check('a scene drawn again while it is on still has it', !!whole().querySelector('.dd') && !rest().some(seen1));

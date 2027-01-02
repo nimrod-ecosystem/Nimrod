@@ -247,10 +247,10 @@
 :is(.dnd-spot-words, .dd-words) .dnd-line { display: block; }
 .dd { position: absolute; inset: 0; display: block; overflow: hidden; container-type: size; }
 /* The whole scene (Medieval): nothing of the scene is drawn under it, rain and night included. It covers any shape of screen at its own
-   31 by 18, and an upright one looks at the dragon, whose middle is 73% across. */
+   31 by 18, and an upright one looks at the dragon, whose middle is 73% across, or from its nose (48.7%) where there is no room for all of it. */
 .ng:has(> [data-dnd-spot="scene"]:not(:empty)) > :not(.dnd-spot) { display: none; }
 [data-dnd-spot="scene"] > .dd { inset: auto; left: 50%; top: 50%; width: max(100cqw, 172.3cqh); height: max(100cqh, 58.1cqw); transform: translate(-50%, -50%); }
-@container (max-aspect-ratio: 1/1) { [data-dnd-spot="scene"] > .dd { left: min(0px, 50cqw - 125.8cqh); transform: translate(0, -50%); } }
+@container (max-aspect-ratio: 1/1) { [data-dnd-spot="scene"] > .dd { left: max(-83.9cqh, 50cqw - 125.8cqh, 100cqw - 172.3cqh); transform: translate(0, -50%); } }
 /* A tall sign: a letter to a line, lit like the street's own. */
 [data-dnd-spot="tall"] { border-radius: .3em; background: #0a0d16; box-shadow: 0 0 1.2em rgba(224, 211, 154, .35), inset 0 0 0 2px #e0d39a; }
 [data-dnd-spot="tall"] .dnd-spot-words { font-size: min(6.9cqh, 74cqw); line-height: 1; text-transform: uppercase; color: #ffe9a8; --accent-warm: #e07ab0; }

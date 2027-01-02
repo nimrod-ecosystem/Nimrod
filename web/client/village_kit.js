@@ -109,8 +109,8 @@ const coin = (x, y, r = 9) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r *
 const goldHeap = () => `<path d="M0 90Q70 32 130 32Q230 4 330 28Q395 32 460 90Z" fill="#c98a22"/><path d="M26 90Q90 42 160 38Q250 14 340 40Q400 46 446 90Z" fill="#dfa02c"/>`
   + Array.from({ length: 34 }, (_, i) => { const x = Math.round(36 + ((i * 0.618) % 1) * 388), top = 32 + 50 * ((x - 230) / 230) ** 2; return [x, Math.round(top + ((i * 0.4142) % 1) * (83 - top)), 7 + (i % 3) * 1.6]; })
     .sort((a, b) => a[1] - b[1]).map((c) => coin(...c)).join('');
-/* Rows 36 tall, every other one moved half a block along, and darker toward the floor. */
-const dungeonWall = () => Array.from({ length: 9 }, (_, r) => `<path d="M0 ${r * 36}H620V${Math.min(306, r * 36 + 36)}H0Z" fill="${toHx(hx('#3b3350').map((v, i) => v + ((hx('#241d33')[i] - v) * r) / 8))}"/>`).join('')
+/* Rows 36 tall, every other one moved half a block along, and darker toward the floor. Each row goes down behind the next, so no light line shows between two. */
+const dungeonWall = () => Array.from({ length: 9 }, (_, r) => `<path d="M0 ${r * 36}H620V306H0Z" fill="${toHx(hx('#3b3350').map((v, i) => v + ((hx('#241d33')[i] - v) * r) / 8))}"/>`).join('')
   + `<path d="${Array.from({ length: 9 }, (_, r) => { let d = `M0 ${r * 36}H620`; for (let x = r % 2 ? 36 : 72; x < 620; x += 72) d += `M${x} ${r * 36}V${Math.min(306, r * 36 + 36)}`; return d; }).join('')}" stroke="${INK}" stroke-width="3" opacity=".42" fill="none"/>`;
 
 /* ---------- the pieces ----------
