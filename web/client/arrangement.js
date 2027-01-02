@@ -51,7 +51,7 @@
 // of the room renderer (it is loaded only when a layout names a room), no change to any ring.
 
 import {
-  withSizes,
+  withSizes, withShare, shareOf,
   normalizeLayout, isArranged, resolveLayout, gridStyle, slotStyle, placedGeometry, layoutChange, normalizePlacedEntry,
   isPagePreset, pageCellStyle, FULL_OVERLAY_TYPES, normalizeSigns, normalizePaint, SIGN_WORDS_MAX, tabsOf, tabInFront, withTab, withoutTab,
 } from './layout.js';
@@ -78,13 +78,15 @@ import { classifyLayoutChange, sceneDoorChanges, sceneDoors, withDoor, withLook,
 import { LOOK_FIELD, LOOK_DEFAULT, builtActions } from './brick_builds.js';
 export { classifyLayoutChange };
 import { SHELL_PROMOTE, SHELL_DEMOTE } from './shell_verbs.js';
-import { QUICK_SWAP_TOPIC } from './actions.js';
+import { QUICK_SWAP_TOPIC, verbTopic } from './actions.js';
 // 2026-10-02: EDIT ANY MODULE IN PLACE (edit_mode.js argues it). This file owns which panel is being edited
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
 import { moveKeeping } from './dom_move.js';
 import { createClockPlace, clockOnOf } from './clock_place.js';   // the corner clock on one panel (row 2.954)
 import { drawTabs } from './panel_tabs.js';     // panels that share one place (row 2.878)
+import { giveRoom, watchRoom } from './panel_give.js';   // panels share the room by what is in them, until somebody sizes them
+import { WAKE_VERBS } from './panel_ring.js';
 import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
 // Row 2.62 step 4: a room's own objects as things an automation can drive (room_drive.js argues the shape).
@@ -546,6 +548,7 @@ export function createArrangement({
     // screen swap the empty-screen sentence below named the previous screen's failures as well.
     failedSlots.length = 0;
     stageEl.classList.add('k-grid');
+    given = null;
     stageEl.setAttribute('style', gridStyle(layout.preset, layout.sizes));
     // A PAGE THAT SCROLLS (row 2.127): parts stacked, each as tall as its own "Height on the page" (kiosk.js applies it
     // from the panel's row); an empty slot takes no room.
@@ -634,7 +637,7 @@ export function createArrangement({
     // Stage R: the modules placed freely are mounted HERE, before this check, so a screen whose panels
     // are all placed in the scene is not announced as empty -- and one whose placed modules all failed
     // names them, the same as failed slots.
-    if (canSize()) drawLines(stageEl, { layout: () => layout, show: showSizes, keep: keepSizes });
+    if (canSize()) drawLines(stageEl, { layout: shownLayout, show: showSizes, keep: keepSizes });
     await mountPlaced();
     showSpots();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
@@ -687,13 +690,49 @@ export function createArrangement({
       paintFocus(first.id);
       renderMods();
     }
+    roomOpened();
   }
 
   // ---- how wide and how tall (row 2.878; panel_lines.js) ----
   // Only where a change can be kept: a dashboard inside a dashboard is pressed as one thing, and a preview is nobody's.
   const canSize = () => corners && !embedded && !!layoutStore && !!layout && !isPagePreset(layout.preset);
+  // What nobody has sized is shared by what is in it (panel_give.js): `given`, for this screen now, drawn and never saved.
+  let given = null, giving = null, settleLater = false;
+  const shownLayout = () => (given && layout ? withSizes(layout, given) : layout);
+  function settleSizes() {
+    if (!canSize() || !stageEl.classList.contains('k-grid')) return;
+    if (shareOf(layout) !== 'fit') { if (given) { given = null; showSizes(); } return; }
+    // One filling the dashboard, or one above another on a phone: no edges to move. Asked again when they are back.
+    settleLater = !!promoted;
+    if (promoted || ('stackOnPhone' in stageEl.dataset && matchMedia('(max-width:600px)').matches)) return;
+    given = null;
+    given = giveRoom(stageEl, { layout, show: showSizes, panels: slotRecs.map((r) => ({ mount: r.el, room: () => r.instance?.room?.() })) });
+  }
+  function roomOpened() {
+    if (!canSize()) return;
+    giving = giving || watchRoom({ stage: stageEl, root: stageEl.ownerDocument, bus, verbs: WAKE_VERBS.map(verbTopic), settle: settleSizes });
+    giving.opened();
+  }
+  /** Panels that share the room by what is in them ('fit'), or keep the layout's own portions ('equal'). Sizes set by hand are let go. Saved. */
+  function keepShare(how) {
+    if (!canSize()) return false;
+    const to = (l) => withShare(withSizes(l, null), how === 'equal');
+    layout = to(layout);
+    given = null; showSizes(); settleSizes();
+    const base = savedBase();
+    if (base) saveLayout(to(base), base);
+    return true;
+  }
+  /** The same choice as a button among a panel's edit options. */
+  function shareActions(id) {
+    if (!canSize() || !layout.slots.includes(id) || layout.slots.filter(Boolean).length < 2) return [];
+    const fit = shareOf(layout) === 'fit';
+    return [{ id: 'share-room', label: fit ? 'Give the panels equal portions' : 'Share the room by what’s in the panels',
+      note: fit ? 'now each gets the room it needs' : shareOf(layout) === 'hand' ? 'now they are the sizes somebody set' : 'now each keeps its own portion, whatever is in it',
+      run: () => { keepShare(fit ? 'equal' : 'fit'); try { editMode?.select(null); } catch { /* not being edited */ } } }];
+  }
   function showSizes(sizes = null) {
-    const s = sizes ? withSizes(layout, sizes) : layout;
+    const s = sizes ? withSizes(layout, sizes) : shownLayout();
     const [, cols, rows] = /columns:([^;]+);grid-template-rows:([^;]+);/.exec(gridStyle(s.preset, s.sizes)) || [];
     if (!cols) return;
     stageEl.style.gridTemplateColumns = cols;
@@ -702,10 +741,14 @@ export function createArrangement({
   /** The panels are this size from now on (null: the layout's own again): drawn in place, and saved where a swap is. */
   function keepSizes(sizes = null) {
     if (!canSize()) return false;
-    layout = withSizes(layout, sizes);
+    // Set by hand to just the layout's own portions: that is a choice too, and it stays.
+    const to = (l) => { const n = withSizes(l, sizes); return withShare(n, !!sizes && shareOf(n) !== 'hand'); };
+    layout = to(layout);
+    given = null;
     showSizes();
+    if (!sizes) settleSizes();
     const base = savedBase();
-    if (base) saveLayout(withSizes(base, sizes), base);
+    if (base) saveLayout(to(base), base);
     return true;
   }
 
@@ -930,6 +973,7 @@ export function createArrangement({
       cell.append(oops);
     }
     renderMods();
+    if (!front) roomOpened();      // another module in the place. Not for a tab: its edges would jump at each press
   }
 
   // What pressing a PLACED panel's chip does: move focus there and repaint the ring and the bar.
@@ -2349,6 +2393,7 @@ export function createArrangement({
     const fid = ringFocusId();
     if (fid) paintFocus(fid);
     renderMods();
+    roomOpened();
     return true;
   }
   /** What panel `id` is SAVED as: its saved switch, else its own module (row 2.109; quick swap's home). */
@@ -2394,6 +2439,7 @@ export function createArrangement({
       ...(layout.tabs ? { tabs: layout.tabs.map((g) => g.map((x) => (x === oldId ? def.id : x))) } : {}) };
     slotRecs[at] = watchRec(await mountInstance(def, host));
     renderMods();
+    roomOpened();
     return true;
   }
 
@@ -2438,6 +2484,7 @@ export function createArrangement({
     const rec = recFor(promoted);
     promoted = null;
     syncRingAlone();   // fullscreen border: the others are back, so "which panel" is a question again
+    if (settleLater) settleSizes();
     try { rec?.instance?.onResize?.(); } catch { /* not load-bearing */ }
   }
   /** Fill this dashboard with panel `id`. `{ level: 'dashboard' }` if it now does; `{ level: 'top' }` when
@@ -3318,13 +3365,14 @@ export function createArrangement({
     recs: editPanels,
     boxOf: editBoxOf,
     settings: () => { try { return settings?.get?.() || {}; } catch { return {}; } },
-    onChange: () => {
+    onChange: (now) => {
+      if (!now) settleSizes();      // somebody finished editing a panel: what is in it may need another size
       try { ensureCorners(); } catch { /* not load-bearing */ }
       try { syncRoomHandles(); } catch (err) { console.error('arrangement: handles', err); }
     },
     // (note GS 2 step 2) Which chosen things get handles here, so their options card waits behind "Options".
     handlesFor: (id, t) => handlesApplyTo(id, t),
-    panelActions: (id) => (typeof panelActions === 'function' && spotChoices().some((c) => c.value && c.value === id) ? panelActions(id) : []),
+    panelActions: (id) => [...(typeof panelActions === 'function' && spotChoices().some((c) => c.value && c.value === id) ? panelActions(id) : []), ...shareActions(id)],
   }) : null;
   // `shell/edit-panel { id?, on? }`: a panel of THIS dashboard (another dashboard's id is not ours), or,
   // with no id, the focused one. `on` absent toggles.
@@ -3447,6 +3495,7 @@ export function createArrangement({
     wall.destroy();
     clockPlace?.destroy();
     dropHandles();
+    giving?.stop();
     try { offEditVerb?.(); editMode?.destroy(); } catch { /* already gone */ }
     try { for (const el of bgPressEls) for (const ev of BG_PRESS_EVENTS) el.removeEventListener(ev, onBackgroundPress, true); } catch { /* already gone */ }
     try { keyWin?.removeEventListener('keydown', onEditKey, true); } catch { /* already gone */ }
@@ -3542,6 +3591,10 @@ export function createArrangement({
     movePagePart,
     canSize,
     keepSizes,
+    // The layout at the sizes it is drawn now, and how the panels share the room while nobody has sized them (panel_give.js).
+    shownLayout,
+    keepShare,
+    settleSizes,
     putBehind,
     takeFromTabs,
     // The room's slots (room_scene.js `slots()`), while the scene is a mounted room; an empty Map otherwise.

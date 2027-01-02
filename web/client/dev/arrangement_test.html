@@ -247,6 +247,8 @@ try {
       'canEditBackground',
       // 2026-12-27: a panel on the concert stage's screen (deliberately; driven in the concert stage section below and by kiosk_test).
       'spots', 'putInSpot', 'signs', 'setSigns', 'syncSigns', 'syncPlaceMotion',
+      // 2027-01-02 (deliberately): panels that share the room by what is in them (panel_give.js; panel_give_test drives these).
+      'shownLayout', 'keepShare', 'settleSizes',
       // 2026-12-31 (row 2.878, deliberately): what is painted behind the whole dashboard (place_paint.js; panel_behind_test and theme_levels_test drive it).
       'paint', 'setPaint', 'syncPlacePaint'];
     const got = arr ? Object.keys(arr) : [];
