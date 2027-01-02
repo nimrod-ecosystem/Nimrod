@@ -270,6 +270,10 @@ if (!motionOn) {
       P.setScenePeople('b', null); check('when it goes, the one before it is back', plays() === 'guitar');
       P.setScenePeople('a', null);
       check('*** and with none, our own band and singer ***', plays() === ours && !g.el.querySelector('.cs-says') && g.el.querySelectorAll('.cs-singer').length === 1);
+      const out = S.concertStage(document, { hall: false }), on = () => [...out.querySelectorAll('.cs-player')].map((x) => x.dataset.player).join();
+      box.append(out); const alone = on(); P.setScenePeople('a', { list: [who(0), who(1), who(2)], now: { ...who(9), look: null } });
+      check('*** in another scene: no hall and no big screen, and the singer stands in front of the band ***', !out.querySelector('.cs-led') && alone === `${ours},singer` && on() === 'guitar,drums,bass,singer' && out.querySelectorAll('.cs-front .over9').length === 1 && out.querySelectorAll('.cs-sign').length === 2);
+      P.setScenePeople('a', null); out.stageSign.stop(); out.remove();
       check('the lights were not drawn again', g.el.querySelector('.cs-beam') === mark);
     }
     const secs = (el) => parseFloat(el.querySelector('.cs-beam').style.animationDuration);

@@ -77,11 +77,11 @@ export const BAND = Object.freeze([
 /* A BAND OF ANY SIZE, 1 to 5, left to right (Mike: three is drums, guitar, and bass; five adds a second guitar and keyboard). The middle
    stays open in all of them but five, where the second guitar stands a little way in. Four is BAND as it is. */
 const at4 = (id) => BAND.find((p) => p.id === id);
-const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 622, y: 800, size: 0.98, flip: true, color: '#d9a441', look: { tone: '#f3c9a6', hair: 'short', hairColor: '#3a2414', beard: true }, outfit: 'cozyCardigan', sway: 4.8 };
+const GUITAR2 = { id: 'guitar2', plays: 'guitar', x: 634, y: 816, size: 0.98, flip: true, color: '#d9a441', look: { tone: '#f3c9a6', hair: 'short', hairColor: '#3a2414', beard: true }, outfit: 'cozyCardigan', sway: 4.8 };
 const SIZES = {
   1: () => [{ ...at4('guitar'), x: 300 }],
   2: () => [at4('guitar'), { ...at4('drums'), x: 1176 }],
-  3: () => [at4('guitar'), at4('drums'), { ...at4('bass'), x: 1300 }],
+  3: () => [at4('guitar'), at4('drums'), at4('bass')],
   4: () => [...BAND],
   5: () => [at4('guitar'), at4('drums'), GUITAR2, at4('keys'), at4('bass')],
 };
@@ -139,7 +139,8 @@ const singerArt = (now) => { const look = now?.look || SINGER.look; return scene
 const saysArt = (now) => (now ? `<g transform="translate(14 132) scale(1.06)">${now.over?.behind || ''}${now.over?.front || ''}</g>${now.over?.behind || !now.number ? '' : sceneText(now.number, 120, 130, 84)}${now.label ? sceneText(now.label, 120, 190, 38) : ''}` : '');
 const S = { x: 552, y: 117, w: 496, h: 288 };          // the big screen; STAGE_SCREEN above is this in percent
 /* THE HALL and THE SET are drawn apart (Mike, 2027-01-02: "a theme on top of a theme ... an outdoor concert for the winter theme"): the set, with
-   its band, screen, lights, and signs, can stand in another scene (`hall: false`), and that scene is then the hall. */
+   its band, screen, lights, and signs, can stand in another scene (`hall: false`), and that scene is then the hall. There it has no big screen, so more of the scene shows, and
+   you are in the audience: the singer stands in front (Mike, the same day: "get rid of the screen entirely ... have the singer actually visible"). */
 const hallArt = () => `<defs>
 <linearGradient id="csWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0e18"/><stop offset=".6" stop-color="#191d31"/><stop offset="1" stop-color="#10131f"/></linearGradient>
 <linearGradient id="csFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23273a"/><stop offset=".4" stop-color="#121522"/><stop offset="1" stop-color="#06070c"/></linearGradient>
@@ -149,10 +150,11 @@ ${Array.from({ length: 27 }, (_, i) => `<path d="M${i * 62} 60V640" stroke="#050
 <ellipse cx="424" cy="470" rx="250" ry="230" fill="url(#csPoolA)"/><ellipse cx="1176" cy="470" rx="250" ry="230" fill="url(#csPoolA)"/>
 <rect y="640" width="1600" height="260" fill="url(#csFloor)"/>
 <path d="M800 640L-300 900M800 640L120 900M800 640L520 900M800 640L1080 900M800 640L1480 900M800 640L1900 900" stroke="#05070d" stroke-width="3" opacity=".5"/>`;
-const setArt = () => `<defs><linearGradient id="csLed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241f4d"/><stop offset=".55" stop-color="#1c2b57"/><stop offset="1" stop-color="#3a2347"/></linearGradient>
-<radialGradient id="csPoolB"><stop offset="0" stop-color="#e8a34c" stop-opacity=".34"/><stop offset="1" stop-color="#e8a34c" stop-opacity="0"/></radialGradient></defs>
-<rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="8" fill="#07090f" stroke="#3a4156" stroke-width="4"/><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="3" fill="url(#csLed)"/>
-<path d="M640 94V103M960 94V103" stroke="#4a5164" stroke-width="6"/>
+const screenArt = () => `<defs><linearGradient id="csLed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241f4d"/><stop offset=".55" stop-color="#1c2b57"/><stop offset="1" stop-color="#3a2347"/></linearGradient>
+</defs><rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="8" fill="#07090f" stroke="#3a4156" stroke-width="4"/><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="3" fill="url(#csLed)"/><path d="M640 94V103M960 94V103" stroke="#4a5164" stroke-width="6"/>`;
+/* Out in another scene, the boards they all stand on. */
+const deckArt = () => `<path d="M150 724H1450L1580 846H20Z" fill="#3b3a46"/><path d="M118 754H1482M84 786H1516M50 818H1550" stroke="#2b2a35" stroke-width="3"/><rect x="20" y="846" width="1560" height="40" fill="#1b1e2a"/><path d="M20 847H1580" stroke="#59627a" stroke-width="4"/>`;
+const setArt = () => `<defs><radialGradient id="csPoolB"><stop offset="0" stop-color="#e8a34c" stop-opacity=".34"/><stop offset="1" stop-color="#e8a34c" stop-opacity="0"/></radialGradient></defs>
 ${tower(56)}${tower(1514)}${truss(20, 56, 1560)}${hung(140, -1)}${hung(1386, 1)}${stack(6)}${stack(1482)}
 ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}
 <ellipse cx="196" cy="752" rx="190" ry="40" fill="url(#csPoolB)"/><ellipse cx="1404" cy="752" rx="190" ry="40" fill="url(#csPoolB)"/>`;
@@ -329,24 +331,34 @@ const screenHtml = (band, now, slow = 1) => {
     + (now ? `<div class="cs-live cs-says">${svg(saysArt(now), `0 0 ${S.w} ${S.h}`)}</div>` : '');
 };
 
+/* The singer on the boards, at a microphone on a stand, with what is over them over their head. */
+const FRONT = { id: 'singer', x: 800, y: 822, size: 1.06 };
+const STAND = `<path d="M100 138V302M70 306Q100 296 130 306" stroke="#2c3140" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+const frontHtml = (now, slow = 1) => {
+  const own = SINGER.look, look = now?.look || own, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
+  const art = scenePersonArt({ ...now, outfit: now?.outfit || SINGER.outfit }, { own, poseData: SING, on: mic(look.tone) });
+  return `<div class="cs-gear cs-front" style="${boxAt(FRONT)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(FRONT)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
+    + `<span class="cs-mouth" style="position:absolute;left:${at(MOUTH.x - MOUTH.w / 2, BOX.x, BOX.w)};top:${at(MOUTH.y - MOUTH.h / 2, BOX.y, BOX.h)};width:${at(MOUTH.w, 0, BOX.w)};height:${at(MOUTH.h, 0, BOX.h)};animation-duration:${1.9 * slow}s"></span></div>`;
+};
+
 /** The whole stage as markup. Every string in it is this file's own, the character kit's, or a guest's made safe (scene_people.js). */
 export function stageHtml({ people = null, hall = true, band = bandFor(people) } = {}) {
-  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() : '') + setArt(), FULL)}</div>`
-    + `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}${signSpot('screen')}</div>`
+  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() + screenArt() : deckArt()) + setArt(), FULL)}</div>`
+    + (hall ? `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}${signSpot('screen')}</div>` : '')
     + LIGHTS.map((l, i) => `<div class="cs-beam" style="left:${pct(l.x, STAGE_W)};top:${pct(LAMP_Y, STAGE_H)};--lean:${-l.lean}deg;--swing:${l.swing}deg;animation-duration:${l.s}s;animation-delay:${-(i * 4.7).toFixed(1)}s">${svg(beamArt(l, i), `0 0 ${BEAM_W} ${BEAM_H}`)}</div>`).join('')
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
     + SIGNS.map(([x, y]) => `<canvas class="cs-sign" width="${SIGN.cols * DOT}" height="${SIGN.rows * DOT}" style="left:${pct(x, STAGE_W)};top:${pct(y, STAGE_H)};width:${pct(SIGN_W, STAGE_W)};height:${pct(SIGN_H, STAGE_H)}"></canvas>`).join('')
     + `<div class="cs-haze" style="top:46%;animation-duration:46s"></div>`
-    + bandHtml(band)
+    + bandHtml(band) + (hall ? '' : frontHtml(people?.now))
     + `<div class="cs-haze cs-near" style="top:62%;animation-duration:34s;animation-delay:-15s"></div>`
     + `${hall ? `<div class="cs-all">${svg(frontArt(), FULL)}</div>` : ''}</div>`;
 }
 /* Other people in the band and on the screen, and nothing else drawn again: the lights and the signs go on as they were. */
 function showPeople(box, people) {
-  const band = bandFor(people), slow = parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s || 1;   // "calm" stretched them (livescene.js)
+  const led = box.querySelector('.cs-led'), band = bandFor(people), slow = parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s || 1;   // "calm" stretched them (livescene.js)
   for (const el of box.querySelectorAll('.cs-player,.cs-gear,.cs-live')) el.remove();
-  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow));
-  box.querySelector('.cs-led').insertAdjacentHTML('afterbegin', screenHtml(band, people?.now, slow));
+  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow) + (led ? '' : frontHtml(people?.now, slow)));
+  led?.insertAdjacentHTML('afterbegin', screenHtml(band, people?.now, slow));
 }
 
 /** The stage as one element that fills its (positioned) parent. */
@@ -377,7 +389,7 @@ export function concertStage(doc = document, opts = {}) {
 /** One still picture of it, everything at rest: for a card, or to look at without a browser. */
 export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
   const at = (p, art) => `<g transform="translate(${p.x - 100 * p.size} ${p.y - 308 * p.size}) scale(${p.size})">${art}</g>`, b = singerBox(people?.now);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL}" width="${STAGE_W}" height="${STAGE_H}">${hallArt()}${setArt()}`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL}" width="${STAGE_W}" height="${STAGE_H}">${hallArt()}${screenArt()}${setArt()}`
     + `<svg x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">${crewArt(band)}<g transform="translate(${b.x} ${b.y}) scale(${CLOSE})">${singerArt(people?.now)}<ellipse cx="${MOUTH.x}" cy="${MOUTH.y}" rx="${MOUTH.w / 2}" ry="${MOUTH.h * 0.35}" fill="#7a2e2a"/></g>${saysArt(people?.now)}</svg>`
     + LIGHTS.map((l, i) => `<g transform="translate(${l.x} ${LAMP_Y}) rotate(${-l.lean}) translate(${-BEAM_W / 2} 0)">${beamArt(l, i)}</g>`).join('') + lampsArt()
     + SIGNS.map(([x, y]) => wordFrame(wordColumns(SIGN.words), 0, '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
