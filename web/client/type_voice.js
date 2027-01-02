@@ -57,10 +57,13 @@ export function voiceVars(id, font, usual) {
  *   A FONT SOMEBODY CHOSE ON THIS DEVICE (`chosen`) WINS, spacing and small capitals with it, and so does a theme made with a font of its own.
  * `initial` is "not set", said out loud: a panel in a theme of its own, on a dashboard in one of these, must not get the dashboard's.
  */
-// A long word in small capitals is about an eighth wider, and one that just fit its panel no longer did (head_type_test.html measures it).
-const CAPS_FIT = 0.88;
+// A long word in small capitals is about an eighth wider, and one that just fit its panel no longer did (head_type_test.html measures it). A typewriter
+// face is as much wider again where the computer has a wide one (Linux, so the Pis too: GitHub's run measured it).
+const WIDE_FIT = 0.88;
+/** Does this voice need a taught word a little smaller, to fit? PURE. */
+export const headWide = (v) => !!v && (v.smallCaps || v.family === MONO);
 export const HEAD_THEMES = Object.freeze(['newYear', 'steampunk', 'cyberpunk']);
 export function headVars(id, font, usual, chosen = '') {
   const v = HEAD_THEMES.includes(id) && font === usual && !chosen ? TYPE_VOICE[id] : null;
-  return { '--head-face': v ? v.family : 'initial', '--head-track': v?.track ? `${v.track}em` : 'initial', '--head-caps': v?.smallCaps ? 'small-caps' : 'initial', '--head-fit': v?.smallCaps ? String(CAPS_FIT) : 'initial' };
+  return { '--head-face': v ? v.family : 'initial', '--head-track': v?.track ? `${v.track}em` : 'initial', '--head-caps': v?.smallCaps ? 'small-caps' : 'initial', '--head-fit': headWide(v) ? String(WIDE_FIT) : 'initial' };
 }
