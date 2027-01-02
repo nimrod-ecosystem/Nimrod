@@ -42,6 +42,7 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = JSON.stringify;
+const errors = []; { const was = console.error; console.error = (...a) => { errors.push(a.map((x) => x?.stack || String(x)).join(' ').slice(0, 600)); was(...a); }; }      // a game catches its own
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const wait = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(20); } return false; };
 const row = (v = {}) => { const subs = new Set(); let s = v; return { get: () => s, set: (p) => { s = { ...s, ...p }; for (const f of subs) f(s); }, load: async () => s, flush: async () => {}, startPolling() {},
@@ -93,6 +94,8 @@ try {
     check('*** one opened counts, once, by the honor system ***', await wait(() => t.facts().length === 1) && t.facts()[0].data.tags.includes(`fact:${first.id}`) && t.facts()[0].data.tags.includes('read:facts'), J(t.facts()));
     check('nothing is read aloud unless the game speaks', t.said.length === 0);
     o.press('say'); check('"Read it aloud" does', t.said.length === 1 && t.said[0].length > 10, J(t.said));
+    { const star = o.stops().find((x) => x.key === 'star'), paid = t.facts().length; check('the card\u2019s star is one of its buttons', !!star?.label, J(o.stops()));
+      o.press('star'); await sleep(30); check('*** pressing it changes its words, and earns nothing ***', o.stops().find((x) => x.key === 'star').label !== star.label && o.current().id === first.id && t.facts().length === paid, J(o.stops())); }
     o.press('another'); const second = o.current();
     check('another one: another, on the topic too, and it counts', second.id !== first.id && second.topic === 'sports' && await wait(() => t.facts().length === 2), J(second));
     o.close(); check('closed, the offers are back', o.open() === null && o.stops().length === 2);
@@ -100,8 +103,11 @@ try {
     const h = o.current();
     check('*** History opens a dated fact, and it counts as history ***', !!h?.when && h.kind === 'fact' && await wait(() => t.facts().length === 3) && t.facts()[2].data.tags.includes('read:history'), J([h, t.facts().at(-1)]));
     check('*** and not one this person has just had ***', ![first.id, second.id].includes(h.id));
-    o.close(); o.press('fact'); o.close(); const was = t.facts().length; await sleep(120);
+    o.close(); o.press('fact'); o.close(); const was = t.facts().length, was0 = was; await sleep(120);
     check('*** closed before it came: nothing is paid, nothing is open ***', t.facts().length === was && o.open() === null);
+    { const was = console.error, lines = []; console.error = (...a) => lines.push(a); const bad = createFactOffer(t.ctx, { source: 'a_game', loadCard: async () => { throw new Error('offline'); } }); bad.press('fact');
+      const box = document.createElement('div'); box.innerHTML = '<div data-between></div>'; bad.draw(box); await sleep(30); console.error = was;
+      check('*** it cannot be loaded: it says so, pays nothing, and the game can go on ***', /could not be loaded/.test(box.textContent) && lines.length === 1 && bad.current() === null && t.facts().length === was0, J([box.textContent, lines.length])); bad.close(); check('...and closes', bad.open() === null); bad.destroy(); }
     subject = ''; o.press('fact'); check('no subject: still a card', await wait(() => o.current()));
     o.destroy(); check('destroyed: nothing to press', o.stops().length === 0 && o.press('fact') === false);
     t.done();
@@ -118,13 +124,13 @@ try {
   section('Trivia');
   {
     const t = rig('trivia', { contentSource: 'bank', bankText: BANK, speak: false }, { rand: () => 0.3 });
-    await wait(() => t.$('[data-opt]'));
+    await wait(() => t.$('[data-opt]')); await sleep(300);      // the round is dealt again once the lesson settings are in
     const p = () => t.inst.impl.__probe();
     check('*** nothing is offered while the question is open ***', labels(t).length === 0);
     const at = p().at; t.host.querySelectorAll('[data-opt]')[p().question.correctIndex].click();
     check('*** after a right answer: both, and Next is still the one that is lit ***', J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]').dataset.on === '1');
     t.bus.publish('trivia/prev'); t.bus.publish('trivia/select');
-    check('*** one switch opens it: Back, then Select ***', t.$('[data-fact-up="fact"]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.slice(0, 200));
+    check('*** one switch opens it: Back, then Select ***', t.$('[data-fact-up="fact"]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.replace(/\s+/g, ' ').slice(0, 400));
     check('the question waits under it, and Next is lit again', p().at === at && t.$('[data-next]').dataset.on === '1' && !t.$('[data-opt]'));
     check('it counts', await wait(() => t.facts().length === 1));
     const words = t.$('.br-card').textContent; t.click('[data-between-act="another"]');
@@ -138,7 +144,7 @@ try {
   {
     let armed = [];
     const t = rig('trivia', { contentSource: 'bank', bankText: BANK, speak: false, afterAnswer: 'read' }, { rand: () => 0.3, setTimer: (fn) => { const x = { fn }; armed.push(x); return x; }, clearTimer: (x) => { armed = armed.filter((y) => y !== x); } });
-    await wait(() => t.$('[data-opt]'));
+    await wait(() => t.$('[data-opt]')); await sleep(300);      // the round is dealt again once the lesson settings are in
     const p = () => t.inst.impl.__probe(), at = p().at;
     t.host.querySelectorAll('[data-opt]')[p().question.correctIndex].click();
     t.click('[data-between-act="history"]');
@@ -150,13 +156,13 @@ try {
   section('Word Forge');
   {
     const t = rig('wordforge', { contentSource: 'bank' }, { rand: () => 0.3 });
-    await wait(() => t.$('[data-opt]')); await sleep(60);
+    await wait(() => t.$('[data-opt]')); await sleep(300);      // the round is dealt again once the lesson settings are in
     const p = () => t.inst.impl.__probe();
     t.bus.publish('wordforge/answer', p().question.answer);
     await wait(() => p().answered); await sleep(40);
     check('both are offered, Next lit', J(labels(t)) === J(OFFERS.map((x) => x.label)) && t.$('[data-next]').dataset.on === '1');
     const at = p().at; t.bus.publish('wordforge/prev'); t.bus.publish('wordforge/prev'); t.bus.publish('wordforge/select');
-    check('*** History by one switch ***', !!t.$('[data-fact-up="history"]') && await wait(() => t.$('.br-card .dyk-when')), t.host.textContent.slice(0, 200));
+    check('*** History by one switch ***', !!t.$('[data-fact-up="history"]') && await wait(() => t.$('.br-card .dyk-when')) && t.$('.br-card .dyk-head').textContent === 'History', t.host.textContent.replace(/\s+/g, ' ').slice(0, 400));
     t.click('[data-next]'); await sleep(30);
     check('Next goes on', p().at === at + 1 && !t.$('[data-fact-up]'));
     t.bus.publish('wordforge/answer', p().question.answer); await sleep(40);
@@ -190,7 +196,7 @@ try {
     for (const x of armed.splice(0)) x.fn();
     check('*** walking them stops the clock ***', s().serial === serial);
     t.bus.publish('algebra/select');
-    check('*** Select opens it ***', !!t.$('[data-between]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.slice(0, 200));
+    check('*** Select opens it ***', !!t.$('[data-between]') && await wait(() => t.$('.br-card .dyk-text, .br-card .dyk-word')), t.host.textContent.replace(/\s+/g, ' ').slice(0, 400));
     t.bus.publish('algebra/select');
     check('*** Select again is Next: on to the next sum ***', s().serial === serial + 1 && !t.$('[data-between]'), J([s().serial, serial, s().phase]));
     t.$(`[data-pick="${s().item.answer}"]`)?.click(); t.bus.publish('algebra/next');
@@ -203,7 +209,8 @@ try {
     const f = (getManifest(type).settings || []).filter((x) => x.key === OFFER_FIELD.key);
     check(`${type} has it, once, on by default`, f.length === 1 && f[0].default === true, J(f));
   }
-} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+  check('nothing was caught and written down as an error on the way', !errors.length, errors.slice(0, 3).join(' | '));
+} catch (err) { check('errors written down', !errors.length, errors.slice(0, 3).join(' | ')); check('the suite ran to the end', false, err.stack || String(err)); }
 const s = document.getElementById('summary');
 s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
 s.className = failed ? 'fail' : 'pass';

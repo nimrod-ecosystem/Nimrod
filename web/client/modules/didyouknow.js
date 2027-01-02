@@ -182,7 +182,7 @@ const KIND_HEAD = { fact: 'Did you know?', quote: 'A quote', word: 'A word', pro
 
 /** One card's inner HTML. PURE. */
 /** `goTo`: there is a map for the place to be shown on, and this is what its panel listens for (to_place.js). */
-export function cardHtml(item, { showSource = true, goTo = '' } = {}) {
+export function cardHtml(item, { showSource = true, goTo = '', head = '' } = {}) {
   if (!item) return '';
   let body = '';
   if (item.kind === 'quote') {
@@ -216,7 +216,7 @@ export function cardHtml(item, { showSource = true, goTo = '' } = {}) {
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${goTo ? toPlace(placeWords(item.place), goTo) : esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
-  return `<p class="dyk-head">${esc(item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${item.kind === 'word' ? originHtml(item) : ''}${src}`;
+  return `<p class="dyk-head">${esc(head ? head : item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${item.kind === 'word' ? originHtml(item) : ''}${src}`;
 }
 
 // *** THE CREDIT (note FV, 2026-11-08). *** A word's meaning is REWORDED from its source, so it says "based on ... reworded" with
@@ -252,7 +252,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings). `shown`: what this person has been shown (shown.js).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random, shown = createShown({}, DYK_TYPE, { rand }),
-  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, stars = null, showStar = true, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, near = null, pool = null, maps = true, within = null, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, start = () => null, askHtml = () => '', facts = null, stars = null, showStar = true, bar = null, onChanged = () => {}, linksOpen = () => false, openMore = null, near = null, pool = null, head = '', maps = true, within = null, hub = null, origins = null, loadWhere = () => import('../fact_where.js'), now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -475,7 +475,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       : c.show === 'verse' ? noVerseWords(index, c)
       : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words', proverb: 'folk wisdom' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
-      <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { showSource: c.showSource, goTo: placeGoes(it) ? 'data-dyk-act="place"' : '' }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
+      <div class="dyk-card" aria-live="polite" data-dyk-card${it ? ` data-note-item="${esc(it.kind)}" data-note-source="${esc(creditWords(it))}"` : ''}>${it ? cardHtml(it, { head, showSource: c.showSource, goTo: placeGoes(it) ? 'data-dyk-act="place"' : '' }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
       <div class="dyk-bar"${bar && !bar.here() ? ' hidden' : ''}>
         ${c.show === 'verse' ? '' : `<button type="button" data-dyk-act="prev"${list.length > 1 && canPrev() ? '' : ' disabled'}>Previous</button>`}
         <button type="button" data-dyk-act="say"${it ? '' : ' disabled'}>Read it</button>
@@ -592,10 +592,10 @@ async function keepPool(ctx, settings, { first = false } = {}) {
  * (stars.js `button`: key, label, title, on), or null, and `star()` presses it: the game shows it among its own buttons. It never moves on by itself, and shows no verse of the
  * day (there is one a day, not a next one). `next` after `ready` is one they have not been shown.
  * Its words are at the person's own level, from their card (Mike, 2026-12-26: "you pick it on your user"), not at the game's.
- * `near`, `pool`: as mountDidYouKnow's (between_rounds.js). With a `pool` their own choice of kinds and topics is not asked.
+ * `near`, `pool`, `head` (the card's heading): as mountDidYouKnow's (between_rounds.js). With a `pool` their own choice of kinds and topics is not asked.
  * `start`: the game's own watchPersonStart, when it has one: already read, so the first card is not a basic word for a moment.
  */
-export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, near = null, pool = null, getIndex = sharedResearch } = {}) {
+export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, near = null, pool = null, head = '', getIndex = sharedResearch } = {}) {
   const panel = live.filter((p) => dykConfig(p.state.get?.()).show !== 'verse').at(-1);
   const row = panel ? null : ownRow(ctx);
   let mine = {};
@@ -614,7 +614,7 @@ export function mountNextFact(mount, ctx, { say, wordsAllowed, start = null, nea
   const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
     if (dead) return;
     const walked = dykConfig(state.get()).sameOrder;
-    card = mountDidYouKnow(mount, { getIndex, state, say, shown, stars, showStar: false, instanceId: panel ? panel.id : 'own', wordsAllowed, near, pool, maps: 'room', within: ctx.mount, start: () => theirs.word() });
+    card = mountDidYouKnow(mount, { getIndex, state, say, shown, stars, showStar: false, instanceId: panel ? panel.id : 'own', wordsAllowed, near, pool, head, maps: 'room', within: ctx.mount, start: () => theirs.word() });
     if (panel) card.setExtra(panel.extra());
     await card.ready;
     if (!dead && walked) card.next();       // the one showing, or shown last time, has been seen; a shuffled card is a new one already

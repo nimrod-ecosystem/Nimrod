@@ -27,7 +27,7 @@
 //   offer.draw(root)    puts the card there
 //   offer.close()       the game went on (safe when nothing is open);  offer.away()  hidden;  offer.destroy()
 
-import { mountNextFact } from './modules/didyouknow.js';
+// modules/didyouknow.js is asked for at the first press, so a page with a quiz on it does not load the whole panel for a button nobody may press.
 import { createFactPoints, readingKind } from './fact_points.js';
 import { historyItems, areasOf } from './history_hub.js';
 import { createWordLevel } from './word_filter.js';
@@ -61,7 +61,7 @@ export const offerLabel = (key) => offerOf(key)?.label || '';
 export const offerSaid = (stop) => stop?.spoken || stop?.label || '';
 
 export function createFactOffer(ctx, { source, on = () => true, topic = () => '', say = null, aloud = () => false, changed = () => {}, start = null,
-  wordsAllowed = null, cls = '', getIndex = sharedResearch } = {}) {
+  wordsAllowed = null, cls = '', getIndex = sharedResearch, loadCard = () => import('./modules/didyouknow.js') } = {}) {
   let up = null;             // { kind, el, card, seen }
   let facts = null, words = null, said = null, spoken = null, dead = false;
   // The screen's "Words the games may use", from the game when it reads that row already; else read here at the first press.
@@ -89,16 +89,18 @@ export function createFactOffer(ctx, { source, on = () => true, topic = () => ''
     const el = ctx.mount.ownerDocument.createElement('div');
     el.className = `br-card${cls ? ` ${cls}` : ''}`;
     const near = topicsNear(topic());
-    const mine = up = { kind, el, seen: false, card: mountNextFact(el, ctx, { wordsAllowed: allowed, start, say: speak, getIndex: index,
-      near: near.length ? (it) => near.includes(it.topic) : null, ...(offerOf(kind).pool ? { pool: offerOf(kind).pool } : {}) }) };
-    mine.card.ready.then(() => { if (up !== mine || dead) return; mine.seen = true; seen(); changed(); });
+    const mine = up = { kind, el, seen: false, card: null };
+    const mount = ({ mountNextFact }) => { if (up !== mine || dead) return null; mine.card = mountNextFact(el, ctx, { wordsAllowed: allowed, start, say: speak, getIndex: index,
+      near: near.length ? (it) => near.includes(it.topic) : null, ...(offerOf(kind).pool ? { pool: offerOf(kind).pool, head: offerLabel(kind) } : {}) }); return mine.card.ready; };
+    loadCard().then(mount).then(() => { if (up !== mine || dead) return; mine.seen = true; seen(); changed(); })
+      .catch((err) => { console.error(`${source}: fact`, err); if (up === mine) el.textContent = 'This could not be loaded just now.'; });
   }
   function close() {
     if (!up) return;
     hush();
     facts?.closed();
     const was = up; up = null;
-    was.card.destroy();
+    was.card?.destroy();
   }
   const star = () => (up?.seen ? up.card.starButton?.() || null : null);      // stars.js, when the card has one
   return {
