@@ -16,7 +16,15 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import register  # noqa: E402
 
-PIECES_MUST_BE_LISTED = False
+
+
+def how_to_list(left):
+    """What to do about tables of drawings that are not on the list, with the lines to paste."""
+    rows = '\n'.join(f"    ({rel!r}, {table!r}, 'what one is, drawn flat'),      # {n} drawings" for rel, table, n in left)
+    return (f'\n\n--find cannot see these drawings, so somebody may draw them again. In web/server/register.py, add to PIECE_TABLES:\n{rows}\n'
+            'and change the words to what ONE of them is ("a kind of bench"). Then --find <an everyday word> should show each one; if nobody '
+            'would type its name, give it words in PIECE_WORDS.\n'
+            'Not something anybody could use again (a level, an icon of one page)? Add it to NOT_PIECES instead, with why.\n')
 
 
 class Register(unittest.TestCase):
@@ -199,13 +207,16 @@ class Register(unittest.TestCase):
         self.assertEqual(again, [], 'a 3D thing is shown once, as a piece')
 
     def test_no_drawings_are_left_out(self):
-        """A new table of drawings is NAMED here and does not fail, so an old gap holds up nobody's release (2027-01-02). Make it fail
-        (PIECES_MUST_BE_LISTED) once the threads that were adding pieces that day are in."""
-        left = [f'{rel} {table} ({n} drawings)' for rel, table, n in register.unlisted_tables()]
-        if left:
-            print('\nNOT FOUND BY --find: ' + '; '.join(left) + '. Give each a row in PIECE_TABLES, or in NOT_PIECES with why (register.py).')
-        if PIECES_MUST_BE_LISTED:
-            self.assertEqual(left, [])
+        """A drawing --find cannot see is one somebody will draw again. It only reported until 2027-01-02, when the last gaps were filled."""
+        left = register.unlisted_tables()
+        self.assertEqual(left, [], how_to_list(left))
+
+    def test_the_failure_says_how_to_list_one(self):
+        said = how_to_list([('new_art.js', 'BOATS', 1)])
+        self.assertIn("('new_art.js', 'BOATS', 'what one is, drawn flat'),", said)
+        for name in ('PIECE_TABLES', 'NOT_PIECES', 'PIECE_WORDS'):
+            self.assertIn(name, said)
+            self.assertTrue(hasattr(register, name), f'{name} is named in the message and is not in register.py')
 
     def test_a_new_table_of_drawings_is_noticed(self):
         with tempfile.TemporaryDirectory() as d:
