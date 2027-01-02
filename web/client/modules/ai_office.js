@@ -170,6 +170,9 @@ export function officeArgs(cfg, progress, baton, waiting = []) {
 
 /** What officeWords says when no station has a job. */
 export const NO_JOBS = 'Nobody has a job right now.';
+// A panel at least this wide has the sign beside the room's board (modules.css .ao-beside has the same number); in a narrower one the
+// whole room starts below the sign, which is one 44 pixel link with its edges.
+const SIDE_BY_SIDE = 900, SIGN_PX = 52;
 
 /** The sentence over the picture: who is using the shared thing, who is working. PURE. */
 export function officeWords(cfg, progress, baton, waiting = []) {
@@ -253,13 +256,15 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     // Beside the AI sessions, a team station is there while it has a job; without them, the four stations are the office.
     const crew = threads ? AO_STATIONS.filter((id) => (typeof p[id] === 'number' && p[id] < 100) || id === b) : null;
     drawn = sizeNow();
-    const scene = officeRoom({ ...officeArgs(c, p, b, w), size: drawn, threads, crew, moving: c.moving, before: places, clock: now().getTime() / 1000 });
-    places = scene.places;
-    const cues = cueLayer({ spots: scene.spots, theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
     // With the AIs here to tell of, "nobody has a job" about the team's own jobs would be the wrong thing to say.
     const jobs = officeWords(c, p, b, w);
-    const says = [roomWords(threads), threads && jobs === NO_JOBS ? '' : jobs].filter(Boolean).join(' ');
+    // How many AIs are here is on the room's own board, and in words for a screen reader. Anything else to say or press is a sign at the top.
+    const heard = roomWords(threads), says = threads && jobs === NO_JOBS ? '' : jobs;
     const look = owner && onLook && (teamState === 'none' || teamState === 'silent') && !Object.keys(linked).length;
+    const showIt = onShow && account?.can && (!account.may || account.given), signed = !!(says || extra || look || showIt || room);
+    const scene = officeRoom({ ...officeArgs(c, p, b, w), size: drawn, threads, crew, moving: c.moving, before: places, clock: now().getTime() / 1000, headroom: signed && drawn.w < SIDE_BY_SIDE && drawn.h ? SIGN_PX / drawn.h : 0 });
+    places = scene.places;
+    const cues = cueLayer({ spots: scene.spots, theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
     const shown = card ? tasks.find((t) => t.id === card.id) : null;
     if (card && !shown) closeCard(false);
     const one = who ? (threads || []).find((t) => t.id === who) : null;
@@ -267,9 +272,9 @@ export function mountOffice(mount, { state, team = 'none', onLook = null, onShow
     mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}">`
       // The picture fills the panel, and the words are a sign on its wall: at the top, because the screen's bar comes up over the bottom.
       + `<div class="ao-scene" data-ao-scene>${scene.svg.replace(/<\/svg>$/, `${cues.svg}</svg>`)}</div>`
-      + `<div class="ao-top"><p class="ao-says" data-ao-says aria-live="polite">${esc(says)}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
+      + `<div class="ao-top${threads ? ' ao-beside' : ''}${signed ? '' : ' ao-heard'}"><p class="ao-says${says || extra ? '' : ' ao-heard'}" data-ao-says aria-live="polite">${heard ? `<span class="ao-heard">${esc(heard)}</span>${says ? ' ' : ''}` : ''}${esc(says)}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
       + (look ? `<button type="button" class="ao-look" data-ao-look>Show the AIs on this computer</button>${looked ? `<span data-ao-looked role="status">${esc(looked)}</span>` : ''}` : '')
-      + (onShow && account?.can && (!account.may || account.given) ? `<button type="button" class="ao-look" data-ao-show>${account.may ? 'Stop showing it to them' : 'Show it to them'}</button>${shown1 ? `<span data-ao-shown role="status">${esc(shown1)}</span>` : ''}` : '')
+      + (showIt ? `<button type="button" class="ao-look" data-ao-show>${account.may ? 'Stop showing it to them' : 'Show it to them'}</button>${shown1 ? `<span data-ao-shown role="status">${esc(shown1)}</span>` : ''}` : '')
       + (room ? `<a class="ao-room" data-ao-room href="${esc(room)}">Open the team room</a>` : '')
       + '</div>'
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')

@@ -2119,6 +2119,8 @@ html[data-live-scene] body{background:transparent}
 .ao-look{min-height:48px;padding:6px 16px;border-radius:10px;border:1px solid var(--see-line,var(--border));background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;cursor:pointer}
 .ao-says{margin:0;text-align:center;font-size:clamp(12px,2.4cqmin,24px)}
 .ao{position:relative}
+.ao-heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;border:0}   /* for a screen reader: the same numbers are drawn on the room's board */
+@container (min-width:900px){.ao-top.ao-beside:not(.ao-heard){left:auto;right:56px;transform:none;max-width:calc(50% - 230px)}}   /* beside the board; 900 is ai_office.js SIDE_BY_SIDE */
 .ao-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80%);cursor:pointer;
   filter:drop-shadow(0 4px 14px rgb(0 0 0/.35))}
 .ao-card svg{display:block;width:100%;height:auto}
