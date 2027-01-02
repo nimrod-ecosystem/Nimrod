@@ -257,6 +257,8 @@ function ensureCss(doc) {
   s.id = CSS_ID;
   // Full screen, the corner clock and the mirror step aside (as a panel made bigger to the screen has them do).
   s.textContent = `.kiosk[data-voice-open="full"] .k-mirror,.kiosk[data-voice-open="full"] .k-clock{visibility:hidden}
+/* In a part of the screen, the clock only where the box would be under it (makeRoom). One that is going off shows. */
+.k-clock[data-under-open]:not(:has(.clock[data-alerted="1"])){visibility:hidden}
 .k-voiceview>.k-mod{position:absolute;inset:0}
 .view.v-docked>.k-voiceview{grid-row:2/3;grid-column:1/2}
 .k-voiceback{position:absolute;left:0;right:0;top:0;height:52px;display:flex;align-items:center;gap:12px;padding:4px 8px;box-sizing:border-box}
@@ -527,6 +529,7 @@ export function createVoiceOpen({
     const v = { id, type, name: nm, place: where, box, rec: null, prevFocus: null, timer: null, playing: false, offs: [], stay: !!keep, backTo: backTo || '', strip };
     try { v.prevFocus = focus?.get?.() || null; } catch { v.prevFocus = null; }
     view = v;
+    watchRoom(v);
     if (full) { try { hideUnder?.(true); } catch (err) { console.error('voice open: hide the dashboard', err); } }
     // Anything pressed in the box counts as somebody being there (capture: before the module acts, harmless either way).
     const onPress = () => poke();
@@ -547,6 +550,31 @@ export function createVoiceOpen({
     tell({ open: true, id, type, place: where });
     changed();
     return rec;
+  }
+
+  /**
+   * THE CORNER CLOCK STEPS ASIDE for what is opened in a part of the screen (2027-01-02: it covered the lower left of a map's panel, over
+   * the box to type in). Only where the two meet, measured, since the clock's size is the theme's: beside it, it stays. Hidden and not
+   * moved: the other corners may be taken too, and the box is there for a while only.
+   */
+  const clocksOn = () => { try { return [...(ask(parent, null)?.querySelectorAll?.('.k-clock') || [])]; } catch { return []; } };
+  function makeRoom(v = view) {
+    const r = v && v.place !== 'full' && v.box.isConnected ? v.box.getBoundingClientRect() : null;
+    for (const el of clocksOn()) {
+      const c = r && el.getBoundingClientRect();
+      el.toggleAttribute('data-under-open', !!c && c.width > 0 && c.right > r.left && c.left < r.right && c.bottom > r.top && c.top < r.bottom);
+    }
+  }
+  /** Again when the screen turns, or the clock changes size or corner. */
+  function watchRoom(v) {
+    makeRoom(v);
+    try {
+      const sized = new ResizeObserver(() => makeRoom()), moved = new MutationObserver(() => makeRoom());
+      v.offs.push(() => { sized.disconnect(); moved.disconnect(); });
+      const p = ask(parent, null);
+      for (const el of [p, ...clocksOn()]) if (el) sized.observe(el);
+      moved.observe(p, { attributes: true, subtree: true, attributeFilter: ['data-clock-corner'] });
+    } catch { /* measured once, above */ }
   }
 
   /**
@@ -574,6 +602,7 @@ export function createVoiceOpen({
     try { p.dataset.voiceOpen = full ? 'full' : 'region'; } catch { /* not an element */ }
     if (full !== wasFull) { try { hideUnder?.(full); } catch (err) { console.error('voice open: hide the dashboard', err); } }
     v.place = w;
+    makeRoom(v);
     try { v.rec?.instance?.onResize?.(); } catch { /* the module's own */ }
     tell({ open: true, id: v.id, type: v.type, place: w });
     changed();
@@ -589,6 +618,7 @@ export function createVoiceOpen({
     for (const f of v.offs.splice(0)) { try { f(); } catch { /* gone */ } }
     if (v.rec) { try { unmount?.(v.rec); } catch (err) { console.error('voice open: closing', err); } }
     try { v.box.remove(); } catch { /* gone */ }
+    makeRoom(null);
     const p = ask(parent, null);
     try { if (p && p.dataset) delete p.dataset.voiceOpen; } catch { /* gone */ }
     if (v.place === 'full') { try { hideUnder?.(false); } catch (err) { console.error('voice open: show the dashboard', err); } }

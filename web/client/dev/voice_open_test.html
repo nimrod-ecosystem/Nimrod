@@ -228,6 +228,33 @@ const settle = async () => { for (let i = 0; i < 6; i += 1) await tick(); };
     && kioskEl.querySelectorAll('.k-voiceview').length === 1 && log.includes('unmount:voice:clock'), J(log));
   host.close('test');
 
+  // (2027-01-02) The corner clock floats above what is opened: it steps aside where the two meet, and only there.
+  {
+    const clock = document.createElement('div');
+    clock.className = 'k-clock';
+    clock.innerHTML = '<div class="clock">10:45</div>';
+    clock.style.cssText = 'position:absolute;left:4px;bottom:4px;width:60px;height:20px';
+    kioskEl.append(clock);
+    const shown = () => getComputedStyle(clock).visibility === 'visible';
+    const openAt = async (place) => { bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', moduleHeard: 'calculator', place, verb: 'open' }); await settle(); };
+    await openAt('right');
+    const beside = shown();
+    await openAt('left');
+    const under = shown();
+    clock.firstChild.dataset.alerted = '1';
+    const ringing = shown();
+    delete clock.firstChild.dataset.alerted;
+    host.move('right');
+    const moved = shown();
+    host.move('bl');
+    const back = shown();
+    host.close('test');
+    check('*** the small clock steps aside where a panel opens over it, not beside it, and is back after ***',
+      beside && !under && moved && !back && shown(), J({ beside, under, moved, back, after: shown() }));
+    check('...and one whose alarm is going off shows anyway', ringing);
+    clock.remove();
+  }
+
   // (row 2.425) A scene's item asks with its own spoken name: "Words" for Did you know.
   vals = {};
   bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', place: 'full', name: '  Sums  ', source: 'scene' });
