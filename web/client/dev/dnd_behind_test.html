@@ -113,6 +113,17 @@ const moves = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const a = world.getBoundingClientRect(), b = whole().querySelector('.dd').getBoundingClientRect(), d = whole().querySelector('.dd-dragon').getBoundingClientRect(), mid = (d.left + d.right) / 2;
       check(`it covers a scene ${w} by ${h}, at its own shape, with the dragon in view, its nose too`, b.left <= a.left + 1 && b.right >= a.right - 1 && b.top <= a.top + 1 && b.bottom >= a.bottom - 1 && Math.abs(b.width / b.height - 31 / 18) < 0.02 && mid > a.left && mid < a.right && d.left + d.width * 0.02 > a.left, [a.width, a.height, b.left - a.left, b.width, b.height, mid - a.left].map(Math.round).join());
     }
+    // ---- words on a clear panel in front of it (kiosk.css), on a page of its own so that the dashboard's styles stay off this one
+    {
+      const f = document.createElement('iframe'); f.style.cssText = 'width:400px;height:300px';
+      f.srcdoc = '<link rel="stylesheet" href="../kiosk.css"><div class="kiosk" data-panel-surface="clear" style="--surface:#fff"><div class="ls"><div class="dnd-spot"></div></div><div class="k-stage"><div class="k-mod">words</div></div></div>';
+      await new Promise((r) => { f.onload = r; document.body.append(f); });
+      const d = f.contentDocument, k = d.querySelector('.kiosk'), spot = d.querySelector('.dnd-spot'), bg = () => f.contentWindow.getComputedStyle(d.querySelector('.k-mod')).backgroundColor, none = (c) => /, 0\)$|\/ 0\)$|^transparent$/.test(c);
+      const told = [], see = (kind, full, scheme) => { spot.dataset.dndSpot = kind; spot.innerHTML = full ? '<i></i>' : ''; k.style.colorScheme = scheme; told.push(`${kind} ${full} ${scheme}: ${bg()}`); return !none(bg()); };
+      check('*** a clear panel gets a cover in front of the dungeon in a light theme, and of the tall signs in both; and none once it is off ***', see('scene', true, 'light') && !see('scene', true, 'dark') && see('tall', true, 'light') && see('tall', true, 'dark')
+        && !see('scene', false, 'light') && !see('tall', false, 'dark'), told.join(' | '));
+      f.remove();
+    }
     town.set({ overlays: [] });
     check('a scene drawn again while it is on still has it', !!whole().querySelector('.dd') && !rest().some(seen1));
     wearDnd(screen, 'words');
