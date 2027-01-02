@@ -50,6 +50,8 @@ const APART = /^(?:how far (?:apart (?:are they|are the two|are those)|is it bet
 const OTHER = /^(?:(?:show |what is )?(?:me )?the other (?:one|distance|way))$/;
 const SAME = new RegExp(`^${HOW} (${DIRS}) (?:is it|is that|are they)$`);
 
+// "How far is the moon?" and "how far is the store?" name one thing and no town, so they are an AI's, not this. A few towns do start with "the".
+const NOT_TOWNS = /^(?:the (?!hague\b|dalles\b|villages\b|woodlands\b|bronx\b)|a |an |my |your |our |(?:mars|venus|jupiter|saturn|uranus|neptune|pluto)$)/;
 /**
  * What was asked: { kind: 'axis', dir, of, from, yes? } "how far <dir> is <of> of <from>"; { kind: 'between', of, from }; or null, not a question
  * this answers. About the two just answered, with no town said: { kind: 'other' }, 'between' or 'axis' with `of: null` (`askAgain` fills them in).
@@ -70,7 +72,7 @@ export function pictureAskFor(raw) {
   if (is) return two({ kind: 'axis', dir: is[2], of: town(is[1]), from: town(is[3]), yes: true });
   for (const re of BETWEEN) { const m = re.exec(t); if (m) return two({ kind: 'between', of: town(m[1]), from: town(m[2]) }); }
   const one = /^how (?:far|many miles)(?: away)? is (.+?)(?: away)?$/.exec(t);
-  return one && !/^(?:it|that|this|he|she)\b/.test(one[1]) ? two({ kind: 'between', of: town(one[1]), from: HERE }) : null;
+  return one && !/^(?:it|that|this|he|she)\b/.test(one[1]) && !NOT_TOWNS.test(one[1]) ? two({ kind: 'between', of: town(one[1]), from: HERE }) : null;
 }
 /** The question with its towns: as it is, or about the two in `last` ({ ask, other }, the answer before). null when there was none. PURE. */
 export function askAgain(ask, last) {

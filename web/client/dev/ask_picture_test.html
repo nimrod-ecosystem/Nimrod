@@ -96,7 +96,7 @@ try {
   check('with one town, it is from here', J(pictureAskFor('how far south is san francisco')) === J({ ...SF, from: HERE }) && pictureAskFor('how far south is san francisco from here').from === HERE);
   for (const t of ['How far is San Francisco from Cleveland?', 'how far apart are San Francisco and Cleveland', 'what’s the distance between San Francisco and Cleveland', 'how many miles is it from San Francisco to Cleveland'])
     check(`“${t}” is between them`, J(pictureAskFor(t)) === J({ kind: 'between', of: 'san francisco', from: 'cleveland' }), J(pictureAskFor(t)));
-  for (const t of ['', 'go back', 'play trivia', 'how far is it', 'ask robin to come', 'what time is it', 'open the weather', 'how is the weather', 'volume up', 'is it raining', 'how far south is cleveland of cleveland'])
+  for (const t of ['', 'go back', 'play trivia', 'how far is it', 'ask robin to come', 'what time is it', 'open the weather', 'how is the weather', 'volume up', 'is it raining', 'how far is the moon', 'how far is mars', 'how far is the store', 'how far south is cleveland of cleveland'])
     check(`“${t}” is not one of these`, pictureAskFor(t) === null, J(pictureAskFor(t)));
   const last = { ask: SF, other: { kind: 'between', of: SF.of, from: SF.from } };
   check('about the two just asked about: how far apart, how far south, and the other one', J(askAgain(pictureAskFor('how far apart are they'), last)) === J(last.other)
