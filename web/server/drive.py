@@ -265,7 +265,7 @@ class Rooms:
         return self._rooms.get((user, person_id))
 
     def screens_of(self, user: str) -> list:
-        """Every screen connected on this account, whoever it is for (row 2.951)."""
+        """Every screen connected on this account, whoever it is for, a helper's too (row 2.951): app.py _own_screens leaves those out."""
         return [c for (u, _), room in self._rooms.items() if u == user for c in room.screens]
 
     def counts(self, user: str, person_id: str) -> dict:

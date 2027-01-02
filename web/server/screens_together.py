@@ -11,8 +11,8 @@ WHAT CROSSES THE WIRE, on the drive socket (drive.py), from a SCREEN only, and o
   start   the winner's, to the rest of its group: what to show, as data (never markup, never a bus topic). The screen checks it again.
   at      the winner's: which step it is on now, so they keep in step.
   end     either way: it is over, or somebody pressed something.
-Nothing is stored but the groups. It goes to screens of the SAME account alone: the groups are read from the sender's own account, and so is
-the list of who is connected.
+Nothing is stored but the groups. It goes to screens signed in to the SAME account alone: the groups are read from the sender's own account,
+and a helper's screen showing one of its people is left out, whatever id it says it has (app.py _own_screens).
 
 The numbers, argued (nobody tunes them, so not settings): CLAIM_S 8, since two speech programs finish the same sentence a few seconds apart at
 most, and asking twice on purpose takes about that long; DATA_MAX 16,000 characters is about three times a week's people and the day's; a

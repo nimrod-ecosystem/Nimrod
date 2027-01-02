@@ -2672,6 +2672,14 @@ def _screens_of(room) -> list:
 _call_only: dict = {}
 # Whose each open driver socket is: id(socket) -> the account. Read by _game_relation (who is on the call).
 _driver_login: dict = {}
+# ...and each open screen socket's (row 2.951). Somebody the owner lets press a person's buttons can open that person's screen, so it is in the
+# owner's room, and it is not the owner's screen: it says any device id it likes.
+_screen_login: dict = {}
+
+
+def _own_screens(account: str) -> list:
+    """The screens connected on this account that are signed in to it themselves."""
+    return [c for c in _rooms.screens_of(account) if _screen_login.get(id(c)) == account]
 
 
 def _call_only_count(conns, room) -> int:
@@ -2748,7 +2756,7 @@ async def _together(ws, account: str, msg: dict) -> None:
         return
     if msg["op"] == "end":
         _claims_together.over(account, group, msg["what"], msg["run"])
-    others = [s for s in _rooms.screens_of(account) if s is not ws and (_screen_targets.who(s) or ("",))[0] in group - {me}]
+    others = [s for s in _own_screens(account) if s is not ws and (_screen_targets.who(s) or ("",))[0] in group - {me}]
     await _tell(others, msg)
 
 
@@ -3032,6 +3040,8 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
     _rooms.join(room_key, person_id, role, ws)
     if role == "driver":
         _driver_login[id(ws)] = user
+    else:
+        _screen_login[id(ws)] = user
     if role == "driver" and not can_drive:
         _call_only[id(ws)] = user          # 2026-10-14: may call (if "May call" allows), may not press - unless lent
     # `?follow=1` (row 2.79): a driver socket opened only to watch along is decided BEFORE the first presence goes
@@ -3301,6 +3311,7 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
         _call_asks.left(ws)                    # a game asked from a call: when it last asked - forgotten
         _idle_drivers.discard(id(ws))          # row 2.83: connected-not-pressing - forgotten with the socket
         _driver_login.pop(id(ws), None)
+        _screen_login.pop(id(ws), None)
         _call_only.pop(id(ws), None)           # 2026-10-14: a call-only socket - forgotten with it
         _screen_targets.left(ws)               # 2026-10-25: which device it was - forgotten with it
         # who may see (2026-10-12): an ask it was waiting on goes from the screens; a yes it rode on starts its grace.
@@ -3619,7 +3630,7 @@ def patch_screens_together(body: LastChanges, request: Request, user: str = Depe
 @app.get("/api/me/screens-on")
 def screens_on(user: str = Depends(current_user)):
     """This account's own screens that are on now, by the name each device was given: who a group can be made with."""
-    return {"screens": _screen_targets.listing(_rooms.screens_of(user))}
+    return {"screens": _screen_targets.listing(_own_screens(user))}
 
 
 @app.patch("/api/me/notify-groups")

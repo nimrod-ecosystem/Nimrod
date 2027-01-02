@@ -147,13 +147,19 @@ with ws_("pat", robin, A) as a, ws_("pat", sam, B) as b, ws_("pat", robin, C) as
         check(f"*** {who} cannot start or end anything here ***", not heard(a) and not heard(b))
     appmod.store.create_link("pat", "helper", "pat")
     c.post(f"/api/people/{robin}/drive-grants", json={"subject_id": "helper"}, headers=H("pat"))
-    with ws_("helper", robin, A) as h:       # may press Robin's screens, and opens one; the groups are the owner's alone
+    with ws_("helper", robin, B) as h:       # may press Robin's screens, and opens one that says it is B; the groups are the owner's alone
         h.send_json({**M, "op": "start", "data": {"n": 8}})
         h.send_json({**M, "op": "claim"})
         check("*** somebody the owner lets help cannot either, even as a screen ***", not heard(h) and not heard(b))
         a.send_json({**M, "op": "start", "data": {"n": 1}})
         heard(a)
-        check("...and is not told what the group shows", not heard(h) and len(heard(b)) == 1)
+        check("*** ...and is not told what the group shows, though it says it is one of them ***", not heard(h) and len(heard(b)) == 1)
+        h2 = c.get("/api/me/screens-on", headers=H("pat")).json()["screens"]
+        check("*** the owner is offered only screens of this login ***", sorted(s["id"] for s in h2) == [A, B, C], h2)
+        with ws_("helper", robin, D) as h3:
+            h4 = c.get("/api/me/screens-on", headers=H("pat")).json()["screens"]
+            check("*** ...so a helper's screen with an id of its own is not offered ***", D not in [s["id"] for s in h4], h4)
+            heard(h3)
     with ws_("pat", robin, A, role="driver") as d:
         d.send_json({**M, "op": "start", "data": {"n": 9}})
         d.send_json({"type": "ping", "n": 1})
