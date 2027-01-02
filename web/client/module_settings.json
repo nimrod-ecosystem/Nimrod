@@ -571,7 +571,7 @@
   {"key":"bible","label":"Verse of the day: which Bible","kind":"choice","default":"Douay-Rheims","options":[{"value":"any","label":"Whichever has been checked"},{"value":"Douay-Rheims","label":"Douay-Rheims"},{"value":"King James Version","label":"King James Version"}]},
   {"key":"readAloud","label":"Read each one aloud","kind":"toggle","default":false,"on":"Yes","off":"No, only on Read it"},
   {"key":"showSource","label":"Say where it came from","kind":"toggle","default":true,"on":"Yes","off":"No"},
-  {"key":"mapDates","label":"Map and dates","kind":"choice","default":"press","options":[{"value":"press","label":"When asked, from the bar"},{"value":"always","label":"Always, when a card has a place or a date"}]},
+  {"key":"mapDates","label":"Map and dates","kind":"choice","default":"room","options":[{"value":"room","label":"When there is room for them"},{"value":"press","label":"Only when asked, from the bar"},{"value":"always","label":"Always, however small the panel is"}]},
   {"key":"leads","label":"Map, timeline, and notes beside it","kind":"toggle","default":false,"on":"Show what this card is about","off":"Go their own way"},
   {"key":"onlyDated","label":"Which ones","kind":"toggle","default":false,"on":"Only ones with a date","off":"All of them"},
   {"key":"star","label":"The star","kind":"choice","default":"more","options":[{"value":"more","label":"Shows more like the ones starred"},{"value":"keep","label":"Only remembers them"},{"value":"off","label":"No star here"}]},

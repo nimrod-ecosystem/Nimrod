@@ -328,13 +328,13 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       const same = side?.id === it.id && side.parts.join() === parts.join();
       const el = same ? side.el : mount.ownerDocument.createElement('div');
       if (!same) { el.className = 'fw'; el.setAttribute('data-dyk-where-box', ''); }
-      if (!both.isConnected) { card.replaceWith(both); both.append(card); }
+      if (!both.parentNode) { card.replaceWith(both); both.append(card); }
       if (within) el.style.minHeight = `${least(parts)}px`;
       both.append(el);
       if (asked || always || fits(card, el, parts)) { if (!same) fill(it, parts, el); label(it); return; }
       el.remove();
     }
-    if (both.isConnected) both.replaceWith(card);
+    if (both.parentNode) both.replaceWith(card);
     dropSide();
     label(it);
   }
