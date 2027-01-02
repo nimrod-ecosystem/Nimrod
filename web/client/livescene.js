@@ -29,7 +29,7 @@ import { normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
 // THE SKY OUTSIDE (2026-10-05): which weather overlays and washes a scene gets for the time of day and the
 // weather. Data and pure functions; see `sky` in mountScene and setSceneSky below.
-import { hourOf, dressHour, COVERED } from './scene_hours.js';
+import { hourOf, dressHour, cssAt, COVERED } from './scene_hours.js';
 import { WINDOW_CSS, lightSky, outside, skyCss, windowFall } from './scene_window.js';
 import { SCENE_SKY, skyLook, snowLook, weatherShown, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
@@ -1142,9 +1142,12 @@ const GROUND_THEMES = {
     },
     halo: 'dark',
     base: 'cyberpunk',
-    render: ({ settings = null, motion } = {}) => {
+    hours: { dim: true, ground: 'own' },      // its walls are lit windows over the ground, so a sky there would show through them
+    render: ({ settings = null, motion, weather = null } = {}) => {
+      // (row 2.967) It rains here when it rains outside. With no reading, or by its own weather, it always does, as it was drawn.
+      const wet = !weather || settings?.weather === 'season' || ['rain', 'storm'].includes(weather);
       const rain = Array.from({
-        length: 18
+        length: wet ? 18 : 0
       }, (_, i) => {
         const band = i % 3;
         return __lsh("span", {
@@ -1541,6 +1544,7 @@ const GROUND_THEMES = {
     },
     halo: 'dark',
     base: 'ocean',
+    hours: { tank: true },      // (row 2.967) its lamp goes down in the evening; there is no weather in a tank
     render: () => {
       const fish = [[0, 16, 22, '#f0dca0', 1], [1, 30, 15, '#f4b894', -1], [2, 44, 26, '#bfeaf4', 1], [0, 56, 13, '#f0b4c8', -1], [1, 24, 18, '#a8e6b4', 1], [2, 66, 20, '#f0dca0', -1], [1, 38, 12, '#bfeaf4', 1], [0, 72, 16, '#f4b894', -1]];
       return [/* the lamp in the hood, and the shaft it throws down the tank */
@@ -2243,7 +2247,7 @@ const SEASON_CSS = `
 
 /* `step`: how far along the next one is. 38 spreads a couple of dozen evenly; 73, the older scenes' own, lines them up in slanting columns. */
 const stars = (n, maxTop, seed = 3, step = 73) => Array.from({ length: n }, (_, i) => (
-  __lsh("span", { key: 'st' + i, className: "ngs-twinkle", style: {
+  __lsh("span", { key: 'st' + i, className: "ngs-twinkle", 'data-star': '', style: {
     left: ((i * step + seed * 29) % 97) * 1.03 + '%', top: (((i * 41 + seed * 17) % 89) * maxTop) / 89 + '%', width: i % 5 ? 2 : 3, height: i % 5 ? 2 : 3,
     borderRadius: '50%', background: '#f4f1dc', animationDuration: 3 + (i % 5) * 1.3 + 's', animationDelay: -(i * 0.7) + 's',
   } })
@@ -2285,6 +2289,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     __lsh("span", { key: key + 'f', style: { left: '-4%', right: '-4%', top: top + '%', bottom: 0, clipPath: clip, background: fill, filter: blur ? `blur(${blur}px)` : undefined } }),
   ];
   /* `glow` and `sun` are the file's own now (above GROUND_THEMES): Winter's day wears the same sun. */
+  const moonGlow = (...at) => { const g = glow('mh', ...at); g.dataset.moon = ''; return g; };
   const cloud = (key, t, w, delay, dur, op = 0.9, c = '#ffffff') => (
     __lsh("span", { key: key, className: "ngs-cloud", style: {
       top: t + '%', width: w + '%', aspectRatio: '3.2', left: -30 + (140 * ((delay % dur) / dur)) + '%', opacity: op,
@@ -2432,12 +2437,12 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     halloween: {
       label: 'Halloween', group: 'holiday',
       ground: 'linear-gradient(176deg,#151028 0%,#251a44 38%,#3a2a4e 56%,#1e1a2a 100%)',
-      tokens: DARK('#16121f', '#221a2e', '#a08ab8', '#f2a03c', 0.8), halo: 'dark', base: 'night',
+      tokens: DARK('#16121f', '#221a2e', '#a08ab8', '#f2a03c', 0.8), halo: 'dark', base: 'night', hours: { dim: true },
       site: SITE(true, '#16121f', '#221a2e', '#2c2238', '#f4eee6', '#d8cfe0', '#4a3c5c', '#f2a03c', '#1a1010', '#c9a8f0', '#16121f'),
       render: () => [
         ...stars(36, 38, 5),
-        glow('mh', 6, -6, 34, 46, 'rgba(255,200,120,.5)', 26),
-        __lsh("span", { key: "moon", style: { left: '14%', top: '6%', width: '15%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle at 40% 38%,#fff1c8,#f7c97a 60%,#e8a85a)' } }),
+        moonGlow(6, -6, 34, 46, 'rgba(255,200,120,.5)', 26),
+        __lsh("span", { key: "moon", 'data-moon': '', style: { left: '14%', top: '6%', width: '15%', aspectRatio: '1', borderRadius: '50%', background: 'radial-gradient(circle at 40% 38%,#fff1c8,#f7c97a 60%,#e8a85a)' } }),
         cloud('mc1', 26, 26, 40, 220, 0.22, '#5a4f80'), cloud('mc2', 32, 20, 140, 260, 0.18, '#5a4f80'),
         ...hill('h1', 46, 'polygon(0 50%,14% 32%,30% 46%,52% 18%,70% 36%,86% 22%,100% 40%,100% 100%,0 100%)', '#221a36', '#3c2f58', 1),
         house('house', 52, 52, 9, 14, '#120e1c', '#120e1c', '#ffbf5a'),
@@ -2478,7 +2483,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     christmas: {
       label: 'Christmas', group: 'holiday',
       ground: 'linear-gradient(176deg,#0e1430 0%,#1c2a52 34%,#3b4a68 52%,#8fa9bd 70%,#d8e2ea 100%)',
-      tokens: DARK('#141a2c', '#1e2638', '#8fa9bd', '#f2c94c', 0.8), halo: 'dark', base: 'winter',
+      tokens: DARK('#141a2c', '#1e2638', '#8fa9bd', '#f2c94c', 0.8), halo: 'dark', base: 'winter', hours: { dim: true },
       site: SITE(true, '#141a2c', '#1e2638', '#252f44', '#f4f6f8', '#d4dce4', '#3a4660', '#c9483b', '#ffffff', '#9fd4b0', '#141a2c'),
       render: ({ snow = AS_DRAWN } = {}) => {
         const tiers = [[0, 34, 38], [22, 44, 52], [44, 56, 66]];
@@ -2510,11 +2515,11 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
          rightmost. Outside Hanukkah (a preview, or a pin) it shows all eight. */
       render: ({ date, time, weather, settings } = {}) => {
         // (row 2.967) The window shows the hour and the real weather. With no reading, it is a night with snow, as it was drawn.
-        const known = !!weather && settings?.weather !== 'season', out = outside(time, known ? weather : null, { first: 'night' }), night = !time || time === 'night', still = !known || weather === 'snow';
+        const known = !!weather && settings?.weather !== 'season', out = outside(time, known ? weather : null, { first: 'night' }), night = !time || time === 'night', falls = known ? out.falls : 'snow';
         const n = hanukkahNight(date || new Date()) || 8;
         const slots = [0, 1, 2, 3, 'S', 4, 5, 6, 7];
         return [
-          __lsh("span", { key: "win", style: { left: '22%', right: '22%', top: '8%', height: '58%', background: night ? 'linear-gradient(180deg,#0c1228,#1a2a50 70%,#30466e)' : `linear-gradient(rgba(12,18,40,.35),rgba(12,18,40,.35)),${skyCss(out.sky)}`, overflow: 'hidden' } }, night && (!known || out.stars) && Array.from({ length: 22 }, (_, i) => __lsh("span", { key: 's' + i, className: "ngs-twinkle", style: { position: 'absolute', left: spread(i, 3) + '%', top: spread(i, 8) * 0.6 + '%', width: 2, height: 2, borderRadius: '50%', background: '#e8eef6', animationDuration: 3 + (i % 4) + 's' } })), __lsh("span", { style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '22%', background: 'linear-gradient(180deg,#b8c8d8,#e6eef4)', borderRadius: '50% 50% 0 0 / 30% 30% 0 0' } }), out.falls === 'rain' && fallsIn('fall', { inset: 0 }, 'rain'), still && Array.from({ length: 16 }, (_, i) => __lsh("span", { key: 'f' + i, className: "ng-seed", style: { position: 'absolute', left: spread(i, 4) + '%', width: 3, height: 3, borderRadius: '50%', background: '#f4f8fa', '--spin': '0deg', '--sway': (i % 2 ? 8 : -8) + 'px', animationDuration: 12 + (i % 4) * 3 + 's', animationDelay: -i * 1.4 + 's' } }))),
+          __lsh("span", { key: "win", style: { left: '22%', right: '22%', top: '8%', height: '58%', background: night ? 'linear-gradient(180deg,#0c1228,#1a2a50 70%,#30466e)' : `linear-gradient(rgba(12,18,40,.35),rgba(12,18,40,.35)),${skyCss(out.sky)}`, overflow: 'hidden' } }, night && (!known || out.stars) && __lsh('span', { key: 'sky', className: 'sw-out', style: { inset: 0 } }, stars(22, 60, 3, 38)), __lsh("span", { style: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '22%', background: 'linear-gradient(180deg,#b8c8d8,#e6eef4)', borderRadius: '50% 50% 0 0 / 30% 30% 0 0' } }), fallsIn('fall', { inset: 0 }, falls, { snow: '#eef4f8' })),
           __lsh("span", { key: "frame", style: { left: '22%', right: '22%', top: '8%', height: '58%', border: '10px solid #e6e2d6', boxSizing: 'border-box' } }),
           __lsh("span", { key: "mv", style: { left: 'calc(50% - 4px)', width: 8, top: '8%', height: '58%', background: '#e6e2d6' } }),
           __lsh("span", { key: "mh", style: { left: '22%', right: '22%', top: '36%', height: 8, background: '#e6e2d6' } }),
@@ -2535,7 +2540,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     newYear: {
       label: "New Year's", group: 'holiday',
       ground: 'linear-gradient(180deg,#05060f 0%,#0e1430 50%,#1a1a3a 70%)',
-      tokens: DARK('#0c0e1c', '#161a2c', '#8a92c0', '#ffd36e', 0.82), halo: 'dark', base: 'night',
+      tokens: DARK('#0c0e1c', '#161a2c', '#8a92c0', '#ffd36e', 0.82), halo: 'dark', base: 'night', hours: { dim: true },
       site: SITE(true, '#0c0e1c', '#161a2c', '#1e2338', '#f4f4fa', '#d2d4e6', '#30365a', '#d9b34a', '#14100a', '#9ad4e8', '#0c0e1c'),
       render: () => [
         ...stars(30, 50, 7),
@@ -2601,7 +2606,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     july4: {
       label: 'Fourth of July', group: 'holiday',
       ground: 'linear-gradient(180deg,#0c1430 0%,#1e2450 34%,#5a3a6a 52%,#c86a4a 62%)',
-      tokens: DARK('#10142a', '#1a2038', '#8a9ac8', '#ff6b5a', 0.82), halo: 'dark', base: 'night',
+      tokens: DARK('#10142a', '#1a2038', '#8a9ac8', '#ff6b5a', 0.82), halo: 'dark', base: 'night', hours: { dim: true },
       site: SITE(true, '#10142a', '#1a2038', '#222a46', '#f4f6fa', '#d2d8e8', '#323c64', '#c9483b', '#ffffff', '#8ab8ff', '#10142a'),
       render: () => [
         ...stars(24, 30, 9),
@@ -2619,7 +2624,7 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     lunarNewYear: {
       label: 'Lunar New Year', group: 'holiday',
       ground: 'linear-gradient(180deg,#140a14 0%,#2a1222 46%,#3a1a24 70%)',
-      tokens: DARK('#1a0e14', '#26141c', '#c98a8a', '#ffc457', 0.82), halo: 'dark', base: 'night',
+      tokens: DARK('#1a0e14', '#26141c', '#c98a8a', '#ffc457', 0.82), halo: 'dark', base: 'night', hours: { dim: true },
       site: SITE(true, '#1a0e14', '#26141c', '#321a24', '#f8f0ea', '#e2d2cc', '#4a2a34', '#c9302b', '#ffffff', '#ffc457', '#1a0e14'),
       render: () => [
         ...stars(18, 30, 4),
@@ -2641,10 +2646,12 @@ function makeSeasonScenes({ tree, haze, vignette, spread }) {
     diwali: {
       label: 'Diwali', group: 'holiday',
       ground: 'linear-gradient(180deg,#120a1e 0%,#24123a 46%,#3a1a3a 70%)',
-      tokens: DARK('#170e22', '#24162e', '#c9a0c8', '#ffc457', 0.82), halo: 'dark', base: 'night',
+      tokens: DARK('#170e22', '#24162e', '#c9a0c8', '#ffc457', 0.82), halo: 'dark', base: 'night', hours: { dim: true },
       site: SITE(true, '#170e22', '#24162e', '#2e1c3a', '#faf2ea', '#e6d6dc', '#48304e', '#e8833a', '#1a0e08', '#f2c4e8', '#170e22'),
-      render: () => [
+      render: ({ weather, settings } = {}) => [
         ...stars(26, 40, 6),
+        // (row 2.967) Rain and snow fall beyond the wall: the hall, and its lamps, stay dry.
+        fallsIn('fall', { left: 0, right: 0, top: 0, height: '45%' }, outside('night', weatherShown('diwali', { weather }, settings)).falls),
         burst('f1', 30, 10, 14, '#ffc457', 1), burst('f2', 72, 6, 16, '#f28ad0', 6),
         ...string('s1', 6, 10, ['#ffc457', '#ff8a5a', '#f2e27a', '#f28ad0'], 22, 0.4),
         __lsh("span", { key: "wall", style: { left: 0, right: 0, top: '44%', height: '22%', background: 'linear-gradient(180deg,#3a2240,#2a1830)' } }),
@@ -3674,8 +3681,10 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     const s = sceneOf(cfg.scene);
     let m = motionOf(cfg.motion, systemReduced);
     if (m === 'light' && s.lightStill) m = 'still';
-    const shown = s.hours ? hourOf(cfg.sky?.time, weatherShown(cfg.scene, cfg.sky, cfg.sceneSettings?.[cfg.scene] || null)) : null;   // (row 2.967)
+    const shown = s.hours ? hourOf(cfg.sky?.time, weatherShown(cfg.scene, cfg.sky, cfg.sceneSettings?.[cfg.scene] || null), s.hours.dim ? 'dim' : s.hours.tank ? 'tank' : null) : null;   // (row 2.967)
     root.style.background = shown?.look.sky || s.groundAt?.(cfg.sky?.time || null) || s.ground;   // (row 2.959) a scene may have a sky for each hour
+    // A tank's water is its ground, and so is a street's: each takes the hour's colors, and not its sky.
+    if (shown && (s.hours.tank || s.hours.ground === 'own')) { root.style.background = s.ground; if (!shown.look.same) root.style.background = cssAt(root.style.background, shown.look); }
     root.classList.toggle('ls-still', m === 'still');
     root.classList.toggle('ls-light', m === 'light');
     root.dataset.scene = cfg.scene;
