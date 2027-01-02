@@ -354,7 +354,7 @@ try {
     check(`${which}*** a press puts it in the scene, marks it, and keeps it ***`, await until(() => t.key('set-concert').getAttribute('aria-pressed') === 'true' && b().textContent === 'Set: a concert', 4000), b().textContent);
     b().click(); await sleep(60); check(`${which}pressed again: the themes are back`, !rows('.bt-sets').length && rows('.bt-looks').length > 4);
     t.bar().querySelector('[data-look="warm"]').click();
-    check(`${which}*** a theme with no room for one: gray, and it says which have ***`, await until(() => b().disabled, 4000) && /Winter/.test(b().title) && t.at(5) === b(), `${b().disabled} ${b().title}`);
+    check(`${which}*** a theme with no room for one: gray, and it says which have ***`, await until(() => b().disabled, 4000) && /Themes that have: \w/.test(b().title) && t.at(5) === b(), `${b().disabled} ${b().title}`);
     t.bar().querySelector('[data-look="winter"]').click();
     check(`${which}*** back in Winter, the concert is still the one ***`, await until(() => !b().disabled && b().textContent === 'Set: a concert', 4000), b().textContent);
     b().click(); await sleep(60); t.key('set-none').click(); check(`${which}None takes it away`, await until(() => b().textContent === 'Set: none', 4000), b().textContent);

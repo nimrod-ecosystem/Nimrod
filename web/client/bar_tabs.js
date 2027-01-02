@@ -339,11 +339,12 @@ export function createBarTabs({ root, actions, mods, host = () => null, sections
   }
   function drawSets() {
     const m = setsNow(); if (!m) return;
+    const room = (m.where || []).map((w) => themeName(w).name);      // the first three are named: what fits on the line
     const list = m.list || [], now = list.find((s) => s.id === m.now), sig = list.map((s) => s.id).join();
     if (!list.length) setOpen = false;
     off(E.set, !list.length);
     put(E.set, now ? `Set: ${now.label.toLowerCase()}` : 'Set');
-    E.set.title = list.length ? 'what’s in the scene, like a band on a stage. Press to see them' : `what’s in the scene, like a band on a stage. This theme has no room for one. Themes that have: ${(m.where || []).map((w) => themeName(w).name).join(', ')}`;
+    E.set.title = list.length ? 'what’s in the scene, like a band on a stage. Press to see them' : `what’s in the scene, like a band on a stage. This theme has no room for one. Themes that have: ${room.slice(0, 3).join(', ')}${room.length > 3 ? `, and ${room.length - 3} more` : ''}`;
     attr(E.set, 'aria-expanded', String(setOpen)); attr(stands, 'data-open', setOpen); attr(looks, 'data-away', setOpen);
     if (!setOpen) return;
     if (sig !== setSig) {
