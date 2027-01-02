@@ -51,6 +51,10 @@
 //     12 hours, where it used to stop at 5 and 6: what is further on takes no room now.
 //   * THE DAYS AS PEOPLE (row 2.921, his idea of 2026-12-31): one for each day, dressed for it, with the high on their clothes and the cloud, rain or
 //     snow over them. A choice beside the boxes, which stay the default: they say more in less room.
+//   * HOW IT LOOKS, AND HOW MUCH, FROM THE BAR (row 2.953; Mike, 2027-01-02: "on the control tab of the transport bar. I'd like to be able to
+//     choose like how it's visualized ... how many days to show"). Two buttons that open into their choices, and are the same two settings as
+//     in the menu: `daysAs` (boxes, people, houses, or a graph by hour) and `atOnce`, or `graphHours` for a graph. Two presses each.
+//     AGAINST one button that goes to the next look at each press: one press for a near one, but five looks are a guess at which comes next.
 //   * NOT settings, argued in place below: the 1-decimal rounding (COORD_DECIMALS), five geocoder
 //     matches (MATCHES), a 20 s request timeout (FETCH_TIMEOUT_MS), "old" after two missed refreshes
 //     (STALE_AFTER_REFRESHES).
@@ -58,7 +62,9 @@
 import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
-import { dayPersonSvg } from '../weather_people.js';
+import { dayPersonSvg, DAY_PEOPLE } from '../weather_people.js';
+import { dayHouseSvg } from '../weather_houses.js';
+import { lineSvg } from '../chart_line.js';
 import { createPanelButtons, PANEL_BUTTONS_FIELD } from '../panel_buttons.js';
 import { reachTrouble, cantReachWords, cantReachWhy } from '../outside_reach.js';
 // (row 2.814) The place lookup is shared: the site's one location (my_place.js) uses it too.
@@ -75,6 +81,7 @@ export const MAX_REFRESH_MIN = Math.max(...REFRESH_OPTIONS);
 export const STALE_AFTER_REFRESHES = 2;
 export const MAX_HOURS = 12;
 export const MAX_DAYS = 7;
+export const GRAPH_HOURS = Object.freeze([12, 24, 48]);   // half a day, a day, two: past that, a day says more than its hours do
 
 // Countries (by the screen's locale region) that read temperature in Fahrenheit.
 const FAHRENHEIT_REGIONS = new Set(['US', 'LR', 'MM', 'PR', 'GU', 'VI', 'AS', 'MP', 'BS', 'KY', 'PW', 'FM', 'MH']);
@@ -90,9 +97,13 @@ const SETTINGS = [
     options: REFRESH_OPTIONS.map((m) => ({ value: m, label: m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? '' : 's'}` })) },
   { key: 'show', label: 'Under the weather now, show', kind: 'choice', default: 'days', level: 'essential',
     options: [{ value: 'days', label: 'The days' }, { value: 'hours', label: 'The hours' }, { value: 'both', label: 'Both' }] },
-  { key: 'daysAs', label: 'Show the days as', kind: 'choice', default: 'boxes', level: 'essential',
-    options: [{ value: 'boxes', label: 'Boxes with a picture' }, { value: 'people', label: 'People dressed for the weather' }] },
-  { key: 'falls', label: 'Rain and snow move, over the people', kind: 'toggle', default: true, level: 'standard' },
+  { key: 'daysAs', label: 'Show it as', kind: 'choice', default: 'boxes', level: 'essential',
+    options: [{ value: 'boxes', label: 'Boxes with a picture (standard)' }, { value: 'people', label: 'People dressed for the weather' },
+      { value: 'houses', label: 'Houses, with the weather over them (beta)' }, { value: 'graph-temp', label: 'A graph of the temperature by hour (beta)' },
+      { value: 'graph-rain', label: 'A graph of the chance of rain or snow by hour (beta)' }],
+    note: 'Also on the bar when this panel is picked, with how many.' },
+  { key: 'graphHours', label: 'Hours on a graph', kind: 'choice', default: 24, level: 'standard', options: GRAPH_HOURS.map((n) => ({ value: n, label: String(n) })) },
+  { key: 'falls', label: 'Rain and snow move, over the people and houses', kind: 'toggle', default: true, level: 'standard' },
   { key: 'atOnce', label: 'How many at a time', kind: 'choice', default: 3, level: 'standard',
     options: [...[2, 3, 4, 5, 6, 7].map((n) => ({ value: n, label: String(n) })), { value: 0, label: 'As many as fit' }],
     note: 'Previous and Next show the rest. A narrow panel shows fewer.' },
@@ -107,6 +118,11 @@ export const howMany = (asked, width) => Math.max(1, Math.min(Number(asked) > 0 
 /** Where a row of `len` starts after moving on (1) or back (-1) by `n`, never past either end. PURE. */
 export const moveOn = (from, d, n, len) => Math.min(Math.max(from + d * n, 0), Math.max(0, len - n));
 export const DEFAULTS = Object.freeze(Object.fromEntries(SETTINGS.map((s) => [s.key, s.default])));
+
+// WHAT THE BAR OFFERS. Short words: the bar says which panel it is for. Three, five, seven or all of them, and the menu has the rest: each one more
+// is one more stop for a switch.
+const LOOKS = Object.freeze([['boxes', 'Standard'], ['people', 'People'], ['houses', 'Houses'], ['graph-temp', 'Temperature graph'], ['graph-rain', 'Rain or snow graph']]);
+const AMOUNTS = Object.freeze([3, 5, 7, 0]);
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -198,12 +214,15 @@ export function normalizeForecast(json) {
     hours.push({ time, tempC: num(h.temperature_2m?.[i]), code: num(h.weather_code?.[i]),
       rainPct: num(h.precipitation_probability?.[i]), isDay: h.is_day?.[i] !== 0 });
   });
+  // For a graph, further ahead: the two numbers it draws and no more, since this is kept with the panel.
+  const later = (Array.isArray(h.time) ? h.time : []).map((time, i) => ({ time, tempC: num(h.temperature_2m?.[i]), rainPct: num(h.precipitation_probability?.[i]) }))
+    .filter((x) => typeof x.time === 'string' && x.time > cur.time).slice(0, Math.max(...GRAPH_HOURS));
   const d = json.daily || {};
   const days = (Array.isArray(d.time) ? d.time : []).slice(0, MAX_DAYS).map((date, i) => ({
     date, code: num(d.weather_code?.[i]), maxC: num(d.temperature_2m_max?.[i]), minC: num(d.temperature_2m_min?.[i]),
     rainPct: num(d.precipitation_probability_max?.[i]),
   }));
-  return { now, hours, days };
+  return { now, hours, days, later };
 }
 
 const utcFromLocal = (s) => {   // 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', read as a wall clock
@@ -264,6 +283,21 @@ export function aheadOf(model) {
   const of = (k) => (model?.hours || []).map((h) => h[k]).filter((v) => v != null);
   const t = of('tempC'), r = of('rainPct');
   return { minC: t.length ? Math.min(...t) : null, maxC: t.length ? Math.max(...t) : null, rainPct: r.length ? Math.max(...r) : null };
+}
+/** What a graph of the hours shows: { kind, buckets, words, title, opts }, or null with nothing to draw. `kind`: 'temp' or 'rain'. PURE. */
+export function hourGraph(model, kind, hours, units) {
+  const rain = kind === 'rain', list = (model?.later || model?.hours || []).slice(0, hours);
+  const buckets = list.map((h) => ({ label: hourLabel(h.time), value: rain ? h.rainPct : temp(h.tempC, units) }));
+  const has = buckets.map((b, i) => [b.value, i]).filter(([v]) => v != null);
+  if (has.length < 2) return null;
+  const hi = has.reduce((a, b) => (b[0] > a[0] ? b : a)), lo = has.reduce((a, b) => (b[0] < a[0] ? b : a)), n = list.length;
+  const night = list.findIndex((h) => h.time.slice(0, 10) !== list[0].time.slice(0, 10));
+  const when = (i) => `${buckets[i].label}${night > 0 && i >= night ? ` ${n > 24 ? dayLabel(list[i].time, 2, { long: true }) : 'tomorrow'}` : ''}`;
+  const marks = list.map((h, i) => ({ i, label: dayLabel(h.time, 2) })).filter(({ i }) => i > 0 && list[i].time.slice(0, 10) !== list[i - 1].time.slice(0, 10));
+  const title = `${rain ? 'Chance of rain or snow' : 'Temperature'}, next ${n} hours`;
+  if (rain) return { kind, buckets, marks, title, words: hi[0] === 0 ? 'None expected.' : `Most likely at ${when(hi[1])}: ${hi[0]} percent.`, opts: { min: 0, max: 100, ticks: [0, 50, 100], unit: '%', bars: true } };
+  const min = Math.floor(lo[0] / 5) * 5, up = Math.max(Math.ceil(hi[0] / 5) * 5, min + 5), max = up - min > 5 && (up - min) % 10 ? up + 5 : up;   // so the line in the middle is a whole number too
+  return { kind, buckets, marks, title, words: `High ${hi[0]} at ${when(hi[1])}, low ${lo[0]} at ${when(lo[1])}.`, opts: { min, max, ticks: max - min > 5 ? [min, (min + max) / 2, max] : [min, max], unit: '°' } };
 }
 /** One day, as a sentence. */
 export function spokenDay(model, i, units, { lead = '' } = {}) {
@@ -458,6 +492,10 @@ registerModule(
     // ---- actions -----------------------------------------------------------------------------
     const dayCount = () => Math.min(clampInt(cfg.days, 1, MAX_DAYS, DEFAULTS.days), shown()?.model.days.length || 0);
     const hourCount = () => Math.min(clampInt(cfg.hours, 0, MAX_HOURS, DEFAULTS.hours), shown()?.model.hours.length || 0);
+    const look = () => (LOOKS.some(([v]) => v === cfg.daysAs) ? cfg.daysAs : DEFAULTS.daysAs);
+    const graphOf = () => (look() === 'graph-temp' ? 'temp' : look() === 'graph-rain' ? 'rain' : '');
+    const graphHours = () => (GRAPH_HOURS.includes(Number(cfg.graphHours)) ? Number(cfg.graphHours) : DEFAULTS.graphHours);
+    let open = '';                // which of the bar's two lists is open: '', 'look' or 'much'
     const showing = () => (['days', 'hours', 'both'].includes(cfg.show) ? cfg.show : DEFAULTS.show);
     // The panel, less its own margins (the 0.95; weather.css `.wx` padding); before it is laid out, what was asked for.
     const wide = () => { const w = rootEl?.clientWidth || 0; return w ? howMany(cfg.atOnce, w * 0.95) : (Number(cfg.atOnce) || DEFAULTS.atOnce); };
@@ -469,15 +507,23 @@ registerModule(
       render();
       return true;
     }
+    const keep = (patch) => { Object.assign(cfg, patch); try { state?.set?.(patch); } catch { /* this visit only */ } };
     /** What this panel can be asked to do, as buttons: { key, label, title, off }. None until there is weather to look through. */
     function buttonsNow() {
       if (!shown() || asking) return [];
-      const more = rowLength() > wide(), hours = showing() === 'hours';
-      const what = hours ? 'hours' : 'days';
+      const graph = !!graphOf(), more = !graph && rowLength() > wide(), hours = showing() === 'hours';
+      const what = hours ? 'hours' : 'days', many = graph ? graphHours() : Number(cfg.atOnce), all = (n) => (n ? String(n) : 'All that fit');
+      const list = { look: [`Look: ${LOOKS.find(([v]) => v === look())[1]}`, 'how the weather is shown'],
+        much: [graph ? `Hours: ${many}` : `How many: ${all(many)}`, graph ? 'how many hours the graph shows' : `how many ${what} at a time`] };
+      const opener = (k) => ({ key: k, label: open === k ? `◂ ${list[k][0].split(':')[0]}` : `${list[k][0]} ▸`, title: open === k ? 'back to the other buttons' : list[k][1], expanded: open === k });
+      const pick = (key, label, on, title) => ({ key, label: `${on ? '✓ ' : ''}${label}`, title, chosen: on });
+      if (open === 'look') return [opener('look'), ...LOOKS.map(([v, words]) => pick(`look:${v}`, words, v === look(), 'show the weather like this'))];
+      if (open === 'much') return [opener('much'), ...(graph ? GRAPH_HOURS : AMOUNTS).map((n) => pick(`much:${n}`, graph ? `${n} hours` : n ? `${n} ${what}` : all(n), n === many, graph ? 'on the graph' : 'at a time, or as many as there is room for'))];
       return [
         ...(more ? [{ key: 'prev', label: `◂ Previous ${what}`, short: '◂ Previous', title: `the ${what} before these`, off: from === 0, does: 'prev' }] : []),
-        { key: 'view', label: hours ? 'Show days' : 'Show hours', title: hours ? 'the days ahead, in place of the hours' : 'the hours ahead, in place of the days' },
-        ...(cfg.daysAs === 'people' ? [{ key: 'walk', label: 'Watch them walk on', title: 'today, then the week, over the whole screen, read aloud' }] : []),
+        ...(graph ? [] : [{ key: 'view', label: hours ? 'Show days' : 'Show hours', title: hours ? 'the days ahead, in place of the hours' : 'the hours ahead, in place of the days' }]),
+        opener('look'), opener('much'),
+        ...(look() === 'people' ? [{ key: 'walk', label: 'Watch them walk on', title: 'today, then the week, over the whole screen, read aloud' }] : []),
         ...(more ? [{ key: 'next', label: `Next ${what} ▸`, short: 'Next ▸', title: `the ${what} after these`, off: from >= rowLength() - wide(), does: 'next' }] : []),
       ];
     }
@@ -486,12 +532,14 @@ registerModule(
     function press(key) {
       if (dead || asking) return;
       if (key === 'prev' || key === 'next') turn(key === 'next' ? 1 : -1);
+      else if (key === 'look' || key === 'much') { open = open === key ? '' : key; render(); }
+      else if (key.startsWith('look:')) { from = 0; lit = -1; keep({ daysAs: key.slice(5) }); render(); }
+      else if (key.startsWith('much:')) { from = 0; lit = -1; keep({ [graphOf() ? 'graphHours' : 'atOnce']: Number(key.slice(5)) }); render(); }
       else if (key === 'walk') { try { bus.publish('weather/walk', {}); } catch (e) { console.error('weather: walking on', e); } }
       else if (key === 'view') {
         from = 0; lit = -1;
         const show = showing() === 'hours' ? 'days' : 'hours';
-        cfg.show = show;
-        try { state?.set?.({ show }); } catch { /* this visit only */ }
+        keep({ show });
         render();
       }
     }
@@ -515,6 +563,7 @@ registerModule(
       if (a === 'pick') { choose(matches[Number(el.dataset.i)]); return; }
       if (a === 'day') { lit = walk().indexOf(el); paintLit(); readDay(Number(el.dataset.i)); return; }
       if (a === 'now') { readNow(); return; }
+      if (a === 'graph') { lit = walk().indexOf(el); paintLit(); say(el.getAttribute('aria-label')); return; }
       if (a === 'retry') { restart(); return; }
       if (a === 'where') askWhere(el);
       if (a === 'bar') press(el.dataset.key);
@@ -554,7 +603,17 @@ registerModule(
 
     function ownButtonsHtml() {
       const list = buttonsNow();
-      return list.length ? `<div class="wx-nav"${own.here() ? '' : ' hidden'}>${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.off ? ' disabled' : ''}>${esc(b.short || b.label)}</button>`).join('')}</div>` : '';
+      return list.length ? `<div class="wx-nav"${own.here() ? '' : ' hidden'}>${list.map((b) => `<button type="button" class="wx-btn" data-act="bar" data-key="${b.key}" title="${esc(b.title)}"${b.expanded != null ? ` aria-expanded="${b.expanded}"` : ''}${b.chosen != null ? ` aria-pressed="${b.chosen}"` : ''}${b.off ? ' disabled' : ''}>${esc(b.short || b.label)}</button>`).join('')}</div>` : '';
+    }
+
+    // THE HOURS AS A GRAPH: the shared drawing (chart_line.js), at the size it is shown, and its high and low in words. Pressed, it says them.
+    // About a third of the panel: the weather now is above it, and its words below it are seen without scrolling.
+    function graphHtml(m, u) {
+      const g = hourGraph(m, graphOf(), graphHours(), u);
+      if (!g) return '<p class="wx-graph-none">There are no hours to draw yet.</p>';
+      const w = Math.round(Math.min(Math.max((rootEl?.clientWidth || 640) * 0.93, 260), 1400)), h = Math.round(Math.min(Math.max((rootEl?.clientHeight || 480) * 0.34, 140), w * 0.6));
+      return `<button type="button" class="wx-graph" data-bar-wakes data-walk data-act="graph" data-weather-graph="${g.kind}" aria-label="${esc(`${g.title}. ${g.words}`)}">
+        <span class="wx-graph-title">${esc(g.title)}</span>${lineSvg({ buckets: g.buckets }, { w, h, names: Math.max(3, Math.floor(w / 110)), marks: g.marks, ...g.opts })}<span class="wx-graph-words">${esc(g.words)}</span></button>`;
     }
 
     function forecastHtml(g) {
@@ -570,9 +629,10 @@ registerModule(
       drawnWide = n1;
       from = moveOn(from, 0, n1, rowLength());
       const part = (list, len) => { const at = moveOn(from, 0, n1, len); return list.slice(0, len).map((x, i) => [x, i]).slice(at, at + n1); };
-      const hours = view === 'days' ? [] : part(m.hours, hourCount());
-      const days = view === 'hours' ? [] : part(m.days, dayCount());
-      const buttons = ownButtonsHtml();
+      const graph = graphOf() ? graphHtml(m, u) : '';
+      const hours = graph || view === 'days' ? [] : part(m.hours, hourCount());
+      const days = graph || view === 'hours' ? [] : part(m.days, dayCount());
+      const buttons = ownButtonsHtml(), figure = { people: dayPersonSvg, houses: dayHouseSvg }[look()];
       const notice = stale ? `<div class="wx-stale" role="status" data-weather-stale>
           <p>Not updated since ${esc(sinceWords(g.at, now()))}. This is the last weather it had.</p>
           <button type="button" class="wx-btn wx-btn-small" data-act="retry">Try again now</button></div>` : '';
@@ -586,16 +646,19 @@ registerModule(
             ${detail ? `<span class="wx-detail" data-weather-detail>${esc(detail)}</span>` : ''}
           </span>
         </button>
-        ${hours.length ? `<ol class="wx-hours" aria-label="${hours.length} of the hours ahead" style="--wx-n:${n1}" data-weather-hours>${hours.map(([h]) => {
+        ${graph}${hours.length ? `<ol class="wx-hours" aria-label="${hours.length} of the hours ahead" style="--wx-n:${n1}" data-weather-hours>${hours.map(([h, i]) => {
           const hc = describeCode(h.code, h.isDay);
+          // Somebody else, or another house, for each hour: whoever it is for the day stands for the day.
+          if (figure) return `<li class="wx-hour wx-person"><span class="wx-hlabel">${esc(hourLabel(h.time))}</span>${figure({ minC: h.tempC, maxC: h.tempC, rainPct: h.rainPct }, { icon: hc.icon, number: h.tempC == null ? '' : deg(h.tempC), label: hc.words, who: DAY_PEOPLE[i % DAY_PEOPLE.length], which: i, night: !h.isDay })}
+            <span class="wx-hwords">${esc(hc.short)}</span>${h.rainPct != null ? `<span class="wx-hrain">${esc(chanceWords(h.rainPct, hc.snow))}</span>` : ''}</li>`;
           return `<li class="wx-hour"><span class="wx-hlabel">${esc(hourLabel(h.time))}</span>${iconSvg(hc.icon, { label: hc.words })}
             <span class="wx-htemp">${deg(h.tempC)}</span><span class="wx-hwords">${esc(hc.short)}</span>
             ${h.rainPct != null ? `<span class="wx-hrain">${esc(chanceWords(h.rainPct, hc.snow))}</span>` : ''}</li>`;
         }).join('')}</ol>` : ''}
         ${days.length ? `<ol class="wx-days" aria-label="${days.length} of the days ahead" style="--wx-n:${n1}" data-weather-days>${days.map(([d, i]) => {
           const dc = describeCode(d.code, true);
-          if (cfg.daysAs === 'people') return `<li><button type="button" class="wx-day wx-person" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
-            <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${dayPersonSvg(d, { i, icon: dc.icon, number: d.maxC == null ? '' : deg(d.maxC), label: dc.words })}
+          if (figure) return `<li><button type="button" class="wx-day wx-person" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">
+            <span class="wx-dlabel">${esc(dayLabel(d.date, i))}</span>${figure(d, { i, icon: dc.icon, number: d.maxC == null ? '' : deg(d.maxC), label: dc.words })}
             <span class="wx-dwords">${esc(dc.short)}</span>
             ${d.maxC != null ? `<span class="wx-dtemps">${deg(d.maxC)}${d.minC != null ? ` <span class="wx-dlow">/ ${deg(d.minC)}</span>` : ''}</span>` : ''}
             ${d.rainPct != null ? `<span class="wx-drain">${esc(chanceWords(d.rainPct, dc.snow))}</span>` : ''}</button></li>`;
@@ -686,6 +749,7 @@ registerModule(
 
     return {
       ...own.impl,
+      barFold: () => { if (open) { open = ''; render(); } },     // the bar went away, or another panel was picked
       __probe: () => ({ status: isStale() ? 'stale' : status, lit, cfg: { ...cfg }, units: units(), place: place(), chosen,
         matches: matches.map((m) => ({ ...m })), lastGood, stale: isStale(), timerPending: tickTimer != null }),
       init() {
@@ -709,7 +773,7 @@ registerModule(
         render();
         onSettings();
       },
-      onResize() { if (shown() && !asking && wide() !== drawnWide) render(); },
+      onResize() { if (shown() && !asking && (graphOf() || wide() !== drawnWide)) render(); },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;

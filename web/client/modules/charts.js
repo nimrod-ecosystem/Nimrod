@@ -50,6 +50,8 @@ import {
   chartModel, chartTable, spokenAnswer, normalizeChart, seriesColours, SERIES_TOKENS, CHART_DEFAULTS,
   WINDOWS, WINDOW_WORDS, SHOW_AS, SHOW_WORDS, WHAT_CHOICES, sourceWord, PLAY_LABELS_TOPIC, PLAY_KIND,
 } from '../play_charts.js';
+import { lineSvg, pc } from '../chart_line.js';
+export { lineSvg };
 import { CHARTS_SAY_TOPIC } from '../actions.js';
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL: any table with dates
 // and numbers (health results, a weather log, a spreadsheet), a line over time for each thing chosen, with its normal
@@ -179,7 +181,6 @@ const clip = (s, n = LABEL_MAX) => { const t = String(s || ''); return t.length 
 // theme's tokens that read on its surface (play_charts.js `seriesColours`), each falling back to a theme token.
 // The SVG is a picture of the table that follows it, so it is `aria-hidden`; the table is what is read.
 // ---------------------------------------------------------------------------------------------
-const pc = (i) => `var(--pc-${i + 1}, var(${SERIES_TOKENS[i % SERIES_TOKENS.length]}))`;
 
 /** Bars, longest is full width. `numbered: false`: a comparison, not a ranking - no numbers, a 0 has its row, and `on` marks one. */
 export function barSvg(rows, { numbered = true } = {}) {
@@ -196,29 +197,6 @@ export function barSvg(rows, { numbered = true } = {}) {
       + `<text x="${(w + 8).toFixed(1)}" y="${y + 54}" class="pc-svg-value">${r.value}</text>`;
   }).join('');
   return `<svg class="pc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${body}</svg>`;
-}
-
-export function lineSvg(series) {
-  const b = series?.buckets || [];
-  if (!b.length) return '';
-  const W = 640, H = 280, padL = 52, padR = 20, padT = 16, padB = 42;
-  const iw = W - padL - padR, ih = H - padT - padB;
-  const max = Math.max(1, ...b.map((x) => x.value));
-  const xAt = (i) => padL + (b.length === 1 ? iw / 2 : (iw * i) / (b.length - 1));
-  const yAt = (v) => padT + ih - (ih * v) / max;
-  const ticks = [...new Set([0, Math.round(max / 2), max])];
-  const grid = ticks.map((v) => `<line x1="${padL}" y1="${yAt(v).toFixed(1)}" x2="${W - padR}" y2="${yAt(v).toFixed(1)}" class="pc-grid"/>`
-    + `<text x="${padL - 10}" y="${(yAt(v) + 7).toFixed(1)}" class="pc-svg-axis" text-anchor="end">${v}</text>`).join('');
-  const every = b.length <= 8 ? 1 : Math.ceil(b.length / 6);
-  // A date under the last dot is wider than the room beside it (padR), so it ends at the edge.
-  const ends = (x, i) => i > 0 && i === b.length - 1 && String(x.label).length > 4;
-  // The last one is always named, so a name just before it is left out: they would be on top of each other.
-  const xl = b.map((x, i) => (((i % every === 0 && b.length - 1 - i >= every * 0.7) || i === b.length - 1)
-    ? `<text x="${ends(x, i) ? W : xAt(i).toFixed(1)}" y="${H - 8}" class="pc-svg-axis" text-anchor="${ends(x, i) ? 'end' : 'middle'}">${esc(x.label)}</text>` : '')).join('');
-  const pts = b.map((x, i) => `${xAt(i).toFixed(1)},${yAt(x.value).toFixed(1)}`).join(' ');
-  const dots = b.map((x, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(x.value).toFixed(1)}" r="5" fill="${pc(0)}"/>`).join('');
-  return `<svg class="pc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">`
-    + `${grid}${xl}<polyline points="${pts}" fill="none" stroke="${pc(0)}" stroke-width="3" stroke-linejoin="round" class="pc-line"/>${dots}</svg>`;
 }
 
 /** A pie, slices clockwise from the top in the rows' order, each numbered as the legend is. `colours` is how many
