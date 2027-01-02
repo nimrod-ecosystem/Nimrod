@@ -42,6 +42,7 @@ import {
 } from '../bar_toggle.js';
 // bar while playing (row 2.65)
 import { BAR_PLAY_FIELD, BAR_PLAY_AWAY, barPlayFrom, onModuleControl } from '../bar_toggle.js';
+import { barGoneClear, BAR_GONE_FIELD, isOutsideBar } from '../bar_toggle.js';
 import { moveOldBarToggleKey } from '../bar_toggle.js';   // T for the bar (row 2.72)
 import { isBarSwipe, BAR_SWIPE_MS } from '../bar_toggle.js';   // the swipe up from the bottom (2026-10-31)
 import { PLAY_STATE_TOPIC } from '../game_start.js';
@@ -417,6 +418,44 @@ const mouseNearBar = async (bar) => {
   }
 
   // =====================================================================================
+  section('*** a press outside the bar puts it down, and still does what it was aimed at (Mike, 2027-01-02) ***');
+  check('the modules while the bar is hidden: as they are, unless chosen, and not for a bar that only comes when asked', barGoneClear({}) && barGoneClear(null) && BAR_GONE_FIELD.default === 'clear'
+    && !barGoneClear({ barGone: 'panel' }) && !barGoneClear({ barShowsItself: BAR_SELF_ASKED }));
+  {
+    let needs = false; const q = createBarQuiet({ settings: () => ({}), now: () => 0, playing: () => true, fills: () => true, needed: () => needs });
+    const was = q.mayPopUp(); needs = true; const now = q.mayPopUp(); q.hide();
+    check('*** a game being played keeps the bar away, but not when the bar went with its buttons; the quiet period still counts ***', !was && now && !q.mayPopUp());
+  }
+  for (const placed of [false, true]) {
+    const which = placed ? 'a placed bar over the panels: ' : 'the screen\'s own bar: ';
+    const p = await profiles.create(`BT-outside-${placed}`); await profiles.addModule(p.id, 'calculator');
+    const k = await mountKiosk(root, { user: USER, profileId: p.id, profiles, bus: createBus(), dashboardDefault: placed, fullscreenElement: () => (placed ? root : null) });
+    const bar = () => root.querySelector(placed ? '.tb-bar' : '.k-controls'), shown = () => k.barToggle().showing, panel = () => root.querySelector('.k-stage .k-mod');
+    await until(() => !!bar() && panel()?.querySelector('button') && (!placed || kioskEl().dataset.plainBar === 'off'), 15000);
+    const show = async () => { if (!shown()) { await key('t'); } return until(shown, 2000); };
+    check(`${which}(setup) up`, await show(), J(k.barToggle()));
+    const b = [...panel().querySelectorAll('button')].find((x) => x.getClientRects().length && !bar().contains(document.elementFromPoint(...centre(x)))); let clicks = 0;
+    b.addEventListener('click', () => { clicks += 1; });
+    await pressAt(b, 'mouse');
+    check(`${which}*** a press on a module's button: the bar goes down, and the button is pressed ***`, !shown() && clicks === 1, `${shown()} ${clicks}`);
+    check(`${which}...it is not Hide: no quiet period`, !k.barToggle().hiddenByKey && k.barToggle().mayPopUp, J(k.barToggle()));
+    await mouseNearBar(bar());
+    check(`${which}...a pointer still beside it does not bring it back`, !shown());
+    for (const to of [kioskEl(), document]) to.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5 }));
+    await mouseNearBar(bar());
+    check(`${which}...gone away and come near again, it does`, shown());
+    bar().querySelector('button')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true })); await sleep(40);
+    check(`${which}a press on the bar itself leaves it up`, shown() && !isOutsideBar(bar()));
+    await pressQuiet(panel(), 'touch');
+    check(`${which}*** a touch on a module's own face puts it down too, and the next one brings it ***`, !shown() && !!(await pressQuiet(panel(), 'touch')).down && shown(), J(k.barToggle()));
+    k.holdBar(true); await pressQuiet(panel(), 'touch');
+    check(`${which}while somebody is being shown the bar, it stays`, shown()); k.holdBar(false);
+    const st = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER }); await st.load(); st.set({ barPinned: true }); await st.flush();
+    await until(() => kioskEl().hasAttribute('data-bar-pinned'), 8000); await pressQuiet(panel(), 'touch');
+    check(`${which}*** pinned, it stays ***`, shown()); st.destroy();
+    k.destroy(); root.innerHTML = '';
+  }
+
   section('*** ⌂ Home goes to your Home page (row 2.172); a paired screen\'s too, with a way back ***');
   {
     const p = await screenWith('BT-home');
