@@ -53,7 +53,7 @@ export async function spriteOf(svg, { cols, rows, fine = 6, doc = document, ...h
   await img.decode();
   const big = doc.createElement('canvas'); big.width = w; big.height = h;
   const g = big.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
-  const s = spriteFrom(g.getImageData(0, 0, w, h), { cols, rows, ...how });
+  const s = spriteFrom({ data: g.getImageData(0, 0, w, h).data, w, h }, { cols, rows, ...how });
   const out = doc.createElement('canvas'); out.width = cols; out.height = rows;
   out.getContext('2d').putImageData(new view.ImageData(s.data, cols, rows), 0, 0);
   return out;

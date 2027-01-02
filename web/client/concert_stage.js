@@ -84,7 +84,7 @@ const playerArt = (p) => {
 // from them, nothing from real chats, and "they" wherever words mention them.
 export const SINGER = Object.freeze({ who: 'Relay', look: Object.freeze({ tone: '#a8714a', hair: 'ponytail', hairColor: '#4a6ab0' }), outfit: 'fallSweater', sway: 5 });
 const SING = { joints: { shoulderL: { rot: 30 }, elbowL: { rot: -18 }, shoulderR: { rot: -10 }, elbowR: { rot: 136 } }, face: 'sleep' };   // eyes shut, as a singer's are; the mouth is its own piece
-const MOUTH = { x: 100, y: 105, w: 20, h: 18 };
+const MOUTH = { x: 100, y: 108, w: 20, h: 18 };       // where the kit's small shut mouth is, so that it is always covered
 /* How close: the figure's 200 wide at this many times its size, with its head near the top. Beside a picture of its own (`over`) the singer moves right. */
 const CLOSE = 1.5;
 const singerBox = (now) => ({ x: (now ? 350 : 262) - 100 * CLOSE, y: 36 - 30 * CLOSE });
@@ -274,7 +274,7 @@ const CSS = `
 .cs-live svg{position:absolute;display:block;inset:0;width:100%;height:100%;overflow:visible}
 .cs-crew,.cs-says{inset:0}
 .cs-singer{transform-origin:50% 90%}
-.cs-mouth{border-radius:50%;background:#7a2e2a;transform-origin:50% 30%;transform:scale(1,.7)}
+.cs-mouth{border-radius:50%;background:#7a2e2a;transform:scale(1,.7)}
 /* Do not disturb (dnd_behind.js) takes the whole big screen from whatever is on it, and gives it back: nothing under it is drawn meanwhile. */
 .cs-led:has(>.dnd-spot:not(:empty))>:not(.dnd-spot){display:none}
 /* A panel on the big screen (room_presets.js, its spot) covers the singer, who is then not drawn. */
