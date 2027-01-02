@@ -68,7 +68,7 @@ export const GAMES = Object.freeze({
 const OTHER = row(1, 1);
 // Paid for something else than play, each with a rule of its own: time marked or timed, a lesson's length, a chore, a fact (once each, after a
 // few seconds), a review that has come due, a step of the tour.
-export const NOT_GAMES = Object.freeze(['sprint', 'lessons', 'marked', 'quests', 'didyouknow', 'reviews', 'nimrod-tour']);
+export const NOT_GAMES = Object.freeze(['youtube', 'sprint', 'lessons', 'marked', 'quests', 'didyouknow', 'reviews', 'nimrod-tour']);
 // Chores and penalties are somebody's own numbers. Bonus is in, because it is what a module that names no type gets.
 export const GAME_TYPES = Object.freeze(['School', 'Play', 'Bonus']);
 
@@ -130,7 +130,8 @@ export const landed = (sum) => (sum <= TAPER_FROM ? sum : TAPER_FROM + TAPER_ROO
 export const tapered = (before, add) => (before + add <= TAPER_FROM ? add : cents(landed(before + add) - landed(before)));
 
 // Reading is not a game, and it tapers and pays both kinds as one does. What was read says so in a tag (fact_points.js), and each kind tapers by itself.
-export const FACT_SOURCE = 'didyouknow', READ_TAG = 'read:';
-export const isReading = ({ type, source, amount }) => amount > 0 && type === 'School' && source === FACT_SOURCE;
+// A learning video does the same (video_learning.js): with nobody there it would otherwise earn all night.
+export const FACT_SOURCE = 'didyouknow', READ_TAG = 'read:', VIDEO_SOURCE = 'youtube';
+export const isReading = ({ type, source, amount }) => amount > 0 && type === 'School' && (source === FACT_SOURCE || source === VIDEO_SOURCE);
 /** What tapers together: a game, or one kind of reading. PURE. */
 export const taperKey = (d = {}) => (d.source === FACT_SOURCE ? `${d.source} ${(d.tags || []).find((t) => String(t).startsWith(READ_TAG)) || ''}` : String(d.source));
