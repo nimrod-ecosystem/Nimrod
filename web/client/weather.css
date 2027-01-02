@@ -37,7 +37,21 @@
 .wx-detail{font-size:clamp(13px, 3.8cqmin, 32px);color:var(--text-muted)}
 
 /* As many side by side as the module said (`--wx-n`), each the same width: Previous and Next show the rest, so nothing scrolls sideways. */
-.wx-hours,.wx-days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--wx-n,3),minmax(0,1fr));gap:clamp(4px, 1.4cqmin, 12px)}
+.wx[data-in-scene="days"] .wx-days,.wx[data-in-scene="hours"] .wx-hours{--wx-row:var(--see-twice,grid)}   /* weather.js markStanding */
+.wx[data-in-scene-now] .wx-now{display:var(--see-twice,flex)}
+.wx-instead{display:none}
+.wx[data-in-scene] .wx-instead{display:var(--see-instead,none);flex-wrap:wrap;justify-content:space-around;gap:2px clamp(4px, 1cqmin, 24px);flex:1 0 auto;align-content:flex-end;align-items:center}   /* the bottom, where the feet are: no faces or numbers. One line each, so they stay low */
+.wx[data-in-scene] > :is(.wx-instead,.wx-nav,.wx-credit){margin-inline:var(--wx-clock-l,0) var(--wx-clock-r,0)}   /* weather.js besideClock */
+.wx-low{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:0 .45em;min-width:44px;min-height:44px;padding:2px 4px;border:0;border-radius:10px;background:transparent;color:var(--text);
+  font:inherit;font-weight:600;font-size:clamp(13px, 2.2cqmin, 24px);line-height:1.2;text-shadow:var(--see-words,none)}
+.wx[data-in-scene-now] .wx-low{flex-flow:column;justify-content:flex-start}   /* one more of them, so each is a short column, under the one it is about on the stage */
+.wx[data-in-scene-now] .wx-nav{order:var(--see-first,0)}   /* its buttons, when they are in the panel: on top, where the weather now was. At the bottom they covered a small stage on a phone */
+.wx[data-words="top"] .wx-instead{align-content:flex-start;margin-inline:0}   /* weather.js roomForWords. A clock down there is not beside them */
+.wx[data-words="none"] .wx-instead{display:none}
+.wx[data-words="none"]:not([data-in-scene-now]) .wx-nav{margin-top:auto}
+button.wx-low{cursor:pointer}
+button.wx-low[data-on="1"]{outline:max(3px, .6cqmin) solid var(--scan-ring,var(--link))}
+.wx-hours,.wx-days{list-style:none;margin:0;padding:0;display:var(--wx-row,grid);grid-template-columns:repeat(var(--wx-n,3),minmax(0,1fr));gap:clamp(4px, 1.4cqmin, 12px)}
 .wx-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px, 1.6cqmin, 14px)}
 .wx-nav[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */
 .wx-nav .wx-btn{text-align:center}
