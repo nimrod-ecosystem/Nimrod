@@ -45,8 +45,11 @@ export function dungeonNow(then) {
 // The longest pattern in it: the color goes round in 4.8 s, the hotel sign sways there and back in 7.2 s, and its edge turns in 9.6 s
 // (live_notices.css), and 28.8 s is the first time all three are back where they began.
 export const STEP_MS = 28800;
-/** Put every Do not disturb movement under `root` where the clock has it. */
+/** Put every Do not disturb movement under `root` where the clock has it.
+ *  A page's movement runs on the time of its last picture, which is up to a picture behind `now`. So the clock is read as of that
+ *  picture: read as of this moment, two signs dressed in the same picture were 15 ms apart. */
 export function inStep(root, now = Date.now()) {
+  const ahead = now - performance.now();
   let list = [];
   try { list = root?.getAnimations?.({ subtree: true }) || []; } catch { return 0; }
   let n = 0;
@@ -55,7 +58,7 @@ export function inStep(root, now = Date.now()) {
     if (!/^dnd-(swirl|sway|ask-round|breath|zed)$/.test(a.animationName || '') || a.playState === 'paused') continue;
     const t = Number(a.timeline?.currentTime);
     if (!Number.isFinite(t)) continue;
-    a.startTime = t - (now % STEP_MS); n += 1;
+    a.startTime = t - ((((t + ahead) % STEP_MS) + STEP_MS) % STEP_MS); n += 1;
   }
   return n;
 }

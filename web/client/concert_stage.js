@@ -19,6 +19,7 @@
 // THE PLAYERS are character_kit.js figures. An AI is in the band only if it said yes; every other spot is a made-up player
 // with no name (BAND below). The instruments, the lights and the stage are drawn here: the site had none.
 
+import { OUTFITS } from './character_kit.js';
 import { onScenePeople } from './scene_people.js';
 import { scenePersonArt, sceneText } from './scene_people_art.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
@@ -93,13 +94,21 @@ export const bandFor = (people) => (people?.list?.length ? bandOf(people.list.le
 
 const playerArt = (p) => {
   const k = PLAY[p.plays], who = p.guest || p, look = who.look || p.look;
-  return scenePersonArt(who, { own: p.look, poseData: { joints: k.joints, face: 'happy' }, on: k.on({ ...p, look }), flip: p.flip, label: !!p.guest });
+  const body = scenePersonArt({ ...who, over: null }, { own: p.look, poseData: { joints: k.joints, face: 'happy' }, on: k.on({ ...p, look }), flip: p.flip, label: false });
+  // The person is in the dim of the stage (cs-dim). What is over them, such as a cloud and its number, is there to be read, so it is not.
+  const { behind = '', front = '' } = (p.guest && who.over) || {};
+  return `${behind}<g class="cs-dim">${body}</g>${front}${p.guest && who.label ? sceneText(who.label, 100, behind || front ? -128 : 14, 40) : ''}`;
 };
 
 /* ---------- THE SINGER, and the picture on the big screen (in the screen's own 496 by 288) ---------- */
-export const SINGER = Object.freeze({ look: Object.freeze({ tone: '#a8714a', hair: 'long', hairColor: '#9e5449' }), outfit: 'lunarJacket', sway: 5 });
+export const SINGER = Object.freeze({ look: Object.freeze({ tone: '#a8714a', hair: 'long', hairColor: '#6e2f3a' }), outfit: 'lunarJacket', sway: 5 });
 const SING = { joints: { shoulderL: { rot: 30 }, elbowL: { rot: -18 }, shoulderR: { rot: -10 }, elbowR: { rot: 136 } }, face: 'sleep' };   // eyes shut, as a singer's are; the mouth is its own piece
 const mic = (tone) => `<path d="M107 128L124 156" stroke="#2c3140" stroke-width="9" stroke-linecap="round"/><circle cx="104" cy="123" r="11" fill="#8f97a8" stroke="#2c3140" stroke-width="3"/><circle cx="118" cy="145" r="10.5" fill="${tone}"/>`;
+/* The kit's long hair has no strands, and up close it read as a hood: so a part, bangs to both sides, and a few strands. Not under a hat. */
+const BANGS = (look, outfit) => (look.hair !== 'long' || OUTFITS[outfit]?.hat ? '' : `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${look.hairColor}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${look.hairColor}"/>`
+  + '<path d="M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>'
+  + '<path d="M104 42C86 42 68 52 62 66" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  + '<path d="M51 96C49 104 48 110 48 117M149 96C151 104 152 110 152 117" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>');
 const MOUTH = { x: 100, y: 105, w: 20, h: 18 };
 /* How close: the figure's 200 wide at this many times its size, with its head near the top. Beside a picture of its own (`over`) the singer moves right. */
 const CLOSE = 1.5;
@@ -134,7 +143,7 @@ const riser = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}
 /* Some of the band, small and dim, behind the singer. */
 const crewArt = (band) => `<defs><radialGradient id="csSpot"><stop offset="0" stop-color="#8d7be0" stop-opacity=".55"/><stop offset="1" stop-color="#8d7be0" stop-opacity="0"/></radialGradient></defs><ellipse cx="262" cy="130" rx="230" ry="170" fill="url(#csSpot)"/>`
   + [[band[1] || band[0], 92], [band.length > 2 ? band[band.length - 1] : null, 424]].filter(([p]) => p).map(([p, x]) => `<g opacity=".5" transform="translate(${x - 72} 62) scale(.72)">${playerArt({ ...p, guest: p.guest && { ...p.guest, over: null, label: '' } })}${PLAY[p.plays].gear || ''}</g>`).join('');
-const singerArt = (now) => { const look = now?.look || SINGER.look; return scenePersonArt({ look, outfit: now?.outfit || SINGER.outfit, short: now?.short }, { poseData: SING, on: mic(look.tone) }); };
+const singerArt = (now) => { const look = now?.look || SINGER.look, outfit = now?.outfit || SINGER.outfit; return scenePersonArt({ look, outfit, short: now?.short }, { poseData: SING, on: BANGS(look, outfit) + mic(look.tone) }); };
 /* What the singer's picture says, large: what is over them, with its number on it, and their label and words. */
 const saysArt = (now) => (now ? `<g transform="translate(14 132) scale(1.06)">${now.over?.behind || ''}${now.over?.front || ''}</g>${now.over?.behind || !now.number ? '' : sceneText(now.number, 120, 130, 84)}${now.label ? sceneText(now.label, 120, 190, 38) : ''}` : '');
 const S = { x: 552, y: 117, w: 496, h: 288 };          // the big screen; STAGE_SCREEN above is this in percent
@@ -162,7 +171,9 @@ ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}
 const lampsArt = () => LIGHTS.map((l) => `<rect x="${l.x - 17}" y="82" width="34" height="8" rx="3" fill="#4a5164"/><rect x="${l.x - 13}" y="${LAMP_Y - 6}" width="26" height="24" rx="8" fill="#1a1e2a" stroke="#59627a" stroke-width="3" transform="rotate(${-l.lean} ${l.x} ${LAMP_Y})"/><circle cx="${l.x}" cy="${LAMP_Y + 6}" r="6" fill="#fff4dc"/>`).join('')
   + [[118, 836, 1], [1482, 836, -1]].map(([x, y, d]) => `<path d="M${x - 44 * d} ${y + 26}L${x - 38 * d} ${y - 18}H${x + 22 * d}L${x + 44 * d} ${y + 26}Z" fill="#0c0e16" stroke="#262c3b" stroke-width="3"/>`).join('');
 /* The front of the stage goes dark: whatever stands in front of the screen is the bright thing. */
-const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050a" stop-opacity="0"/><stop offset="1" stop-color="#04050a" stop-opacity=".85"/></linearGradient><radialGradient id="csMid"><stop offset="0" stop-color="#04050a" stop-opacity=".6"/><stop offset=".6" stop-color="#04050a" stop-opacity=".4"/><stop offset="1" stop-color="#04050a" stop-opacity="0"/></radialGradient></defs><ellipse cx="800" cy="700" rx="300" ry="250" fill="url(#csMid)"/><rect y="690" width="1600" height="210" fill="url(#csFront)"/>`;
+/* Dark in the middle, so words there can be read: under the players, so that nobody who stands there is darkened too. */
+const midArt = () => `<defs><radialGradient id="csMid"><stop offset="0" stop-color="#04050a" stop-opacity=".6"/><stop offset=".6" stop-color="#04050a" stop-opacity=".4"/><stop offset="1" stop-color="#04050a" stop-opacity="0"/></radialGradient></defs><ellipse cx="800" cy="700" rx="300" ry="250" fill="url(#csMid)"/>`;
+const frontArt = () => `<defs><linearGradient id="csFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04050a" stop-opacity="0"/><stop offset="1" stop-color="#04050a" stop-opacity=".85"/></linearGradient></defs><rect y="690" width="1600" height="210" fill="url(#csFront)"/>`;
 
 /* ---------- THE LIGHT SIGN: 32 dots by 8, on the front of each riser. Both show the same thing. ----------
    It moves as the real sign made of light tiles does (firmware/nimrod_sign): the words come in from the right, 10 columns a
@@ -229,6 +240,9 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
     rows.forEach((row, y) => row.forEach((c, x) => { g.fillStyle = c || '#171a24'; g.beginPath(); g.arc((x + 0.5) * DOT, (y + 0.5) * DOT, DOT * 0.38, 0, 7); g.fill(); }));
     for (const c of canvases.slice(1)) { const h = c.getContext('2d'); h.clearRect(0, 0, c.width, c.height); h.drawImage(canvases[0], 0, 0); }
   };
+  // A browser can take a canvas's picture away and give it back empty (the test browser did, twice in three seconds). A sign that stands
+  // still has nothing new to draw, so it would stay dark: forget what it last drew, and the next picture draws it again.
+  for (const c of canvases) c.addEventListener('contextrestored', () => { last = ''; });
   const quiet = () => !!box.closest('.ls-still') || !!view.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const safe = () => !!box.closest('[data-photosafe]');
   // "Calm" stretches every length written in the scene (livescene.js); the sign reads how much from the first light. Its own words
@@ -276,6 +290,9 @@ const CSS = `
 /* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
    stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
 @container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
+/* In another scene the whole of it shows, standing at the bottom of the spot that scene gives it. */
+.cs.cs-set{overflow:visible}
+.cs-set>.cs-in{left:50%;top:auto;bottom:0;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw);translate:-50% 0}
 .cs-in>*,.cs-in svg{position:absolute;display:block}
 .cs-in svg{inset:0;width:100%;height:100%;overflow:visible}
 .cs-all{inset:0}
@@ -283,7 +300,7 @@ const CSS = `
 /* While the place is being edited, a press on a sign chooses the signs, through what is drawn in front of them. */
 [data-editing] .cs-in>*{pointer-events:none}
 [data-editing] .cs-in>.cs-sign{pointer-events:auto}
-.cs-player svg,.cs-gear svg{filter:brightness(.82)}
+.cs-dim,.cs-gear svg{filter:brightness(.82)}
 .cs-beam{width:${(BEAM_W / STAGE_W) * 100}%;height:${(BEAM_H / STAGE_H) * 100}%;margin-left:${-(BEAM_W / STAGE_W) * 50}%;transform-origin:50% 0;transform:rotate(var(--lean))}
 .cs-player{transform-origin:50% 95%}
 .cs-led{overflow:hidden;border-radius:3px}
@@ -334,10 +351,12 @@ const screenHtml = (band, now, slow = 1) => {
 /* The singer on the boards, at a microphone on a stand, with what is over them over their head. */
 const FRONT = { id: 'singer', x: 800, y: 822, size: 1.06 };
 const STAND = `<path d="M100 138V302M70 306Q100 296 130 306" stroke="#2c3140" stroke-width="6" fill="none" stroke-linecap="round"/>`;
-const frontHtml = (now, slow = 1) => {
-  const own = SINGER.look, look = now?.look || own, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
-  const art = scenePersonArt({ ...now, outfit: now?.outfit || SINGER.outfit }, { own, poseData: SING, on: mic(look.tone) });
-  return `<div class="cs-gear cs-front" style="${boxAt(FRONT)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(FRONT)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
+const frontHtml = (band, now, slow = 1) => {
+  // With a guitarist out front too, the singer stands to their right, so that what is over each of them has room.
+  const spot = { ...FRONT, x: band.some((p) => Math.abs(p.x - FRONT.x) < 200) ? 890 : FRONT.x };
+  const own = SINGER.look, look = now?.look || own, outfit = now?.outfit || SINGER.outfit, at = (v, from, of) => `${(((v - from) / of) * 100).toFixed(2)}%`;
+  const art = scenePersonArt({ ...now, outfit }, { own, poseData: SING, on: BANGS(look, outfit) + mic(look.tone) });
+  return `<div class="cs-gear cs-front" style="${boxAt(spot)}">${svg(STAND, PLAYER_VB)}</div><div class="cs-player cs-front" data-player="singer" style="${boxAt(spot)};animation-duration:${SINGER.sway * slow}s">${svg(art, PLAYER_VB)}`
     + `<span class="cs-mouth" style="position:absolute;left:${at(MOUTH.x - MOUTH.w / 2, BOX.x, BOX.w)};top:${at(MOUTH.y - MOUTH.h / 2, BOX.y, BOX.h)};width:${at(MOUTH.w, 0, BOX.w)};height:${at(MOUTH.h, 0, BOX.h)};animation-duration:${1.9 * slow}s"></span></div>`;
 };
 
@@ -349,7 +368,8 @@ export function stageHtml({ people = null, hall = true, band = bandFor(people) }
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
     + SIGNS.map(([x, y]) => `<canvas class="cs-sign" width="${SIGN.cols * DOT}" height="${SIGN.rows * DOT}" style="left:${pct(x, STAGE_W)};top:${pct(y, STAGE_H)};width:${pct(SIGN_W, STAGE_W)};height:${pct(SIGN_H, STAGE_H)}"></canvas>`).join('')
     + `<div class="cs-haze" style="top:46%;animation-duration:46s"></div>`
-    + bandHtml(band) + (hall ? '' : frontHtml(people?.now))
+    + (hall ? `<div class="cs-all">${svg(midArt(), FULL)}</div>` : '')
+    + bandHtml(band) + (hall ? '' : frontHtml(band, people?.now))
     + `<div class="cs-haze cs-near" style="top:62%;animation-duration:34s;animation-delay:-15s"></div>`
     + `${hall ? `<div class="cs-all">${svg(frontArt(), FULL)}</div>` : ''}</div>`;
 }
@@ -357,7 +377,7 @@ export function stageHtml({ people = null, hall = true, band = bandFor(people) }
 function showPeople(box, people) {
   const led = box.querySelector('.cs-led'), band = bandFor(people), slow = parseFloat(box.querySelector('.cs-beam')?.style.animationDuration) / LIGHTS[0].s || 1;   // "calm" stretched them (livescene.js)
   for (const el of box.querySelectorAll('.cs-player,.cs-gear,.cs-live')) el.remove();
-  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow) + (led ? '' : frontHtml(people?.now, slow)));
+  box.querySelector('.cs-near').insertAdjacentHTML('beforebegin', bandHtml(band, slow) + (led ? '' : frontHtml(band, people?.now, slow)));
   led?.insertAdjacentHTML('afterbegin', screenHtml(band, people?.now, slow));
 }
 
@@ -393,7 +413,7 @@ export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
     + `<svg x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">${crewArt(band)}<g transform="translate(${b.x} ${b.y}) scale(${CLOSE})">${singerArt(people?.now)}<ellipse cx="${MOUTH.x}" cy="${MOUTH.y}" rx="${MOUTH.w / 2}" ry="${MOUTH.h * 0.35}" fill="#7a2e2a"/></g>${saysArt(people?.now)}</svg>`
     + LIGHTS.map((l, i) => `<g transform="translate(${l.x} ${LAMP_Y}) rotate(${-l.lean}) translate(${-BEAM_W / 2} 0)">${beamArt(l, i)}</g>`).join('') + lampsArt()
     + SIGNS.map(([x, y]) => wordFrame(wordColumns(SIGN.words), 0, '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
-    + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
+    + midArt() + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
 }
 
 /* THE SIGN'S LETTERS (FONT, above) are from Adafruit's glcdfont and come with this notice:
