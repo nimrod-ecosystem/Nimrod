@@ -1974,7 +1974,6 @@ html[data-live-scene] body{background:transparent}
 .nw-topic[data-is="no"]{text-decoration:line-through;border-style:dashed;opacity:.8}
 .nw-add{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
 .nw-add input{flex:1 1 10em;min-width:0;min-height:44px;padding:.3em .7em;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:clamp(16px,3.4cqmin,26px);box-sizing:border-box}
-.dyk-ask{margin:0;font-size:clamp(14px,4cqmin,32px)}
 .dyk-bar{display:flex;gap:10px;flex-wrap:wrap}
 .dyk-bar[hidden]{display:none}   /* they are on the bar under the screen (panel_buttons.js) */
 /* A map and a line beside the card (row 2.907, fact_where.js): next to it in a wide panel, under it in a tall one. The card's words are sized by its

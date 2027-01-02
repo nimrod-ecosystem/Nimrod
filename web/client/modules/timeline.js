@@ -527,7 +527,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (cfg().readAloud) sayNow();
     return true;
   }
-  // A POINT FOR ONE OPENED BY A PRESS, by the rule of the Did you know panel (fact_points.js): up for a few seconds, once for each. One that
+  // A POINT FOR ONE OPENED BY A PRESS, by the rule of the Did you know panel (fact_points.js): once for each. One that
   // came from a link, a shuffle, or another panel ends the wait. A line of somebody's own data is never a fact, and never in the points' log.
   let reading = null;
   function read(item) {
@@ -639,8 +639,7 @@ registerModule(
       onResize() { panel?.sized(); },
       /** Shuffle on the bar, when this is the history one (shell_verbs.js SHELL_SHUFFLE). */
       shuffle: () => (tlConfig(state.get?.() || {}).source === 'history' ? shuffleOn(ctx.historyHub || historyHub()) : null),
-      onShow() { facts?.away(false); },
-      onHide() { facts?.away(true); state.flush?.(); },
+      onHide() { facts?.closed(); state.flush?.(); },
       destroy() {
         bar.destroy();
         try { panel?.destroy(); } catch { /* gone */ } panel = null;

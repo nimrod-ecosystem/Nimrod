@@ -77,13 +77,11 @@ const fakeBus = () => { const s = []; return { subscribe(t, f) { s.push([t, f]);
     {   // what was read
       let c = 0; const store = deviceStore(memory());
       const off = startTimeRecord({ screen: 'one', store, clock: () => t });
-      const f = createFactPoints({ points: () => 0, clock: () => c, kindOf: (i) => i.kind || 'facts', setTimer: () => 1, clearTimer: () => {} });
+      const f = createFactPoints({ points: () => 0, clock: () => c, kindOf: (i) => i.kind || 'facts' });
       f.opened({ id: 1 }); c += 20000; f.opened({ id: 2, kind: 'history' }); c += 300000; f.closed(); c += 50000; f.opened({ id: 3 }); c += 2000; f.closed();
       check('*** a card counts for the time it was up: a minute at most, and not one flicked past ***', J(timeDays()[day]) === J({ 'read.facts': 20, 'read.history': 60 }), J(timeDays()));
-      f.opened({ id: 4 }); f.closed(); f.came({ id: 5 }); c += 30000; f.came({ id: 6 }); c += 1000;
-      check('one that came by itself waits for a press', timeDays()[day]['read.facts'] === 20);
-      f.there();
-      check('...and then counts', timeDays()[day]['read.facts'] === 50, J(timeDays()));
+      f.came({ id: 5 }); c += 30000; f.came({ id: 6 }); c += 30000; f.closed();
+      check('one that came by itself is not reading', timeDays()[day]['read.facts'] === 20);
       f.destroy(); off();
       check('with no dashboard, nothing is kept and nothing breaks', J(timeDays()) === '{}');
     }

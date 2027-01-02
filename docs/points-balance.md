@@ -63,7 +63,7 @@ minutes really played are the ceiling: up to a quarter more than the time, math 
 Chores pay into the same School points. Add a new source to that table; the older table above says what each paid before.
 
 Since 2027-01-02 each kind of learning counts for at most an hour of the school day (`web/client/school_day.js` `KINDS`), and each limit is a
-setting. Points past it can still be spent. Cards that come by themselves count once somebody presses afterwards (`web/client/fact_points.js`).
+setting. Points past it can still be spent. A card counts when somebody opens it or moves to it, at any speed. One that comes by itself does not (`web/client/fact_points.js`).
 
 ## Points to spend, since 2027-01-02
 Mike: "a little more than what you would get in a minute, you know, if you're doing good at it", no hard cap but tapering "like how a compressor works on audio",
