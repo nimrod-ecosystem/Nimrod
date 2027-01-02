@@ -84,6 +84,9 @@
 /* (row 2.921) People stand on the page itself, with no box round each: a row of people, not seven pictures of one. */
 .wx-person{border-color:transparent;background:transparent}
 .wx-person .wx-dlow{font-size:clamp(13px, 3.4cqmin, 28px)}
+/* ...so with the panel see-through their small words are on the scene itself. The quiet color is picked for a solid panel, and in Winter it was
+   about the color of the snow (1.1 to 1, the artwork check of 2027-01-02). In every theme: the theme's own words, with its edge at their own size. */
+.wx-person :is(.wx-dlow,.wx-drain,.wx-hrain){color:var(--text);text-shadow:var(--see-words,none)}
 @media (prefers-reduced-motion: no-preference){
   .wx:not([data-still]) .wx-falls{animation:wx-fall 1.1s linear infinite}
   .wx:not([data-still]) .wx-falls[data-falls="snow"]{animation-duration:6s}
