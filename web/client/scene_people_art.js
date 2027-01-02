@@ -13,5 +13,5 @@ export const sceneText = (words, x, y, size, anchor = 'middle') => `<text x="${x
 export function scenePersonArt(p = {}, { poseData, face, on = '', own = {}, flip = false, label = true, body: drawn = true, strands = false } = {}) {
   const body = !drawn ? '' : figureBody(p.look || own, { outfit: p.outfit, ...(poseData ? { poseData } : {}), ...(face ? { face } : {}), ...(p.short ? { sleeves: 'short' } : {}), ...(strands ? { strands } : {}) }) + on;
   const top = p.over?.behind || p.over?.front ? -128 : 14;
-  return (p.over?.behind || '') + (body && `<g data-stands${flip ? ' transform="translate(200 0) scale(-1 1)"' : ''}>${body}</g>`) + (p.over?.front || '') + (label && p.label ? sceneText(p.label, 100, top, 40) : '');
+  return (p.over?.behind || '') + (body && `<g data-stands=""${flip ? ' transform="translate(200 0) scale(-1 1)"' : ''}>${body}</g>`) + (p.over?.front || '') + (label && p.label ? sceneText(p.label, 100, top, 40) : '');
 }
