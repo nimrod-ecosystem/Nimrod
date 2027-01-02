@@ -3402,11 +3402,15 @@ export function sceneLights(id) {
   return s.lights || (lit ? { color: lit } : null);
 }
 /** The scene showing on this page: the largest one drawn (a small preview is not it), the last of equals (a room's is inside). */
-export function shownScene(doc = document) {
+export const shownScene = (doc = document) => shownRoot(doc)?.dataset.scene || null;
+/** That scene's own choices ({ concert, weather, ... }; kiosk.js sceneSettingsFrom), or null. For scene_people.js scenePlaces. */
+export const shownSceneOwn = (doc = document) => OWN_CHOICES.get(shownRoot(doc)) || null;
+const OWN_CHOICES = new WeakMap();      // a drawn scene -> its own choices
+function shownRoot(doc) {
   let best = null, most = 0;
   for (const el of doc.querySelectorAll('.ls[data-scene]')) {
     const r = el.getBoundingClientRect(), a = r.width * r.height;
-    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el.dataset.scene; most = a; }
+    if (a > 0 && a >= most && el.dataset.scene !== NO_WORLD) { best = el; most = a; }
   }
   return best;
 }
@@ -3644,6 +3648,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     // (seasons) Photosafe while the screen has any flash limit; see above.
     root.toggleAttribute('data-photosafe', Number.isFinite(limitNow()));
     const own = cfg.sceneSettings?.[cfg.scene] || null;
+    OWN_CHOICES.set(root, own);
     // (row 2.781) A scene that snows by itself is told whether it does now, and what lies on its ground. A wired snow
     // part at 0 takes the scene's own flakes too, as SCENE_PARTS says it does.
     const snow = snowLook(cfg.scene, cfg.sky, own);

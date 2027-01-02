@@ -462,7 +462,7 @@ if (!motionOn) {
       && K.sceneSettingsFrom({}).winter.concert === undefined && K.sceneSettingsFrom({ sceneConcert: true }).winter.concert === true
       && K.sceneSettingsFrom({ sceneConcert: true }).winter.weather === K.sceneSettingsFrom({}).winter.weather && K.sceneSettingsFrom({ sceneConcert: true }).medieval.concert === undefined);
     {
-      const { mountScene } = await import('../livescene.js'), P = await import('../scene_people.js');
+      const { mountScene, shownSceneOwn } = await import('../livescene.js'), P = await import('../scene_people.js');
       const host = document.createElement('div'); host.style.cssText = 'position:relative;width:1280px;height:720px;overflow:hidden'; document.body.append(host);
       const scene = mountScene(host, { scene: 'winter', motion: 'gentle', sceneSettings: K.sceneSettingsFrom({}) }), ng = () => host.querySelector('.ng');
       const plain = ng().children.length, flakes = ng().querySelectorAll(':scope > .ng-seed').length, bare = !host.querySelector('.ls-concert');
@@ -473,6 +473,7 @@ if (!motionOn) {
       check('...some flakes fall behind the band and some in front', [2, 4].every((bit) => [...ng().querySelectorAll(':scope > .ng-seed')].some((f) => box?.compareDocumentPosition(f) & bit)));
       check('...everybody stands between the near trees', on.length === 5 && on.every((x) => x > 0.18 && x < 0.8), on.map((x) => x.toFixed(2)).join(' '));
       check('...and Winter has places for people only then', P.scenePlaces('winter') === null && P.scenePlaces('winter', K.sceneSettingsFrom({ sceneConcert: true }).winter)?.most === 5);
+      check('...which a panel can ask of the scene that shows', shownSceneOwn({ querySelectorAll: () => host.querySelectorAll('.ls') })?.concert === true);
       scene.destroy(); host.remove();
     }
     check('...both rows default to Design\'s choice', K.VILLAGE_LOOK_FIELD.default === 'framed' && K.VILLAGE_PEOPLE_FIELD.default === true);

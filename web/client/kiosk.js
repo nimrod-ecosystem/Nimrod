@@ -1175,6 +1175,7 @@ export async function mountKiosk(root, {
     // not exist yet, and the defaults are Design's.
     let sceneSettings;
     try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
+    const sceneSigWas = paintedSceneSig;
     try { paintedSceneSig = JSON.stringify([motion, sceneSettings]); } catch { /* before the levels exist */ }
     // (row 2.930) The page's own copy of the scene is behind this screen's, where nobody sees it: under 'light' it stands still.
     const resolved = applyTheme(document.documentElement, id, { flashLimit: flashLimitNow,
@@ -1191,6 +1192,8 @@ export async function mountKiosk(root, {
     // adds to it while it falls back, e.g. Halloween's cat on Night. See theme.js.)
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
     try { themeHasSigns = hasConcert(paintedTheme(id)?.scene); wearThemeSign(); } catch { /* before the person's rows exist */ }
+    // For a panel that stands people in the scene: whether it has places can have changed (livescene.js shownSceneOwn).
+    if (sceneSigWas && sceneSigWas !== paintedSceneSig) try { bus?.publish('screen/scene-changed', { theme: id }); } catch { /* nobody hears */ }
     panelThemes.repaint();
     try { arr.syncPlaceMotion?.(); arr.syncPlacePaint?.(); } catch { /* before the arrangement exists */ }
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
