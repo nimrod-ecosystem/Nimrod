@@ -703,6 +703,9 @@ try {
     check('*** a background with no places: the panel says so, and nobody is sent ***', !!t.q('[data-weather-noplaces]') && !now);
     check('...and it still shows the weather', t.qa('.wx-day').length === 3);
     const stage = document.createElement('div'); stage.className = 'ls'; stage.dataset.scene = 'concert'; stage.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(stage);
+    // It stands its people as a scene does: a number for each, here along y 300 from x `left` on.
+    let left = 50; const stand = (p) => { stage.innerHTML = p ? [...p.list, p.now].filter(Boolean).map((x, i) => `<i data-print="${x.number}" style="position:fixed;left:${left + i * 60}px;top:300px;width:40px;height:20px"></i>`).join('') : ''; };
+    const offStand = onScenePeople(stand);
     t.pub('ask'); await flush();
     check('*** on the concert stage: the three days, in order, and the weather now ***', now?.list.length === 3 && now.list.map((p) => p.number).join() === '72°,64°,34°' && now.now?.number === '68°', JSON.stringify(now?.list.map((p) => p.number)));
     check('each is somebody, dressed for it, with the sky and the number over them', now.list.every((p) => p.look && OUTFITS[p.outfit] && p.over.behind.includes(`data-print="${p.number}"`) && p.label && p.words) && new Set(now.list.map((p) => p.id)).size === 3);
@@ -716,6 +719,13 @@ try {
     const lows = () => t.qa('.wx-low').filter((b) => b.getClientRects().length), seen = (s) => t.q(s).getClientRects().length > 0;
     check('*** a see-through panel leaves out the days the people stand for, and the weather now, which is the singer ***', row(t) === 0 && !seen('.wx-temp'), String(row(t)));
     check('*** ...and says in small words what they do not: the lows, the rain, and how it feels ***', lows().length === 4 && /^NowFeels like 64°/.test(lows()[2].textContent) && /Low 50°Rain 80%$/.test(lows()[1].textContent), lows().map((b) => b.textContent).join(' | '));
+    for (const [x, why] of [[720, 'beside them all'], [600, 'over only some of them'], [-400, 'with some of them off the screen']]) {
+      left = x; stand(now); t.inst.impl.onResize(); check(`*** ${why}: the panel keeps its days and the weather now, as big as before ***`, row(t) === 3 && seen('.wx-temp') && !lows().length, String(row(t)));
+    }
+    left = 50; stand(now); t.inst.impl.onResize();
+    { const w = t.host.style.width; t.host.style.width = '250px'; t.inst.impl.onResize(); stage.querySelectorAll('i').forEach((e, i) => { e.style.left = `${5 + i * 50}px`; }); t.inst.impl.onResize();
+      check('*** a narrow panel over them says all three lows, where its row had room for fewer ***', lows().length === 4 && t.qa('.wx-day').length < 3, `${lows().length} ${t.qa('.wx-day').length}`); t.host.style.width = w; stand(now); t.inst.impl.onResize(); }
+    t.pub('next'); t.pub('prev');
     t.pub('ask'); await flush(); check('...and a switch still lands on each day', onDay && t.probe().lit === 0 && lows()[0].dataset.on === '1', String(t.probe().lit));
     { const first = now.list[0].label; t.pub('next'); t.pub('next'); t.pub('next'); await flush(); check('*** ...and next, past the last, moves the people on ***', now.list.length === 3 && now.list[0].label !== first, `${first} ${now.list[0].label}`); t.pub('back'); await flush(); }
     t.state.set({ show: 'both' }); await flush();
@@ -723,9 +733,9 @@ try {
     t.state.set({ show: 'hours' }); await flush();
     check('with the hours standing there, the hours go', t.q('.wx-hours').getClientRects().length === 0);
     t.state.set({ show: 'days' }); await flush();
-    setScenePeople('another', { list: [now.list[0]] });
+    setScenePeople('another', { list: [now.list[0]] }); await flush();
     check('*** another panel’s people have the places: the days come back ***', row(t) === 3 && !lows().length && seen('.wx-temp'));
-    setScenePeople('another', null);
+    setScenePeople('another', null); await flush();
     check('...and go again when they leave', row(t) === 0);
     t.state.set({ daysAs: 'boxes' }); await flush(); const std = row(t) === 3; t.state.set({ daysAs: 'scene' }); await flush();
     check('Standard has its days', std);
@@ -739,6 +749,7 @@ try {
     check('*** another look: the scene gets its own people back ***', now === null);
     t.state.set({ daysAs: 'scene' }); await flush(); const back = !!now; t.inst.destroy();
     check('...and when the panel goes away', back && now === null);
+    offStand(); stage.innerHTML = '';
     // Mike, 2027-01-02: "have the weather people be like shop owners, like having carts out front in little tents or whatever".
     stage.dataset.scene = 'medieval';
     const v = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 5 }, host: scratch(700, 480) }); await flush();

@@ -63,7 +63,7 @@ import { hourOptions, onClockHours } from '../clock_hours.js';
 import { registerModule } from '../module.js';
 import { iconSvg } from '../weather_icons.js';
 import { dayPersonSvg, personForScene, DAY_PEOPLE } from '../weather_people.js';
-import { scenePlaces, setScenePeople, peopleStand, onScenePeople } from '../scene_people.js';
+import { scenePlaces, setScenePeople, peopleStand, onPeopleDrawn, peopleSpots } from '../scene_people.js';
 import { shownScene, shownSceneOwn, FADE_MS } from '../livescene.js';
 import { dayHouseSvg } from '../weather_houses.js';
 import { lineSvg } from '../chart_line.js';
@@ -506,7 +506,7 @@ registerModule(
     // THE PEOPLE IN THE BACKGROUND (Mike, 2027-01-02: "you could select to drop those into the scene"). The scene says whether it has places and draws
     // them; this says who they are. The panel keeps the words and numbers, since a panel may well stand in front of somebody.
     const places = () => { try { return scenePlaces(shownScene(mount.ownerDocument), shownSceneOwn(mount.ownerDocument)); } catch { return null; } };
-    let sent = '', offPeople = null;
+    let sent = '', sentMany = 0, offPeople = null;
     function toScene() {
       const g = look() === 'scene' && !isStale() ? shown() : null, at = g && places();
       let people = null, key = '';
@@ -524,15 +524,19 @@ registerModule(
       }
       if (key === sent) return;
       sent = key;
+      sentMany = people ? people.list.length + (people.now ? 1 : 0) : 0;
       setScenePeople(ctx.instanceId || 'weather', people);
     }
     /* THE SAME DAYS TWICE (seen 2027-01-02: a see-through panel over the whole screen drew its days across the people's faces). While the people
-       really stand there, the row they stand for is marked, and weather.css leaves it out of a see-through panel. A solid one keeps it, because it
+       really stand there, and this panel is over every one of them, the row they stand for is marked, and weather.css leaves it out of a
+       see-through panel. Beside them, or over some, it keeps the row: another panel can be in front of the rest (seen with one panel of four). A solid one keeps it, because it
        hides whoever is behind it. The same for the weather now, where somebody is that (`inSceneNow`). insteadHtml has what the people do not say. */
+    const overThem = () => { const r = mount.getBoundingClientRect(), at = peopleSpots(mount.ownerDocument);
+      return sentMany > 0 && at.length >= sentMany && at.every((p) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom); };
     function markStanding() {
       const wx = rootEl?.querySelector('.wx');
       if (!wx || asking) return;
-      const was = wx.dataset.inScene || '', is = look() === 'scene' && shown() && places() && peopleStand(ctx.instanceId || 'weather') ? (showing() === 'hours' ? 'hours' : 'days') : '';
+      const was = wx.dataset.inScene || '', is = look() === 'scene' && shown() && places() && peopleStand(ctx.instanceId || 'weather') && overThem() ? (showing() === 'hours' ? 'hours' : 'days') : '';
       if (is) wx.dataset.inScene = is; else delete wx.dataset.inScene;
       wx.toggleAttribute('data-in-scene-now', !!is && !!places()?.now);
       if (is !== was) paintLit();                       // a switch is not left on a day that has just gone
@@ -720,11 +724,13 @@ registerModule(
     /* What the people do not say, in small words on a see-through panel, left to right as they stand: each day's low and its chance
        of rain, and how it feels now where somebody is the weather now. In place of the row (markStanding), so a switch still has each day to land on. */
     function insteadHtml(m, u, days, hours, detail) {
-      const at = places(), low = (c) => (c == null ? '' : `Low ${temp(c, u)}°`), rain = (r, snow) => (r == null ? '' : chanceWords(r, snow));
+      const at = places(), many = at ? Math.min(Number(cfg.atOnce) || at.most, at.most) : 0, low = (c) => (c == null ? '' : `Low ${temp(c, u)}°`), rain = (r, snow) => (r == null ? '' : chanceWords(r, snow));
       const item = (label, words) => `<b>${esc(label)}</b>${words.filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}`;
       if (!at || !(days.length || hours.length)) return '';
-      const all = showing() === 'hours' ? hours.map(([h]) => `<span class="wx-low">${item(hourLabel(h.time), [rain(h.rainPct, describeCode(h.code, h.isDay).snow)])}</span>`)
-        : days.map(([d, i]) => `<button type="button" class="wx-low" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">${item(dayLabel(d.date, i), [low(d.minC), rain(d.rainPct, describeCode(d.code, true).snow)])}</button>`);
+      // Everybody the scene has (toScene), where the row had room for fewer.
+      const these = (list, len) => list.slice(0, len).map((x, i) => [x, i]).slice(from, from + many);
+      const all = showing() === 'hours' ? these(m.hours, hourCount()).map(([h]) => `<span class="wx-low">${item(hourLabel(h.time), [rain(h.rainPct, describeCode(h.code, h.isDay).snow)])}</span>`)
+        : these(m.days, dayCount()).map(([d, i]) => `<button type="button" class="wx-low" data-bar-wakes data-walk data-act="day" data-i="${i}" aria-label="${esc(spokenDay(m, i, u))}">${item(dayLabel(d.date, i), [low(d.minC), rain(d.rainPct, describeCode(d.code, true).snow)])}</button>`);
       // In the middle, as the scene has them, so that nobody's words are under somebody else.
       if (at.now && detail) all.splice(Math.ceil(all.length / 2), 0, `<button type="button" class="wx-low" data-bar-wakes data-act="now" aria-label="Read the weather now aloud">${item('Now', detail.split(' · '))}</button>`);
       return `<div class="wx-instead" data-weather-instead>${all.join('')}</div>`;
@@ -836,14 +842,14 @@ registerModule(
         // Another theme, another background: looked at again once it is up (it fades in, livescene.js FADE_MS).
         // The same when the scene's own choices change, such as a concert standing in Winter.
         for (const topic of ['screen/theme-picked', 'screen/scene-changed']) bus.subscribe(topic, () => { if (look() === 'scene') setT(() => { if (!dead) render(); }, FADE_MS + 200); });
-        offPeople = onScenePeople(() => { if (!dead) markStanding(); });   // another panel's people took the places, or gave them back
+        offPeople = onPeopleDrawn(() => { if (!dead) markStanding(); });   // ours are up now, or another panel's people took the places or gave them back
         bus.subscribe('weather/ask', () => render());   // a room's window, just mounted, wants the weather now
         carryOver();
         if (place().kind === 'none') myPlace?.want();
         render();
         onSettings();
       },
-      onResize() { if (shown() && !asking && (graphOf() || wide() !== drawnWide)) render(); },
+      onResize() { if (shown() && !asking && (graphOf() || wide() !== drawnWide)) render(); else if (!dead) markStanding(); },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;
