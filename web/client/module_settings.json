@@ -1668,6 +1668,7 @@
  "timeline": [
   {"key":"source","label":"What it shows","kind":"choice","default":"auto","options":[{"value":"auto","label":"The chosen data if a Data manager panel is here, else facts, quotes and words"},{"value":"research","label":"Facts, quotes and words through history"},{"value":"data","label":"The data chosen in a Data manager panel"},{"value":"both","label":"Both, on one line"},{"value":"history","label":"What Through history has chosen"}]},
   {"key":"show","label":"Show only these","kind":"choice","default":"all","options":[{"value":"all","label":"Facts, quotes and words"},{"value":"fact","label":"Facts"},{"value":"quote","label":"Quotes"},{"value":"word","label":"Words"},{"value":"verse","label":"Bible verses that have a date"}]},
+  {"key":"look","label":"How it is drawn","kind":"choice","default":"named","options":[{"value":"named","label":"Standard: a sign for each, with a few words beside it"},{"value":"small","label":"Small marks, so that more of them fit"},{"value":"bricks","label":"A castle wall, where each colored brick is something that happened"}]},
   {"key":"scale","label":"Spacing","kind":"choice","default":"auto","options":[{"value":"auto","label":"Choose for me"},{"value":"even","label":"Even: a year is a year"},{"value":"recent","label":"More room for recent times"}]},
   {"key":"familiar","label":"Landmarks and periods under the line","kind":"toggle","default":true,"on":"Yes","off":"No"},
   {"key":"street","label":"Buildings along the line","kind":"toggle","default":true,"on":"Yes","off":"No"},
