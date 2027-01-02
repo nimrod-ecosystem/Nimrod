@@ -184,6 +184,31 @@ try {
   }
 
   // =====================================================================================
+  section('*** a page that was left lets go of its connection, and Back takes it up again ***');
+  {
+    FakeEventSource.instances.length = 0;
+    const { impl, ticketCount } = fakeTicketFetch(), win = new EventTarget(), go = (t) => win.dispatchEvent(new Event(t));
+    const p = createPush({ user: 'u', fetchImpl: impl, EventSourceImpl: FakeEventSource, reconnectDelayMs: 10, win });
+    go('pageshow');                              // every page gets one as it opens
+    await flush(); await flush();
+    check('opening the page makes one connection, not two', ticketCount() === 1 && FakeEventSource.instances.length === 1);
+    FakeEventSource.instances[0]._open();
+    const heard = []; p.subscribe('/x', () => heard.push(1));
+    go('pagehide');
+    check('*** left: closed at once, so that the next page has it to load with ***', FakeEventSource.instances[0].closed && !p.isConnected());
+    await new Promise((r) => setTimeout(r, 40));
+    check('...and nothing is tried while it is away', ticketCount() === 1);
+    go('pageshow'); await flush(); await flush();
+    const es = FakeEventSource.instances[1];
+    es?._open(); es?._message('/x');
+    check('*** Back: a new connection with a new ticket, and the same subscribers hear it ***', ticketCount() === 2 && p.isConnected() && heard.length === 1);
+    go('pagehide'); go('pageshow'); go('pagehide'); await flush(); await flush();
+    check('left while a ticket is on its way: nothing is opened behind the next page', FakeEventSource.instances.every((x) => x.closed), FakeEventSource.instances.map((x) => x.closed).join());
+    p.destroy(); const n = ticketCount(); go('pageshow'); await flush();
+    check('destroyed: it no longer listens', ticketCount() === n);
+  }
+
+  // =====================================================================================
   section('no EventSource in this environment — quietly inert, never throws');
   {
     const { impl } = fakeTicketFetch();

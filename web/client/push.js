@@ -29,7 +29,7 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
                               EventSourceImpl = (typeof EventSource !== 'undefined' ? EventSource : null),
                               fetchImpl = fetch, reconnectDelayMs = 3000, reconnectMaxMs = 60 * 1000, now = () => Date.now(),
                               setTimer = (fn, ms) => setTimeout(fn, ms),
-                              clearTimer = (id) => clearTimeout(id) } = {}) {
+                              clearTimer = (id) => clearTimeout(id), win = globalThis.window } = {}) {
   const subscribers = new Map();   // url -> Set<callback>
   let connected = false;
   let es = null;
@@ -37,6 +37,8 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
   let reconnectTimer = null;
   let downSince = now();           // since when there has been no connection (from the start: none yet)
   let tries = 0;                   // since it was last up
+  let turn = 0;                    // which try to connect is the newest: an older one still waiting for its ticket opens nothing
+  let away = false;                // the page has been left, and the browser may be keeping it for Back
 
   // 3 s, then twice as long each time, to once a minute: a refusal that lasts (signed out, a server being replaced) costs little.
   const again = () => {
@@ -59,14 +61,15 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
   // subscriptions sitting ready for whenever (if ever) the connection comes up.
   async function connect() {
     if (!EventSourceImpl) return;   // no EventSource in this environment — quietly inert
+    const mine = ++turn, over = () => destroyed || mine !== turn;
     try {
       const res = await fetchImpl(ticketUrl, { method: 'POST', headers: authHeaders(user) });
-      if (destroyed) return;
+      if (over()) return;
       // *** A REFUSED TICKET IS TRIED AGAIN (2026-12-31). *** It used to end here for good: one refusal, as while the site was being
       // updated, and the page asked for every row on its own timer until somebody reloaded it.
       if (!res.ok) { again(); return; }
       const { ticket } = await res.json();
-      if (destroyed) return;
+      if (over()) return;
       if (!ticket) { again(); return; }
       es = new EventSourceImpl(`${streamUrl}?t=${encodeURIComponent(ticket)}`);
       es.onopen = () => { connected = true; tries = 0; };
@@ -84,10 +87,24 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
         again();
       };
     } catch (err) {
-      again();
+      if (!over()) again();
     }
   }
   connect();
+
+  // *** A PAGE THAT WAS LEFT LETS GO OF ITS CONNECTION (2027-01-02). *** A browser keeps the last few pages for Back, with what they had open.
+  // Over HTTP/1.1 (a site at home, a dev server) it allows six connections to one site, so after five dashboards in one tab the next one
+  // had none left to load with, and stayed blank. Back takes it up again, with a new ticket.
+  const leave = () => {
+    away = true; turn += 1;
+    clearTimer(reconnectTimer); reconnectTimer = null;
+    if (connected) downSince = now();
+    connected = false;
+    es?.close(); es = null;
+  };
+  const back = () => { if (away && !destroyed) { away = false; tries = 0; connect(); } };
+  win?.addEventListener?.('pagehide', leave);
+  win?.addEventListener?.('pageshow', back);
 
   return {
     isConnected: () => connected,
@@ -106,6 +123,8 @@ export function createPush({ user, ticketUrl = '/api/stream/ticket', streamUrl =
     },
     destroy() {
       destroyed = true;
+      win?.removeEventListener?.('pagehide', leave);
+      win?.removeEventListener?.('pageshow', back);
       clearTimer(reconnectTimer); reconnectTimer = null;
       es?.close();
       es = null;
