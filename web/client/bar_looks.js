@@ -96,8 +96,8 @@ function ensureCss(doc) {
     return l.css.replaceAll('#{', `${btn}{`).replaceAll('${', `${bar}{`).replaceAll('$[', `${bar}[`).replaceAll('$ ', `${bar} `);
   }).join('')
     // A phone's buttons are small, and a long name fills one to its corners: nothing drawn there, so a word never lies on a picture or a nail.
-    // The row that is always there (Mute, Pinned, Hide) has short words and keeps its own.
-    + '.kiosk[data-bar-look][data-bar-look][data-bar-look] :is(.k-controls,.tb-bar)[data-tabs="narrow"] button:is([data-place],[data-list]):not([data-look],[data-always]){background-image:none}'
+    // The row that is always there (Mute, Pinned, Hide) has short words and keeps its own, but for a name.
+    + '.kiosk[data-bar-look][data-bar-look][data-bar-look] :is(.k-controls,.tb-bar)[data-tabs="narrow"] button:is([data-place],[data-list],[data-always="who"]):not([data-look]){background-image:none}'
     // The marks that say something, over a look's own shadows.
     + '.kiosk[data-bar-look][data-bar-look][data-bar-look][data-bar-look] :is(.k-controls,.tb-bar) button:is([data-place],[data-list],[data-always]):is(.on,[aria-pressed="true"]){box-shadow:inset 0 0 0 3px var(--bar-text)}';
   (doc.head || doc.documentElement).append(st);

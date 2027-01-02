@@ -53,8 +53,10 @@ const profiles = createProfilesClient({ user: USER });
 (async () => {
 try {
   {
-    const p = pageOf(['a', null, 'c'], ['d', null, 'e'], 0), q = pageOf(['a', null, 'c'], ['d', null, 'e'], 1);
-    check('*** a page is seven places, an empty one kept empty, and the rest is behind More ***', p.places.join() === 'a,,c,,,,' && p.pages === 2 && q.places.join() === 'd,e,,,,,' && pageOf(['a'], ['b'], 2).page === 0);
+    const full = ['a', null, 'c', 'x', 'x', 'x', 'g'], p = pageOf(full, ['d', null, 'e'], 0), q = pageOf(full, ['d', null, 'e'], 1);
+    check('*** a page is seven places, an empty one kept empty, and the rest is behind More ***', p.places.join() === 'a,,c,x,x,x,g' && p.pages === 2 && q.places.join() === 'd,e,,,,,' && pageOf(full, ['d', 'e'], 2).page === 0);
+    const one = pageOf(full, ['d'], 1), two = pageOf([...full.slice(0, 6), null], ['d', 'e'], 0);
+    check('*** what fits in the last places goes there, More\u2019s own with it, and there is no More ***', one.pages === 1 && one.page === 0 && one.places.join() === 'a,,c,x,x,x,g,d' && two.pages === 1 && two.places.join() === 'a,,c,x,x,x,d,e');
     check('...and nothing behind it means no More', pageOf(['a'], [], 0).pages === 1);
     check('*** at least 10 panels before More, on any screen, and never more rows than a phone or a wide bar holds ***', [[8, false], [4, true]].every(([per, thin]) => [0, 300, 700, 1080, 4000].every((h) => per * listRows(per, h, thin) >= LEAST_PANELS && listRows(per, h, thin) <= (thin ? 4 : 3))));
     {
@@ -121,12 +123,13 @@ try {
     const t = await open(['clock', 'weather'], { placed });
     check(`${which}*** six tabs, Control first and open ***`, [...t.bar().querySelectorAll('[data-tab]')].filter(seen).map((b) => b.textContent).join() === 'Control,Modules,Dashboards,Sound,Ask,Themes'
       && t.bar().querySelector('[data-tab="control"]').getAttribute('aria-pressed') === 'true');
-    const home = JSON.stringify(['hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+    await until(() => seen(t.act('who')));
+    const home = JSON.stringify(['who', 'hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
     check(`${which}Back, Pause, Next, and Next panel in places 1, 2, 3, and 7`, t.at(1) === t.act('back') && t.at(2) === t.act('playpause') && t.at(3) === t.act('next') && t.at(7) === t.act('panel'), t.places().join('|'));
     for (const id of ['modules', 'dashboards', 'sound', 'ask', 'themes', 'control']) {
       await t.go(id); await sleep(id === 'dashboards' ? 400 : 60);
-      const now = JSON.stringify(['hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
-      check(`${which}*** ${id}: Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
+      const now = JSON.stringify(['who', 'hush', 'settings', 'hidebar'].map((a) => { const r = t.act(a).getBoundingClientRect(), o = t.box.getBoundingClientRect(); return [r.left - o.left, r.top - o.top].map(Math.round); }));
+      check(`${which}*** ${id}: who it is for, Mute, Settings, and Hide have not moved, nothing is outside the bar or on top of another, and the words fit ***`,
         now === home && !inside(t).length && !laid(t) && !spill(t).length, `${now !== home ? 'moved ' + home + now : ''} out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
       if (id === 'modules') check(`${which}the panels are in Modules, and only there`, [...t.bar().querySelectorAll('.k-dot')].filter(seen).length === 2, t.places().join('|'));
       if (id === 'modules') check(`${which}*** they have a row of their own above the tabs, and the buttons that change them keep the places ***`, [...t.bar().querySelectorAll('.k-dot')].every((b) => b.dataset.list && !b.dataset.place && b.getBoundingClientRect().bottom <= t.bar().querySelector('[data-tab]').getBoundingClientRect().top + 1)
@@ -201,6 +204,8 @@ try {
   }
   {
     const t = await open(['clock', 'weather'], { width: 360 });
+    await until(() => seen(t.act('who')));
+    t.key('pin').click(); await sleep(80);           // "Pinned" is the longer word
     check('*** a phone: two rows of four, the tabs along the bottom ***', t.bar().dataset.tabs === 'narrow' && t.at(7).getBoundingClientRect().top > t.at(1).getBoundingClientRect().top
       && t.bar().querySelector('[data-tab]').getBoundingClientRect().top > t.act('settings').getBoundingClientRect().top, `${t.bar().dataset.tabs} ${[t.at(1), t.at(7), t.act('settings'), t.bar().querySelector('[data-tab]')].map((b) => Math.round(b.getBoundingClientRect().top))}`);
     for (const id of ['modules', 'dashboards', 'sound', 'ask', 'themes', 'control']) {
@@ -215,7 +220,36 @@ try {
       await t.go('control');
     }
     check('...and each is a fingertip tall', [...t.bar().querySelectorAll('button')].filter(seen).every((b) => b.getBoundingClientRect().height >= 43));
+    {
+      const spot = (b) => { const r = b.getBoundingClientRect(), o = t.box.getBoundingClientRect(); return `${Math.round(r.left - o.left)} ${Math.round(r.top - o.top)}`; }, rest = () => ['hush', 'settings', 'hidebar'].map((a) => spot(t.act(a))).join(), was = rest(), at = spot(t.act('who'));
+      check('*** a phone: who it is for stands before Mute, and each is a fingertip wide ***', t.act('who').dataset.always === 'who' && [...t.bar().querySelectorAll('[data-always]')].filter(seen).every((b) => b.getBoundingClientRect().width >= 43), [...t.bar().querySelectorAll('[data-always]')].filter(seen).map((b) => `${b.textContent} ${b.getBoundingClientRect().width}`).join());
+      {
+        const w = t.act('who'), had = w.textContent, r = document.createRange(); w.textContent = 'Who: Patricia';
+        r.setStart(w.firstChild, 5); r.setEnd(w.firstChild, 13);
+        check('...and a name of eight letters is not broken in two', r.getClientRects().length === 1 && !spill(t).length, `${[...r.getClientRects()].map((c) => Math.round(c.width))} ${w.clientWidth}`);
+        w.textContent = had;
+      }
+      const call = t.bar().querySelector('[data-call-controls]') || t.act('hush').parentElement.appendChild(Object.assign(document.createElement('span'), { className: 'k-call' }));
+      call.dataset.callControls = ''; call.innerHTML = '<button type="button" data-call="hangup">Hang up</button>'; call.hidden = false; await sleep(150);
+      const up = call.querySelector('button');
+      check('*** ...in a call Hang up has its place, and nothing else moves ***', seen(up) && spot(up) === at && rest() === was && !laid(t) && !spill(t).length, `${spot(up)} ${at} ${rest()} ${was} ${laid(t)} ${spill(t)}`);
+      await t.go('dashboards'); await sleep(300);
+      for (let i = 0; i < 5 && !seen(t.act('who')) && seen(t.key('more')); i++) { t.key('more').click(); await sleep(60); }
+      check('...and who it is for is in Dashboards until it ends', seen(t.act('who')) && !!t.act('who').dataset.place, t.places().join('|'));
+      call.hidden = true; call.innerHTML = ''; await sleep(150); await t.go('control');
+      check('...and then it is back', spot(t.act('who')) === at, spot(t.act('who')));
+    }
     check('...with most of the screen left for the panels', t.bar().offsetHeight < 640 * .5, String(t.bar().offsetHeight));
+    t.close();
+  }
+  // Music's seven fill the first page, and its Back and Next only move the light on the panel: no second page (Mike, 2027-01-01).
+  for (const [placed, width] of [[false, 1100], [true, 1100], [false, 860], [false, 360]]) {
+    const t = await open(['music', 'clock'], { placed, width }), which = `Music, ${placed ? 'the placed bar' : 'the plain bar'}, ${width} wide: `;
+    await t.go('modules'); [...t.bar().querySelectorAll('.k-dot')].filter(seen)[0].click(); await sleep(200); await t.go('control');
+    await until(() => seen(t.act('mediatrackprev')) && seen(t.act('who')));
+    check(`${which}*** its buttons and Next panel, no Back or Next, and so no More ***`, ['mediatrackprev', 'playpause', 'mediatracknext', 'mediarewind', 'mediaforward', 'mediastop', 'panel'].every((a, i) => t.at(i + 1) === t.act(a))
+      && !seen(t.key('more')) && !seen(t.act('back')) && !seen(t.act('next')), t.places().join('|'));
+    check(`${which}the words fit`, !inside(t).length && !laid(t) && !spill(t).length, `out ${inside(t).map((b) => b.textContent)} over ${laid(t)} spill ${spill(t)}`);
     t.close();
   }
   {

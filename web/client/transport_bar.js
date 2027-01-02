@@ -735,7 +735,7 @@ const CHECK_MS = 1000;
 // A thin gap marks where a group starts (`data-group-start`), not a box: the bar gets no longer.
 export const BAR_GROUP_NAMES = Object.freeze({
   game: 'this game', picked: 'the panel you picked', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
-  arrange: 'arrange the panels', places: 'the buttons of the open tab', tabs: 'what the bar shows', always: 'sound, settings, full screen and hide', music: 'music: a playlist, or a mood', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
+  arrange: 'arrange the panels', places: 'the buttons of the open tab', tabs: 'what the bar shows', always: 'who this is for, sound, settings, full screen and hide', music: 'music: a playlist, or a mood', sound: 'the sound of each panel', screen: 'sound, help, settings, full screen and hide',
 });
 export const BAR_ACT_GROUPS = Object.freeze({
   who: 'go', gohome: 'go', home: 'go',
