@@ -353,9 +353,18 @@ try {
       J(skyLook('winter', { time: 'day', weather: 'rain' })) === J({ overlays: [], tints: [] })
       && J(skyLook('winter', { time: 'night', weather: 'fog' })) === J({ overlays: ['fog'], tints: ['night'] }));
     check('the Night theme takes weather but no night wash (it is night already)', J(skyLook('night', { time: 'night', weather: 'snow' })) === J({ overlays: ['snow'], tints: ['cloud'] }));
-    check('*** a scene that is not listed ignores the sky: cozy (light), cyberpunk, ocean, steampunk, nimrod, and the indoor Hanukkah and Diwali ***',
-      ['cozy', 'cyberpunk', 'ocean', 'steampunk', 'nimrod', 'hanukkah', 'diwali'].every((sc) => J(skyLook(sc, { time: 'night', weather: 'rain' })) === J({ overlays: [], tints: [] })
+    check('*** a scene that is not listed ignores the sky: cyberpunk, ocean, steampunk, nimrod, and Diwali ***',
+      ['cyberpunk', 'ocean', 'steampunk', 'nimrod', 'diwali'].every((sc) => J(skyLook(sc, { time: 'night', weather: 'rain' })) === J({ overlays: [], tints: [] })
         && !sceneTakesSky(sc)) && sceneTakesSky('fall') && sceneTakesSky('winter') && sceneTakesSky('night'));
+    check('a room with a window takes the sky, and nothing is laid over the room', ['cozy', 'hanukkah'].every((sc) => sceneTakesSky(sc) && J(skyLook(sc, { time: 'night', weather: 'rain' })) === J({ overlays: [], tints: [] })));
+    {
+      const b = box(), at = (scene, sky) => { const s = mountScene(b, { scene, overlays: [], sky }), q = (x) => b.querySelectorAll(x).length, out = { html: b.querySelector('.ng').innerHTML, falls: q('.sw-fall'), flakes: q('.ng-seed'), stars: q('.ngs-twinkle') }; s.destroy(); return out; };
+      const sees = ['cozy', 'hanukkah'].map((sc) => ['dawn', 'day', 'dusk', 'night'].map((time) => at(sc, { time, weather: 'clear' })));
+      check('*** the window in Cozy and Hanukkah shows four different hours, with stars only at night ***', sees.every((four) => new Set(four.map((x) => x.html)).size === 4 && four.every((x, i) => (x.stars > 0) === (i === 3))), J(sees.map((four) => four.map((x) => x.stars))));
+      check('...rain falls outside it, once, and no snow with it', ['cozy', 'hanukkah'].every((sc) => { const x = at(sc, { time: 'night', weather: 'rain' }); return x.falls === 1 && !x.flakes && !x.stars; }) && !at('hanukkah', { time: 'day', weather: 'clear' }).flakes && at('hanukkah', { time: 'day', weather: 'snow' }).flakes === 16);
+      check('...and with no sky told, each is as it was drawn', at('cozy', null).html === at('cozy', { time: 'day', weather: 'clear' }).html && at('hanukkah', null).flakes === 16 && at('hanukkah', null).stars === 22);
+      b.remove();
+    }
     check('*** Design: rain, snow and fog go on top of whatever scene wins - a LIGHT one (Spring) gets the rain without the darkening wash ***',
       J(skyLook('spring', { time: 'night', weather: 'rain' })) === J({ overlays: ['rain'], tints: [] })
       && ['spring', 'summer', 'easter', 'stPatricks', 'valentines', 'harvest'].every((sc) => skyLook(sc, { time: 'day', weather: 'snow' }).overlays[0] === 'snow'
@@ -576,7 +585,7 @@ try {
     const keys = (s, m) => sceneWeatherFields(s, m).map((f) => f.key);
     check('*** the rows: the weather on a seasonal theme, the ground on Winter and Christmas, nothing anywhere else ***',
       J(keys('winter')) === J([sceneWeatherKey('winter'), SNOW_GROUND_KEY]) && J(keys('spring')) === J(['weatherInSpring'])
-      && !keys('night').length && !keys('cozy').length && !keys(null).length && !sceneHasSeason('night'));
+      && !keys('night').length && !keys('cyberpunk').length && !keys(null).length && !sceneHasSeason('night'));
     check('...with the wallpaper not following the weather, only the ground row is left', J(keys('winter', 'time')) === J([SNOW_GROUND_KEY]) && !keys('spring', 'off').length);
     check('...every row\'s key is one the screen reads', Object.keys(SCENE_SKY).every((s) => keys(s).every((k) => SCENE_WEATHER_KEYS.includes(k))));
 
@@ -615,6 +624,12 @@ try {
         const out = { shape: `${shape} ${size}`, color: c.style.getPropertyValue('--cloud') }; s.destroy(); return out; };
       const fair = clouds({ time: 'day', weather: 'clear' }), moonlit = clouds({ time: 'night', weather: 'clear' });
       check('a cloud at night is another color and the same shape', fair.shape === moonlit.shape && fair.shape.includes('gradient') && fair.color !== moonlit.color, J([fair, moonlit]));
+      const MT = await import('../medieval_theme.js'), noon = new Date(2027, 5, 1, 12), late = new Date(2027, 5, 1, 23), village = (date, covered) => MT.medievalBackdropSvg({ cast: false }, { date, covered }), skyIn = (s) => /id="vg-sky"[^>]*>(.*?)<\/linearGradient>/.exec(s)[1];
+      check('the village has a duller sky under cloud, by day and at night, and no stars', [noon, late].every((d) => skyIn(village(d, true)) !== skyIn(village(d, false))) && !village(late, true).includes('opacity=".8"/><circle cx="397"') && village(late, false).includes('<circle cx="397"') && !village(late, true).includes('<circle cx="397"'));
+      const drops = (scene, weather) => { const s = mountScene(host, { scene, overlays: [], sky: { time: 'day', weather } }), e = host.querySelectorAll(weather === 'rain' ? '.ng-rain' : '.ng > .ng-seed'), last = e[e.length - 1], out = { bg: last.style.background, wide: parseFloat(last.style.width) }; s.destroy(); return out; };
+      check('*** rain and snow over a daylight scene are darker or edged, and larger, so they can be seen ***', drops('summer', 'rain').bg !== drops('night', 'rain').bg && drops('summer', 'rain').wide > drops('night', 'rain').wide && drops('summer', 'snow').wide > drops('night', 'snow').wide, J([drops('summer', 'rain'), drops('night', 'rain')]));
+      const clover = (time) => { const s = mountScene(host, { scene: 'stPatricks', overlays: [], sky: { time, weather: 'clear' } }), out = [...host.querySelectorAll('.ng-kelp')].map((e) => e.style.backgroundImage).find((x) => x.includes('svg')); s.destroy(); return out; };
+      check('a clover is another green at night', !!clover('day') && !!clover('night') && clover('day') !== clover('night'));
       const bad = [];
       for (const t of LIGHTS) {
         const day = look(t, { time: 'day' }), was = look(t, null), at = Object.fromEntries(['dawn', 'dusk', 'night'].map((h) => [h, look(t, { time: h })]));
