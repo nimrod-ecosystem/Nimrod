@@ -34,6 +34,7 @@ import { drawOutside, scatter, skyOf, WINDOW_VIEWS } from '../window_view.js';
 import { nextSize, nextTurn, freeTurn, freeSize, isNewer, FORMAT_FREE, WALL, WALLS, SIZES, THINGS_MAX, HOME, starterHouse, houseId, readPlace, sizeOf, doorsOf, thingIn, paintRoom, tintRoom, addThing, removeThing, changeThing, changeDoor, keepIn, openSpot, modelOf } from '../world_place.js';
 import { planOf, doorKey, joins, moveWall, pushWall, addDoor, dropDoor, slideDoor, addRoom, dropRoom, withPlan, ROOM_NAMES } from '../world_plan.js';
 import { canTurn } from '../place_rules.js';
+import { flowerPot, FLOWERS_MOST, printer, computer, officeChair, filingCabinet, coffeeMachine } from '../props3d_office.js';
 import { THINGS, shelf, labelOf, canWear, canHue, hasLight, HUES, forWall, brickNode, boundsOf, createMaker, WALL_LOOKS, FLOOR_LOOKS, THING_LOOKS, CLOTH_LOOKS, DOOR_LOOKS, WINDOW_LOOKS } from '../world_things.js';
 import { roomScene, poseOf, viewsOf, waysIn, pointAt, wallFrame } from '../world_room3d.js';
 import { myModels, mineOf, createModelsKept } from '../models_kept.js';
@@ -220,6 +221,12 @@ try {
     check('*** every thing is a sensible size, stands on the floor or hangs by its middle, and can wear another material ***', !slow.length, slow.join('\n'));
     check('*** a rug is a little above the floor, so the two do not flicker ***', boundsOf(maker.get({ of: 'rug', mat: '', look: '' }).node('r')).lo[1] > 0.004);
     check('there is a sofa, a fridge and a sink to choose now', [sofa, fridge, sink, floorLamp].every((f) => boundsOf(f({ name: 'x' })).hi[1] > 0.5));
+    {
+      const count = (n) => flowerPot({ name: 'f', flowers: n }).parts.filter((p) => p.material === 'yellow').length, named = (n) => { const l = []; walk(n, (q) => q.name && l.push(q.name)); return l; };
+      check('*** a pot has as many flowers as it is told, none for none, and no more than can be counted ***', [0, 1, 2, 5, 6, 7, 12].every((n) => count(n) === n) && count(40) === FLOWERS_MOST && count(-3) === 0, J([0, 1, 6, 40].map(count)));
+      check('*** what moves or lights on an office thing has a name ***', ['printer.page', 'printer.light'].every((k) => named(printer({ name: 'printer' })).includes(k)) && named(computer({ name: 'c' })).includes('c.screen') && named(officeChair({ name: 'c' })).includes('c.seat') && named(filingCabinet({ name: 'c', drawers: 4 })).filter((k) => /drawer\d$/.test(k)).length === 4);
+      check('an empty coffee pot and a full one can both be drawn', [0, 0.5, 1].every((full) => { const l = []; walk(coffeeMachine({ name: 'c', full }), (q) => l.push(...q.parts)); return bake(l).data.every(Number.isFinite); }));
+    }
     check('a lamp gives light', !!maker.get({ of: 'floorlamp', mat: '', look: '' }).light && !maker.get({ of: 'sofa', mat: '', look: '' }).light);
     check('every look is a material there is, with a name', [...WALL_LOOKS, ...FLOOR_LOOKS, ...THING_LOOKS, ...CLOTH_LOOKS].every((l) => material(l.id) && /^#[0-9a-f]{6}$/i.test(l.color) && l.label));
     check('what hangs on a wall knows how high', forWall('window').up > 1 && forWall('sofa') === null && forWall('brick:base-bed') === null && forWall('constructor') === null);

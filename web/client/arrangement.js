@@ -51,7 +51,7 @@
 // of the room renderer (it is loaded only when a layout names a room), no change to any ring.
 
 import {
-  withSizes,
+  withSizes, withShare, shareOf,
   normalizeLayout, isArranged, resolveLayout, gridStyle, slotStyle, placedGeometry, layoutChange, normalizePlacedEntry,
   isPagePreset, pageCellStyle, FULL_OVERLAY_TYPES, normalizeSigns, normalizePaint, SIGN_WORDS_MAX, tabsOf, tabInFront, withTab, withoutTab,
 } from './layout.js';
@@ -78,13 +78,16 @@ import { classifyLayoutChange, sceneDoorChanges, sceneDoors, withDoor, withLook,
 import { LOOK_FIELD, LOOK_DEFAULT, builtActions } from './brick_builds.js';
 export { classifyLayoutChange };
 import { SHELL_PROMOTE, SHELL_DEMOTE } from './shell_verbs.js';
-import { QUICK_SWAP_TOPIC } from './actions.js';
+import { QUICK_SWAP_TOPIC, verbTopic } from './actions.js';
 // 2026-10-02: EDIT ANY MODULE IN PLACE (edit_mode.js argues it). This file owns which panel is being edited
 // on this dashboard, the ✎ corner beside ⤢, and the `shell/edit-panel` verb.
 import { createEditMode, EDIT_PANEL_TOPIC, editSettingsFrom, ensureEditCss } from './edit_mode.js';
 import { moveKeeping } from './dom_move.js';
 import { createClockPlace, clockOnOf } from './clock_place.js';   // the corner clock on one panel (row 2.954)
+import { wantSceneClock } from './scene_clock.js';   // ...and in the scene itself
 import { drawTabs } from './panel_tabs.js';     // panels that share one place (row 2.878)
+import { giveRoom, watchRoom, roomSign } from './panel_give.js';   // panels share the room by what is in them, until somebody sizes them
+import { WAKE_VERBS } from './panel_ring.js';
 import { drawLines } from './panel_lines.js';   // the edges between the panels (row 2.878)
 import { cornerShowCss } from './panel_corners.js';   // corner on hover (2026-10-09): when the corner shows
 // Row 2.62 step 4: a room's own objects as things an automation can drive (room_drive.js argues the shape).
@@ -272,8 +275,9 @@ export const SMALL_CLOCK_FIELD = Object.freeze({
   key: SMALL_CLOCK_KEY, label: 'Show a small clock', kind: 'choice', level: 'standard', default: KDEF.clock.corner,
   options: [
     { value: 'off', label: 'Off' }, { value: 'tl', label: 'Top left' }, { value: 'tr', label: 'Top right' },
-    { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' },
+    { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' }, { value: 'scene', label: 'In the scene' },
   ],
+  hint: 'in the scene: in Winter a snowman writes it in the snow; other themes show the corner clock',
 });
 // *** NOT OVER A GAME THAT FILLS THE SCREEN (Mike, 2026-12-25: "the clock keeps forcing itself on top of the game, so I
 // can't play the game because it's blocking the buttons"). *** A clock no panel holds is the corner clock, bottom left
@@ -295,6 +299,16 @@ export const isGameType = (type) => { const c = MODULE_CATEGORIES[type] || []; r
 export function clockCornerOf(s) {
   const c = s && s.kiosk && s.kiosk.clock && s.kiosk.clock.corner;
   return CLOCK_CORNERS.includes(c) ? c : KDEF.clock.corner;
+}
+/** In the scene (scene_clock.js)? Kept beside the corner, which is where the clock goes in a theme whose scene has no place for it. Pure. */
+export const clockInScene = (s) => s?.kiosk?.clock?.scene === true && clockCornerOf(s) !== 'off';
+/** What "Show a small clock" says, and what choosing one of its values writes. Pure, both. */
+export const clockChoiceOf = (s) => (clockInScene(s) ? 'scene' : clockCornerOf(s));
+export const clockChoices = Object.freeze([...CLOCK_CORNERS, 'scene']);
+export function clockPatchFor(value, s = null) {
+  if (value !== 'scene') return { corner: value, scene: false };
+  const c = clockCornerOf(s);
+  return { corner: c === 'off' ? KDEF.clock.corner : c, scene: true };
 }
 const wrap = (i, n) => ((i % n) + n) % n;
 
@@ -382,7 +396,10 @@ export function createArrangement({
     // ('off' too, 2026-10-03: "Show a small clock: Off" -- kiosk.css hides the corner clock; SMALL_CLOCK_FIELD.)
     kioskEl.dataset.clockCorner = CLOCK_CORNERS.includes(c.corner) ? c.corner : KDEF.clock.corner;
     overGames = clockOverGames(s);
-    clockPlace?.set(clockOnOf(s));
+    const inScene = !!clockEl && clockInScene(s);
+    if (inScene) kioskEl.dataset.clockIn = 'scene'; else delete kioskEl.dataset.clockIn;
+    wantSceneClock(kioskEl, inScene);
+    clockPlace?.set(inScene ? null : clockOnOf(s));
     try { syncGameAlone(); } catch { /* before the promote state exists (boot) */ }
   }
   let overGames = false;
@@ -546,6 +563,7 @@ export function createArrangement({
     // screen swap the empty-screen sentence below named the previous screen's failures as well.
     failedSlots.length = 0;
     stageEl.classList.add('k-grid');
+    given = null;
     stageEl.setAttribute('style', gridStyle(layout.preset, layout.sizes));
     // A PAGE THAT SCROLLS (row 2.127): parts stacked, each as tall as its own "Height on the page" (kiosk.js applies it
     // from the panel's row); an empty slot takes no room.
@@ -634,7 +652,7 @@ export function createArrangement({
     // Stage R: the modules placed freely are mounted HERE, before this check, so a screen whose panels
     // are all placed in the scene is not announced as empty -- and one whose placed modules all failed
     // names them, the same as failed slots.
-    if (canSize()) drawLines(stageEl, { layout: () => layout, show: showSizes, keep: keepSizes });
+    if (canSize()) drawLines(stageEl, { layout: shownLayout, show: showSizes, keep: keepSizes });
     await mountPlaced();
     showSpots();
     // The room's ✎ corner: a room with nothing in it yet has no panel whose corners would draw it.
@@ -687,13 +705,50 @@ export function createArrangement({
       paintFocus(first.id);
       renderMods();
     }
+    roomOpened();
   }
 
   // ---- how wide and how tall (row 2.878; panel_lines.js) ----
   // Only where a change can be kept: a dashboard inside a dashboard is pressed as one thing, and a preview is nobody's.
   const canSize = () => corners && !embedded && !!layoutStore && !!layout && !isPagePreset(layout.preset);
+  // What nobody has sized is shared by what is in it (panel_give.js): `given`, for this screen now, drawn and never saved.
+  let given = null, giving = null, settleLater = false;
+  const inPlaces = () => slotRecs.map((r) => ({ mount: r.el, room: () => r.instance?.room?.() }));
+  const shownLayout = () => (given && layout ? withSizes(layout, given) : layout);
+  function settleSizes() {
+    if (!canSize() || !stageEl.classList.contains('k-grid')) return;
+    if (shareOf(layout) !== 'fit') { if (given) { given = null; showSizes(); } return; }
+    // One filling the dashboard, or one above another on a phone: no edges to move. Asked again when they are back.
+    settleLater = !!promoted;
+    if (promoted || ('stackOnPhone' in stageEl.dataset && matchMedia('(max-width:600px)').matches)) return;
+    given = null;
+    given = giveRoom(stageEl, { layout, show: showSizes, panels: inPlaces() });
+  }
+  function roomOpened() {
+    if (!canSize()) return;
+    giving = giving || watchRoom({ stage: stageEl, root: stageEl.ownerDocument, bus, verbs: WAKE_VERBS.map(verbTopic), settle: settleSizes, sign: () => roomSign(stageEl, inPlaces()) });
+    giving.opened();
+  }
+  /** Panels that share the room by what is in them ('fit'), or keep the layout's own portions ('equal'). Sizes set by hand are let go. Saved. */
+  function keepShare(how) {
+    if (!canSize()) return false;
+    const to = (l) => withShare(withSizes(l, null), how === 'equal');
+    layout = to(layout);
+    given = null; showSizes(); settleSizes();
+    const base = savedBase();
+    if (base) saveLayout(to(base), base);
+    return true;
+  }
+  /** The same choice as a button among a panel's edit options. */
+  function shareActions(id) {
+    if (!canSize() || !layout.slots.includes(id) || layout.slots.filter(Boolean).length < 2) return [];
+    const fit = shareOf(layout) === 'fit';
+    return [{ id: 'share-room', label: fit ? 'Give the panels equal portions' : 'Share the room by what’s in the panels',
+      note: fit ? 'now each gets the room it needs' : shareOf(layout) === 'hand' ? 'now they are the sizes somebody set' : 'now each keeps its own portion, whatever is in it',
+      run: () => { keepShare(fit ? 'equal' : 'fit'); try { editMode?.select(null); } catch { /* not being edited */ } } }];
+  }
   function showSizes(sizes = null) {
-    const s = sizes ? withSizes(layout, sizes) : layout;
+    const s = sizes ? withSizes(layout, sizes) : shownLayout();
     const [, cols, rows] = /columns:([^;]+);grid-template-rows:([^;]+);/.exec(gridStyle(s.preset, s.sizes)) || [];
     if (!cols) return;
     stageEl.style.gridTemplateColumns = cols;
@@ -702,10 +757,14 @@ export function createArrangement({
   /** The panels are this size from now on (null: the layout's own again): drawn in place, and saved where a swap is. */
   function keepSizes(sizes = null) {
     if (!canSize()) return false;
-    layout = withSizes(layout, sizes);
+    // Set by hand to just the layout's own portions: that is a choice too, and it stays.
+    const to = (l) => { const n = withSizes(l, sizes); return withShare(n, !!sizes && shareOf(n) !== 'hand'); };
+    layout = to(layout);
+    given = null;
     showSizes();
+    if (!sizes) settleSizes();
     const base = savedBase();
-    if (base) saveLayout(withSizes(base, sizes), base);
+    if (base) saveLayout(to(base), base);
     return true;
   }
 
@@ -930,6 +989,7 @@ export function createArrangement({
       cell.append(oops);
     }
     renderMods();
+    if (!front) roomOpened();      // another module in the place. Not for a tab: its edges would jump at each press
   }
 
   // What pressing a PLACED panel's chip does: move focus there and repaint the ring and the bar.
@@ -2349,6 +2409,7 @@ export function createArrangement({
     const fid = ringFocusId();
     if (fid) paintFocus(fid);
     renderMods();
+    roomOpened();
     return true;
   }
   /** What panel `id` is SAVED as: its saved switch, else its own module (row 2.109; quick swap's home). */
@@ -2394,6 +2455,7 @@ export function createArrangement({
       ...(layout.tabs ? { tabs: layout.tabs.map((g) => g.map((x) => (x === oldId ? def.id : x))) } : {}) };
     slotRecs[at] = watchRec(await mountInstance(def, host));
     renderMods();
+    roomOpened();
     return true;
   }
 
@@ -2438,6 +2500,7 @@ export function createArrangement({
     const rec = recFor(promoted);
     promoted = null;
     syncRingAlone();   // fullscreen border: the others are back, so "which panel" is a question again
+    if (settleLater) settleSizes();
     try { rec?.instance?.onResize?.(); } catch { /* not load-bearing */ }
   }
   /** Fill this dashboard with panel `id`. `{ level: 'dashboard' }` if it now does; `{ level: 'top' }` when
@@ -3318,13 +3381,14 @@ export function createArrangement({
     recs: editPanels,
     boxOf: editBoxOf,
     settings: () => { try { return settings?.get?.() || {}; } catch { return {}; } },
-    onChange: () => {
+    onChange: (now) => {
+      if (!now) settleSizes();      // somebody finished editing a panel: what is in it may need another size
       try { ensureCorners(); } catch { /* not load-bearing */ }
       try { syncRoomHandles(); } catch (err) { console.error('arrangement: handles', err); }
     },
     // (note GS 2 step 2) Which chosen things get handles here, so their options card waits behind "Options".
     handlesFor: (id, t) => handlesApplyTo(id, t),
-    panelActions: (id) => (typeof panelActions === 'function' && spotChoices().some((c) => c.value && c.value === id) ? panelActions(id) : []),
+    panelActions: (id) => [...(typeof panelActions === 'function' && spotChoices().some((c) => c.value && c.value === id) ? panelActions(id) : []), ...shareActions(id)],
   }) : null;
   // `shell/edit-panel { id?, on? }`: a panel of THIS dashboard (another dashboard's id is not ours), or,
   // with no id, the focused one. `on` absent toggles.
@@ -3445,8 +3509,9 @@ export function createArrangement({
   // Every mounted record, and the links runner. The shell tears down everything else.
   function destroy() {
     wall.destroy();
-    clockPlace?.destroy();
+    clockPlace?.destroy(); wantSceneClock(kioskEl, false);
     dropHandles();
+    giving?.stop();
     try { offEditVerb?.(); editMode?.destroy(); } catch { /* already gone */ }
     try { for (const el of bgPressEls) for (const ev of BG_PRESS_EVENTS) el.removeEventListener(ev, onBackgroundPress, true); } catch { /* already gone */ }
     try { keyWin?.removeEventListener('keydown', onEditKey, true); } catch { /* already gone */ }
@@ -3542,6 +3607,10 @@ export function createArrangement({
     movePagePart,
     canSize,
     keepSizes,
+    // The layout at the sizes it is drawn now, and how the panels share the room while nobody has sized them (panel_give.js).
+    shownLayout,
+    keepShare,
+    settleSizes,
     putBehind,
     takeFromTabs,
     // The room's slots (room_scene.js `slots()`), while the scene is a mounted room; an empty Map otherwise.

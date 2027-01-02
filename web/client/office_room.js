@@ -61,6 +61,10 @@ const WIDE = 2.1, SIDE_W = 3 * THING_W;
 // A walk's speed in units a second, and the shortest and longest it takes. A round's stops, in seconds: at the
 // desk between two coffees, on the sofa, at the coffee, at the table talking; and how long one thing said stays up to be read.
 const PACE = 330, WALK_MIN_S = 1.5, WALK_MAX_S = 9, DESK_S = 30, SOFA_S = 14, POT_S = 5, TALK_S = 14, SAY_S = 4;
+// THE BOARD on the back wall: how many AIs are here and how many are working, to read from across a room (Mike, 2027-01-02: "maybe it should
+// be like on a sign somewhere in the background. Like maybe there's a monitor on the wall"). One column for each number, above the heads of
+// whoever stands in the break area.
+const BOARD_COL = 158, BOARD_H = 146, BOARD_Y = 14;
 // A nameplate: two lines of about this many letters fit the smallest cubicle.
 const NAME_LINE = 21;
 
@@ -87,9 +91,9 @@ const watchPose = { ...POSE_DATA.checkWatch, joints: { ...POSE_DATA.checkWatch.j
 const raise = (from) => ({ rot: [[0, from], [0.18, 0], [0.7, 0], [0.88, from], [1, from]] });
 const deskWatch = { ...MOTIONS.checkWatch, tracks: { ...MOTIONS.checkWatch.tracks, shoulderL: raise(7 - WATCH_ARM.shoulderL.rot), elbowL: raise(-WATCH_ARM.elbowL.rot) } };
 const PAINT = {
-  office: { panels: ['#9fb7b4', '#b7b295', '#a9b3c4'], post: '#5a6a72', desk: '#c9a678', seat: '#4f7f86', rug: '#c9c3b2' },
-  village: { panels: ['#b08a5a', '#a87a4a', '#b8946a'], post: '#6b4a32', desk: '#a8743a', seat: '#9e5449', rug: '#d8c69c' },
-  farm: { panels: ['#c9965e', '#b8844a', '#c4a06a'], post: '#7a5a3a', desk: '#a8845a', seat: '#7a8a5a', rug: '#c8ac7c' },
+  office: { up: '#e6dcc4', panels: ['#9fb7b4', '#b7b295', '#a9b3c4'], post: '#5a6a72', desk: '#c9a678', seat: '#4f7f86', rug: '#c9c3b2' },
+  village: { up: '#bfe0f0', panels: ['#b08a5a', '#a87a4a', '#b8946a'], post: '#6b4a32', desk: '#a8743a', seat: '#9e5449', rug: '#d8c69c' },
+  farm: { up: '#cfe7f2', panels: ['#c9965e', '#b8844a', '#c4a06a'], post: '#7a5a3a', desk: '#a8845a', seat: '#7a8a5a', rug: '#c8ac7c' },
 };
 const r1 = (n) => Math.round(n * 10) / 10;
 const clamp = (p) => Math.max(0, Math.min(100, +p || 0));
@@ -201,26 +205,47 @@ export function roomPlan(people, { w = 1600, h = 900 } = {}) {
 
 // ---- the place: wall and floor, as wide and as tall as the room ----
 const across = (U, step, f) => { let s = ''; for (let i = 0, x = step / 2; x < U + step / 2; x += step, i++) s += f(x, i); return s; };
+// What hangs where the board is comes down.
+const clearOf = (board, x, half) => !board || Math.abs(x - board.x) > board.w / 2 + half + 16;
 const PLACE = {
-  office: ({ U, V }) => `<rect width="${U}" height="${V}" fill="#b9b3a3"/><rect width="${U}" height="${WALL}" fill="#e6dcc4"/>`
+  office: ({ U, V, board }) => `<rect width="${U}" height="${V}" fill="#b9b3a3"/><rect width="${U}" height="${WALL}" fill="${PAINT.office.up}"/>`
     + across(V - WALL, 90, (y) => `<path d="M0 ${r1(WALL + y)}H${U}" stroke="#000" stroke-opacity=".06" stroke-width="3"/>`)
     + across(U, 90, (x) => `<path d="M${x} ${WALL}V${V}" stroke="#000" stroke-opacity=".06" stroke-width="3"/>`)
     + `<rect y="${WALL - 22}" width="${U}" height="22" fill="#8f9c7a"/>`
-    + across(U, 340, (x, i) => [
+    + across(U, 340, (x, i) => (clearOf(board, x, 110) ? [
       `<rect x="${x - 110}" y="50" width="220" height="140" fill="#bfe0f0" stroke="${ink}" stroke-width="5"/><path d="M${x} 50V190M${x - 110} 120H${x + 110}" stroke="${ink}" stroke-width="4"/>`,
       `<rect x="${x - 100}" y="150" width="200" height="12" fill="#8a5f3c" stroke="${ink}" stroke-width="2.4"/>${['#9e5449', '#14636A', '#c9a23a', '#4f7a32', '#7a5a9a', '#3a5a8a'].map((c, k) => `<rect x="${x - 80 + k * 22}" y="${110 - (k % 3) * 5}" width="17" height="${40 + (k % 3) * 5}" fill="${c}" stroke="${ink}" stroke-width="2"/>`).join('')}`,
       `<rect x="${x - 110}" y="50" width="220" height="140" fill="#bfe0f0" stroke="${ink}" stroke-width="5"/><path d="M${x} 50V190M${x - 110} 120H${x + 110}" stroke="${ink}" stroke-width="4"/>`,
       `<circle cx="${x}" cy="120" r="46" fill="#fbf6ec" stroke="${ink}" stroke-width="5"/><path d="M${x} 120V88M${x} 120L${x + 22} 130" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`,
-    ][i % 4]),
-  village: ({ U, V }) => `<rect width="${U}" height="${V}" fill="#c9b48a"/><rect width="${U}" height="${WALL}" fill="#bfe0f0"/><circle cx="${r1(U - 90)}" cy="70" r="38" fill="#f6d36b"/>`
+    ][i % 4] : '')),
+  village: ({ U, V }) => `<rect width="${U}" height="${V}" fill="#c9b48a"/><rect width="${U}" height="${WALL}" fill="${PAINT.village.up}"/><circle cx="${r1(U - 90)}" cy="70" r="38" fill="#f6d36b"/>`
     + across(U, 520, (x) => `<ellipse cx="${x}" cy="${WALL + 10}" rx="330" ry="86" fill="#9cc47a"/>`)
     + across(U, 520, (x) => `<rect x="${x - 90}" y="130" width="180" height="${WALL - 130}" fill="#d8c8a8" stroke="${ink}" stroke-width="3"/><path d="M${x - 106} 132L${x} 56L${x + 106} 132Z" fill="#9e5449" stroke="${ink}" stroke-width="3"/><rect x="${x - 22}" y="184" width="44" height="${WALL - 184}" fill="#6b4a32" stroke="${ink}" stroke-width="2.4"/><path d="M${x + 180} 240l34 -90l34 90Z" fill="#7a8a5a"/>`)
     + `<rect y="${WALL - 10}" width="${U}" height="${BREAK_H - 20}" fill="#8ab468"/>`,
-  farm: ({ U, V }) => `<rect width="${U}" height="${V}" fill="#b89a6a"/><rect width="${U}" height="${WALL}" fill="#cfe7f2"/><circle cx="90" cy="74" r="38" fill="#f6d36b"/>`
+  farm: ({ U, V }) => `<rect width="${U}" height="${V}" fill="#b89a6a"/><rect width="${U}" height="${WALL}" fill="${PAINT.farm.up}"/><circle cx="90" cy="74" r="38" fill="#f6d36b"/>`
     + across(U, 520, (x) => `<ellipse cx="${x}" cy="${WALL + 10}" rx="340" ry="80" fill="#a8c878"/>`)
     + across(U, 900, (x) => `<rect x="${x + 100}" y="110" width="180" height="${WALL - 110}" fill="#9e3a2a" stroke="${ink}" stroke-width="3"/><path d="M${x + 86} 114L${x + 190} 44L${x + 294} 114Z" fill="#6e2a1e" stroke="${ink}" stroke-width="3"/><rect x="${x - 60}" y="96" width="52" height="${WALL - 96}" rx="24" fill="#c9cfd8" stroke="${ink}" stroke-width="3"/>`)
     + `<rect y="${WALL - 10}" width="${U}" height="${BREAK_H - 20}" fill="#a8c878"/>`,
 };
+
+/** What the board says, or null with no list: { here, working, waiting, lights: a state each }. PURE. */
+export function boardSays(threads) {
+  if (!threads) return null;
+  const n = (s) => threads.filter((t) => t.state === s).length;
+  return { here: threads.length, working: n('working'), waiting: n('waiting'), lights: THREAD_STATES.flatMap((s) => Array(n(s)).fill(s)) };
+}
+const LIGHT = { working: '#7fe3a0', waiting: '#ffc21f', finished: '#8fb7e8', resting: '#5f7a78' };
+const boardPlace = (says, U, above) => ({ x: r1(U / 2), y: BOARD_Y, rod: BOARD_Y + above, w: BOARD_COL * (says.waiting ? 3 : 2) + 34, h: BOARD_H });
+// Indoors a monitor; outdoors the same numbers on a board between two posts. Its words are the page's own (roomWords), so here it is a picture.
+function board(b, says, place, words) {
+  const cols = [[says.here, 'here', '#f4fbf8'], [says.working, 'working', LIGHT.working], ...(says.waiting ? [[says.waiting, 'waiting', LIGHT.waiting]] : [])];
+  const step = Math.min(18, (b.w - 50) / Math.max(1, says.lights.length)), x0 = -step * (says.lights.length - 1) / 2, left = -BOARD_COL * (cols.length - 1) / 2;
+  return `<g class="ao-board" aria-hidden="true"><title>${esc(words)}</title>${at(b.x, b.y, (place === 'office' ? `<path d="M0 -${b.rod}V6" stroke="#3a444a" stroke-width="12"/>`
+    : [-1, 1].map((k) => `<rect x="${r1(k * (b.w / 2 - 20) - 7)}" y="0" width="14" height="${WALL - b.y}" fill="#6b4a32" stroke="${ink}" stroke-width="2.4"/>`).join(''))
+    + `<rect x="${r1(-b.w / 2)}" width="${b.w}" height="${b.h}" rx="10" fill="${place === 'office' ? '#2b3439' : '#7a5a3a'}" stroke="${ink}" stroke-width="4"/><rect x="${r1(-b.w / 2 + 9)}" y="9" width="${b.w - 18}" height="${b.h - 18}" rx="5" fill="#12251f"/>`
+    + cols.map(([n, word, fill], i) => `<text x="${left + i * BOARD_COL}" y="79" text-anchor="middle" ${FONT} font-size="78" fill="${fill}">${n}</text><text x="${left + i * BOARD_COL}" y="108" text-anchor="middle" ${FONT} font-size="27" fill="${fill}">${word}</text>`).join('')
+    + says.lights.map((s, i) => `<circle cx="${r1(x0 + i * step)}" cy="123" r="${r1(Math.min(6, step * 0.36))}" fill="${LIGHT[s]}"/>`).join(''))}</g>`;
+}
 
 // ---- a cubicle: its walls and what its owner put up, then (in front of the worker) the desk and the thing their work needs ----
 const PUT_UP = [
@@ -271,6 +296,22 @@ const table = (c) => [-74, 74].map((x) => `<path d="M${x - 16} 0V-34H${x + 16}V0
   + `<path d="M0 -60V0M-26 0H26" stroke="${ink}" stroke-width="8" stroke-linecap="round"/><ellipse cy="-62" rx="74" ry="15" fill="${c.desk}" stroke="${ink}" stroke-width="3"/><rect x="-24" y="-76" width="34" height="10" fill="#fbf6ec" stroke="${ink}" stroke-width="1.6"/>`;
 const plants = () => at(-60, 0, PROGRESS.plant(60), 0.75) + at(50, 0, PROGRESS.plant(100), 0.75);
 
+/** The plants as a second way to see the board (Mike, 2027-01-02): a flower for each AI here, each one working, and each one resting or on a
+ *  break. [{ n, pot, says }]. PURE. */
+export function flowerCounts(threads) {
+  const n = (...of) => threads.filter((t) => of.includes(t.state)).length, pot = (k, word, rest) => ({ n: k, pot: word, says: `${k} ${k === 1 ? 'flower' : 'flowers'}: ${k} ${k === 1 ? 'AI' : 'AIs'} ${rest}` });
+  return [pot(threads.length, 'here', 'here'), pot(n('working'), 'working', 'working'), pot(n('resting', 'finished'), 'resting', 'resting or on a break')];
+}
+const PETALS = ['#f2a0bc', '#f6d34a', '#9fc4f2'];
+// Each flower's place: a spiral from the middle out, which fills a bush evenly for any number of them; smaller when there are many.
+const flowerPots = (threads) => flowerCounts(threads).map(({ n, pot, says }, k) => {
+  const size = Math.min(10, 42 / Math.sqrt(Math.max(1, n))), petal = r1(size * 0.5);
+  const flowers = Array.from({ length: n }, (_, i) => { const far = Math.sqrt((i + 0.5) / Math.max(n, 5)), a = i * 2.39996;
+    return at(far * 30 * Math.cos(a), -92 + far * 40 * Math.sin(a), [0, 1, 2, 3, 4].map((q) => `<circle cx="${r1(petal * 1.1 * Math.cos(q * 1.2566 - 1.57))}" cy="${r1(petal * 1.1 * Math.sin(q * 1.2566 - 1.57))}" r="${petal}"/>`).join('') + `<circle r="${r1(petal * 0.8)}" fill="#7a4a1a" stroke="none"/>`); }).join('');
+  return `<g class="ao-flowers" role="img" aria-label="${says}"><title>${says}</title>${at((k - 1) * 86, 0, `<path d="M0 -34V-60" stroke="#4f7a32" stroke-width="7"/><ellipse cy="-92" rx="41" ry="51" fill="#5f9440" stroke="${ink}" stroke-width="2.6"/><g fill="${PETALS[k]}" stroke="${ink}" stroke-width="1">${flowers}</g>`
+    + `<path d="M-38 -38H38L30 0H-30Z" fill="#b8683a" stroke="${ink}" stroke-width="2.6"/><text y="-13" text-anchor="middle" ${FONT} font-size="16" fill="#fff">${pot}</text>`)}</g>`;
+}).join('');
+
 let N = 0;
 /**
  * The whole picture: { svg, plan, places, spots }.
@@ -279,11 +320,12 @@ let N = 0;
  *   crew       which stations are here; workers, progress, using, names, progressKinds, shared, sharedLabel, restAt and potsAt
  *              are theirs (modules/ai_office.js officeArgs)
  *   before     the last answer's `places`: who keeps which desk, and who walks. {} on a first draw, when nobody does.
+ *   headroom   a part of the panel's height to leave as plain wall or sky at the top, for words over it. The whole room starts below it
  *   clock      seconds, of any clock that keeps going: where in their rounds the walkers are
  * `spots` is where task_cues.js may put a task: by a station's desk, or by the coffee for a person's. PURE but for a counter.
  */
 export function officeRoom({ size, threads = null, crew = null, theme = 'office', workers = {}, progress = {}, using = null, baton = null, shared, sharedLabel,
-  labels = true, progressKinds = {}, restAt = 'break', potsAt = 'break', names = {}, moving = ROOM_MOVING, before = {}, clock = 0 } = {}) {
+  labels = true, progressKinds = {}, restAt = 'break', potsAt = 'break', names = {}, moving = ROOM_MOVING, before = {}, clock = 0, headroom = 0 } = {}) {
   const T = OFFICE_THEMES[theme] || OFFICE_THEMES.office, place = OFFICE_THEMES[theme] ? theme : 'office', c = PAINT[place], id = `or${++N}`;
   const sh = SHARED[shared] ? shared : T.shared, shName = sharedLabel || (shared && !SHARED[shared] ? shared : '') || SHARED_LABELS[sh] || sh;
   const asked = using ?? baton, user = asked && T.stations[asked] ? asked : null;
@@ -293,13 +335,14 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
 
   // Everybody, each with a desk of their own; whoever had one keeps it.
   const all = [...sids.map((sid) => ({ id: `station-${sid}`, sid, state: stateOf(sid) })), ...(threads || [])];
-  const plan = roomPlan(all.length, size), key = `${plan.cols}x${plan.rows} ${plan.U}x${plan.V}`, known = before.key === key;
+  const head = Math.min(0.5, Math.max(0, headroom)), plan = roomPlan(all.length, head && size ? { ...size, h: size.h * (1 - head) } : size), above = r1(plan.V * head / (1 - head)), key = `${plan.cols}x${plan.rows} ${plan.U}x${plan.V}`, known = before.key === key;
   const had = before.at || {}, take = (list, n, what) => {
     const spots = new Array(n).fill(null), left = [];
     for (const p of list) { const d = had[p.id]?.[what]; if (d != null && d < n && !spots[d]) spots[d] = p; else left.push(p); }
     for (const p of left) { const d = spots.indexOf(null); if (d < 0) break; spots[d] = p; }
     spots.forEach((p, d) => { if (p) p[what] = d; });
   };
+  const says = boardSays(threads), onWall = says && boardPlace(says, plan.U, above);
   const people = all.map((p) => ({ ...p }));
   take(people, plan.desks.length, 'desk');
 
@@ -378,9 +421,9 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
 
   // ---- the picture, back to front ----
   const calm = '@media (prefers-reduced-motion: no-preference)';
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${plan.U} ${plan.V}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="${esc(T.label)}: the AIs at work${user ? `; ${esc(lab(user))} is using ${esc(shName)}` : ''}" id="${id}"><title>${esc(T.label)}</title>`
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${above ? -above : 0} ${plan.U} ${plan.V + above}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="${esc(T.label)}: the AIs at work${user ? `; ${esc(lab(user))} is using ${esc(shName)}` : ''}" id="${id}"><title>${esc(T.label)}</title>`
     + `<style>${calm}{#${id} .glow{animation:${id}g 3.2s ease-in-out infinite alternate}#${id} .puff{animation:${id}p 4s ease-out infinite}@keyframes ${id}g{from{opacity:1}to{opacity:.55}}@keyframes ${id}p{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}}</style>`
-    + (css ? `<style>${calm}{@keyframes ${id}in{0%{opacity:0}100%{opacity:1}}${css}}</style>` : '') + PLACE[place](plan);
+    + (css ? `<style>${calm}{@keyframes ${id}in{0%{opacity:0}100%{opacity:1}}${css}}</style>` : '') + (above ? `<rect y="${-above}" width="${plan.U}" height="${above + 2}" fill="${c.up}"/>` : '') + PLACE[place]({ ...plan, board: onWall }) + (onWall ? board(onWall, says, place, roomWords(threads)) : '');
   const inBack = (y) => people.filter((p) => p.back && !p.over && Math.abs(p.y - y) < 20);
   const pot = (sid) => PROGRESS[kindOf(sid)](progress[sid] ?? 0).replace(/id="cpj"/g, `id="cpj-${id}-${sid}"`).replace(/url\(#cpj\)/g, `url(#cpj-${id}-${sid})`);
   const pots = sids.filter((sid) => potsAt === 'break' && kindOf(sid) === 'coffee');
@@ -396,7 +439,7 @@ export function officeRoom({ size, threads = null, crew = null, theme = 'office'
       if (labels) b += plate(thing.x, y + 34, user ? `${lab(user)} is using ${shName}` : `${shName[0].toUpperCase()}${shName.slice(1)} · free`);
       if (labels && resting.length) b += plate(Math.max(counter.x, 40 + 6 * `At ${BREAK_LABELS[place]}: ${resting.map((p) => lab(p.sid)).join(', ')}`.length), y - 232, `At ${BREAK_LABELS[place]}: ${resting.map((p) => lab(p.sid)).join(', ')}`);
     }
-    return b + furniture.filter((t) => t.y === y).map((t) => at(t.x, t.y, t.is === 'sofa' ? sofa(c) : t.is === 'table' ? table(c) : plants())).join('');
+    return b + furniture.filter((t) => t.y === y).map((t) => at(t.x, t.y, t.is === 'sofa' ? sofa(c) : t.is === 'table' ? table(c) : threads ? flowerPots(threads) : plants())).join('');
   };
   s += [...new Set(plan.things.map((t) => t.y))].map(breakRow).join('');
   const owner = new Map(people.map((p) => [p.desk, p])), spots = { stations: {}, people: { x: counter.x - 100, y: counter.y + 44 } };

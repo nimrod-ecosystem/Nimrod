@@ -144,10 +144,10 @@ try {
     check('the words: what it earned and for whom, or why not', paidWords({ amount: 1, source: { amount: 0.5 } }, { name: 'Robin' })
       === '+1.5 points for Robin (0.5 of it for opening where it comes from).'
       && /too quick to count as a real look/.test(paidWords({ amount: 0, reason: 'too-fast' })) && /all earned/.test(paidWords({ amount: 0, reason: 'cap' })));
-    check('the page\'s line says it is the same whatever the verdict', /the same whether you say it is right or wrong/.test(payLine(P, 'School points'))
+    check('the page\'s line says it is the same whatever the verdict', /the same whether you say it is right or wrong/.test(payLine(P, 'outside points'))
       && /0\.5 more for opening where it comes from/.test(payLine(P)) && /Up to 50 a day/.test(payLine(P)) && /5 seconds/.test(payLine(P)));
-    check('what the points are called follows the switches (the record is the same)', pointsName({ learningOn: true }) === 'School points'
-      && pointsName({ gameOn: true, learningOn: false }) === 'game points' && pointsName({}) === 'points');
+    check('what the points are called follows the switches (the record is the same)', pointsName({ learningOn: true }) === 'outside points'
+      && pointsName({ gameOn: true, learningOn: false }) === 'points' && pointsName({}) === 'points');
     check('options are shuffled the same way every time, and not with the right answer always first',
       J(optionOrder('c-a', ['A', 'B', 'C', 'D'])) === J(optionOrder('c-a', ['A', 'B', 'C', 'D']))
       && Q.some((q) => optionOrder(q.key, fixturePack.items.find((it) => it.question === q.question).answers)[0] !== q.answer));

@@ -23,7 +23,7 @@ import { OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS, TEAM_BLOCKED, NICKS_KEY, chatAddress } from '../modules/ai_office.js';
 import { teamFrom, readOffice, createTeamFeed, createAccountFeed, joinOffices, readAccount, lookHere, TEAM_HERE, TEAM_KEY } from '../team_office.js';
 import { poolCharacter } from '../character_pool.js';
-import { officeRoom, roomPlan, roomWords, readThreads, plainLook, workerLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
+import { officeRoom, roomPlan, roomWords, boardSays, flowerCounts, readThreads, plainLook, workerLook, nameLines, threadName, ownPace, WORK_LABELS, WORK_JOKES } from '../office_room.js';
 import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
 import { ownerStation } from '../modules/ai_office.js';
 import { parseTodo, allTasks, drawTaskLine } from '../todo_md.js';
@@ -279,6 +279,14 @@ try {
     check('the same id looks the same', J(plainLook('a1b2c3d4')) === J(plainLook('a1b2c3d4')) && J(plainLook('a1b2c3d4')) !== J(plainLook('0b2c3d4e')));
     check('the sentence', roomWords([T('a1'), T('b2'), T('c3', 'finished'), T('d4', 'resting')]) === 'AIs here: 2 working, 1 just finished, 1 resting.'
       && roomWords([]) === 'No AI is open right now.' && roomWords(null) === '');
+    const says3 = boardSays([T('a1'), T('b2'), T('c3', 'waiting'), T('d4', 'resting')]), shown3 = room([T('a1'), T('b2'), T('d4', 'resting')]).svg, big = (v, w) => new RegExp(`font-size="78"[^>]*>${v}</text><text[^>]*>${w}<`).test(shown3);
+    check('*** the board on the wall says how many are here and how many are working, in the biggest type of the room, with a light each; waiting only when somebody is ***', J(says3) === J({ here: 4, working: 2, waiting: 1, lights: ['working', 'working', 'waiting', 'resting'] })
+      && big(3, 'here') && big(2, 'working') && !shown3.includes('>waiting<') && boardSays(null) === null && !officeRoom({ crew: ['music'] }).svg.includes('ao-board') && room([T('a1', 'waiting')]).svg.includes('>waiting<'));
+    const bed = [T('a1'), T('b2'), T('c3', 'waiting'), T('d4', 'resting'), T('e5', 'finished')], pots = new DOMParser().parseFromString(room(bed, { size: { w: 1600, h: 700 } }).svg, 'text/html').querySelectorAll('.ao-flowers');
+    check('*** the plants count too: a flower for each AI here, working, and resting, said in plain words ***', J([...pots].map((q) => q.getAttribute('aria-label'))) === J(['5 flowers: 5 AIs here', '2 flowers: 2 AIs working', '2 flowers: 2 AIs resting or on a break'])
+      && J([...pots].map((q) => q.querySelectorAll('circle[fill="#7a4a1a"]').length)) === J([5, 2, 2]) && flowerCounts([T('a1')])[1].says === '1 flower: 1 AI working', pots.length);
+    { const V = (o) => officeRoom({ threads: many(3), ...o }), vb = (r) => r.svg.match(/viewBox="0 (\S+) (\S+) (\S+)"/).slice(1).map(Number), plain = V({ size: { w: 390, h: 700 } }), low = V({ size: { w: 390, h: 700 }, headroom: 0.08 });
+      check('*** room for a sign: the whole room starts lower, and the picture is still the panel’s shape ***', vb(plain)[0] === 0 && Math.abs(-vb(low)[0] / vb(low)[2] - 0.08) < 0.001 && Math.abs(vb(low)[1] / vb(low)[2] - 390 / 700) < 0.001 && !/NaN|undefined/.test(low.svg), J([vb(plain), vb(low)])); }
     check('no NaN and nothing undefined in any place', ['office', 'village', 'farm'].every((theme) => !/NaN|undefined/.test(officeRoom({ threads: many(3), theme, using: 'music', workers: { drawing: 'waiting' } }).svg)));
 
     const stage = document.getElementById('stage'), ts = []; let presses = 0;
@@ -302,6 +310,12 @@ try {
     p.look(true); p.team({ stations: {}, baton: null, waiting: [], threads: [T('a1'), T('b2', 'resting')] }); run();
     check('*** then the AIs are in the office, said in words, and "nobody has a job" is not ***', stage.querySelectorAll('[data-thread]').length === 2
       && stage.querySelector('[data-ao-says]').textContent.trim() === 'AIs here: 1 working, 1 resting.' && !stage.querySelector('[data-ao-look]'), stage.querySelector('[data-ao-says]').textContent);
+    const apart = (w) => { stage.style.width = `${w}px`; p.now(); const t = box('.ao-top'), b = box('.ao-board rect'); return t.width > 2 && b.width > 100 && fills() && (t.right <= b.left || t.left >= b.right || t.bottom <= b.top + 1) ? '' : J([w, t.left, t.right, t.bottom, b.left, b.right, b.top]); };
+    const wide0 = stage.style.width, over = [390, 640, 1200].map(apart).filter(Boolean); stage.style.width = wide0; p.now();
+    check('*** what is left of the sign never covers the board, in a narrow panel or a wide one ***', !over.length, over.join());
+    p.room(''); p.now();
+    check('*** with nothing else to say or press the sign is gone, and its words stay for a screen reader ***', box('.ao-top').width <= 2 && /AIs here: 1 working/.test(stage.querySelector('[aria-live] .ao-heard').textContent));
+    p.room('/home#team-room'); p.now();
     // Names, a card, and a nickname: the owner only (p.room says it is the owner).
     const kept2 = new Map(), store2 = { getItem: (k) => kept2.get(k) ?? null, setItem: (k, v) => kept2.set(k, v) }, t2 = [], stage2 = document.createElement('div');
     stage2.style.cssText = 'width:640px;height:400px;position:relative'; document.body.append(stage2);

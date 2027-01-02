@@ -87,7 +87,7 @@
    "kind": "fact",
    "text": "Papua New Guinean Sign Language became an officially recognized language of its country in May 2015. It sits alongside Tok Pisin, English, and Hiri Motu.",
    "topic": "words and languages",
-   "note": "This page mirrors Wikipedia text.",
+   "note": "The government endorsed it as the country's fourth official language.",
    "sources": [
     {
      "url": "https://graphsearch.epfl.ch/concept/11920918",
@@ -98,6 +98,11 @@
      "url": "https://en.wikipedia.org/wiki/Papua_New_Guinean_Sign_Language",
      "title": "Papua New Guinean Sign Language",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.rnz.co.nz/international/pacific-news/274199/sign-language-becomes-an-official-language-in-png",
+     "title": "Sign language becomes an official language in PNG",
+     "publisher": "RNZ"
     }
    ],
    "status": "verified",

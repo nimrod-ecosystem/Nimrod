@@ -37,7 +37,7 @@ import { mountVerseMore } from '../verse_more.js';
 import { linksOpenHere } from '../page_links.js';
 import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
 import { toPlace } from '../to_place.js';
-import { createFactPoints, ASK_WORDS } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
+import { createFactPoints } from '../fact_points.js';   // a point for one opened by a press (2026-12-30)
 import { createAfterWait } from '../advance.js';
 import { createPlayReporter, gameIdleMsOf } from '../game_start.js';
 
@@ -69,9 +69,9 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
     let walk = null;
     const bar = barred ? createMarkedButtons(ctx, { picked: true, moves: Object.values(walkVerbs(type)), onCarry: () => sized(p) }) : null;
     const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { return ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
-    // A POINT FOR ONE OPENED BY A PRESS, on whichever of the panels was pressed, by the Did you know panel's rule (fact_points.js): up for a
-    // few seconds, once for each. Anything else that changes what is open (the slideshow, another panel) ends the wait.
-    const facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, kindOf: (it) => readingOf(it, hub.choice()), onAsk: () => redraw(), clock: ctx.clock, setTimer: ctx.setTimer, clearTimer: ctx.clearTimer });
+    // A POINT FOR ONE OPENED BY A PRESS, on whichever of the panels was pressed, by the Did you know panel's rule (fact_points.js): at
+    // once, and once for each. One that comes any other way (the slideshow, auto scroll, another panel) does not count.
+    const facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, kindOf: (it) => readingOf(it, hub.choice()), clock: ctx.clock });
     let reading = null;
     const still = () => { if (reading && hub.current()?.id !== reading) { reading = null; facts.closed(); } };
     p.press = (fn, again = false) => {
@@ -79,17 +79,8 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
       if (it && (again || it.id !== was)) { reading = it.id; facts.opened(it); }
       return out;
     };
-    /** One that came by itself, said only by the panel that runs the slideshow, or each would be counted once for every panel. */
-    p.came = () => { const it = hub.current(); if (it) { reading = it.id; facts.came(it); } };
-    p.asking = () => facts.asking(); p.there = () => facts.there();
-    // Auto scroll's own buttons say for themselves whether it goes on. A press that answers "Still reading?" only answers, and nothing stops for it.
-    let answered = false;
-    const touch = (e) => {
-      if (e?.target?.closest?.('[data-hs-act="star"],[data-hs-act="less"]')) return;      // these earn nothing and hold nothing (stars.js)
-      const asks = facts.asking(); facts.there();
-      if (asks || (answered && e?.type === 'click')) { answered = asks && !!e && e.type !== 'click'; return; }
-      if (!e?.target?.closest?.('[data-hs-go]')) hub.touch();
-    }, TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
+    // Auto scroll's own buttons say for themselves whether it goes on, and a star or a "Not for me" earns nothing and holds nothing (stars.js).
+    const touch = (e) => { if (!e?.target?.closest?.('[data-hs-go],[data-hs-act="star"],[data-hs-act="less"]')) hub.touch(); }, TOUCHES = ['pointerdown', 'click', 'keydown', 'input'];
     const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
     const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) p.press(() => act(p, b.dataset.hsAct, b), b.dataset.hsAct === 'say'); };
     return {
@@ -116,8 +107,8 @@ function panel(type, { barred = false, draw, act = () => {}, settings = null, mo
         hub.start(() => Promise.all([(ctx.getIndex || sharedResearch)(), pictures()]).then(([index, map]) => { hub.setPictures(map); return index; }), dayNumber(new Date()), shownLog(ctx));
       },
       onResize() { sized(p); },
-      onShow() { facts.away(false); p.show?.away(false); sized(p); },
-      onHide() { facts.away(true); p.show?.away(true); state?.flush?.(); },
+      onShow() { p.show?.away(false); sized(p); },
+      onHide() { facts.closed(); p.show?.away(true); state?.flush?.(); },
       destroy() {
         for (const e of TOUCHES) mount.removeEventListener(e, touch, true);
         for (const off of offs) { try { off(); } catch { /* gone */ } }
@@ -208,10 +199,10 @@ function createShow(p) {
     const every = Number(p.row().slideMs);
     if (scroll) {
       const { readWpm, afterBeatMs } = SCROLL_PACES[paceOf(p.row())];
-      wait.start({ cfg: { readWpm, afterBeatMs }, text: cardWords(it), spoken, onDone: () => { if (along(hub)) p.came(); else { forId = null; sync(); } } });
+      wait.start({ cfg: { readWpm, afterBeatMs }, text: cardWords(it), spoken, onDone: () => { if (!along(hub)) { forId = null; sync(); } } });
       return;
     }
-    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (p.row().slideOrder === 'time' ? onward(hub) : hub.shuffle()) p.came(); else { forId = null; sync(); } } });
+    wait.start({ cfg: { afterBeatMs: 0 }, text: cardWords(it), spoken, holdMs: every > 0 ? every : 30000, onDone: () => { if (!(p.row().slideOrder === 'time' ? onward(hub) : hub.shuffle())) { forId = null; sync(); } } });
   }
   function holdFor(ms) {
     free(); stop();
@@ -239,7 +230,7 @@ function createShow(p) {
     }
     paused = false; justHeld = false; free(); asked = true; stop(); if (p.choosing) p.openChooser(false); sync();
   }
-  const offs = [hub.onScroll(() => { if (!scroll) api.scroll(); else goOn(); }), hub.onTouch(() => { p.there(); if (on() && hold === null) { justHeld = true; queueMicrotask(() => { justHeld = false; }); } if (on() && !(hold !== null && paused)) holdFor(gameIdleMsOf(ctx)); }),
+  const offs = [hub.onScroll(() => { if (!scroll) api.scroll(); else goOn(); }), hub.onTouch(() => { if (on() && hold === null) { justHeld = true; queueMicrotask(() => { justHeld = false; }); } if (on() && !(hold !== null && paused)) holdFor(gameIdleMsOf(ctx)); }),
     ctx.bus.subscribe('history/play', () => { if (scroll) { goOn(); return; } paused = false; free(); asked = true; if (p.choosing) p.openChooser(false); sync(); }),
     ctx.bus.subscribe('history/pause', () => { if (!on()) return; paused = true; holdFor(PAUSE_MS); })];
   const api = {
@@ -323,7 +314,7 @@ registerModule(
       if (p.row()[SAME_KEY]) p.hub.setSame(p.row()[SAME_KEY]);
       p.mount.innerHTML = `<div class="dyk hs" data-hs><figure class="hs-pic"><img alt="" data-hs-img></figure>
         <div class="hs-head"><p class="hs-top" data-hs-top></p>${button('words', 'Hide words', ' data-bar data-bar-key="words" hidden')}</div>
-        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p><p class="hs-pace" data-hs-ask role="status" hidden>${ASK_WORDS}</p>
+        <div class="hs-body" data-hs-body aria-live="polite"></div><p class="hs-cred" data-hs-cred hidden></p>
         <div class="hs-row hs-go" data-hs-go hidden><p class="hs-pace" data-hs-pace role="status"></p>${button('hold', 'Pause', ' data-bar-has')}${button('slower', 'Slower', ' data-bar data-bar-key="slower"')}${button('faster', 'Faster', ' data-bar data-bar-key="faster"')}${button('end', 'Stop', ' data-bar="Stop scrolling" data-bar-key="end"')}</div>
         <div class="dyk-bar" data-bar-has>
         ${button('prev', 'Earlier', ' data-bar="An earlier one" data-bar-key="prev"')}${button('next', 'Later', ' data-bar="A later one" data-bar-key="next"')}${button('say', 'Read it', ' data-bar data-bar-key="say"')}${button('star', '☆ Interesting', ' data-bar data-bar-key="star" hidden')}${button('choose', 'Choose', ' data-bar data-bar-key="choose" aria-expanded="false"')}${button('scroll', 'Auto scroll', ' data-bar data-bar-key="scroll" title="go along by itself, oldest to newest"')}${button('less', 'Not for me', ' data-bar data-bar-key="less" hidden')}</div></div>`;
@@ -364,7 +355,6 @@ registerModule(
         p.show.sync();
         return;
       }
-      mount.querySelector('[data-hs-ask]').hidden = !p.asking();
       const html = it ? historyCard(it, { showSource: p.row().showSource !== false, goTo: hub.mapped() ? 'data-hs-act="place"' : '' }) : `<p>${esc(waiting(hub))}</p>`;
       if (html !== p.drawn || !body.firstChild) { body.innerHTML = html; body.scrollTop = 0; }
       p.drawn = html;

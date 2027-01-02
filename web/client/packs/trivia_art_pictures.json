@@ -342,15 +342,15 @@
   {
    "question": "Which German Renaissance artist painted this crowded 1540 hunting scene with a white castle on the hill?",
    "answers": [
-    "Lucas Cranach",
+    "Lucas Cranach the Elder",
     "Albrecht Dürer",
     "Hans Holbein the Younger",
     "Matthias Grünewald"
    ],
-   "correct": "Lucas Cranach",
+   "correct": "Lucas Cranach the Elder",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The record lists Hunting near Hartenfels Castle (1540) as by the German artist Lucas Cranach (1472–1553).",
+   "explain": "The record lists Hunting near Hartenfels Castle (1540) as by the German artist Lucas Cranach the Elder (1472–1553).",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1958.425",
@@ -616,7 +616,7 @@
    "correct": "South Italian, Lucanian",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The museum record identifies it as a red-figure calyx-krater by the Policoro Painter, South Italian, Lucanian, made around 400 BCE.",
+   "explain": "The museum record identifies it as a red-figure calyx-krater, South Italian, Lucanian, made around 400 BCE by the Policoro Painter or an artist close in style.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1991.1",
@@ -693,7 +693,7 @@
    "needsPicture": true
   },
   {
-   "question": "Which animal sits beside the elderly saint in this candlelit painting?",
+   "question": "Which animal sits beside the elderly saint in this lantern-lit painting?",
    "answers": [
     "A rooster",
     "A dove",
@@ -867,17 +867,17 @@
    "needsPicture": true
   },
   {
-   "question": "What is the large winged figure in the left-hand painting of this open prayer book shown doing?",
+   "question": "Which queen was the first owner of this prayer book?",
    "answers": [
-    "Defeating dragons or demons",
-    "Playing a harp",
-    "Crowning a queen",
-    "Baptizing a child"
+    "Queen Isabella of Spain",
+    "Queen Elizabeth I of England",
+    "Catherine de' Medici of France",
+    "Mary, Queen of Scots"
    ],
-   "correct": "Defeating dragons or demons",
+   "correct": "Queen Isabella of Spain",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The text on the right page begins with a prayer to Saint Michael the archangel. The record gives no description of the left-hand miniature, so the answer rests on the image.",
+   "explain": "The book was made in Flanders around 1500 for Queen Isabella of Spain, who sponsored Columbus's voyage to the Americas.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1963.256",
@@ -1169,7 +1169,7 @@
    "correct": "Walnut",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The record lists the technique as walnut. Joseph Alexis Bailly made the sideboard around 1855.",
+   "explain": "The record lists the technique as walnut. The sideboard, from around 1855, is attributed to Joseph Alexis Bailly.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1985.72",
@@ -1871,7 +1871,7 @@
    "correct": "Greek (Attic)",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "The record describes it as a Black-Figure Dinos by the Antimenes Painter, Greek, Attic, c. 520–515 BCE.",
+   "explain": "The record describes it as a Black-Figure Dinos from the circle of the Antimenes Painter, Greek, Attic, c. 520–515 BCE.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1971.46",
@@ -2181,7 +2181,7 @@
    "needsPicture": true
   },
   {
-   "question": "This hanging scroll shows a haloed monk on a lotus seat. Which Buddhist term describes this figure?",
+   "question": "This hanging scroll shows a haloed monk seated on a woven bamboo stool. Which Buddhist term describes this figure?",
    "answers": [
     "Arhat",
     "Bodhisattva",
@@ -2240,7 +2240,7 @@
    "answerKind": "person"
   },
   {
-   "question": "What is the surface of this seated Buddha on a lotus throne made of?",
+   "question": "What is this seated Buddha on a lotus throne made of?",
    "answers": [
     "Gilded wood",
     "Solid gold",
@@ -3062,7 +3062,7 @@
    "needsPicture": true
   },
   {
-   "question": "This jeweled egg, opening in a velvet case, bears a red cross and a small portrait. Which famous workshop made it?",
+   "question": "This enameled egg, opening in a velvet case, bears a red cross and a small portrait. Which famous workshop made it?",
    "answers": [
     "House of Fabergé",
     "Tiffany & Co.",
@@ -3120,7 +3120,7 @@
    "needsPicture": true
   },
   {
-   "question": "This tall desk and bookcase with a scrolled top is by a famous cabinetmaker of which American city?",
+   "question": "This tall desk and bookcase with a scrolled top is attributed to a famous cabinetmaker of which American city?",
    "answers": [
     "Newport, Rhode Island",
     "Boston, Massachusetts",
@@ -3130,7 +3130,7 @@
    "correct": "Newport, Rhode Island",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "John Townsend made this desk and bookcase in Newport, Rhode Island, around 1780–95, of mahogany and other woods.",
+   "explain": "This desk and bookcase, attributed to John Townsend, was made in Newport, Rhode Island, around 1780–95, of mahogany and other woods.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/2012.43",
@@ -3159,7 +3159,7 @@
    "correct": "Winslow Homer",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "Boy with Anchor is a watercolor and graphite work signed by Winslow Homer, dated 1873.",
+   "explain": "Boy with Anchor is a watercolor and graphite work by Winslow Homer, dated 1873.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1954.128",
@@ -4180,7 +4180,7 @@
    "correct": "Attic Greek",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The hydria is by the Antimenes Painter, listed as Greek, Attic, about 520 BCE.",
+   "explain": "The hydria is attributed to the Antimenes Painter, listed as Greek, Attic, about 520 BCE.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1975.1",
@@ -4269,7 +4269,7 @@
    "correct": "Edgar Degas",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The museum lists Sheet of Studies and Sketches as a drawing by Edgar Degas, dated 1858.",
+   "explain": "The museum lists Sheet of Studies and Sketches as a drawing by Edgar Degas, made in Florence in 1858. The date Degas wrote on it himself is wrong.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1951.430",
@@ -4329,7 +4329,7 @@
    "correct": "Red-figure",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "The museum titles it a Red-Figure Stamnos by the Kleophon Painter, c. 435–425 BCE.",
+   "explain": "The museum titles it a Red-Figure Stamnos attributed to the Kleophon Painter, c. 435–425 BCE.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/2023.3",
@@ -4584,15 +4584,15 @@
   {
    "question": "Which bird's head tops the handle of this Tlingit feast ladle?",
    "answers": [
-    "A raptor, such as an eagle",
+    "An eagle",
     "A duck",
     "A swan",
-    "An owl with large ears"
+    "An owl"
    ],
-   "correct": "A raptor, such as an eagle",
+   "correct": "An eagle",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The handle ends in a carved bird head with a hooked beak, the shape of an eagle or another raptor; a duck, swan, or owl would look different. The museum lists the ladle as horn, bone, copper, and abalone shell inlay.",
+   "explain": "The museum says an eagle presides over the bowl, with a bear's head on its underside. Both may be family crests. The ladle is horn, bone, copper, and abalone shell inlay.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1953.386",
@@ -4640,17 +4640,17 @@
    "needsPicture": true
   },
   {
-   "question": "What animals are shown in the central embroidered panel of this gilded American fire screen?",
+   "question": "What was this gilded American screen made to shield people from?",
    "answers": [
-    "A rooster and a hen",
-    "Two peacocks",
-    "A pair of swans",
-    "Two dragons"
+    "The heat of a fireplace",
+    "Bright sunlight",
+    "Rain",
+    "Insects"
    ],
-   "correct": "A rooster and a hen",
+   "correct": "The heat of a fireplace",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "The central panel shows a rooster and a hen among flowering branches, in brocaded silk and embossed paper within a gilded wood frame (Herter Brothers, c. 1878–80).",
+   "explain": "It is a fire screen, made by the New York firm Herter Brothers around 1878 to 1880. The painted and gilded panel of birds and flowers was likely made in Japan.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1997.58",
@@ -4698,7 +4698,7 @@
    "needsPicture": false
   },
   {
-   "question": "Looking at this slender object with carved dragon-like designs, what was it made to hold?",
+   "question": "Looking at this slender object decorated with dragons, what was it made to hold?",
    "answers": [
     "A knife",
     "A paintbrush",
@@ -4911,7 +4911,7 @@
    "correct": "Ottoman",
    "difficulty": "hard",
    "category": "Art",
-   "explain": "The record identifies Sahkulu as Turkish, active 1526–56, making this drawing in Istanbul, Ottoman Turkey, in the mid-1500s.",
+   "explain": "The record attributes this mid-1500s drawing to Sahkulu, who joined the Ottoman imperial painting workshop in Istanbul in 1526 and became its head in 1545.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1944.492",
@@ -4998,7 +4998,7 @@
    "correct": "Saint John the Baptist",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The museum title is Saint John the Baptist, a limestone sculpture by Jan Crocq made around 1500 in Lorraine.",
+   "explain": "The museum title is Saint John the Baptist, a limestone sculpture attributed to Jan Crocq, made around 1500 in Lorraine.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/2017.54",
@@ -5249,7 +5249,7 @@
    "needsPicture": false
   },
   {
-   "question": "This small standing figure with a tall pointed cap and a long beard is carved from which material?",
+   "question": "This standing figure with a tall pointed cap and a long beard is carved from which material?",
    "answers": [
     "Basalt",
     "White marble",
@@ -5368,14 +5368,14 @@
    "question": "This pale green wine ewer, with a handle shaped like a stem, takes its form from which plant?",
    "answers": [
     "Bamboo shoot",
-    "Lotus bud",
+    "Chrysanthemum",
     "Gourd",
     "Peach"
    ],
    "correct": "Bamboo shoot",
    "difficulty": "easy",
    "category": "Art",
-   "explain": "The title is 'Wine Ewer with Incised Bamboo Shoot Design', a Korean Goryeo celadon of the 1100s.",
+   "explain": "It is shaped like a bamboo shoot, and it also looks something like a lotus bud. It is a Korean celadon wine ewer from the 1100s, in the Goryeo period.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/1928.179",
@@ -5656,7 +5656,7 @@
    "needsPicture": true
   },
   {
-   "question": "This weathered, smiling wooden mask was used in a type of performance from the Nara period. What kind of mask is it?",
+   "question": "This weathered, smiling wooden mask from Japan's Nara period was worn in a type of performance. What kind of mask is it?",
    "answers": [
     "Gigaku mask",
     "Noh mask",
@@ -6154,7 +6154,7 @@
    "needsPicture": true
   },
   {
-   "question": "Which natural material forms the bowl of this Dutch cup, mounted in silver-gilt with a lion-like head?",
+   "question": "Which natural material forms the bowl of this Dutch cup, mounted in silver-gilt with a sea monster's head?",
    "answers": [
     "Nautilus shell",
     "Ostrich egg",
@@ -6426,7 +6426,7 @@
    "correct": "Bronze, copper, and stone inlay",
    "difficulty": "medium",
    "category": "Art",
-   "explain": "The record gives the technique as bronze, copper, and stone inlay, made c. 350–200 BCE as a work by a follower of Praxiteles.",
+   "explain": "The record gives the technique as bronze, copper, and stone inlay, made c. 350–200 BCE and attributed to Praxiteles or a follower.",
    "ai_written": true,
    "source": {
     "url": "https://clevelandart.org/art/2004.30",

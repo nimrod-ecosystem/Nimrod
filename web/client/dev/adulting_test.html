@@ -91,16 +91,16 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
       profiles, bus: createBus(), user: USER, makeState, makeEvents, initialProfileId: mike.id,
     });
     await board.refresh();
-    await until(() => host.querySelectorAll('[data-who-id]').length === 2 && host.querySelector('.quests [data-balance]'));
+    await until(() => host.querySelectorAll('[data-who-id]').length === 2 && host.querySelector('.quests [data-currency="school"] [data-amount]'));
     await sleep(200);
 
     check('every profile is offered as a board', host.querySelectorAll('[data-who-id]').length === 2,
       String(host.querySelectorAll('[data-who-id]').length));
     check('it opens on the one asked for', board.current().id === mike.id, board.current() && board.current().name);
-    check('the REAL quest board is mounted, not a copy', !!host.querySelector('.quests [data-balance]'));
+    check('the REAL quest board is mounted, not a copy', !!host.querySelector('.quests [data-currency="school"] [data-amount]'));
     check('the board key is namespaced away from module instance ids', /^[a-z-]+$/.test(BOARD_KEY));
 
-    const bal = () => Number(host.querySelector('[data-balance]').textContent);
+    const bal = () => Number(host.querySelector('[data-currency="school"] [data-amount]').textContent);
     const taskBtn = (k) => [...host.querySelectorAll('[data-task]')]
       .find((b) => b.textContent.toLowerCase().includes(k));
 
@@ -114,7 +114,7 @@ const seeded = (seed) => { let x = seed >>> 0; return () => { x = (x * 1664525 +
 
     // isolation: the other profile's board is untouched
     host.querySelector(`[data-who-id="${profileB.id}"]`).click();
-    await until(() => board.current().id === profileB.id && host.querySelector('[data-balance]') && bal() === 0);
+    await until(() => board.current().id === profileB.id && host.querySelector('[data-currency="school"] [data-amount]') && bal() === 0);
     check('switching profile switches boards', board.current().id === profileB.id);
     check('...and the other person’s points are not on it', bal() === 0, String(bal()));
 

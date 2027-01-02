@@ -33,7 +33,7 @@
 
 import { SCHOOL_TYPE, dayKey, pointsEvents, pointsValue, undoneIds, undoTag } from './points.js';
 import { WORD_GAMES } from './quest_goals.js';
-import { GAMES, rateOf, worthOf } from './point_rates.js';
+import { GAMES, VIDEO_SOURCE, rateOf, worthOf } from './point_rates.js';
 import { FACT_SOURCE, READ_TAG } from './fact_points.js';
 
 export const MARK_SOURCE = 'marked';
@@ -63,6 +63,7 @@ export const KINDS = Object.freeze([
   { id: 'history', key: 'mostHistory', label: 'History', rates: [] },
   { id: 'topic', key: 'mostTopic', label: 'Following a science topic', rates: [] },
   { id: 'trivia', key: 'mostTrivia', label: 'Trivia and quizzes', rates: ['trivia'] },
+  { id: 'video', key: 'mostVideo', label: 'Learning videos', rates: [] },      // the ones that count themselves (video_learning.js); marked by hand, one has no most
 ].map(Object.freeze));
 export const MOST_DEFAULT = 60;
 export const MOST_STEPS = Object.freeze([15, 30, 45, 60, 90, 120, 0]);      // 0: no limit
@@ -72,6 +73,7 @@ export function kindOfEntry(d = {}) {
   const read = d.source === FACT_SOURCE && (d.tags || []).find((t) => String(t).startsWith(READ_TAG));
   const said = read && KINDS.find((k) => k.id === read.slice(READ_TAG.length));
   const group = RATES.find((r) => r.sources.includes(d.source));
+  if (d.source === VIDEO_SOURCE) return KINDS.find((k) => k.id === 'video');
   return said || (group && KINDS.find((k) => k.rates.includes(group.id))) || null;
 }
 const OTHER_NAMES = Object.freeze({ sprint: 'Focus timer', lessons: 'Lessons', [MARK_SOURCE]: 'Marked' });

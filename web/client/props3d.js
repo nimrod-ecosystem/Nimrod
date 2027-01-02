@@ -437,6 +437,13 @@ export function plant(o = {}) {
   for (let i = 0; i < n; i++) { const a = i * 137.5, up = 20 + (i / n) * 50; parts.push(part(leaf, 'leaf', [0, 0.18 + (i / n) * 0.08, 0], [90 - up - 20, a, 0], 0.8 + 0.4 * (i % 3) / 2)); }
   return node(o.name, { ...place(o), parts });
 }
+/** A pine tree, `tall` metres. `snow` 0 to 1: how much of each branch's top is white. */
+export function pine(o = {}) {
+  const H = o.tall || 3, green = { color: o.color || '#2f5a48', two: '#1d3b31', pattern: 'leaves', fine: 9, shine: 0.05 }, n = 4, white = { color: '#eef3f8', two: '#cfdbe8', pattern: 'plaster', fine: 4, shine: 0.1 };
+  const tiers = Array.from({ length: n }, (_, i) => ({ y: H * (0.16 + i * 0.2), r: H * (0.26 - i * 0.052), h: H * (0.34 - i * 0.02) }));
+  return node(o.name, { ...place(o), parts: [part(rod(H * 0.035, H * 0.3, 10), 'walnut'), ...tiers.map((t) => part(rod(t.r, t.h, 14, 0), green, [0, t.y, 0])),
+    ...(o.snow ? tiers.map((t) => part(rod(t.r * 0.72 * o.snow, t.h * 0.72 * o.snow, 14, 0), white, [0, t.y + t.h * (1 - 0.72 * o.snow) + 0.012, 0])) : [])] });
+}
 /** A hook with a coat on it. */
 export const coat = (o = {}) => node(o.name, { ...place(o), parts: [part(box(0.5, 0.08, 0.025, 0.006), 'walnut', [0, 0, 0.012]), ...[-0.18, 0, 0.18].map((x) => part(rod(0.01, 0.08, 10, 0.014), 'brass', [x, 0, 0.02], [60, 0, 0])),
   part(box(0.34, 0.72, 0.1, 0.05), o.cloth || 'bluecloth', [-0.12, -0.42, 0.08]), part(box(0.09, 0.6, 0.09, 0.04), o.cloth || 'bluecloth', [-0.31, -0.4, 0.09], [0, 0, -5]), part(box(0.09, 0.6, 0.09, 0.04), o.cloth || 'bluecloth', [0.07, -0.4, 0.09], [0, 0, 5]),

@@ -458,7 +458,17 @@ if (!motionOn) {
         === JSON.stringify({ look: 'crafted', frame: false, cast: false })
       && K.sceneSettingsFrom({ villageLook: 'toon' }).medieval.look === 'toon'
       && K.sceneSettingsFrom({ villageLook: 'nonsense' }).medieval.frame === true);
-    check('*** a concert in Winter is off until asked, and asking keeps Winter\'s own choices ***', K.SCENE_CONCERT_FIELD.default === false
+    const SETS = await import('../scene_sets.js');
+    check('*** every set has a name and says what it is; None is first, and a theme with no spot offers nothing ***', SETS.SETS[0].id === 'none' && SETS.SETS.every((s) => s.label && s.what)
+      && SETS.setsFor('winter').map((s) => s.id).join() === 'none,concert' && SETS.setsFor('medieval').length === 0 && SETS.setsFor('concert').length === 0 && SETS.setField('medieval') === null && SETS.setsFor('toString').length === 0);
+    check('...a picked set is kept by its id, an earlier yes still counts, and None said since wins over it', SETS.setIn({ sceneSet: 'concert' }, 'winter') === 'concert' && SETS.setIn({ sceneConcert: true }, 'winter') === 'concert'
+      && SETS.setIn({ sceneConcert: true, sceneSet: 'none' }, 'winter') === 'none' && SETS.setIn({ sceneSet: 'concert' }, 'medieval') === 'none' && SETS.setIn({ sceneSet: 'nonsense' }, 'winter') === 'none' && SETS.setIn(null, 'winter') === 'none');
+    const { stageHtml, bandOf } = await import('../concert_stage.js'), two = stageHtml() + stageHtml({ hall: false, band: bandOf(5) }), ids = [...two.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]), asked = [...two.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+    check('*** two stages on one page share no id, and each light finds its own ***', ids.length > 0 && new Set(ids).size === ids.length && asked.every((x) => ids.includes(x)));
+    const hall = { own: ['cozy'], spots: {}, room: true };
+    check('...a set that is a room fills every theme but the ones that are it already', SETS.spotOf(hall, 'night')?.width === 100 && SETS.spotOf(hall, 'cozy') === null && SETS.spotOf(hall, '') === null);
+    check('...each set draws its own small picture', await Promise.all(SETS.SETS.filter((s) => s.picture).map(async (s) => /^<svg/.test(await s.picture()))).then((l) => l.length > 0 && l.every(Boolean)));
+    check('*** a concert in Winter is off until asked, and asking keeps Winter\'s own choices ***', SETS.setField('winter').default === 'none'
       && K.sceneSettingsFrom({}).winter.concert === undefined && K.sceneSettingsFrom({ sceneConcert: true }).winter.concert === true
       && K.sceneSettingsFrom({ sceneConcert: true }).winter.weather === K.sceneSettingsFrom({}).winter.weather && K.sceneSettingsFrom({ sceneConcert: true }).medieval.concert === undefined);
     {
@@ -473,6 +483,9 @@ if (!motionOn) {
       check('...some flakes fall behind the band and some in front', [2, 4].every((bit) => [...ng().querySelectorAll(':scope > .ng-seed')].some((f) => box?.compareDocumentPosition(f) & bit)));
       check('...everybody stands between the near trees', on.length === 5 && on.every((x) => x > 0.18 && x < 0.8), on.map((x) => x.toFixed(2)).join(' '));
       check('...and Winter has places for people only then', P.scenePlaces('winter') === null && P.scenePlaces('winter', K.sceneSettingsFrom({ sceneConcert: true }).winter)?.most === 5);
+      const street = (row) => { scene.set({ scene: 'cyberpunk', sceneSettings: K.sceneSettingsFrom(row) }); return [...ng().children]; }, drops = (l) => l.filter((e) => e.className === 'ng-rain');
+      const dry = street({}), lit = street({ sceneConcert: true }), at = lit.findIndex((e) => e.className === 'ls-concert');
+      check('*** the same in Cyberpunk: one band in the street, as much rain as before, some of it in front ***', lit.length === dry.length + 1 && drops(lit).length === drops(dry).length && drops(lit.slice(0, at)).length > 0 && drops(lit.slice(at)).length > 0, `${dry.length} ${lit.length}`);
       check('...which a panel can ask of the scene that shows', shownSceneOwn({ querySelectorAll: () => host.querySelectorAll('.ls') })?.concert === true);
       scene.destroy(); host.remove();
     }

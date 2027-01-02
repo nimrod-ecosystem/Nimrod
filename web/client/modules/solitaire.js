@@ -191,7 +191,7 @@ const SETTINGS = [
     onLabel: 'Yes', offLabel: 'No' },
   { key: 'showStats', label: 'Moves and time', default: false, level: 'advanced',
     onLabel: 'Shown', offLabel: 'Hidden' },
-  { key: 'winPoints', label: 'Play points for a game won', kind: 'number', default: 0, min: 0, max: 20, step: 1,
+  { key: 'winPoints', label: 'Inside points for a game won', kind: 'number', default: 0, min: 0, max: 20, step: 1,
     level: 'advanced', note: 'Once per game won. 0 means cards pay nothing.' },
   { key: 'courtCheer', label: 'A King cheers when a suit is finished', kind: 'choice', default: 'on', level: 'standard',
     options: [

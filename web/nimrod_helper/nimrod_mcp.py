@@ -29,7 +29,6 @@ the site's actions.js (test_helper.py keeps them equal), the same discipline as 
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 import time
@@ -40,6 +39,7 @@ from datetime import date
 from pathlib import Path
 
 from . import VERSION
+from . import safe_write as SW
 from . import settings as S
 from . import team_keep as TK
 from . import team_talk as TT
@@ -519,14 +519,6 @@ class Tools:
         with open(path, encoding='utf-8', newline='') as f:   # newline='': CRLF stays CRLF
             return f.read()
 
-    @staticmethod
-    def _write(path: Path, text: str) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + '.nimrod-tmp')
-        with open(tmp, 'w', encoding='utf-8', newline='') as f:
-            f.write(text)
-        os.replace(tmp, path)   # one step: Obsidian or the site never reads half a file
-
     def _names(self, **who):
         """{field: a name, or None for ''}, for the ones given. A name the list cannot write is an error, not dropped."""
         for k, v in who.items():
@@ -593,10 +585,10 @@ class Tools:
                          under=str(under) if under else None)
         if not got:
             raise ValueError('text: say what the task is.')
-        self._write(path, got['text'])
+        note = SW.save(path, got['text'], was=now)
         return f'Added "{" ".join(str(text).split())}" (id {got["id"]}) to {path.name}.' + (
             f' Now tell {owner} it is there: the list tells nobody by itself.'
-            if owner and owner.casefold() != str(by).casefold() else '')
+            if owner and owner.casefold() != str(by).casefold() else '') + note
 
     def change_todo(self, task, done=None, text=None, due=None, priority=None, status=None, owner=None, check=None,
                     tell=None, note=None, kind=None, list=''):  # noqa: A002
@@ -632,7 +624,7 @@ class Tools:
         if not patch:
             return 'Nothing to change: give done, status, text, due, priority, owner, check, tell, kind or note.'
         got = T.update_task(now, hit['id'] or hit['line'], patch, now=self.today_fn())
-        self._write(path, got['text'])
+        also = SW.save(path, got['text'], was=now)
         after = T.find_task(T.parse_todo(got['text']), got['id'])
         said = f'Changed: {T.describe(after, T._today(self.today_fn()))}'
         who, what = None, ''
@@ -642,7 +634,7 @@ class Tools:
             who, what = T.tell_who(after), 'it is done'
         elif after['owner'] != hit['owner'] or (hit['status'] == 'check' and after['status'] == 'todo'):
             who, what = after['owner'], 'it is there'
-        return said + (f'\nNow tell {who} {what}: the list tells nobody by itself.' if who else '')
+        return said + (f'\nNow tell {who} {what}: the list tells nobody by itself.' if who else '') + also
 
     # ---- the team room (team_talk.py) ----
 
@@ -775,7 +767,7 @@ def serve(stdin=None, stdout=None, tools: Tools | None = None) -> int:
             reply = handle(msg, tools) if isinstance(msg, dict) else None
         except Exception as e:  # a bug here must not end the AI app's session
             print(f'nimrod mcp: {e!r}', file=sys.stderr)
-            reply = {'jsonrpc': '2.0', 'id': msg.get('id'), 'error': {'code': -32603, 'message': 'internal error'}}
+            reply = {'jsonrpc': '2.0', 'id': msg.get('id'), 'error': {'code': -32603, 'message': f'internal error: {type(e).__name__}'}}
         if reply is not None:
             stdout.write(json.dumps(reply) + '\n')
             stdout.flush()

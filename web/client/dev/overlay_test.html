@@ -157,8 +157,8 @@ try {
   // ============================================================================================
   section('*** 2. "Show a small clock": the row, and the example record ***');
   {
-    check('*** off / top left / top right / bottom left / bottom right, in words; bottom left by default (unchanged) ***',
-      J(SMALL_CLOCK_FIELD.options.map((o) => o.value)) === J(['off', 'tl', 'tr', 'bl', 'br'])
+    check('*** off / top left / top right / bottom left / bottom right / in the scene, in words; bottom left by default (unchanged) ***',
+      J(SMALL_CLOCK_FIELD.options.map((o) => o.value)) === J(['off', 'tl', 'tr', 'bl', 'br', 'scene'])
       && SMALL_CLOCK_FIELD.label === 'Show a small clock' && SMALL_CLOCK_FIELD.default === 'bl' && SMALL_CLOCK_KEY === 'clockCorner',
       J(SMALL_CLOCK_FIELD));
     check('the corners a record may set are exactly the row\'s (dashboards.js keeps its own copy)',

@@ -32,6 +32,10 @@ import { loopRule, ensurePageMotion } from './page_motion.js';
 import { skyLook, snowLook, TINTS, TIMES, WEATHERS, GROUNDS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
+import { createSceneClock } from './scene_clock.js';   // the small clock in the scene (row 2.954)
+import { hour12 as clockHour12 } from './clock_hours.js';
+import { setSpot } from './scene_sets.js';
+import { dressSigns, signSpot } from './dnd_behind.js';
 
 // ---------------------------------------------------------------------------------------------
 // __lsh() — the whole "framework". JSX compiled with pragma `__lsh` lands here. Deliberately NOT
@@ -1135,7 +1139,26 @@ const GROUND_THEMES = {
     },
     halo: 'dark',
     base: 'cyberpunk',
-    render: () => {
+    render: ({ settings = null, motion } = {}) => {
+      const rain = Array.from({
+        length: 18
+      }, (_, i) => {
+        const band = i % 3;
+        return __lsh("span", {
+          key: 'rn' + i,
+          className: "ng-rain",
+          style: {
+            width: band === 2 ? 2 : 1,
+            height: [14, 24, 38][band] + i % 3 * 8,
+            left: spread(i, 4) + '%',
+            top: spread(i, 8) + '%',
+            background: `linear-gradient(180deg,transparent,${i % 3 ? 'rgba(160,174,145,.5)' : 'rgba(118,109,167,.55)'},transparent)`,
+            opacity: [0.4, 0.7, 0.95][band],
+            animationDuration: [8, 6, 4][band] + i % 4 + 's',
+            animationDelay: -(i * 0.5) + 's'
+          }
+        });
+      });
       const win = (c, sx, sy) => ({
         backgroundImage: `radial-gradient(${c} 0 38%, transparent 40%)`,
         backgroundSize: `${sx}px ${sy}px`
@@ -1348,25 +1371,10 @@ const GROUND_THEMES = {
           background: 'linear-gradient(180deg,transparent,rgba(160,174,145,.22))',
           animationDuration: '25s'
         }
-      }), ...Array.from({
-        length: 18
-      }, (_, i) => {
-        const band = i % 3;
-        return __lsh("span", {
-          key: 'rn' + i,
-          className: "ng-rain",
-          style: {
-            width: band === 2 ? 2 : 1,
-            height: [14, 24, 38][band] + i % 3 * 8,
-            left: spread(i, 4) + '%',
-            top: spread(i, 8) + '%',
-            background: `linear-gradient(180deg,transparent,${i % 3 ? 'rgba(160,174,145,.5)' : 'rgba(118,109,167,.55)'},transparent)`,
-            opacity: [0.4, 0.7, 0.95][band],
-            animationDuration: [8, 6, 4][band] + i % 4 + 's',
-            animationDelay: -(i * 0.5) + 's'
-          }
-        });
-      }), vignette('transparent', 'rgba(0,0,0,.6)')];
+      }), /* (row 2.841) a concert in the street, when the screen asks for one: over the far rain, under the near rain, and its front edge
+             near the bottom, so the towers and the sky show over it. Without it, the order is as it was. */
+      ...rain.filter((_, i) => !settings?.concert || i % 3 < 2), ...(settings?.concert ? [concertBox(motion, setSpot('concert', 'cyberpunk')), ...rain.filter((_, i) => i % 3 === 2)] : []),
+      vignette('transparent', 'rgba(0,0,0,.6)')];
     }
   },
   /* WINTER — snow woods at blue hour. Palette: Earth Tones' dusk blues and cool greys. The trick
@@ -1490,7 +1498,7 @@ const GROUND_THEMES = {
       })), /* (row 2.841) a concert in the clearing, when the screen asks for one: behind the near trees, its players between the
                two that stand in view (about 21 to 77 percent across), and its front edge on the snow. The small, far flakes fall
                behind the band and the big, near ones in front of it, so the faces stay clear. Without it, the order is as it was. */
-      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, { left: 13, width: 72, top: 12, bottom: 5 })] : []),
+      ...(settings?.concert ? [...flakes.filter((_, i) => i % 3 < 2), concertBox(motion, setSpot('concert', 'winter'))] : []),
       ...wnear.flatMap(([l, w, t, h], i) => tree({
         key: 'wn' + i,
         l,
@@ -3285,6 +3293,9 @@ const OVERLAYS = {
 // Exported as SCENES / SCENE_OVERLAYS rather than the design system's GROUND_THEMES / OVERLAYS, so
 // the repo's names describe what they are here and cannot collide with the design system's own.
 export const SCENES = GROUND_THEMES;
+// Cyberpunk's street says it on two tall signs, the near one on the left wall and a further one on the right. Its own signs are bars of
+// color a few pixels wide, with no room for a word, so these stand in front of them. Named here because its scene above is generated.
+if (GROUND_THEMES.cyberpunk) GROUND_THEMES.cyberpunk.dndSigns = [['tall', 'left:7%;top:18%;width:8cqh;height:58%'], ['tall', 'left:82%;top:27%;width:6cqh;height:43%']];
 // *** MEDIEVAL (row 2.184; Design's medievalTheme.js, 2026-11-02; Mike 2026-11-01: the village as Medieval's backdrop). ***
 // Hand-written here, not generated with the scenes above: Design drew it as a village RECIPE (village_kit.js sceneSvg), not
 // as __lsh scene bodies. Its kit is about 60 KB that no other scene needs, so it is LOADED ONLY WHEN THIS SCENE SHOWS: the
@@ -3307,6 +3318,7 @@ if (!GROUND_THEMES.medieval) {
     halo: 'dark',
     // (row 2.930) Drawn after it loads, by its own kit, and about two cores of a Pi 400 moving: under 'light' it stands still.
     lightStill: true,
+    dndSigns: [['scene']],                             // Do not disturb: the dragon asleep in the castle's dungeon, in the village's place
     // *** THE VILLAGE KEEPS THE REAL DAY (big idea 3, Mike 2026-11-02: yes; Design's villageDay.js). *** The cast are
     // placed by their routines for this minute (the baker opens at six, the market on market days, the children after
     // lessons, Nimrod naps after lunch) and the light follows the clock. REDRAWN ON THE MINUTE, never per frame (cheap on
@@ -3332,28 +3344,29 @@ if (!GROUND_THEMES.medieval) {
       // ('full' | 'reduced' | 'lowest'); until that table exists they come from the device's own reading
       // (theme_default.js): "Lowest 3D detail" ('proxy') is lowest, a screen that measures slow is reduced, else full.
       // `settings.detail`, when a host passes one, wins.
-      Promise.all([import('./medieval_theme.js'), import('./cast.js'), import('./village_day.js'), import('./theme_default.js')]).then(([m, c, v, td]) => {
+      Promise.all([import('./medieval_theme.js'), import('./cast.js'), import('./village_day.js'), import('./theme_default.js'), import('./scene_people.js')]).then(([m, c, v, td, sp]) => {
         let detail = ['full', 'reduced', 'lowest'].includes(settings?.detail) ? settings.detail : null;
         if (!detail) {
           try { const s = td.readDeviceSignals(); detail = s.detail === 'proxy' ? 'lowest' : s.detail === 'full' ? 'full' : (s.cpu?.slow ? 'reduced' : 'full'); }
           catch { detail = 'full'; }
         }
-        let drawnAt = '';
+        let drawnAt = '', people = null;
         const draw = () => {
           const now = pinned || new Date();
           const key = `${now.getHours()}:${now.getMinutes()}`;
           if (key === drawnAt) return;
           drawnAt = key;
           box.innerHTML = m.medievalBackdropSvg({ ...picked, recipe: v.villageAt(now) },
-            { date: now, aspect, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
+            { date: now, aspect, people, castSvg: c.castSvg, assetBase: '/design-assets/', detail });
           const svg = box.firstElementChild;
           if (svg) { svg.setAttribute('preserveAspectRatio', 'xMidYMid slice'); svg.style.cssText = 'width:100%;height:100%;display:block'; }
           box.dataset.villageAt = key;
           box.dataset.detail = detail;
         };
-        draw();
+        // (2027-01-02) People a panel sends stand along the front, in place of the village's own. Called at once with who is there now.
+        const off = sp.onScenePeople((p) => { if (!box.isConnected && box.dataset.villageAt) { off?.(); return; } people = p; drawnAt = ''; draw(); });
         if (pinned || !view) return;
-        const t = view.setInterval(() => { if (!box.isConnected && box.dataset.villageAt) { view.clearInterval(t); return; } draw(); }, 15000);
+        const t = view.setInterval(() => { if (!box.isConnected && box.dataset.villageAt) { view.clearInterval(t); off(); return; } draw(); }, 15000);
       }).catch((err) => console.error('livescene: medieval', err));
       return [box];
     },
@@ -3700,8 +3713,14 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
       ng.append(__lsh('span', { className: 'ls-tint', 'data-tint': 'part-light',
         style: { background: `rgba(4,8,24,${((1 - parts.light) * PART_DARK_MAX).toFixed(2)})` } }));
     }
+    // (2027-01-02) The signs this scene says it has, for Do not disturb (dnd_behind.js). Last, so they are above the scene's own things.
+    // A concert standing in the scene has two signs of its own, and its speakers where tall ones would be.
+    if (s.dndSigns) ng.insertAdjacentHTML('beforeend', s.dndSigns.filter(([kind]) => !(own?.concert && kind === 'tall')).map(([kind, style]) => signSpot(kind, style)).join(''));
     root.replaceChildren(ng);
+    clock.seat({ scene: cfg.scene, own, time: cfg.sky?.time || null, still: m === 'still' });
+    if (s.dndSigns) dressSigns(root);
   }
+  const clock = createSceneClock(root, { hour12: clockHour12 });
   const onMq = (e) => { systemReduced = e.matches; render(); };
   mq?.addEventListener?.('change', onMq);
   render();
@@ -3733,6 +3752,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     },
     destroy() {
       mq?.removeEventListener?.('change', onMq);
+      clock.destroy();
       root.remove();
     },
   };

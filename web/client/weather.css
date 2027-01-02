@@ -84,6 +84,9 @@
 /* (row 2.921) People stand on the page itself, with no box round each: a row of people, not seven pictures of one. */
 .wx-person{border-color:transparent;background:transparent}
 .wx-person .wx-dlow{font-size:clamp(13px, 3.4cqmin, 28px)}
+/* ...so with the panel see-through their small words are on the scene itself. The quiet color is picked for a solid panel, and in Winter it was
+   about the color of the snow (1.1 to 1, the artwork check of 2027-01-02). In every theme: the theme's own words, with its edge at their own size. */
+.wx-person :is(.wx-dlow,.wx-drain,.wx-hrain){color:var(--text);text-shadow:var(--see-words,none)}
 @media (prefers-reduced-motion: no-preference){
   .wx:not([data-still]) .wx-falls{animation:wx-fall 1.1s linear infinite}
   .wx:not([data-still]) .wx-falls[data-falls="snow"]{animation-duration:6s}
@@ -115,6 +118,7 @@
 .wx-btn{min-height:44px;padding:0 clamp(10px, 2cqmin, 20px);border:2px solid var(--see-line,var(--border));border-radius:12px;
   background:var(--see-btn,var(--surface));text-shadow:var(--see-words,none);box-shadow:var(--see-drop,none);color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px, 3.4cqmin, 28px);cursor:pointer;text-align:left}
 .wx-btn-small{min-height:36px;font-size:clamp(12px, 3cqmin, 22px)}
+.wx-nopeople{margin:0;font-size:clamp(13px, 3.2cqmin, 22px);color:var(--text)}
 .wx-credit{margin:auto 0 0;font-size:clamp(10px, 2.2cqmin, 16px);color:var(--text-muted)}
 
 /* THE SWITCH CURSOR: an outline AND a marker, so the lit item reads without colour. The theme's --scan-ring

@@ -27,8 +27,9 @@
 //     whole face is a button would swallow that touch, so a button that only reads aloud is marked `data-bar-wakes` (bar_toggle.js).
 //   A SWITCH: next, back and select go on working the panel itself; the bar's own walk has these as one group.
 //   A VOICE says next, back and read it, as before.
-//   NO BAR TO PUT THEM ON (a preview, a page with no bar, a bar put away with its key, or one that comes up only when asked): the panel
-//     draws them itself. So there is no screen where they are nowhere.
+//   NO BAR TO PUT THEM ON (a preview, a page with no bar, or one that comes up only when asked): the panel draws them itself.
+//   A BAR SOMEBODY HID: they stay off the panel (Mike, 2027-01-02), unless the screen says otherwise. bar_toggle.js BAR_GONE_FIELD has how
+//     each of these people brings it back.
 // AGAINST taking them off the panel by default: a button you can see is found without being told. FOR, and it wins: that is what Mike
 // asked for, on a screen across the room, and the row "Its buttons" puts them back on one panel.
 import { SHELL_GAME_BAR_CHANGED } from './shell_verbs.js';

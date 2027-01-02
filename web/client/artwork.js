@@ -12,6 +12,7 @@
 //   weather_icons.js  the weather
 //   play_pieces.js    what a game is played with: gears, a cart wheel, a stage light
 //   play_places.js    trees, gravestones, and houses along a path
+//   stage_kit.js      instruments and what a stage is built of
 //   named_objects.js  things asked for by name, such as outdoor/plant/tree, where the theme picks the drawing. It is a file of its own, so a
 //                     room can ask for a tree without opening all of this, and a card doesn't open the trees until it asks (namedObjects).
 //                     Not in the picker's list: an id that has been sent has to be kept, and a tree that changes with the theme is not one picture
@@ -31,6 +32,7 @@ import { CAT_OUTFITS, catSvg, catHat } from './cat_kit.js';
 import { iconSvg } from './weather_icons.js';
 import { PLAY_PIECES, pieceFile } from './play_pieces.js';
 import { SCENERY, sceneryFile } from './play_places.js';
+import { STAGE_THINGS } from './stage_kit.js';
 
 // ---- the pictures (Smudge's own drawings, 120 x 100). a, b, c are the card's three colours; ink is the theme's text colour. ------
 const star = (cx, cy, R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => {
@@ -157,6 +159,7 @@ function make() {
   for (const [id, o] of Object.entries(OBJECTS)) add(kebab(id), o.label, 'thing', { svg: () => objectSvg(id, { size: 100 }) });
   for (const [id, x] of Object.entries(PLAY_PIECES)) add(kebab(id), x.name, `game ${kebab(x.theme)}`, { svg: () => pieceFile(id) });
   for (const [id, x] of Object.entries(SCENERY)) add(kebab(id), x.label, `scene ${kebab(x.theme)}`, { svg: () => sceneryFile(id) });
+  for (const [id, x] of Object.entries(STAGE_THINGS)) add(kebab(id), x.label, x.words, { svg: () => whole(x.box.join(' '), x.svg(x.color)) });
   for (const [id, p] of Object.entries(MORE_PICTURES)) add(id, p.name, p.words, { svg: () => whole('0 0 100 100', p.svg) });
   for (const [id, name, words] of SKY) {
     add(id, name, `weather ${words}`, { svg: () => iconSvg(id).replace(/var\(--wx-(\w+), currentColor\)/g, (_, k) => SKY_COLORS[k] || SKY_COLORS.text).replace(/^<svg(?![^>]*xmlns)/, `<svg ${XMLNS}`) });

@@ -162,7 +162,7 @@ export const SUITES = [
   'pack_library', 'pack_loader', 'user_packs', 'aac_sets', 'board_symbols',
   // Games, scoring and the reward side.
   'game_voice',      // whether games read aloud: the person's own setting (game_voice.js)
-  'game', 'game_teardown', 'points', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
+  'game', 'game_teardown', 'points', 'time_record', 'scoreboard', 'contests', 'word_games', 'transcript_quiz', 'reading_log',
   // Row 2.62: the shared `plays` stream (one shape for YouTube, Spotify, folders) and the table it answers with.
   'plays', 'shown', 'stars',
   // Row 2.58 (2026-10-07, later): where a person's history is kept - this device, the Nimrod folder, or with us.
@@ -331,6 +331,8 @@ export const SUITES = [
   'maker_drawings',
   // Row 2.878 (2026-12-31): a color, a pattern, a shader, or a drawing behind one panel.
   'panel_behind',
+  // Row 2.963 (2027-01-02): the panels of a dashboard share the room by what is in them.
+  'panel_give',
   // (2027-01-01) Materials that move, as boxes and wires, and one inside the letters of the Do not disturb sign.
   'moving_stuff',
   // Row 2.878 (2026-12-29): a song in a scene of the Module Maker - held by the project, played by the line of time or a wire.
@@ -466,7 +468,7 @@ export const SUITES = [
   // row 2.870 (2027-01-01): the owners' card that clears the old saved names (old_names.js).
   'old_names',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
-  'didyouknow',
+  'didyouknow', 'between_rounds',
   'night_sky',
   'my_place',   // (row 2.814) one location for the whole site
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
@@ -583,7 +585,7 @@ export const SUITES = [
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
   'one_breath',
   'ask_by_name', 'spoken_meaning', 'ask_fit', 'ask_light',
-  'head_type',     // row 2.954 (2027-01-01): a panel's headings in the theme's typeface, three themes first (type_voice.js headVars)
+  'head_type', 'scene_clock',     // row 2.954 (2027-01-01): a panel's headings in the theme's typeface, three themes first (type_voice.js headVars)
   'clock_place',   // row 2.954 (2027-01-01): the small clock in a corner of one panel, and its rows on the bar (clock_place.js)
   'screens_together',   // row 2.951 (2027-01-01): ask one screen, and the others in its group do it with it (screens_together.js)
   'weather_walk', 'weather_ask',   // row 2.950 (2027-01-01): the weather's people walk on over the screen when it is asked for (weather_walk.js)

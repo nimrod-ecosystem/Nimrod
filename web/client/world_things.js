@@ -1,5 +1,5 @@
 // world_things.js — WHAT CAN BE PUT IN A PLACE SOMEBODY BUILDS, AND HOW BIG EACH IS (row 2.837). Things come from three shelves:
-//   props3d.js        the site's own 3D things. This file only names them; a new one is made there, for every room to use.
+//   props3d.js        the site's own 3D things (and props3d_office.js). This file only names them; a new one is made there, for every room to use.
 //   brick_models.js   Nimrod brick models, ours and the person's own: 'brick:<id>'.
 //   models_kept.js    models the person brought in from a file, kept on their own device: 'mine:<id>'. Drawn as they are, in their own colors.
 //
@@ -9,6 +9,8 @@
 // Here that is only how it looks. Printing it that way is brick_merge.js's, which does not leave out the outside holes yet.
 import * as P from './props3d.js';
 import { telescope, cauldron, soup } from './props3d_magic.js';
+import * as MUSIC from './props3d_music.js';
+import * as O from './props3d_office.js';
 import { part, node, box, rod, bake, place, mul, MATERIALS } from './scene3d.js';
 import { GRID, worldBoxes, worldSockets, jointsOf } from './brick_builder.js';
 import { modelsFor, modelById } from './brick_models.js';
@@ -28,6 +30,8 @@ const boats = (g, w, h) => {
   g.fillStyle = '#cfe3ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#4c86a0'; g.fillRect(0, h * 0.6, w, h * 0.4);
   P.emblem(g, 'sun', w * 0.78, h * 0.26, h * 0.13, '#e0a93c'); P.emblem(g, 'boat', w * 0.36, h * 0.52, h * 0.27, '#8c2f2f');
 };
+/** A guitar is made lying along x, to be held. In a room it stands on its end, its neck up, leaning back a little. */
+const stood = (make, o) => node(o.name, { at: o.at || [0, 0, 0], turn: o.turn || [0, 0, 0], scale: o.scale || 1, kids: [make({ ...o, name: '', at: [0, 0.25, 0], turn: [-6, 0, -90], scale: 1 })] });
 /**
  * name -> { label, is, of?, group, wall?, up?, wears?, came?, light?, presses?, tells?, make(o) }. `wears`: what props3d.js calls the thing's main material, when
  * it can change; `came`: the one it has there by itself, so a hue can turn that one. `presses`: it is a button. `tells`: it is a clock with hands, and `make` takes `time`, [hour, minute]. `is`, `of`: model_tags.js; without `of` it is made of what it `came` in. `own(t, sky, wear)`: what else is that thing's to choose. `up`: how high the middle of a thing for a wall starts. `light`: the light it gives, from the thing's own place.
@@ -54,6 +58,14 @@ export const THINGS = Object.freeze({
   cat: { label: 'Sleeping cat', is: ['animal'], of: 'fur', group: 'Around the room', make: P.cat },
   telescope: { label: 'Telescope', is: ['tool'], of: 'brass', group: 'Around the room', make: telescope },
   cauldron: { label: 'Cauldron', is: ['container', 'fire'], group: 'Around the room', wears: 'material', came: 'iron', light: { at: [0, 0.35, 0.4], color: [0.9, 0.42, 0.15], reach: 2.4 }, make: (o) => cauldron({ lit: true, draw: soup, ...o }) },
+  pinetree: { label: 'Pine tree', is: ['tree', 'plant'], of: 'leaves', group: 'Outdoors', make: P.pine },
+  snowypine: { label: 'Pine tree with snow', is: ['tree', 'plant'], of: 'leaves', group: 'Outdoors', make: (o) => P.pine({ snow: 1, ...o }) },
+  guitar: { label: 'Electric guitar', is: ['tool'], of: 'plastic', group: 'Instruments', make: (o) => stood(MUSIC.electricGuitar, o) },
+  bassguitar: { label: 'Bass guitar', is: ['tool'], of: 'plastic', group: 'Instruments', make: (o) => stood(MUSIC.electricGuitar, { color: '#3f6fae', bass: true, ...o }) },
+  drumkit: { label: 'Drum kit', is: ['tool'], of: 'metal', group: 'Instruments', make: MUSIC.drumKit },
+  stagekeyboard: { label: 'Keyboard on a stand', is: ['tool'], of: 'plastic', group: 'Instruments', make: MUSIC.stageKeyboard },
+  microphone: { label: 'Microphone on a stand', is: ['tool'], of: 'metal', group: 'Instruments', make: MUSIC.micStand },
+  speaker: { label: 'Loudspeaker', is: ['machine'], of: 'plastic', group: 'Instruments', make: MUSIC.speaker },
   letter: { label: 'Sheet of paper', is: ['book'], of: 'paper', group: 'Small things', make: (o) => P.page({ w: 0.36, h: 0.25, draw: P.written([]), ...o }) },
   globe: { label: 'Globe', is: ['decoration'], of: 'paper', group: 'Small things', make: P.globe },
   lantern: { label: 'Lantern', is: ['light'], group: 'Small things', wears: 'material', came: 'brass', light: { at: [0, 0.2, 0], color: [0.7, 0.45, 0.2], reach: 2.5 }, make: (o) => P.lantern({ lit: true, ...o }) },
@@ -65,6 +77,17 @@ export const THINGS = Object.freeze({
   coat: { label: 'Coat on a hook', is: ['clothes'], group: 'For a wall', wall: true, up: 1.4, wears: 'cloth', came: 'bluecloth', make: P.coat },
   button: { label: 'Button', is: ['button'], of: 'plastic', group: 'For a wall', wall: true, up: 1.2, wears: 'material', came: 'red', presses: true, make: P.pushButton },
   wallclock: { label: 'Wall clock', is: ['clock'], group: 'For a wall', wall: true, up: 1.8, wears: 'material', came: 'walnut', tells: true, make: P.wallClock },
+  officechair: { label: 'Desk chair', is: ['seat', 'furniture'], group: 'Office and school', wears: 'cloth', came: 'bluecloth', make: O.officeChair },
+  computer: { label: 'Computer', is: ['machine'], of: 'plastic', group: 'Office and school', wears: 'material', came: 'black', make: O.computer },
+  filing: { label: 'Filing cabinet', is: ['storage', 'furniture'], of: 'metal', group: 'Office and school', wears: 'material', came: 'steel', make: O.filingCabinet },
+  watercooler: { label: 'Water cooler', is: ['machine', 'container'], of: 'plastic', group: 'Office and school', wears: 'material', came: 'white', make: O.waterCooler },
+  coffeemachine: { label: 'Coffee machine', is: ['machine'], of: 'plastic', group: 'Office and school', wears: 'material', came: 'black', make: O.coffeeMachine },
+  printer: { label: 'Printer', is: ['machine'], of: 'plastic', group: 'Office and school', wears: 'material', came: 'cream', make: O.printer },
+  divider: { label: 'Low wall between desks', is: ['wall', 'furniture'], group: 'Office and school', wears: 'cloth', came: 'linen', make: O.divider },
+  basket: { label: 'Waste paper basket', is: ['container'], group: 'Office and school', wears: 'material', came: 'iron', make: O.wasteBasket },
+  flowerpot: { label: 'Pot of flowers', is: ['flower', 'plant'], of: 'leaves', group: 'Around the room', make: O.flowerPot },
+  wallscreen: { label: 'Screen on the wall', is: ['machine', 'sign'], of: 'plastic', group: 'For a wall', wall: true, up: 1.6, wears: 'material', came: 'black', make: O.wallScreen },
+  whiteboard: { label: 'Whiteboard', is: ['sign'], group: 'For a wall', wall: true, up: 1.5, wears: 'material', came: 'steel', make: O.whiteboard },
   // The people we have, cut out of paper (cast_paper.js). `wide`: how much room one takes, across and deep; the drawing is wider, for an arm held out.
   ...Object.fromEntries(PAPER.map((p) => [`cast:${p.id}`, { label: p.name, is: [p.cat ? 'animal' : 'person'], of: 'paper', group: 'People', paper: p.id, wide: [0.5, 0.4], make: (o) => (o.look === BODY && hasBody(p.id) ? bodyNode({ ...o, body: p.id }) : paperNode({ ...o, paper: p.id }, o.later)) }])),
 });

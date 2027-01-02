@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Four ways a set could look</title>
+<!-- Row 2.841 (2027-01-02): samples to choose from, and nothing a screen uses yet. Mike: "try thinking outside the box on that and give some different
+     examples". Every one is the concert, in a different theme, from pieces the site has: ?look=deep | popup | sprites | bricks, or all four. -->
+<style>
+  html,body{margin:0;height:100%;background:#10131f;color:#fff;font:600 18px system-ui,sans-serif;overflow:hidden}
+  #all{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px}
+  #all.one{grid-template-columns:1fr}
+  figure{margin:0;position:relative;overflow:hidden;background:#000;container-type:size}
+  figcaption{position:absolute;left:12px;bottom:10px;padding:4px 12px;border-radius:99px;background:#10131fcc;z-index:5}
+  canvas.fill{position:absolute;inset:0;width:100%;height:100%}
+  canvas.dots{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);image-rendering:pixelated}
+  .book{position:absolute;inset:0;perspective:1500px;perspective-origin:50% 12%;background:linear-gradient(#a8cfe0,#e9efdc 52%)}
+  .book .world{position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;transform-style:preserve-3d}
+  .book .turn{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 88% -300px}
+  .card{position:absolute;transform-origin:50% 100%;will-change:transform}
+  /* The paper edge is on the drawing and not on the card, so the browser draws it once and then only moves the finished picture. */
+  .card svg{filter:drop-shadow(3px 0 0 #fffdf6) drop-shadow(-3px 0 0 #fffdf6) drop-shadow(0 -3px 0 #fffdf6) drop-shadow(0 6px 5px #2b1d1655)}
+  .card svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .page{position:absolute;left:-400px;width:2400px;height:1500px;bottom:0;transform-origin:50% 100%;background:#9dbb7c radial-gradient(#ffffff22 1.2px,transparent 1.6px) 0 0/9px 9px;box-shadow:inset 0 0 0 16px #fffdf6}
+  @media (prefers-reduced-motion:no-preference){
+    .book .turn{animation:look 26s ease-in-out infinite alternate}
+    .card.sway{animation:sway var(--s,5s) ease-in-out infinite alternate}
+  }
+  @keyframes look{from{transform:rotateX(-7deg) rotateY(-9deg)}to{transform:rotateX(-7deg) rotateY(9deg)}}
+  @keyframes sway{from{rotate:-1.3deg}to{rotate:1.3deg}}
+</style>
+</head>
+<body>
+<div id="all"></div>
+<script type="module">
+import { BAND, SINGER, playingPose, playerSvg, singerSvg, stageStillSvg } from '../concert_stage.js';
+const want = new URLSearchParams(location.search).get('look'), all = document.getElementById('all'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const made = window.samples = {};
+const LOOKS = {
+  deep: ['Winter, in 3D', deep], popup: ['Medieval, as a pop-up book', popup], sprites: ['Cyberpunk, in sprites', sprites], bricks: ['The concert stage, in Nimrod bricks', bricks] };
+const picked = Object.keys(LOOKS).filter((k) => !want || k === want);
+all.classList.toggle('one', picked.length === 1);
+for (const k of picked) {
+  const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = LOOKS[k][0]; f.append(c); all.append(f);
+  LOOKS[k][1](f).then((x) => { made[k] = x || true; }, (err) => { made[k] = `failed: ${err?.message}`; console.error(k, err); });
+}
+const canvas = (host, cls, w = 0, h = 0) => { const c = document.createElement('canvas'); c.className = cls; if (w) { c.width = w; c.height = h; } host.prepend(c); return c; };
+
+// ---- 3D: scene3d.js, the site's people with a 3D body (cast_body.js), and the pool (props3d.js, props3d_music.js) -----------------------------
+async function deep(host) {
+  const S = await import('../scene3d.js'), { bodyNode } = await import('../cast_body.js'), M = await import('../props3d_music.js'), { pine } = await import('../props3d.js');
+  const { part, node, box, rod, ball } = S, snow = { color: '#e8eef6', two: '#c6d3e4', pattern: 'plaster', fine: 2, shine: 0.1 };
+  const person = (p, plays, at, more = {}) => bodyNode({ name: p.id, body: { look: p.look, outfit: p.outfit }, pose: playingPose(plays), at, ...more });
+  const by = Object.fromEntries(BAND.map((p) => [p.id, p])), D = 0.42;
+  const guitar = (o) => M.electricGuitar({ ...o, at: [-0.04, 0.19, 0.17], turn: [0, 0, 199], scale: 0.84 });
+  const stick = (name) => node(name, { parts: [part(rod(0.009, 0.3, 8), 'pine', [0, -0.02, 0], [64, 0, 0])] });
+  const sky = node('sky', { noShadow: true, pictures: [{ w: 44, h: 20, at: [0, 7, -16], turn: [0, 0, 0], px: 1024, glow: 1, draw: (g, w, h) => {
+    const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#1b2748'); k.addColorStop(0.55, '#4b5f92'); k.addColorStop(0.8, '#a9a3c4'); k.addColorStop(1, '#e6c6b4'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff'; for (let i = 0; i < 90; i++) g.fillRect((i * 397) % w, (i * 151) % (h * 0.55), 1.6, 1.6);
+  } }] });
+  const trees = [[-5.6, -3.4, 3.8], [-4.3, -5.2, 4.6], [-2.6, -6.4, 4.2], [0.2, -7.4, 4.9], [2.7, -6.2, 4.3], [4.4, -5, 4.7], [5.8, -3, 3.7], [-7.4, -6, 5], [7.5, -6, 5.2], [-6.2, 0.6, 3.1], [6.3, 0.9, 3.2]];
+  const lamps = ['#8d7be0', '#e8a34c', '#5f8fe0', '#e8a34c', '#8d7be0'].map((c, i) => ({ c, at: [-3 + i * 1.5, 3.25, -1.55] }));
+  const rgb = (h, k) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2 * k);
+  const root = node('', { kids: [sky,
+    node('ground', { parts: [part(box(44, 0.2, 30, 0), snow, [0, -0.1, -3]), ...[[-5, -2.4, 2.4], [5.2, -2.2, 2.6], [-3.4, 2.5, 1.5], [3.8, 2.7, 1.7]].map(([x, z, r]) => part(ball(r, 20, 0.2), snow, [x, 0, z]))] }),
+    ...trees.map(([x, z, tall], i) => pine({ name: `tree${i}`, at: [x, 0, z], tall, snow: 1 })),
+    node('boards', { parts: [part(box(7.6, D, 3.5, 0.02), 'walnut', [0, D / 2, -0.35]), part(box(7.5, 0.03, 3.4, 0.005), 'floorboards', [0, D + 0.01, -0.35]),
+      ...[-3.7, 3.7].map((x) => part(rod(0.05, 3.1, 10), 'steel', [x, D, -1.55])), part(box(7.5, 0.09, 0.09, 0.01), 'steel', [0, 3.48, -1.55]), part(box(7.5, 0.05, 0.05, 0.01), 'steel', [0, 3.2, -1.55]),
+      part(box(7.7, 0.1, 0.16, 0.03), snow, [0, 3.56, -1.55])] }),
+    ...lamps.map((l, i) => node(`lamp${i}`, { parts: [part(rod(0.11, 0.22, 16, 0.07), 'black', [l.at[0], 3.12, -1.5], [30, 0, 0]), part(ball(0.085, 14), { color: l.c, two: '#ffffff', glow: 1, shine: 0 }, [l.at[0], 3.12, -1.46])] })),
+    M.speaker({ name: 'sp1', at: [-3.3, D, 0.7], turn: [0, 14, 0] }), M.speaker({ name: 'sp2', at: [3.3, D, 0.7], turn: [0, -14, 0] }),
+    person(by.guitar, 'guitar', [-2, D, 0.45], { wears: [guitar({ name: 'g1', color: by.guitar.color })] }), person(by.bass, 'bass', [1.9, D, 0.45], { wears: [guitar({ name: 'g2', color: by.bass.color, bass: true })] }),
+    person(by.drums, 'drums', [-1.3, D + 0.12, -1.15], { holds: { L: stick('stickL'), R: stick('stickR') } }), M.drumKit({ name: 'kit', at: [-1.3, D, -0.72], scale: 0.74 }),
+    person(by.keys, 'keys', [1.05, D, -1.05]), M.stageKeyboard({ name: 'board', at: [1.05, D, -0.72], scale: 0.64 }),
+    person({ id: 'singer', ...SINGER }, 'sing', [0.1, D, 0.62]), M.micStand({ name: 'mic', at: [0.1, D, 0.95], h: 0.9 })] });
+  const c = canvas(host, 'fill');
+  let s = null;
+  const draw = (t = 0) => { const a = Math.sin(t / 9000) * 1.5; s.camera({ eye: [a, 2.15, 6.6], look: [0, 1.35, -0.6], fov: 36, wide: 8 });
+    for (const p of [...BAND, { id: 'singer', sway: SINGER.sway }]) s.node(p.id).turn = [0, 0, Math.sin(t / (p.sway * 320)) * 1.6]; return s.render(); };
+  const toon = new URLSearchParams(location.search).has('toon');
+  await new Promise((ok, no) => { s = S.createScene3d(c, { root, toon, onReady: ok, onFail: no,
+    light: { sky: [0.5, 0.56, 0.78], ground: [0.34, 0.36, 0.46], main: { at: [1.2, 5.6, 4.2], look: [0, 0.6, -0.8], color: [5.2, 4.6, 4.2] }, points: lamps.map((l) => ({ at: [l.at[0], 3, -1], color: rgb(l.c, 3.2), reach: 4.5 })) } }); if (!s) no(new Error('no WebGL 2 here')); });
+  draw(0);
+  if (!still) { const go = (t) => { if (!c.isConnected) return; draw(t); requestAnimationFrame(go); }; requestAnimationFrame(go); }
+  return s.counts();
+}
+
+// ---- a pop-up book: the village's paper pieces and the band, each a card of its own, standing at its own depth --------------------------------
+async function popup(host) {
+  const { pieceAlone, PIECES } = await import('../village_kit.js');
+  const book = document.createElement('div'); book.className = 'book'; host.prepend(book);
+  book.innerHTML = '<div class="world"><div class="turn"><div class="page" style="transform:translateZ(260px) rotateX(90deg)"></div></div></div>';
+  const world = book.firstChild, turn = world.firstChild;
+  const fit = () => { const k = Math.max(host.clientWidth / 1600, host.clientHeight / 900); world.style.scale = k; }; fit(); new ResizeObserver(fit).observe(host);
+  const card = (art, x, z, w, h, cls = '', up = 0) => { const e = document.createElement('div'); e.className = `card ${cls}`; e.style.cssText = `left:${x - w / 2}px;bottom:${up}px;width:${w}px;height:${h}px;transform:translateZ(${z}px)`; e.innerHTML = art; turn.append(e); return e; };
+  let n = 0;
+  const piece = (id, x, z, k = 1, up = 0) => card(pieceAlone(id, { uid: `p${n++}` }), x, z, PIECES[id].vb[0] * k, PIECES[id].vb[1] * k, '', up);
+  piece('farHills', 800, -1150, 1.9); piece('sun', 1560, -1100, 1.3, 620); piece('cloud', 250, -1000, 1.3, 640); piece('cloud', 1180, -900, 1, 730);
+  piece('castleKeep', 800, -900, 1.5); piece('tower', 440, -860, 1.2); piece('tower', 1160, -860, 1.2); piece('wall', 620, -820, 1); piece('wall', 1000, -820, 1);
+  piece('pine', 60, -640, 1.5); piece('pine', 1560, -660, 1.4); piece('timberHouse', 190, -470, 1.2); piece('bakery', 1420, -480, 1.1); piece('tree', 1640, -260, 1.2); piece('tree', -40, -240, 1.2);
+  // the stage: planks standing as a low card, and two banners
+  card('<svg viewBox="0 0 1000 90" preserveAspectRatio="none"><path d="M0 6H1000V90H0Z" fill="#8a5a32"/><path d="M0 6H1000V24H0Z" fill="#b98449"/><path d="M0 48H1000M0 70H1000M120 24V90M330 24V90M540 24V90M760 24V90M900 24V90" stroke="#5e3a1c" stroke-width="3"/></svg>', 800, -130, 1060, 90);
+  const boards = document.createElement('div'); boards.className = 'card'; boards.style.cssText = 'left:270px;bottom:88px;width:1060px;height:260px;transform:translateZ(-130px) rotateX(90deg);background:repeating-linear-gradient(#b98449 0 40px,#8f6234 40px 43px)'; turn.append(boards);
+  piece('banner', 250, -300, 1.9, 40); piece('banner', 1350, -300, 1.9, 40); piece('wallTorch', 330, -120, 0.9, 110); piece('wallTorch', 1270, -120, 0.9, 110);
+  const band = (art, x, z, k, s) => { const e = card(art, x, z, 320 * k, 340 * k, 'sway', 86); e.style.setProperty('--s', `${s}s`); };
+  for (const p of BAND) band(playerSvg(p), { guitar: 470, drums: 650, keys: 960, bass: 1130 }[p.id], { guitar: -190, drums: -270, keys: -270, bass: -190 }[p.id], 1.06, p.sway);
+  band(singerSvg(), 800, -165, 1.12, SINGER.sway);
+  piece('bush', 130, 60, 1); piece('flowers', 420, 130, 1.1); piece('flowers', 1210, 140, 1.1); piece('bush', 1480, 60, 1.1); piece('fence', 1330, 190, 0.9);
+  return { cards: turn.children.length - 1 };
+}
+
+// ---- sprites: the theme's own scene, and the band, as big dots. No drawing was made for it -----------------------------------------------------
+async function picture(w, h, fill) {       // a scene made of page elements, as dots of its own
+  const box = document.createElement('div'); box.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px;overflow:hidden`; document.body.append(box);
+  try {
+    const stop = await fill(box); await new Promise((r) => setTimeout(r, 400));
+    const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n'), xml = new XMLSerializer().serializeToString(box.firstElementChild);
+    stop?.();
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><foreignObject width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${w}px;height:${h}px;overflow:hidden"><style>${css.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>${xml}</div></foreignObject></svg>`;
+  } finally { box.remove(); }
+}
+async function sprites(host) {
+  const { spriteOf } = await import('../sprites.js'), { mountScene } = await import('../livescene.js'), W = 320, H = 180;
+  const back = await spriteOf(await picture(1280, 720, (b) => { const s = mountScene(b, { scene: 'cyberpunk', overlays: [], motion: 'still', sky: { time: 'night', weather: 'clear' } }); return () => s?.destroy?.(); }), { cols: W, rows: H, fine: 4 });
+  const spr = await Promise.all([...BAND.map((p) => [playerSvg(p), p]), [singerSvg(), { id: 'singer', x: 800, y: 842, size: 1.1, sway: SINGER.sway }]].map(async ([art, p]) => {
+    const k = p.size * 1.15, cols = Math.round(320 * k / 5), rows = Math.round(340 * k / 5); return { p, cols, rows, img: await spriteOf(art, { cols, rows, levels: 18, edge: '#10101c' }) }; }));
+  const c = canvas(host, 'dots', W, H), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const neon = ['#ff5fa8', '#5fe0e8', '#c9a2ff'], at = { guitar: [70, 158], drums: [110, 146], keys: [213, 146], bass: [256, 158], singer: [162, 168] };
+  const draw = (t) => {
+    g.drawImage(back, 0, 0);
+    g.fillStyle = '#0c0d18'; g.fillRect(34, 160, 252, 20); g.fillStyle = '#2b2f4a'; g.fillRect(34, 157, 252, 4); g.fillRect(34, 138, 252, 3); g.fillStyle = '#15172a'; g.fillRect(34, 141, 252, 16);
+    const step = Math.floor(t / 400) % 3;                                                  // the strip's three colors move along one place, slowly, and none goes dark
+    for (let x = 36; x < 284; x += 6) { g.fillStyle = neon[(((x - 36) / 6 | 0) + step) % 3]; g.fillRect(x, 158, 4, 2); }
+    for (const s of [...spr].sort((a, b) => at[a.p.id][1] - at[b.p.id][1])) {
+      const [x, y] = at[s.p.id], up = Math.sin(t / (s.p.sway * 90)) > 0 ? 1 : 0;             // two poses: as they are, and one dot up
+      g.fillStyle = '#05060c88'; g.fillRect(x - 13, y - 1, 26, 2); g.drawImage(s.img, Math.round(x - (s.cols * 160) / 320), Math.round(y - s.rows * (328 / 340)) - up);
+    }
+    g.fillStyle = '#9fb4d877'; for (let i = 0; i < 46; i++) g.fillRect((i * 71 + 13) % W, Math.floor((i * 47 + t / (9 + (i % 4))) % (H + 8)) - 8, 1, 4 + (i % 3));
+  };
+  draw(0);
+  if (!still) { let last = 0; const go = (t) => { if (!c.isConnected) return; if (t - last > 80) { last = t; draw(t); } requestAnimationFrame(go); }; requestAnimationFrame(go); }
+  return { people: spr.length, dots: `${W} x ${H}` };
+}
+
+// ---- bricks: brick_mosaic.js, the games' own, over the stage as it is ---------------------------------------------------------------------------
+async function bricks(host) {
+  const B = await import('../brick_mosaic.js'), { spriteOf } = await import('../sprites.js'), cols = 112, rows = 63, px = 16;
+  const pic = await spriteOf(stageStillSvg(), { cols: cols * 4, rows: rows * 4, fine: 3 }), data = pic.getContext('2d').getImageData(0, 0, pic.width, pic.height);
+  const m = B.makeMosaic({ data: data.data, w: pic.width, h: pic.height }, B.ALL_BRICK_COLOURS, { cols, stretch: false });
+  const c = canvas(host, 'dots', cols * px, m.rows * px), g = c.getContext('2d'); c.style.imageRendering = 'auto';
+  for (const b of m.bricks) {
+    const x = b.x * px, y = b.y * px, w = b.len * px; g.fillStyle = m.palette[b.c].hex; g.fillRect(x, y, w, px);
+    g.fillStyle = '#ffffff30'; g.fillRect(x, y, w, 2); g.fillRect(x, y, 2, px); g.fillStyle = '#00000048'; g.fillRect(x, y + px - 2, w, 2); g.fillRect(x + w - 2, y, 2, px);
+  }
+  return { bricks: m.bricks.length, colors: m.palette.length };
+}
+</script>
+</body>
+</html>

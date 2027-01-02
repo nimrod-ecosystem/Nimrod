@@ -1201,6 +1201,11 @@
      "url": "https://en.wikipedia.org/wiki/Whittier,_Alaska",
      "title": "Whittier, Alaska",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.nhpr.org/national/2015-01-18/welcome-to-whittier-alaska-a-community-under-one-roof",
+     "title": "Welcome To Whittier, Alaska, A Community Under One Roof",
+     "publisher": "New Hampshire Public Radio"
     }
    ],
    "status": "verified",
@@ -1513,12 +1518,17 @@
    "kind": "fact",
    "text": "Alaska has sand dunes about 100 feet tall, 35 miles north of the Arctic Circle. In summer, the temperature on the Great Kobuk Sand Dunes can reach 100 degrees Fahrenheit.",
    "topic": "geography",
-   "note": "The page says 100 degrees without naming the scale. It is a United States park page, so Fahrenheit is meant.",
+   "note": "The park's own page says 100 degrees without naming the scale. Wikipedia's list of national parks gives it as Fahrenheit.",
    "sources": [
     {
      "url": "https://www.nps.gov/kova/learn/nature/great-kobuk-sand-dunes.htm",
      "title": "Great Kobuk Sand Dunes - Kobuk Valley National Park",
      "publisher": "U.S. National Park Service"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States",
+     "title": "List of national parks of the United States",
+     "publisher": "Wikipedia"
     }
    ],
    "status": "verified",
@@ -1903,6 +1913,11 @@
      "url": "https://en.wikipedia.org/wiki/Halti",
      "title": "Halti",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.theguardian.com/world/2016/jul/28/norway-finland-move-mountain-halti-halditsohkka-highest-peak",
+     "title": "Norway considers giving mountain to Finland as 100th birthday present",
+     "publisher": "The Guardian"
     }
    ],
    "status": "verified",
@@ -2112,6 +2127,11 @@
      "url": "https://en.wikipedia.org/wiki/Cape_Agulhas",
      "title": "Cape Agulhas",
      "publisher": "Wikipedia"
+    },
+    {
+     "url": "https://www.ruf.rice.edu/~feegi/magnet.html",
+     "title": "Latitude: Terrestrial Magnetism",
+     "publisher": "Rice University"
     }
    ],
    "status": "verified",

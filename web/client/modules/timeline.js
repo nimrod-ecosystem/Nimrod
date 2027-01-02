@@ -45,6 +45,7 @@ import { numWords, rangeWord } from '../data_table.js';
 import { historyHub, shownLog, shuffleOn, tellShuffle, readingOf, areasOf } from '../history_hub.js';
 import { SHELL_SHUFFLE_CHANGED } from '../shell_verbs.js';
 import { prefersStill } from '../page_motion.js';
+import { timeKind, TIME_KINDS, markWords, roomBeside } from '../time_look.js';   // what a mark looks like: a color and a sign for its part of history
 import { familiar } from '../time_landmarks.js';   // pictures of things everybody knows, and named periods, under the line
 
 export const TL_TYPE = 'timeline';
@@ -61,10 +62,15 @@ export const TL_ALONG = 8;
 const GLIDE_MS = 1200;
 const BAR_MIN = 0.012;
 const DOT_ROOM = 0.03;
+// HOW IT IS DRAWN (Mike, 2027-01-02: "dress up the timeline bars", and "we still, for timelines and stuff, want more standard views. It's not all going
+// to be just fancy"). 'named' is the standard one: nothing but boxes and words, so it is as light as the plain one was. 'bricks' is time_wall.js.
+export const TL_LOOKS = Object.freeze(['named', 'small', 'bricks']);
+// Words beside a mark are about a dozen letters at least, or there are none: "Leonardo da" says something, "Leo" does not. A letter is about half as wide as it is high.
+const WORDS_EM = 7;
 
 export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both', 'history']);
 export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
-  readAloud: false, showSource: true, source: 'auto', familiar: true, street: true, crowd: 'highlights' });
+  readAloud: false, showSource: true, source: 'auto', familiar: true, street: true, crowd: 'highlights', look: 'named' });
 
 export const TL_SETTINGS = [
   { key: 'source', label: 'What it shows', kind: 'choice', default: 'auto', level: 'essential',
@@ -79,6 +85,10 @@ export const TL_SETTINGS = [
     placeholder: 'renaissance', note: 'A part of history the items name, like renaissance. Empty: everything.' },
   { key: 'topics', label: 'Which topics', kind: 'text', default: '', level: 'standard', maxLength: 200,
     placeholder: 'space, animals', note: 'Topics or tags, separated by commas. Empty: all of them.' },
+  { key: 'look', label: 'How it is drawn', kind: 'choice', default: 'named', level: 'essential',
+    options: [{ value: 'named', label: 'Standard: a sign for each, with a few words beside it' }, { value: 'small', label: 'Small marks, so that more of them fit' },
+      { value: 'bricks', label: 'A castle wall, where each colored brick is something that happened' }],
+    note: 'Each part of history has its own color and its own sign, and they are listed under the line.' },
   { key: 'scale', label: 'Spacing', kind: 'choice', default: 'auto', level: 'standard',
     options: [{ value: 'auto', label: 'Choose for me' }, { value: 'even', label: 'Even: a year is a year' },
       { value: 'recent', label: 'More room for recent times' }],
@@ -114,6 +124,7 @@ export function tlConfig(s = {}) {
   c.timeline = typeof c.timeline === 'string' ? c.timeline.trim().toLowerCase() : '';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false; c.familiar = c.familiar !== false; c.street = c.street !== false; c.crowd = c.crowd === 'all' ? 'all' : 'highlights';
+  if (!TL_LOOKS.includes(c.look)) c.look = 'named';
   return c;
 }
 
@@ -229,8 +240,15 @@ export function viewAt(full, zoom, center) {
 // of the Urals is about one): an item has a point on the map and no country. At a tie, the one whose date is known more exactly.
 const EXACT = ['day', 'month', 'year', 'decade', 'century', 'millennium'];
 const partOf = ({ topic, kind, tradition, place: p }) => [tradition || topic || kind, p ? [Math.floor(p.lat / 30), Math.floor((p.lon + 30) / 60)] : ''].join('|');
+/** The room one takes along the line, from `a` to `b`: [from, to, whether its words are on its left]. `room`: what a mark and its words need. PURE. */
+function takes(a, b, room) {
+  const bar = b - a >= BAR_MIN, at = bar ? a : (a + b) / 2, end = bar ? b + DOT_ROOM / 3 : at + DOT_ROOM;
+  if (!room) return [at, end, false];
+  // Near the right-hand end there is no room after it, so its words come before it.
+  return at > 1 - room && at >= room && at <= 1 ? [at - room, Math.max(end, at + DOT_ROOM), true] : [at, Math.max(end, at + room), false];
+}
 /** Which entries to draw, as a Set of their indexes: as many as fit, best first, and always the open one (`keep`). PURE. */
-export function highlights(entries, scale, view, { weigh = () => 0, keep = -1 } = {}) {
+export function highlights(entries, scale, view, { weigh = () => 0, keep = -1, room = 0, lanes = TL_LANES } = {}) {
   const span = view.hi - view.lo || 1, exact = (e) => { const k = EXACT.indexOf(e.item.when?.precision); return k < 0 ? EXACT.length : k; };
   const best = entries.map((e, i) => ({ i, e, n: weigh(e.item), a: (scale.t(e.a) - view.lo) / span, b: (scale.t(e.b) - view.lo) / span }))
     .filter((x) => x.b >= 0 && x.a <= 1).sort((p, q) => q.n - p.n || exact(p.e) - exact(q.e) || p.i - q.i);
@@ -239,7 +257,7 @@ export function highlights(entries, scale, view, { weigh = () => 0, keep = -1 } 
     const part = partOf(x.e.item), a = Math.max(0, x.a), b = Math.min(1, x.b);
     x.turn = had.get(part) || 0; had.set(part, x.turn + 1);
     // The room it takes, as `layout` gives it.
-    [x.from, x.to] = b - a >= BAR_MIN ? [a, b + DOT_ROOM / 3] : [(a + b) / 2, (a + b) / 2 + DOT_ROOM];
+    [x.from, x.to] = takes(a, b, room);
   }
   best.sort((p, q) => (q.i === keep) - (p.i === keep) || p.turn - q.turn);
   const got = [];
@@ -247,16 +265,16 @@ export function highlights(entries, scale, view, { weigh = () => 0, keep = -1 } 
     const by = got.filter((y) => y.from < x.to && x.from < y.to);
     // The most rows in use at once anywhere along it: that changes only where one starts.
     const rows = Math.max(0, ...[x, ...by].map((s) => Math.max(s.from, x.from)).map((at) => by.filter((y) => y.from <= at && at < y.to).length));
-    if (rows < TL_LANES) got.push(x);
+    if (rows < lanes) got.push(x);
   }
   return new Set(got.map((x) => x.i));
 }
 
-/** The marks: each entry in view as `{ i, x0, x1, lane, shape, fuzzy }`, x in 0..1 of the line. PURE. */
-export function layout(entries, scale, view, only = null) {
+/** The marks: each entry in view as `{ i, x0, x1, lane, shape, fuzzy }`, x in 0..1 of the line; with `room` for words, `left` when they go before it. PURE. */
+export function layout(entries, scale, view, only = null, room = 0) {
   const span = view.hi - view.lo || 1;
   const ends = [];
-  const out = [];
+  const out = [], list = [];
   entries.forEach((e, i) => {
     if (only && !only.has(i)) return;
     const x0 = (scale.t(e.a) - view.lo) / span;
@@ -264,15 +282,19 @@ export function layout(entries, scale, view, only = null) {
     if (x1 < 0 || x0 > 1) return;
     const c0 = Math.max(0, x0), c1 = Math.min(1, x1);
     const shape = c1 - c0 >= BAR_MIN ? 'bar' : 'dot';
-    const start = shape === 'dot' ? (c0 + c1) / 2 : c0;
-    const end = shape === 'dot' ? start + DOT_ROOM : c1 + DOT_ROOM / 3;
+    list.push({ e, i, c0, c1, shape, takes: takes(c0, c1, room) });
+  });
+  // By where each one's room begins: then as few rows as can be are used, and none is over another.
+  if (room) list.sort((p, q) => p.takes[0] - q.takes[0] || p.i - q.i);
+  for (const { e, i, c0, c1, shape, takes: [start, end, left] } of list) {
+    const at = (c0 + c1) / 2;
     let lane = ends.findIndex((x) => x <= start);
     if (lane < 0) lane = ends.length < TL_LANES ? ends.length : ends.indexOf(Math.min(...ends));
     ends[lane] = end;
     const w = e.item.when;
-    out.push({ i, x0: shape === 'dot' ? start : c0, x1: shape === 'dot' ? start : c1, lane, shape,
+    out.push({ i, x0: shape === 'dot' ? at : c0, x1: shape === 'dot' ? at : c1, lane, shape, ...(left ? { left } : {}),
       fuzzy: w.about || w.precision === 'century' || w.precision === 'millennium' });
-  });
+  }
   return out;
 }
 
@@ -352,7 +374,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   let scale = scaleOf('even', 0);
   let full = { lo: 0, hi: 1 };
   let torn = false, weigh = () => 0;
-  let drawnAt = 0;   // how wide the panel was when it was last drawn
+  let drawnAt = '';   // how wide and how high the panel was when it was last drawn
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
   // WHICH OF THE CHOSEN DATA IS OPEN IS NOT SAVED (2026-12-27): its id is a table, a name and a day (a medicine's, a test's),
@@ -394,6 +416,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     return i >= 0 ? i : entries.length && !h ? 0 : -1;
   }
   const scrolling = () => !!past()?.scrolling?.();
+  let wall = null;           // time_wall.js, the same
+  const walled = () => cfg().look === 'bricks';
   let street = null;         // time_street.js, asked for the first time a place is chosen: most timelines have no use for the bricks
   let seen = null;           // the view that was drawn last, for going along from it
   const mid = (e) => (scale.t(e.a) + scale.t(e.b)) / 2;
@@ -401,7 +425,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     const z = Number(row().zoom) || 0;
     const c = Number(row().center);
     const i = selIndex();
-    if (scrolling() && i >= 0) {
+    // The wall stays where it is, and the light goes along it.
+    if (scrolling() && i >= 0 && !walled()) {
       // By where each begins, which is the order they come in: by their middles the line would go back and forth.
       const w = (full.hi - full.lo) / 2 ** (z || Math.max(0, Math.round(Math.log2(entries.length / TL_ALONG)))), at = scale.t(entries[i].a);
       return { lo: at - w / 2, hi: at + w / 2 };
@@ -425,24 +450,40 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       return;
     }
     const v = view();
-    const only = c.crowd === 'all' ? null : highlights(entries, scale, v, { weigh, keep: i });
-    const marks = layout(entries, scale, v, only), inView = only ? layout(entries, scale, v).length : 0;
+    const wide = mount.clientWidth || 600, tall = mount.clientHeight || 400; drawnAt = `${mount.clientWidth || 0} ${mount.clientHeight || 0}`;
+    const em = Math.max(12, Math.min(19, Math.min(wide, tall) * 0.027));       // modules.css .tl-words, which has the same three numbers
+    const room = c.look === 'named' && c.crowd !== 'all' ? Math.min(0.5, ((WORDS_EM + 3) * em) / wide) : 0;
     const scene = streetHtml(v, i);
+    // Beside buildings, rows with words are three and not five: they are taller, and the houses lost their roofs to them. A low panel has as many as fit
+    // over its years: a row is 27 pixels at the least (modules.css --row), and the years with the space round them about 60.
+    const rows = room ? Math.max(1, Math.min(scene ? 3 : TL_LANES, Math.floor((tall - 60) / 27))) : TL_LANES;
+    const only = c.crowd === 'all' ? null : highlights(entries, scale, v, { weigh, keep: walled() ? -1 : i, room, lanes: rows });
+    const built = walled() ? wallHtml(v, i, only, { wide, tall, scene: !!scene }) : null;
+    const marks = built ? built.marks : layout(entries, scale, v, only, room), inView = only || built ? layout(entries, scale, v).length : 0;
     // Beside buildings the rows keep their number, or everything would jump up and down as it goes along.
     const lanes = Math.max(scene ? 3 : 1, ...marks.map((m) => m.lane + 1));
     // Centred on its year, except within a tenth of an end, where half a label would hang off a phone-sized panel. (It was the first
     // and last label wherever they stood, which pushed "400 BC" onto "200 BC".)
     const rule = ticks(scale, v, nowYear()).map((t) => `<span class="tl-tick"${t.x < 0.1 ? ' data-end="a"' : t.x > 0.9 ? ' data-end="b"' : ''} style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
+    const named = c.look === 'named', beside = named ? roomBeside(marks) : null, kinds = new Set();
     const dots = marks.map((m) => {
-      const e = entries[m.i];
-      const cls = `tl-mark tl-${m.shape}${m.fuzzy ? ' tl-fuzzy' : ''}${m.i === i ? ' tl-sel' : ''}`;
-      const style = m.shape === 'bar' ? `left:${pct(m.x0)};width:${pct(m.x1 - m.x0)};--lane:${m.lane}` : `left:${pct(m.x0)};--lane:${m.lane}`;
-      const label = `${whenWords(e.item.when)}: ${e.item.kind === 'data' ? e.item.line : itemLine(e.item)}`.slice(0, 200);
-      return `<button type="button" class="${cls}" style="${style}" data-bar-wakes data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}"></button>`;
+      const e = entries[m.i], kind = timeKind(e.item), line = e.item.kind === 'data' ? e.item.line : itemLine(e.item);
+      if (kind) kinds.add(kind);
+      const cls = `tl-mark tl-${m.brick ? 'brick' : named ? 'pin' : m.shape}${m.fuzzy ? ' tl-fuzzy' : ''}${m.i === i ? ' tl-sel' : ''}`;
+      const color = kind ? `;--kl:${kind.light};--kd:${kind.dark}` : '', lane = `;--lane:${m.lane}${color}`;
+      const style = m.brick ? `left:${pct(m.brick.left)};width:${pct(m.brick.width)};top:${pct(m.brick.top)};height:${pct(m.brick.height)}`
+        : `left:${pct(m.x0)}${!named && m.shape === 'bar' ? `;width:${pct(m.x1 - m.x0)}` : ''}${lane}`;
+      const label = `${whenWords(e.item.when)}: ${line}`.slice(0, 200);
+      // How long it went on is a strip under its words; the words can be pressed too, and are not said twice to a screen reader.
+      const strip = named && m.shape === 'bar' ? `<i class="tl-span${m.fuzzy ? ' tl-fuzzy' : ''}" style="left:${pct(m.x0)};width:${pct(m.x1 - m.x0)}${lane}"></i>` : '';
+      const space = beside?.get(m.i) || 0, words = named && space * wide >= WORDS_EM * em
+        ? `<span class="tl-words${m.i === i ? ' tl-open' : ''}" data-tl-words="${esc(e.item.id)}" aria-hidden="true"${m.left ? ' data-left' : ''} style="${m.left ? `right:${pct(1 - m.x0)}` : `left:${pct(m.x0)}`};max-width:${pct(space)}${lane}">${esc(markWords(line).slice(0, 120))}</span>` : '';
+      return `${strip}<button type="button" class="${cls}" style="${style}" data-bar-wakes data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}" title="${esc(label)}">${kind?.art || ''}</button>${words}`;
     }).join('');
+    const grid = ticks(scale, v, nowYear()).map((t) => `<i class="tl-grid" style="left:${pct(t.x)}"></i>`).join('');
+    const key = kinds.size > 1 ? `<p class="tl-key" data-tl-key>${TIME_KINDS.filter((k) => kinds.has(k)).map((k) => `<span style="--kl:${built ? k.brick : k.light};--kd:${built ? k.brick : k.dark}"><i>${k.art}</i>${esc(k.label)}</span>`).join('')}</p>` : '';
     const zoom = Number(row().zoom) || 0;
     // How wide the line is says how many names fit: a landmark's picture and name want about 110 pixels, a letter of a period's about 7.
-    const wide = mount.clientWidth || 600; drawnAt = mount.clientWidth || 0;
     const known = c.familiar && !scene ? familiar((y) => (scale.t(y) - v.lo) / (v.hi - v.lo || 1), { room: Math.min(1, 110 / wide), letter: 7 / wide }) : { marks: [], bands: [] };
     const under = known.marks.length || known.bands.length ? `<div class="tl-known" data-tl-known style="--bands:${Math.max(0, ...known.bands.map((b) => b.lane + 1))}">
       ${known.bands.map((b) => `<span class="tl-band" style="left:${pct(b.x0)};width:${pct(b.x1 - b.x0)};--lane:${b.lane}">${esc(b.name)}${b.where ? `, ${esc(b.where)}` : ''}</span>`).join('')}
@@ -450,10 +491,12 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     // (JY 3) a table the import rebuilt and no check has passed since, said under the line when the line shows data
     let unchecked = '';
     if (srcNow() === 'data') { try { const v2 = getData(); unchecked = [v2?.more, uncheckedWords(v2)].filter(Boolean).join(' '); } catch { unchecked = ''; } }
-    mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}"${scene ? ' data-tl-street' : ''}>
-      ${scene}<div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div><div class="tl-goes">${dots}<div class="tl-rule">${rule}</div></div></div>
+    mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}" data-tl-look="${built ? 'bricks' : named ? 'named' : 'small'}"${scene ? ' data-tl-street' : ''}>
+      ${scene}${built ? `<div class="tl-line tl-wall" data-tl-line><div class="tl-built" style="aspect-ratio:${built.ratio}"><div aria-hidden="true">${built.svg}</div>${dots}${built.flag}</div><div class="tl-rule">${rule}</div></div>`
+    : `<div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div><div class="tl-goes">${grid}${dots}<div class="tl-rule">${rule}</div></div></div>`}
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
       ${only && marks.length < inView ? `<p class="tl-unit" data-tl-more>Showing ${marks.length} of ${inView}. Zoom in for more.</p>` : ''}
+      ${key}
       ${scene ? `<p class="tl-unit" data-tl-says>${esc(street.STREETS.find((s) => s.place === past().choice().place).says)}</p>` : ''}
       ${under}
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
@@ -466,7 +509,36 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
         <button type="button" data-tl-act="say" data-bar data-bar-key="say">Read it</button>
       </div></div>`;
     apart();
+    fit(`${drawnAt} ${c.look}`);
     glide(v);
+  }
+  // WHAT A SMALL PANEL DOES WITHOUT: the landmarks first, then the list of signs, when the open one's words or the buttons would be cut off. Measured as
+  // drawn, because it goes by what else is there (a panel whose buttons are on the bar has room for the list). What was left out stays out
+  // until the size or the look changes, or it would all jump as the words get longer and shorter from one to the next.
+  const without = { at: '', parts: new Set() };
+  function fit(at) {
+    if (without.at !== at) { without.at = at; without.parts.clear(); }
+    const box = mount.firstElementChild, card = mount.querySelector('.tl-one')?.parentElement;
+    const houses = mount.querySelector('.tl-street');
+    const over = () => box.clientHeight > 0 && ((houses?.clientHeight > 0 && houses.clientHeight < box.clientHeight * 0.3) || box.scrollHeight > box.clientHeight + 1 || (card && card.scrollHeight > card.clientHeight + 1));
+    for (const name of ['.tl-known', '.tl-key']) {
+      const el = mount.querySelector(name);
+      if (el && (without.parts.has(name) || over())) { without.parts.add(name); el.hidden = true; }
+    }
+  }
+  /** The castle wall: its picture, a mark for each brick that is something, and a flag at the one that is open; or null until the bricks are here. */
+  function wallHtml(v, i, only, { wide, tall, scene }) {
+    if (!wall) { wall = 'asked'; import('../time_wall.js').then((m) => { wall = m; if (!torn) render(); }, (err) => console.warn('timeline: the wall', err)); }
+    if (!wall.wallSize) return null;
+    // Under buildings it is a low wall with no towers, which would stand in front of them. Alone it has a little under half of the panel: the card needs the rest.
+    const size = { ...wall.wallSize(wide * 0.96, tall * (scene ? 0.2 : 0.42), { towers: !scene, most: scene ? 3 : 5 }), colourOf: (k) => timeKind(entries[k].item)?.brick || '#e8e2d2' };
+    const all = new Map(layout(entries, scale, v).map((m) => [m.i, m])), best = only ? [...only] : [...all.keys()];
+    if (i >= 0 && !best.includes(i)) best.push(i);
+    const at = wall.placeBricks(best.map((k) => all.get(k)).filter(Boolean), { ...size, open: i });
+    const marks = [...at].sort((p, q) => p[0] - q[0]).map(([k, p]) => ({ ...all.get(k), brick: wall.brickFace(p, size) }));
+    const mine = at.get(i) && wall.brickFace(at.get(i), size), x = mine ? mine.left + mine.width / 2 : 0, box = wall.wallBox(size);
+    const flag = mine && !scene ? `<b class="tl-sign tl-flag" style="left:${pct(x)}"${x < 0.15 ? ' data-end="a"' : x > 0.85 ? ' data-end="b"' : ''}>${esc(whenWords(entries[i].item.when))}</b>` : '';
+    return { svg: wall.wallSvg(at, size), marks, flag, ratio: `${box.w}/${box.h.toFixed(1)}` };
   }
   /** The buildings of the place and time that is chosen, and a sign at the year that is open; or '' when there are none. */
   function streetHtml(v, i) {
@@ -527,7 +599,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (cfg().readAloud) sayNow();
     return true;
   }
-  // A POINT FOR ONE OPENED BY A PRESS, by the rule of the Did you know panel (fact_points.js): up for a few seconds, once for each. One that
+  // A POINT FOR ONE OPENED BY A PRESS, by the rule of the Did you know panel (fact_points.js): once for each. One that
   // came from a link, a shuffle, or another panel ends the wait. A line of somebody's own data is never a fact, and never in the points' log.
   let reading = null;
   function read(item) {
@@ -552,9 +624,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   const step = (d) => choose(selIndex() + d, { pressed: true });
   function sayPressed() { const i = selIndex(); if (i >= 0) read(entries[i].item); sayNow(); }
   const onClick = (ev) => {
-    facts?.there?.();
-    const mark = ev.target?.closest?.('[data-tl-id]');
-    if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false, pressed: true }); return; }
+    const mark = ev.target?.closest?.('[data-tl-id],[data-tl-words]');
+    if (mark) { choose(entries.findIndex((e) => e.item.id === (mark.getAttribute('data-tl-id') || mark.getAttribute('data-tl-words'))), { follow: false, pressed: true }); return; }
     const b = ev.target?.closest?.('[data-tl-act]');
     if (!b || b.disabled) return;
     past()?.touch();
@@ -584,8 +655,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       if (i >= 0 && !scrolling()) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) place({ center: m }, entries[i]); }
       render();
     },
-    /** The panel changed size: how many landmarks fit is worked out again. */
-    sized() { const w = mount?.clientWidth || 0; if (w && ((w !== drawnAt && cfg().familiar) || mount.querySelector('[data-tl-scene]'))) render(); else if (w) apart(); },
+    /** The panel changed size: how many landmarks and words fit is worked out again. */
+    sized() { const w = mount?.clientWidth || 0; if (w && (`${w} ${mount.clientHeight || 0}` !== drawnAt || mount.querySelector('[data-tl-scene]'))) render(); else if (w) apart(); },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
     destroy() { torn = true; try { offForget?.(); } catch { /* gone */ } mount?.removeEventListener?.('click', onClick); },
   };
@@ -639,8 +710,7 @@ registerModule(
       onResize() { panel?.sized(); },
       /** Shuffle on the bar, when this is the history one (shell_verbs.js SHELL_SHUFFLE). */
       shuffle: () => (tlConfig(state.get?.() || {}).source === 'history' ? shuffleOn(ctx.historyHub || historyHub()) : null),
-      onShow() { facts?.away(false); },
-      onHide() { facts?.away(true); state.flush?.(); },
+      onHide() { facts?.closed(); state.flush?.(); },
       destroy() {
         bar.destroy();
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
