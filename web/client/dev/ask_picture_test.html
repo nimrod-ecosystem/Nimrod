@@ -137,7 +137,7 @@ try {
   section('the panel');
   forget();
   const x = await panel();
-  check('it is in the catalog, as beta, and its buttons have their verbs', CATALOG.find((m) => m.type === TYPE)?.stage === 'beta' && J(verbsFor(TYPE)).includes(VERBS.next));
+  check('it is in the catalog, as beta, and its buttons have their verbs', CATALOG.find((m) => m.type === TYPE)?.stage === 'beta' && verbsFor(TYPE).includes('next'));
   check('it opens with what can be asked, and says nothing aloud', /Ask how far/.test(x.p().head) && !x.said.length && x.btn('other').hidden && !x.btn('example').hidden);
   await x.ask('how far apart are they');
   check('with no towns asked about yet, it says so', /Ask about two towns first/.test(x.p().head), x.p().head);
