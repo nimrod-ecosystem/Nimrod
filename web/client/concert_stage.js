@@ -108,7 +108,7 @@ const mic = (tone) => `<path d="M107 128L124 156" stroke="#2c3140" stroke-width=
 const BANGS = (look, outfit) => (look.hair !== 'long' || OUTFITS[outfit]?.hat ? '' : `<path d="M114 41C82 35 53 54 54 99C60 85 74 74 92 71C105 68 113 58 114 41Z" fill="${look.hairColor}"/><path d="M114 41C133 42 147 58 146 99C142 83 133 71 123 63C117 57 114 50 114 41Z" fill="${look.hairColor}"/>`
   + '<path d="M113 43C90 44 66 58 59 86M113 47C98 52 78 62 69 76M113 53C106 61 96 66 86 70M115 43C130 47 140 62 143 84M115 49C121 56 129 62 135 73" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>'
   + '<path d="M104 42C86 42 68 52 62 66" stroke="#ffffff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>'
-  + '<path d="M51 98C48 112 47 124 48 136M149 98C152 112 153 124 152 136" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>');
+  + '<path d="M51 96C49 104 48 110 48 117M149 96C151 104 152 110 152 117" stroke="#000000" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/>');
 const MOUTH = { x: 100, y: 105, w: 20, h: 18 };
 /* How close: the figure's 200 wide at this many times its size, with its head near the top. Beside a picture of its own (`over`) the singer moves right. */
 const CLOSE = 1.5;
