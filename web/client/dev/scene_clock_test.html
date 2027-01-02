@@ -82,7 +82,18 @@ try {
   s.set({ scene: 'fall' });
   check('a scene with no place for one: none, so the corner clock shows', !b.querySelector('.snow-clock') && !up());
   s.set({ scene: 'cyberpunk' });
-  check('*** in Cyberpunk, the man with the sign, behind the rain ***', await until(() => b.querySelector('.sign-clock') && up(), 3000) && !!(b.querySelector('[data-clock-seat]').compareDocumentPosition(b.querySelector('.ng-rain')) & 4));
+  check('*** in Cyberpunk, the man with the sign, over the shade and under the Do not disturb signs ***', await until(() => b.querySelector('.sign-clock') && up(), 3000) && !!(b.querySelector('[data-clock-seat]').compareDocumentPosition(b.querySelector('.dnd-spot')) & 4) && !!(b.querySelector('[data-clock-seat]').compareDocumentPosition(b.querySelector('.ng-vig')) & 2));
+  {
+    const old = b.style.cssText, clear = async (w, h) => {
+      b.style.cssText = `${old};width:${w}px;height:${h}px`; b.dataset.dndBehind = 'words'; s.set({ scene: 'winter' }); s.set({ scene: 'cyberpunk' });
+      await until(() => b.querySelector('.sign-clock'), 3000);
+      const me = b.querySelector('[data-board]').getBoundingClientRect(), signs = [...b.querySelectorAll('[data-dnd-spot="tall"]')].map((e) => e.getBoundingClientRect());
+      return signs.length === 2 && signs.every((r) => r.width > 0 && r.height > 0 && (r.right <= me.left || r.left >= me.right || r.bottom <= me.top || r.top >= me.bottom));
+    };
+    check('*** he stands clear of the two Do not disturb signs, wide ***', await clear(1024, 600));
+    check('...and upright', await clear(500, 900));
+    delete b.dataset.dndBehind; b.style.cssText = old; s.set({ scene: 'winter' }); s.set({ scene: 'cyberpunk' });
+  }
   s.set({ scene: 'winter', sceneSettings: { winter: { concert: true } } }); await wait(60);
   check('a concert in the clearing: none', !b.querySelector('.snow-clock') && !up());
   s.set({ sceneSettings: null });

@@ -16,7 +16,7 @@ export const STREETS = Object.freeze({
   cyberpunk: Object.freeze({ outfit: 'cyberHoodie', board: '#0d1220', edge: '#2de2e6', line: '#d6fbff', back: '#ff2e88' }),
 });
 const LOOK = Object.freeze({ tone: SKIN_TONES[4], hair: 'short', hairColor: HAIR_COLOURS[0] });
-// He holds it at its top corners, and throws with both hands up (character_kit.js joints).
+// He holds it at its top corners, his hands above the digits, and throws with both hands up (character_kit.js joints).
 const HOLD = { joints: { shoulderL: { rot: 60 }, shoulderR: { rot: -60 } }, face: 'neutral' }, UP = { joints: { shoulderL: { rot: 158 }, shoulderR: { rot: -158 } }, face: 'happy' };
 // The board in the picture's own units (400 by 300), around its middle: an arrow, as those signs are. The digits are 84 tall of its 122.
 const MID = [200, 201], BOARD = 'M-180 -61H150L192 0L150 61H-180Z', SIZE = 0.84, SLOTS = [-143.5, -81.5, 6, 68];
@@ -35,13 +35,17 @@ export function createSignClock(host, { street = 'cyberpunk', still = () => fals
       <g data-front fill="none" stroke="${look.line}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">${SLOTS.map((x, i) => `<path data-slot="${i}" transform="translate(${x} -42) scale(${SIZE})"/>`).join('')}
         <g fill="${look.line}" stroke="none"><circle cx="-12.5" cy="-14" r="6.5"/><circle cx="-12.5" cy="17" r="6.5"/></g></g>
       <path data-back d="M-120 0H90M50 -34L96 0L50 34" fill="none" stroke="${look.back}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <g data-hands fill="${LOOK.tone}"><circle cx="95" cy="156" r="11"/><circle cx="305" cy="156" r="11"/></g>`;
+    <g data-hands fill="${LOOK.tone}"><circle cx="95" cy="142" r="10"/><circle cx="305" cy="142" r="10"/></g>`;
   const $ = (s) => svg.querySelector(s), slots = [...svg.querySelectorAll('[data-slot]')];
   const board = $('[data-board]'), front = $('[data-front]'), back = $('[data-back]'), hands = $('[data-hands]'), hold = $('[data-man="hold"]'), up = $('[data-man="up"]');
   let shown = ['', '', '', ''], frame = 0;
 
   const show = (el, on) => { el.style.display = on ? '' : 'none'; };
-  const write = (digits) => digits.forEach((c, i) => slots[i].setAttribute('d', c === '' ? '' : DIGITS[+c]));
+  // An hour of one digit leaves its first place empty: the rest move over by half a place, to the middle of the board.
+  const write = (digits) => {
+    digits.forEach((c, i) => slots[i].setAttribute('d', c === '' ? '' : DIGITS[+c]));
+    front.setAttribute('transform', `translate(${digits[0] === '' ? (SLOTS[0] - SLOTS[1]) / 2 : 0} 0)`);
+  };
   const say = () => svg.setAttribute('aria-label', `Street sign clock: ${shown[0]}${shown[1]}:${shown[2]}${shown[3]}`);
   // `k`: how far through the throw, 0 to 1. At 0 and 1 he is holding it.
   function at(k) {
