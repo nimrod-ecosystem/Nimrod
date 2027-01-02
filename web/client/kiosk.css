@@ -309,6 +309,11 @@
   .k-stage.k-grid .k-cell .k-mod > *{flex:1;min-width:0}
   .k-stage .k-mod{flex:1;min-width:0;display:flex}
   .k-stage .k-mod > *{flex:1;min-width:0}
+  /* A PANEL'S HEADINGS AND BIG WORDS IN THE THEME'S TYPEFACE (type_voice.js headVars, row 2.954): three themes so far. In the others the three
+     are not set, and each of these is as it was. Weighs nothing, so a heading whose module names a typeface keeps it. A new module's big words,
+     if they are not a heading, go in this list. */
+  :where(.k-mod) :where(h1,h2,h3,.clock .time,.cd-value,.wx-temp,.wx-msg-title,.dyk-word,.wf-word,.mu-head){
+    font-family:var(--head-face,inherit);letter-spacing:var(--head-track,inherit);font-variant-caps:var(--head-caps,inherit)}
   /* the camera "mirror" — pinned corner, always on top, never covered */
   /* the camera "mirror" — a HUD overlay; size + corner are per-profile settings */
   .k-mirror{position:absolute;aspect-ratio:4/3;z-index:var(--z-floating);border-radius:12px;overflow:hidden;
@@ -334,7 +339,10 @@
   .k-clock{position:absolute;z-index:calc(var(--z-floating) + 1);max-width:34vw}
   .k-clock > .k-mod{box-sizing:border-box;padding:9px 15px;border-radius:12px;background:var(--surface);color:var(--text)}
   .kiosk[data-panel-surface="veil"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="veil"]{background:var(--notice-veil,var(--surface))}
-  .kiosk[data-panel-surface="clear"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="clear"]{background:transparent;text-shadow:var(--words-edge-own,var(--panel-halo))}
+  .kiosk[data-panel-surface="clear"] .k-clock > .k-mod:not([data-panel-surface]),.kiosk .k-clock > .k-mod[data-panel-surface="clear"]{background:transparent;text-shadow:var(--words-edge-own,var(--panel-halo));
+    /* A second edge outside the letters' own, about 3 pixels of the theme's surface: on a phone the clock is over a panel's own words as often
+       as over the picture, and a calculator's 0 showed between its digits. AGAINST a wider one: in a light theme that is a background again. */
+    filter:drop-shadow(0 0 1.5px var(--surface)) drop-shadow(0 0 1.5px var(--surface)) drop-shadow(0 0 2px var(--surface))}
   .kiosk .k-clock > .k-mod[data-panel-surface="solid"]{background:var(--surface);text-shadow:none}
   .kiosk .k-clock > .k-mod[data-panel-surface="veil"]{text-shadow:none}
   .kiosk[data-clock-corner="bl"] .k-clock{bottom:2.5vmin;left:2.5vmin}
@@ -363,7 +371,7 @@
   [data-clock-room]:has(> .k-mod[data-panel-surface="veil"])::before{background:var(--notice-veil,var(--surface))}
   .kiosk[data-panel-surface="clear"] .k-stage > [data-clock-room]:not(:has(> .k-mod[data-panel-surface]))::before,
   [data-clock-room]:has(> .k-mod[data-panel-surface="clear"])::before{background:none}
-  .kiosk .k-clock.k-clock[data-on] > .k-mod.k-mod{background:none;padding:0;text-shadow:none}
+  .kiosk .k-clock.k-clock[data-on] > .k-mod.k-mod{background:none;padding:0;text-shadow:none;filter:none}
   .kiosk .k-clock.k-clock[data-on="clear"] > .k-mod.k-mod{text-shadow:var(--words-edge-own,var(--panel-halo))}
   .k-clock[data-on] .clock{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 .6em}
   .k-clock[data-on] .clock .time{font-size:1.6rem}
