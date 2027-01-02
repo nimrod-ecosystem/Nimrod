@@ -20,12 +20,9 @@
 <body>
 <h1>corner clock contrast</h1>
 
-<p>The Stage 4 bench soak (2026-10-01) found the corner clock nearly unreadable on High Contrast:
-its pale text on a 14%-white backing, sitting over the photos panel's white letterbox. A HUD floats
-over whatever is under its corner, so its own backing has to carry the contrast. This mounts the
-REAL clock module inside the kiosk's clock HUD, with the real stylesheets, applies each theme, reads
-the computed colours, composites the backing over pure white and over pure black (the two extremes
-any panel content lies between), and requires every text in the HUD to reach 4.5:1 on both.</p>
+<p>The corner clock floats over whatever is under its corner. This mounts the REAL clock module in that corner, with the real
+stylesheets, in every theme and with each of the panels' backgrounds (solid, see-through, fully clear), and requires every word to read:
+4.5:1 over pure white and pure black, the two extremes anything lies between, or, with nothing behind it, 4.5:1 from its own solid edge.</p>
 
 <div id="results"></div>
 <div id="summary">running...</div>
@@ -97,26 +94,39 @@ section('the meter can see the old failure');
 }
 
 const rows = [];
+const kiosk = hud.parentElement;
+// The solid copies (no blur) of a `text-shadow`, nearest first: the edge the letters sit on.
+const edgeOf = (el) => [...getComputedStyle(el).textShadow.matchAll(/(rgba?\([^)]+\)) (-?[\d.]+)px (-?[\d.]+)px 0px/g)];
+const surface = (screen, own) => {
+  if (screen) kiosk.dataset.panelSurface = screen; else delete kiosk.dataset.panelSurface;
+  if (own) host.dataset.panelSurface = own; else delete host.dataset.panelSurface;
+};
+// *** THE CLOCK HAS THE PANELS' BACKGROUND (Mike, 2027-01-02). *** The screen's setting, then the clock's own over a screen that says otherwise.
+const WAYS = [['solid', 'solid', null], ['see-through', 'veil', null], ['clear', 'clear', null],
+  ['its own solid', 'clear', 'solid'], ['its own see-through', 'clear', 'veil'], ['its own clear', 'solid', 'clear']];
 for (const id of Object.keys(THEMES)) {
   applyTheme(document.documentElement, id);
   section(`${id}${FIVE.includes(id) ? '' : ' (live theme)'}`);
-  const bg = parseColor(getComputedStyle(hud).backgroundColor);
-  check(`${id}: the HUD has a backing of its own`, bg[3] >= 0.5, `alpha ${bg[3]}`);
-  const onWhite = hex(over(bg, WHITE)), onBlack = hex(over(bg, BLACK));
   let worst = Infinity;
-  for (const [label, sel] of TEXTS) {
-    const el = host.querySelector(sel);
-    if (!el) { check(`${id}: ${label} exists`, false); continue; }
-    const fg = parseColor(getComputedStyle(el).color);
-    check(`${id}: ${label} text is opaque`, fg[3] === 1, `alpha ${fg[3]}`);
-    const w = contrast(hex(fg), onWhite), b = contrast(hex(fg), onBlack);
-    worst = Math.min(worst, w, b);
-    check(`${id}: ${label} >= 4.5:1 over white`, w >= 4.5, w.toFixed(2));
-    check(`${id}: ${label} >= 4.5:1 over black`, b >= 4.5, b.toFixed(2));
+  for (const [way, screen, own] of WAYS) {
+    surface(screen, own);
+    const kind = own || screen, bg = parseColor(getComputedStyle(host).backgroundColor), low = [];
+    check(`${id}, ${way}: the corner around the clock draws nothing of its own`, parseColor(getComputedStyle(hud).backgroundColor)[3] === 0);
+    check(`${id}, ${way}: the background is the panels'`, kind === 'clear' ? bg[3] === 0 : kind === 'solid' ? bg[3] === 1 : bg[3] > 0 && bg[3] < 1, `alpha ${bg[3]}`);
+    for (const [label, sel] of TEXTS) {
+      const el = host.querySelector(sel);
+      if (!el) { low.push(`${label} is missing`); continue; }
+      const fg = parseColor(getComputedStyle(el).color), edge = edgeOf(el);
+      const r = kind === 'clear' ? (edge.length >= 8 ? contrast(hex(fg), hex(parseColor(edge[0][1]))) : 0)
+        : Math.min(...[WHITE, BLACK].map((b) => contrast(hex(fg), hex(over(bg, b)))));
+      worst = Math.min(worst, r);
+      if (!(r >= 4.5 && fg[3] === 1)) low.push(`${label} ${r.toFixed(2)}, alpha ${fg[3]}`);
+    }
+    check(`${id}, ${way}: every word reads, 4.5:1 ${kind === 'clear' ? 'from its own solid edge' : 'over white and over black'}`, !low.length, low.join(' | '));
   }
-  const t = parseColor(getComputedStyle(host.querySelector('.time')).color);
-  rows.push(`${id.padEnd(10)} time ${contrast(hex(t), onWhite).toFixed(2)} on white, ${contrast(hex(t), onBlack).toFixed(2)} on black; worst text ${worst.toFixed(2)}`);
+  rows.push(`${id.padEnd(12)} worst word ${worst.toFixed(2)}`);
 }
+surface(null, null);
 // *** SEE-THROUGH PANELS (2026-12-26). *** Dark words sat on the talk board's dark veil in six themes. The screen's setting and one
 // panel's own, over white and black; a theme whose words read on its veil before keeps exactly that veil; a talk board's panel keeps
 // the board's tint in every theme.
