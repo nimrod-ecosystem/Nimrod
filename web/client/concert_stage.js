@@ -19,7 +19,7 @@
 // THE PLAYERS are character_kit.js figures. An AI is in the band only if it said yes; every other spot is a made-up player
 // with no name (BAND below). The instruments and the gear are stage_kit.js's, for any scene.
 
-import { DRUM_KIT, KEYBOARD, STAND, floorLamp, guitar, hand, hung, lamp, mic, riser, stack, stick, strap, tower, truss } from './stage_kit.js';
+import { DRUM_KIT, KEYBOARD, STAND, floorLamp, guitar, hand, hung, lamp, mic, piles, riser, stack, stick, strap, tower, truss } from './stage_kit.js';
 import { onScenePeople } from './scene_people.js';
 import { scenePersonArt, sceneText } from './scene_people_art.js';
 import { loopRule, ensurePageMotion } from './page_motion.js';
@@ -128,11 +128,13 @@ const screenArt = (k = key()) => `<defs><linearGradient id="${k}Led" x1="0" y1="
 </defs><rect x="${S.x - 14}" y="${S.y - 14}" width="${S.w + 28}" height="${S.h + 28}" rx="8" fill="#07090f" stroke="#3a4156" stroke-width="4"/><rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="3" fill="url(#${k}Led)"/><path d="M640 94V103M960 94V103" stroke="#4a5164" stroke-width="6"/>`;
 /* Out in another scene, the boards they all stand on. */
 const deckArt = () => `<path d="M150 724H1450L1580 846H20Z" fill="#3b3a46"/><path d="M118 754H1482M84 786H1516M50 818H1550" stroke="#2b2a35" stroke-width="3"/><rect x="20" y="846" width="1560" height="40" fill="#1b1e2a"/><path d="M20 847H1580" stroke="#59627a" stroke-width="4"/>`;
+/* Over water, the same boards on the legs of a pier. 108 under them is as far as their spot leaves before the edge of the picture (scene_sets.js PIER). */
+const pierArt = () => piles(40, 886, 1520, 108) + deckArt();
 const setArt = () => `${tower(56)}${tower(1514)}${truss(20, 56, 1560)}${hung(140, -1)}${hung(1386, 1)}${stack(6)}${stack(1482)}
 ${riser(272, 654, 304, 84)}${riser(1024, 654, 304, 84)}`;
-/* A pool of light on the floor under each of them, wherever this band stands. On a riser it is as flat as the riser's top. */
+/* A pool of light on the floor under each of them, wherever this band stands. On a riser it is as flat as the riser's top, and lies on the floor before it too. */
 const poolArt = (spots, k = key()) => `<defs><radialGradient id="${k}PoolB"><stop offset="0" stop-color="#e8a34c" stop-opacity=".34"/><stop offset="1" stop-color="#e8a34c" stop-opacity="0"/></radialGradient></defs>`
-  + spots.map((p) => `<ellipse cx="${p.x}" cy="${p.y + (p.y < 700 ? -5 : 10)}" rx="${p.y < 700 ? 150 : 190}" ry="${p.y < 700 ? 13 : 40}" fill="url(#${k}PoolB)"/>`).join('');
+  + spots.map((p) => `<ellipse cx="${p.x}" cy="${p.y + (p.y < 700 ? -5 : 10)}" rx="${p.y < 700 ? 150 : 190}" ry="${p.y < 700 ? 13 : 40}" fill="url(#${k}PoolB)"/>${p.y < 700 ? `<ellipse cx="${p.x}" cy="${p.y + 108}" rx="190" ry="30" fill="url(#${k}PoolB)"/>` : ''}`).join('');
 /* The lamps, over the beams, so each beam comes out of its lamp. */
 const lampsArt = () => LIGHTS.map((l) => lamp(l.x, LAMP_Y, l.lean)).join('')
   + [[118, 836, 1], [1482, 836, -1]].map((at) => floorLamp(...at)).join('');
@@ -172,6 +174,11 @@ const FONT = {};
 FONT['\u00b0'] = [0, 6, 9, 9, 6];      // the degree sign, for the weather: drawn here, not from that font
 /** The words as columns of dots, six to a letter. A letter it has no drawing for is a gap. */
 export const wordColumns = (words) => [...signLetters(words).slice(0, 200)].flatMap((ch) => [...(FONT[ch] || [0, 0, 0, 0, 0]), 0]);
+/** The same words in fewer columns, for a sign that stands still: each letter without its empty sides, and a capital I as one plain stroke. */
+export const narrowColumns = (words) => [...signLetters(words).slice(0, 200)].flatMap((ch) => {
+  const g = ch === 'I' ? [0x7F] : FONT[ch] || [0, 0], a = g.findIndex(Boolean);
+  return [...(a < 0 ? g : g.slice(a, g.findLastIndex(Boolean) + 1)), 0];
+});
 /** What the words look like with their first column at `left`: 8 rows of 32, a colour or null. `color`: one, or (x) => one. */
 export function wordFrame(columns, left, color = '#ffffff') {
   const at = typeof color === 'function' ? color : () => color;
@@ -193,7 +200,7 @@ const SAFE_SPEED = 2;
 function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const canvases = [...box.querySelectorAll('.cs-sign')], view = box.ownerDocument.defaultView;
   const time = clock || (() => { const d = new Date(); return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; });
-  const clean = (c = {}) => ({ columns: wordColumns(c.words || words || SIGN.words), speed: Math.min(20, Math.max(1, +c.speed || SIGN.speed)),
+  const clean = (c = {}) => ({ columns: wordColumns(c.words || words || SIGN.words), narrow: narrowColumns(c.words || words || SIGN.words), speed: Math.min(20, Math.max(1, +c.speed || SIGN.speed)),
     startAt: Number.isFinite(c.startAt) ? c.startAt : now(), color: HEX.test(c.color || '') ? c.color : null,
     clockSeconds: Number.isFinite(c.clockSeconds) ? Math.min(60, Math.max(0, c.clockSeconds)) : SIGN.clockSeconds, own: !Number.isFinite(c.startAt) });
   let run = clean(), held = null, timer = 0, seen = false, last = '', asked = '', chose = null;
@@ -218,10 +225,11 @@ function runSign(box, { words, now = () => Date.now(), clock } = {}) {
   const picture = () => {
     const t = wordColumns(time()), clockFrame = () => wordFrame(t, centred(t));
     if (chose?.signShows === 'clock') return clockFrame();
-    // Still: words that fit stand there. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
-    const short = quiet() && run.columns.length - 1 > SIGN.cols && chose?.signShort ? wordColumns(chose.signShort) : null;
-    if (short && short.length - 1 <= SIGN.cols) return wordFrame(short, centred(short), run.color || rainbow(0));
-    if (quiet()) return run.columns.length - 1 <= SIGN.cols ? wordFrame(run.columns, centred(run.columns), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
+    // Still: words that fit stand there, or fit when narrow. Longer ones would be cut, so the sign shows the time if it was asked for, and else is dark.
+    const fits = (c) => c.length - 1 <= SIGN.cols, still = [run.columns, run.narrow].find(fits);
+    const short = quiet() && !still && chose?.signShort ? wordColumns(chose.signShort) : null;
+    if (short && fits(short)) return wordFrame(short, centred(short), run.color || rainbow(0));
+    if (quiet()) return still ? wordFrame(still, centred(still), run.color || rainbow(0)) : run.clockSeconds > 0 ? clockFrame() : cleanFrame(null);
     const ms = now() - run.startAt, speed = safe() ? Math.min(SAFE_SPEED, run.speed) : run.speed / stretch();
     const at = signAt(ms, run.columns.length, speed, run.clockSeconds);
     if (at.dark) return cleanFrame(null);
@@ -253,9 +261,9 @@ const CSS = `
 .cs{position:absolute;inset:0;overflow:hidden;container-type:size;background:#0b0e18}
 .cs-set{background:none}
 .cs-in{position:absolute;left:50%;top:50%;width:max(100cqw,177.778cqh);height:max(100cqh,56.25cqw);translate:-50% -50%}
-/* An upright screen, as a theme: from the band's side, not the empty middle. 0.19 across is between the guitar and the drums, and the
-   stage is 177.778cqh wide there. (In a room the place says so itself, startAt, and this box is as wide as the room.) */
-@container (max-aspect-ratio:1/1){.cs-in{left:min(0px,50cqw - 33.778cqh);translate:0 -50%}}
+/* An upright screen shows the middle too: the singer on the big screen, with the band behind. (It showed the guitar and the drums until the screen had somebody on it.) */
+/* With Do not disturb on that screen, it starts at the screen's edge instead (x 545 of 1600), so its words are whole; a wider one, where they fit anyway, stays in the middle. */
+@container (max-aspect-ratio:1/1){[data-dnd-behind] .cs:not(.cs-set)>.cs-in{left:max(-60.56cqh,50cqw - 88.889cqh);translate:0 -50%}}
 /* In another scene the whole of it shows, standing at the bottom of the spot that scene gives it. */
 .cs.cs-set{overflow:visible}
 .cs-set>.cs-in{left:50%;top:auto;bottom:0;width:min(100cqw,177.778cqh);height:min(100cqh,56.25cqw);translate:-50% 0}
@@ -327,8 +335,8 @@ const frontHtml = (band, now, slow = 1) => {
 };
 
 /** The whole stage as markup. Every string in it is this file's own, the character kit's, or a guest's made safe (scene_people.js). */
-export function stageHtml({ people = null, hall = true, band = bandFor(people) } = {}) {
-  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() + screenArt() : deckArt()) + setArt(), FULL)}</div>`
+export function stageHtml({ people = null, hall = true, water = false, band = bandFor(people) } = {}) {
+  return `<div class="cs-in"><div class="cs-all">${svg((hall ? hallArt() + screenArt() : water ? pierArt() : deckArt()) + setArt(), FULL)}</div>`
     + (hall ? `<div class="cs-led" style="left:${pct(S.x, STAGE_W)};top:${pct(S.y, STAGE_H)};width:${pct(S.w, STAGE_W)};height:${pct(S.h, STAGE_H)}">${screenHtml(band, people?.now)}${signSpot('screen')}</div>` : '')
     + LIGHTS.map((l, i) => `<div class="cs-beam" style="left:${pct(l.x, STAGE_W)};top:${pct(LAMP_Y, STAGE_H)};--lean:${-l.lean}deg;--swing:${l.swing}deg;animation-duration:${l.s}s;animation-delay:${-(i * 4.7).toFixed(1)}s">${svg(beamArt(l, i), `0 0 ${BEAM_W} ${BEAM_H}`)}</div>`).join('')
     + `<div class="cs-all">${svg(lampsArt(), FULL)}</div>`
@@ -385,7 +393,7 @@ export function stageStillSvg({ people = null, band = bandFor(people) } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL}" width="${STAGE_W}" height="${STAGE_H}">${hallArt()}${screenArt()}${setArt()}`
     + `<svg x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">${crewArt(band)}<g transform="translate(${b.x} ${b.y}) scale(${CLOSE})">${singerArt(people?.now)}<ellipse cx="${MOUTH.x}" cy="${MOUTH.y}" rx="${MOUTH.w / 2}" ry="${MOUTH.h * 0.35}" fill="#7a2e2a"/></g>${saysArt(people?.now)}</svg>`
     + LIGHTS.map((l, i) => `<g transform="translate(${l.x} ${LAMP_Y}) rotate(${-l.lean}) translate(${-BEAM_W / 2} 0)">${beamArt(l, i)}</g>`).join('') + lampsArt()
-    + SIGNS.map(([x, y]) => wordFrame(wordColumns(SIGN.words), 0, '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
+    + SIGNS.map(([x, y]) => wordFrame(narrowColumns(SIGN.words), centred(narrowColumns(SIGN.words)), '#ffb454').map((row, j) => row.map((c, i) => `<circle cx="${x + (i + 0.5) * SIGN_W / SIGN.cols}" cy="${y + (j + 0.5) * SIGN_H / SIGN.rows}" r="2.9" fill="${c || '#171a24'}"/>`).join('')).join('')).join('')
     + midArt() + poolArt(band) + band.map((p) => at(p, playerArt(p)) + (PLAY[p.plays].gear ? at(p, PLAY[p.plays].gear) : '')).join('') + frontArt() + '</svg>';
 }
 

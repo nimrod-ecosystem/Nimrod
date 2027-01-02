@@ -66,7 +66,7 @@ const NAMES = {
     wizardRobe: 'Wizard robe', knightBlue: 'Armor with a blue tabard', knightRed: 'Armor with a red tabard',
     princessDress: 'Princess dress', princeTunic: 'Prince tunic', medievalTunic: 'Green belted tunic', medievalKirtle: 'Blue kirtle',
     bakerWhites: 'Baker’s whites', shopkeeperVest: 'Shopkeeper’s vest', blacksmithApron: 'Leather work vest',
-    farmerSmock: 'Farmer’s smock', librarianRobe: 'Scholar’s robe',
+    farmerSmock: 'Farmer’s smock', librarianRobe: 'Scholar’s robe', stageJacket: 'Violet stage jacket', stageDress: 'Violet stage dress',
   },
   pants: {
     royal: 'Charcoal pants', nimrodTunic: 'Sage pants', nimrodCardigan: '=nimrodTunic', fallSweater: 'Blue jeans',
@@ -84,7 +84,7 @@ const NAMES = {
     enchantressSilver: 'Silver-blue pants', wizardRobe: '=nightPyjamas', knightBlue: 'Steel gray pants', knightRed: '=knightBlue',
     princessDress: '=springDress', princeTunic: '=cozyKnit', medievalTunic: '=harvestCardigan', medievalKirtle: 'Royal blue tights',
     bakerWhites: 'Khaki pants', shopkeeperVest: '=royal', blacksmithApron: '=royal', farmerSmock: 'Olive pants',
-    librarianRobe: '=halloweenWitch',
+    librarianRobe: '=halloweenWitch', stageJacket: '=halloweenVampire', stageDress: 'Black tights',
   },
   shoes: {
     royal: 'Dark brown shoes', nimrodTunic: 'Dark green shoes', nimrodCardigan: 'Brown shoes', fallSweater: 'Tan boots',
@@ -102,7 +102,7 @@ const NAMES = {
     enchantressSilver: 'Slate shoes', wizardRobe: '=nimrodCardigan', knightBlue: 'Steel gray boots', knightRed: '=knightBlue',
     princessDress: 'Pink shoes', princeTunic: '=fallFlannel', medievalTunic: '=fallFlannel', medievalKirtle: '=nimrodCardigan',
     bakerWhites: '=nimrodCardigan', shopkeeperVest: '=royal', blacksmithApron: '=christmasJumper', farmerSmock: '=fallFlannel',
-    librarianRobe: '=royal',
+    librarianRobe: '=royal', stageJacket: '=halloweenWitch', stageDress: '=halloweenWitch',
   },
   accessory: {
     fallSweater: 'Rust scarf', cozyKnit: '=fallSweater', winterSki: 'Blue scarf', steampunkAviator: 'Cream scarf',

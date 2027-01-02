@@ -732,10 +732,10 @@ try {
     // A concert standing in another scene has the stage's places; that scene alone has none.
     for (const concert of [false, true]) {
       const bg = document.createElement('div'); bg.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.append(bg);
-      const scene = mountScene(bg, { scene: 'winter', motion: 'still', sceneSettings: { winter: { concert } } });
+      const scene = mountScene(bg, { scene: 'winter', motion: 'still', sceneSettings: { winter: concert ? { set: 'concert', concert } : {} } });
       const w = mount({ saved: { place: '39.8, -89.6', daysAs: 'scene', atOnce: 3 }, host: scratch(700, 480) }); await flush();
       check(`*** Winter ${concert ? 'with a concert in it: the three days and the weather now' : 'by itself: the panel says it has no places'} ***`, concert ? now?.list.length === 3 && !!now.now && !w.q('[data-weather-noplaces]') : !now && !!w.q('[data-weather-noplaces]'));
-      if (concert) { scene.set({ sceneSettings: { winter: { concert: false } } }); w.bus.publish('screen/scene-changed', {}); await w.timers.fire((t) => t.ms < 10000); check('*** ...and turned off while it is up: they are taken back ***', !now && !!w.q('[data-weather-noplaces]')); }
+      if (concert) { scene.set({ sceneSettings: { winter: {} } }); w.bus.publish('screen/scene-changed', {}); await w.timers.fire((t) => t.ms < 10000); check('*** ...and turned off while it is up: they are taken back ***', !now && !!w.q('[data-weather-noplaces]')); }
       w.inst.destroy(); scene.destroy(); bg.remove();
     }
     off();

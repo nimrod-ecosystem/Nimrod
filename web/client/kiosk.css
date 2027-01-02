@@ -156,6 +156,12 @@
      veil's 72, to leave more of the picture: about the least that keeps the default theme's words at 4.5 to 1 over black. */
   .kiosk:where([data-place-behind="any"])[data-panel-surface="clear"] .k-stage .k-mod{
     background:color-mix(in srgb,var(--surface) var(--place-cover,60%),transparent)}
+  /* Do not disturb behind the panels (dnd_behind.js), the same two ways and only while it is on: Medieval's dungeon is dark where the scene is
+     daylight, and Cyberpunk's tall signs are words of their own, light on black, that a panel's words would cross. */
+  .kiosk:where(:has(> .ls [data-dnd-spot="scene"]:not(:empty)))[data-panel-surface="clear"] .k-stage .k-mod{
+    background:light-dark(color-mix(in srgb,var(--surface) 72%,transparent),transparent)}
+  .kiosk:where(:has(> .ls [data-dnd-spot="tall"]:not(:empty)))[data-panel-surface="clear"] .k-stage .k-mod{
+    background:color-mix(in srgb,var(--surface) 72%,transparent)}
   /* (row 2.878) Paint behind the dashboard (place_paint.js, which measures it): `--place-cover` above, and the fainter words in a color that can be read there. A panel in colors
      of its own, or with paint of its own, sees to its own. One that somebody made fully clear has no sheet, so its fainter words wear the main ones' color. */
   .kiosk[data-place-paint][data-panel-surface="clear"] .k-stage .k-mod:not([data-panel-surface],[data-ground],[data-page-colours])>*{--text-soft:var(--over-soft);--text-muted:var(--over-muted)}

@@ -357,9 +357,14 @@ if (!motionOn) {
     const was = box.style.cssText;
     box.style.width = '360px'; box.style.height = '640px';
     const up = await show({ motion: 'still' }), f = box.getBoundingClientRect();
-    const inView = [...up.el.querySelectorAll('.cs-player')].filter((el) => { const r = el.getBoundingClientRect(), m = r.left + r.width / 2; return m > f.left && m < f.right; }).map((el) => el.dataset.player);
-    check('upright, players are in view and not the empty middle', JSON.stringify(inView) === '["guitar","drums"]', JSON.stringify(inView));
-    check('a sign asked to be still is dark when its words do not fit, and shows no time nobody asked for', lit(up.el) === 0, String(lit(up.el)));
+    const led = up.el.querySelector('.cs-led').getBoundingClientRect(), singer = up.el.querySelector('.cs-mouth').getBoundingClientRect(), mid = (b) => b.left + b.width / 2;
+    check('*** upright, the big screen is in the middle, so the singer is in view ***', Math.abs(mid(led) - mid(f)) < 2 && mid(singer) > f.left && mid(singer) < f.right, `${mid(led)} and ${mid(singer)} in ${f.left}..${f.right}`);
+    box.dataset.dndBehind = 'dragon'; const words = up.el.querySelector('.cs-led').getBoundingClientRect(); delete box.dataset.dndBehind;
+    check('*** ...and with Do not disturb on that screen, its left edge shows, where the words begin ***', words.left >= f.left && words.left < f.left + 20, `${words.left} in ${f.left}`);
+    await until(() => lit(up.el) > 0);
+    check('*** a still sign stands on its own words, whole ***', lit(up.el) > 0 && S.narrowColumns(S.SIGN.words).length - 1 <= S.SIGN.cols, String(S.narrowColumns(S.SIGN.words).length - 1));
+    up.el.stageSign.words('MUCH TOO LONG FOR THE SIGN'); await until(() => lit(up.el) === 0);
+    check('...and is dark when words cannot fit even narrow, and shows no time nobody asked for', lit(up.el) === 0, String(lit(up.el)));
     up.s.destroy(); box.style.cssText = was;
     const own = SCENES.concert.lights, secsOf = S.LIGHTS.map((l) => l.s * 1000);
     check('*** real lights that follow the stage get its own light colors, about as slowly as its beams swing ***', JSON.stringify(own.colors) === JSON.stringify([...new Set(S.LIGHTS.map((l) => l.c))])
@@ -460,17 +465,21 @@ if (!motionOn) {
       && K.sceneSettingsFrom({ villageLook: 'nonsense' }).medieval.frame === true);
     const SETS = await import('../scene_sets.js');
     check('*** every set has a name and says what it is; None is first, and a theme with no spot offers nothing ***', SETS.SETS[0].id === 'none' && SETS.SETS.every((s) => s.label && s.what)
-      && SETS.setsFor('winter').map((s) => s.id).join() === 'none,concert' && SETS.setsFor('medieval').length === 0 && SETS.setsFor('concert').length === 0 && SETS.setField('medieval') === null && SETS.setsFor('toString').length === 0);
+      && SETS.setsFor('winter').map((s) => s.id).join() === 'none,concert' && SETS.setsFor('steampunk').length === 0 && SETS.setsFor('concert').length === 0 && SETS.setField('steampunk') === null && SETS.setsFor('toString').length === 0);
     check('...a picked set is kept by its id, an earlier yes still counts, and None said since wins over it', SETS.setIn({ sceneSet: 'concert' }, 'winter') === 'concert' && SETS.setIn({ sceneConcert: true }, 'winter') === 'concert'
-      && SETS.setIn({ sceneConcert: true, sceneSet: 'none' }, 'winter') === 'none' && SETS.setIn({ sceneSet: 'concert' }, 'medieval') === 'none' && SETS.setIn({ sceneSet: 'nonsense' }, 'winter') === 'none' && SETS.setIn(null, 'winter') === 'none');
+      && SETS.setIn({ sceneConcert: true, sceneSet: 'none' }, 'winter') === 'none' && SETS.setIn({ sceneSet: 'concert' }, 'steampunk') === 'none' && SETS.setIn({ sceneSet: 'nonsense' }, 'winter') === 'none' && SETS.setIn(null, 'winter') === 'none');
     const { stageHtml, bandOf } = await import('../concert_stage.js'), two = stageHtml() + stageHtml({ hall: false, band: bandOf(5) }), ids = [...two.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]), asked = [...two.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
     check('*** two stages on one page share no id, and each light finds its own ***', ids.length > 0 && new Set(ids).size === ids.length && asked.every((x) => ids.includes(x)));
+    const IN = await import('../scene_inside.js'), { materialNames } = await import('../materials.js'), names = new Set(materialNames()), all = Object.keys(SCENES);
+    check('every scene says what a room in it is made of, in materials there are', all.every((s) => IN.INSIDE[s]) && Object.values(IN.INSIDE).every((r) => ['wall', 'skirt', 'floor', 'trim', 'cloth'].every((k) => names.has(r[k].mat)) && /^#[0-9a-f]{6}$/.test(r.lamp)), all.filter((s) => !IN.INSIDE[s]).join());
+    check('a set only stands in scenes there are', SETS.SETS.every((s) => Object.keys(s.spots).every((x) => all.includes(x))));
     const hall = { own: ['cozy'], spots: {}, room: true };
     check('...a set that is a room fills every theme but the ones that are it already', SETS.spotOf(hall, 'night')?.width === 100 && SETS.spotOf(hall, 'cozy') === null && SETS.spotOf(hall, '') === null);
     check('...each set draws its own small picture', await Promise.all(SETS.SETS.filter((s) => s.picture).map(async (s) => /^<svg/.test(await s.picture()))).then((l) => l.length > 0 && l.every(Boolean)));
     check('*** a concert in Winter is off until asked, and asking keeps Winter\'s own choices ***', SETS.setField('winter').default === 'none'
       && K.sceneSettingsFrom({}).winter.concert === undefined && K.sceneSettingsFrom({ sceneConcert: true }).winter.concert === true
       && K.sceneSettingsFrom({ sceneConcert: true }).winter.weather === K.sceneSettingsFrom({}).winter.weather && K.sceneSettingsFrom({ sceneConcert: true }).medieval.concert === undefined);
+    check('...an earlier yes was for Winter alone, and a set picked since stands wherever there is room', K.sceneSettingsFrom({ sceneConcert: true }).spring?.concert === undefined && K.sceneSettingsFrom({ sceneSet: 'concert' }).medieval.concert === true && !!K.sceneSettingsFrom({ sceneSet: 'concert' }).medieval.look);
     {
       const { mountScene, shownSceneOwn } = await import('../livescene.js'), P = await import('../scene_people.js');
       const host = document.createElement('div'); host.style.cssText = 'position:relative;width:1280px;height:720px;overflow:hidden'; document.body.append(host);
@@ -483,10 +492,16 @@ if (!motionOn) {
       check('...some flakes fall behind the band and some in front', [2, 4].every((bit) => [...ng().querySelectorAll(':scope > .ng-seed')].some((f) => box?.compareDocumentPosition(f) & bit)));
       check('...everybody stands between the near trees', on.length === 5 && on.every((x) => x > 0.18 && x < 0.8), on.map((x) => x.toFixed(2)).join(' '));
       check('...and Winter has places for people only then', P.scenePlaces('winter') === null && P.scenePlaces('winter', K.sceneSettingsFrom({ sceneConcert: true }).winter)?.most === 5);
-      const street = (row) => { scene.set({ scene: 'cyberpunk', sceneSettings: K.sceneSettingsFrom(row) }); return [...ng().children]; }, drops = (l) => l.filter((e) => e.className === 'ng-rain');
-      const dry = street({}), lit = street({ sceneConcert: true }), at = lit.findIndex((e) => e.className === 'ls-concert');
+      const street = (row) => { scene.set({ scene: 'cyberpunk', sceneSettings: K.sceneSettingsFrom(row) }); return [...ng().children].filter((e) => !e.matches('.dnd-spot')); }, drops = (l) => l.filter((e) => e.className === 'ng-rain');
+      const dry = street({}), lit = street({ sceneSet: 'concert' }), at = lit.findIndex((e) => e.className === 'ls-concert');
       check('*** the same in Cyberpunk: one band in the street, as much rain as before, some of it in front ***', lit.length === dry.length + 1 && drops(lit).length === drops(dry).length && drops(lit.slice(0, at)).length > 0 && drops(lit.slice(at)).length > 0, `${dry.length} ${lit.length}`);
       check('...which a panel can ask of the scene that shows', shownSceneOwn({ querySelectorAll: () => host.querySelectorAll('.ls') })?.concert === true);
+      const sees = async (row) => { scene.set({ scene: 'medieval', sceneSettings: K.sceneSettingsFrom(row) }); const v = () => host.querySelector('.ls-medieval'); for (let i = 0; i < 80 && !v()?.dataset.villageAt; i++) await new Promise((r) => setTimeout(r, 50)); await new Promise((r) => setTimeout(r, 300)); return v().innerHTML.includes('Zedday'); };
+      P.setScenePeople('twice', { list: [{ id: 'z', look: { tone: '#e8b48a', hair: 'short', hairColor: '#3a2414' }, outfit: 'fallSweater', label: 'Zedday', number: '1°' }] });
+      const alone = await sees({}), besides = await sees({ sceneSet: 'concert' }); P.setScenePeople('twice', null);
+      check('*** people stand in the village, or in the concert there, and not in both ***', alone === true && besides === false, `${alone} ${besides}`);
+      const { stageHtml } = await import('../concert_stage.js');
+      check('over water the stage has legs', SETS.setSpot('concert', 'july4').water === true && SETS.setSpot('concert', 'newYear').water === true && stageHtml({ hall: false, water: true }).length > stageHtml({ hall: false }).length);
       scene.destroy(); host.remove();
     }
     check('...both rows default to Design\'s choice', K.VILLAGE_LOOK_FIELD.default === 'framed' && K.VILLAGE_PEOPLE_FIELD.default === true);

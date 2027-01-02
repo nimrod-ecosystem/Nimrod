@@ -732,11 +732,11 @@ try {
       if (gone === 'drop') { u.press('moment:0'); } for (let i = 0; i < 120 && lit()?.dataset.act !== gone; i++) next(); press(); await new Promise((r) => setTimeout(r, 30)); check(`*** ${gone}: with none left, the light is on what adds one ***`, lit()?.dataset.act === to, lit()?.dataset.act); u.press('undo');
     }
     check('both are a second later', first && row.get().project.line.moments[0].at === 1 && row.get().project.line.views[0].at >= 1, J(row.get().project.line)); u.press('undo'); u.end();
-    // ... and in the other lists the light stays on what was pressed.
+    // ... and in the other lists the light stays on what was pressed. Twice round every button there is: the list of things to add grows.
     u = await open();
     for (const [side, want] of [['things', /^add/], ['things', /^pick:/], ['numbers', /^step:/], ['numbers', /^(light|take)$/], ['projects', /^\w/]]) {
       if (!u.el.querySelector(`.mk-side:not([hidden])[data-pane="${side}"]`)) u.press(`side:${side}`);
-      const here = () => lit()?.closest('[data-pane]')?.dataset.pane === side; for (let i = 0; i < 120 && !(here() && want.test(lit().dataset.act || '')); i++) next();
+      const here = () => lit()?.closest('[data-pane]')?.dataset.pane === side; for (let i = 0, all = u.el.querySelectorAll('[data-act]').length * 2; i < all && !(here() && want.test(lit().dataset.act || '')); i++) next();
       const a = lit()?.dataset.act; check(`the light gets to ${want} in ${side}`, here(), a); press(); await new Promise((r) => setTimeout(r, 30)); const same = [...u.el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === a && !b.disabled);
       check('*** pressed: the light is still there, on the same button when there is one ***', !!lit() && (!same || lit().dataset.act === a), J([a, lit()?.dataset.act]));
     }

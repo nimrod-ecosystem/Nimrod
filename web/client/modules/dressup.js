@@ -127,6 +127,8 @@ export const QUALITIES = Object.freeze([
     fits: ['medievalTunic', 'medievalKirtle', 'shopkeeperVest', 'blacksmithApron', 'farmerSmock'] },
   { id: 'bakery', ask: 'something for the bakery', is: 'for the bakery', fits: ['bakerWhites', 'harvestApron'] },
   { id: 'books', ask: 'something for reading old books', is: 'for reading old books', fits: ['librarianRobe'] },
+  // (2027-01-02) The concert's clothes.
+  { id: 'stage', ask: 'something for playing on a stage', is: 'for playing on a stage', fits: ['stageJacket', 'stageDress'] },
 ].map((q) => Object.freeze({ ...q, fits: Object.freeze(q.fits) })));
 export const qualityOf = (id) => QUALITIES.find((q) => q.id === id) || null;
 export const fits = (outfit, quality) => !!(qualityOf(quality)?.fits.includes(outfit));
@@ -195,6 +197,9 @@ export const SPOKEN = Object.freeze({
   enchantressRobe: ['teal enchantress robe', 'teal robe'],
   enchantressDawn: ['dawn enchantress robe', 'dawn robe'],
   enchantressSilver: ['silver enchantress robe', 'silver robe'],
+  // (2027-01-02) The concert's.
+  stageJacket: ['stage jacket'],
+  stageDress: ['stage dress'],
 });
 export const WARDROBE = Object.freeze(Object.keys(OUTFITS).filter((id) => SPOKEN[id]));
 export const outfitName = (id) => (SPOKEN[id] ? SPOKEN[id][0] : String(OUTFITS[id]?.label || id).toLowerCase());
